@@ -78,7 +78,7 @@
       return;
     }
     message = keep
-      ? `Kept ${foundTitle(j)}. It is on your Applications board.`
+      ? `Kept ${foundTitle(j)}. It is on your Applications board, and CeeVee now watches ${j.company} for new openings.`
       : `Dismissed ${foundTitle(j)}. CeeVee will not add it again.`;
     await load();
   }
