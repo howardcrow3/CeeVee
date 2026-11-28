@@ -1037,7 +1037,22 @@ async fn confirming_keeps_the_job_and_only_email_jobs_can_be_reviewed() {
     .unwrap()
     .unwrap();
     let id = r.application_id.unwrap();
+    let company = tracking::get(&db, id).await.unwrap().company_id.unwrap();
+    assert_eq!(
+        ceevee_search::companies::get(&db, company)
+            .await
+            .unwrap()
+            .status,
+        ceevee_search::companies::Status::Normal
+    );
     crate::create::confirm(&db, id).await.unwrap();
+    assert_eq!(
+        ceevee_search::companies::get(&db, company)
+            .await
+            .unwrap()
+            .status,
+        ceevee_search::companies::Status::Watchlist
+    );
     assert!(crate::create::pending(&db).await.unwrap().is_empty());
     assert_eq!(
         tracking::list(&db, &Default::default())
