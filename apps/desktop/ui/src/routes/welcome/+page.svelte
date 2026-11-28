@@ -116,7 +116,7 @@
               </li>
             {/each}
           </ul>
-          <p class="note">Kept jobs go on your <a href={resolve('/applications')}>Applications</a> board.</p>
+          <p class="note">Kept jobs go on your <a href={resolve('/applications')}>Applications</a> board, and CeeVee watches their companies for new openings.</p>
         {/if}
       </div>
     {/if}
