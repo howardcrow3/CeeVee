@@ -6,6 +6,9 @@
   import { stepStates, progressWord, companiesOf, foundCelebration, markOnboardingFinished, type StepId } from '$lib/onboarding';
   import { chatPane, toggleChatPane } from '$lib/chat-ui.svelte';
   import ModelSetup from '$lib/components/ModelSetup.svelte';
+  import AiChoice from '$lib/components/AiChoice.svelte';
+  import { ai, loadAi } from '$lib/ai-ui.svelte';
+  import { aiStepDone } from '$lib/ai';
   import GoogleSignIn from '$lib/components/GoogleSignIn.svelte';
   import ResumeImport from '$lib/components/ResumeImport.svelte';
 
@@ -24,11 +27,12 @@
 
   const done = $derived<Record<StepId, boolean>>({
     gmail: googleAccount(accounts) !== undefined,
-    model: modelInstalled,
+    model: aiStepDone(ai.view?.settings ?? null, modelInstalled),
     resume: resumeSaved
   });
   const steps = $derived(stepStates(done));
   const stateOf = (id: StepId) => steps.find((s) => s.id === id)?.state ?? 'todo';
+  const cloud = $derived(ai.view?.settings.engine === 'cloud' && ai.view.settings.consented);
   const allDone = $derived(done.gmail && done.model && done.resume);
 
   async function loadAccounts() {
@@ -82,6 +86,7 @@
   }
 
   onMount(async () => {
+    loadAi();
     await loadAccounts();
     if (done.gmail) await loadFound();
   });
@@ -124,12 +129,13 @@
   </li>
 
   <li class="step" data-state={stateOf('model')}>
-    <header><span class="num">{done.model ? '✓' : '2'}</span><h2>Download the local AI</h2></header>
-    <p>CeeVee's AI runs on this computer, so nothing you write leaves it. It downloads once, and you can keep using CeeVee while it does.</p>
-    <ModelSetup onready={modelReady} />
+    <header><span class="num">{done.model ? '✓' : '2'}</span><h2>Choose where CeeVee writes and scores</h2></header>
+    <p>CeeVee tailors your resume to each job, drafts cover letters and scores how well a listing fits you. Choose where that happens.</p>
+    <AiChoice setup />
+    {#if !cloud}<ModelSetup onready={modelReady} />{/if}
     {#if done.model}
       <div class="payoff" role="status">
-        <strong>🎉 The local AI is ready.</strong>
+        <strong>🎉 {cloud ? 'Turtle AI cloud is on.' : 'The local AI is ready.'}</strong>
         {#if chatOn || chatPane.open}
           <p>Chat is on. Open any page and ask CeeVee about your jobs and applications.</p>
         {:else}
@@ -143,7 +149,7 @@
   <li class="step" data-state={stateOf('resume')}>
     <header><span class="num">{done.resume ? '✓' : '3'}</span><h2>Add your resume</h2></header>
     <p>Upload it and CeeVee shows what it found, you pick what goes into your profile, then the AI gives you feedback on it.</p>
-    {#if !done.model}<p class="note">Reading your resume needs the local AI from step 2.</p>{/if}
+    {#if !done.model}<p class="note">Reading your resume needs the AI from step 2.</p>{/if}
     <ResumeImport onsaved={() => (resumeSaved = true)} />
   </li>
 </ol>

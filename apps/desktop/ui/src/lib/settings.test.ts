@@ -7,6 +7,7 @@ describe('settings tabs', () => {
   });
   it('falls back to the first tab', () => {
     expect(tabOrDefault('accounts')).toBe('accounts');
+    expect(tabOrDefault('ai')).toBe('ai');
     expect(tabOrDefault('nope')).toBe('general');
     expect(tabOrDefault(undefined)).toBe('general');
   });

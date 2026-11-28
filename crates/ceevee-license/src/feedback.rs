@@ -37,10 +37,17 @@ pub fn sign(key: &SigningKey, timestamp: i64, body: &str) -> (String, String) {
 #[cfg(any(windows, target_os = "macos"))]
 const KEY_ACCOUNT: &str = "feedback-install-key";
 
+/// This install's key, read once per run. Turtle AI cloud signs with the same key, so the High
+/// Turtle services see one install.
+pub fn install_key() -> SigningKey {
+    static KEY: std::sync::OnceLock<SigningKey> = std::sync::OnceLock::new();
+    KEY.get_or_init(load_install_key).clone()
+}
+
 /// This install's key: read from the keychain, or made and saved on first use. Where there is no
 /// keychain (or it refuses) a key lasts only until the app closes, which still works but means
 /// the service sees a new install next time.
-fn install_key() -> SigningKey {
+fn load_install_key() -> SigningKey {
     #[cfg(any(windows, target_os = "macos"))]
     {
         if let Ok(entry) = keyring::Entry::new("studio.turtlebox.ceevee", KEY_ACCOUNT) {

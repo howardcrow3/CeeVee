@@ -717,12 +717,14 @@ name = "ceevee-ai"
 version = "0.1.0"
 dependencies = [
  "ceevee-core",
+ "chrono",
  "futures-util",
  "llama-cpp-2",
  "reqwest 0.12.28",
  "serde",
  "serde_json",
  "sha2",
+ "specta",
  "sysinfo",
  "tempfile",
  "tokio",

@@ -67,8 +67,10 @@ export function buildPrompt(summary: string, history: Turn[], message: string): 
 
 /** What to say when a request fails because no model is installed or it stopped. */
 export function friendlyError(e: string): { text: string; needsModel: boolean } {
-  const needsModel = /download the model/i.test(e);
-  return { text: needsModel ? 'The local AI is not installed yet.' : e, needsModel };
+  const noModel = /download the model/i.test(e);
+  // With Turtle AI cloud chosen, the cloud's reason comes first and the model is the way out.
+  const cloudDown = /local AI isn't installed/i.test(e);
+  return { text: noModel ? 'The local AI is not installed yet.' : e, needsModel: noModel || cloudDown };
 }
 
 /** Starter questions, tailored to what exists. */

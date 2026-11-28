@@ -107,6 +107,12 @@ impl<A: Api, K: Anchor> LicenseService<A, K> {
         )
     }
 
+    /// The signed activation token from turtlebox.studio, when a license is activated here.
+    /// Turtle AI cloud trades it for a session.
+    pub async fn activation_token(&self) -> Result<Option<String>> {
+        Ok(self.load().await?.license_blob)
+    }
+
     /// Where the person stands now. The first call on a computer starts the trial;
     /// every call moves the "newest time seen" forward and keeps both copies of the
     /// trial start in step. Needs no network.

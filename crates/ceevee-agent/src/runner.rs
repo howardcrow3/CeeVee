@@ -316,6 +316,8 @@ async fn next_step(
         req.grammar = Some(grammar.to_owned());
         req.max_tokens = 700;
         req.temperature = 0.0;
+        req.task = Some("chat".to_owned());
+        req.schema = Some(schema.clone());
         let raw = worker
             .submit(Priority::Interactive, req, None)
             .result
