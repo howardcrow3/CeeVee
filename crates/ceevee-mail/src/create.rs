@@ -218,9 +218,19 @@ async fn set_review(db: &Db, id: i64, review: &str) -> Result<()> {
     Ok(())
 }
 
-/// Keep a job found in email: it becomes an ordinary application.
+/// Keep a job found in email: it becomes an ordinary application, and its company joins the
+/// watchlist so it is followed up. A blocked company stays blocked.
 pub async fn confirm(db: &Db, id: i64) -> Result<()> {
-    set_review(db, id, "confirmed").await
+    set_review(db, id, "confirmed").await?;
+    sqlx::query(
+        "UPDATE company SET status = 'watchlist' WHERE status = 'normal' \
+         AND id = (SELECT company_id FROM application WHERE id = ?)",
+    )
+    .bind(id)
+    .execute(db.pool())
+    .await
+    .map_err(db_err)?;
+    Ok(())
 }
 
 /// Throw away a job found in email. It leaves the board, its messages become unlinked mail in the
