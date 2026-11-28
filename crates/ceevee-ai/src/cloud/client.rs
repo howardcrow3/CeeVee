@@ -83,6 +83,9 @@ pub struct CloudClient {
     signer: Arc<dyn Signer>,
     config: RwLock<CloudConfig>,
     state: Mutex<State>,
+    /// The last timestamp signed. Ed25519 signatures are deterministic and the service refuses a
+    /// signature it has seen, so two identical requests in the same second must differ by time.
+    last_ts: std::sync::atomic::AtomicI64,
 }
 
 #[derive(Deserialize)]
@@ -151,6 +154,7 @@ impl CloudClient {
             signer,
             config: RwLock::new(CloudConfig::default()),
             state: Mutex::new(State::default()),
+            last_ts: std::sync::atomic::AtomicI64::new(0),
         }
     }
 
@@ -252,7 +256,14 @@ impl CloudClient {
     }
 
     fn headers(&self, body: &str) -> Vec<(&'static str, String)> {
-        let ts = Utc::now().timestamp();
+        let now = Utc::now().timestamp();
+        let ts = match self
+            .last_ts
+            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |last| {
+                Some(now.max(last + 1))
+            }) {
+            Ok(last) | Err(last) => now.max(last + 1),
+        };
         let (install, sig) = self.signer.sign(ts, body);
         vec![
             ("x-ht-app", APP_ID.to_owned()),
