@@ -13,7 +13,7 @@ use ceevee_agent::tools::Registry;
 use serde::Serialize;
 use specta::Type;
 
-use crate::models::{worker_for, Engine};
+use crate::models::Engine;
 
 const PROMPT: &str = "You are CeeVee, a private assistant that helps one person with their job \
 search. Use the tools to look things up or to add or switch off a kind of job. Do only what the \
@@ -86,7 +86,7 @@ pub async fn chat_act(
     message: String,
 ) -> Result<ChatActResult, String> {
     crate::license_cmd::require_write(&lic).await?;
-    let worker = worker_for(&app, &engine)?;
+    let worker = crate::ai_cmd::worker(&app, &engine).await?;
     let policy = Policy::new();
     let harness = Harness {
         worker: &worker,

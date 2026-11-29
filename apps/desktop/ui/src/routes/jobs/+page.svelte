@@ -11,6 +11,8 @@
   import PracticePanel from '$lib/components/PracticePanel.svelte';
   import IntroPanel from '$lib/components/IntroPanel.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
+  import { ai, loadAi } from '$lib/ai-ui.svelte';
+  import { costNote } from '$lib/ai';
 
   let jobs = $state<JobLine[]>([]);
   let loaded = $state(false);
@@ -128,7 +130,18 @@
       loaded = true;
     }
   }
-  onMount(load);
+  onMount(() => {
+    load();
+    loadAi();
+  });
+
+  /** Before a big cloud request, its cost: "Uses about 40 Turtle AI cloud credits." */
+  let writingCost = $derived(
+    [
+      costNote(ai.view?.settings ?? null, ai.view?.features.find((f) => f.feature === 'cover_letter')),
+      costNote(ai.view?.settings ?? null, ai.view?.features.find((f) => f.feature === 'tailor'))
+    ].find((n) => n) ?? ''
+  );
 
   async function search() {
     searching = true;
@@ -233,6 +246,7 @@
           <button disabled={preparing !== null} onclick={() => prepare(open.id)}>{preparing === open.id ? 'Opening' : 'Prepare application'}</button>
           <button class="ghost" onclick={() => { const id = open.id; openId = null; dismiss(id); }}>Dismiss</button>
         </div>
+        {#if writingCost}<p class="note">Cover letters and tailored resumes: {writingCost.charAt(0).toLowerCase()}{writingCost.slice(1)}</p>{/if}
       </aside>
     {/if}
   </div>

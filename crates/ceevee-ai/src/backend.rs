@@ -15,6 +15,11 @@ pub struct GenerateRequest {
     pub grammar: Option<String>,
     pub max_tokens: u32,
     pub temperature: f32,
+    /// The task this prompt belongs to (`tailor_resume`, `chat`, ...). Decides whether Turtle AI
+    /// cloud may answer it and which cloud task name is used. `None` counts as chat.
+    pub task: Option<String>,
+    /// The JSON Schema the answer must match, sent to the cloud in place of the grammar.
+    pub schema: Option<serde_json::Value>,
 }
 
 impl GenerateRequest {
@@ -24,6 +29,8 @@ impl GenerateRequest {
             grammar: None,
             max_tokens: 1024,
             temperature: 0.2,
+            task: None,
+            schema: None,
         }
     }
 }

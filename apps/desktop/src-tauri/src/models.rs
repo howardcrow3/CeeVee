@@ -133,20 +133,34 @@ pub struct Engine {
 }
 
 #[cfg(feature = "llama")]
-fn start_worker(path: PathBuf) -> Result<ceevee_ai::ModelWorker, String> {
-    let backend = ceevee_ai::llama::LlamaCppBackend::new(path);
-    Ok(ceevee_ai::ModelWorker::spawn(
-        backend,
-        std::time::Duration::from_secs(300),
-    ))
+fn local_backend(path: &std::path::Path) -> ceevee_core::Result<Box<dyn ceevee_ai::LlmBackend>> {
+    if !path.exists() {
+        return Err(ceevee_core::Error::Other(
+            "Download the model in Settings first.".into(),
+        ));
+    }
+    Ok(Box::new(ceevee_ai::llama::LlamaCppBackend::new(path)))
 }
 
 #[cfg(not(feature = "llama"))]
-fn start_worker(_path: PathBuf) -> Result<ceevee_ai::ModelWorker, String> {
-    Err("This build of CeeVee does not include the local AI engine.".into())
+fn local_backend(_path: &std::path::Path) -> ceevee_core::Result<Box<dyn ceevee_ai::LlmBackend>> {
+    Err(ceevee_core::Error::Other(
+        "This build of CeeVee does not include the local AI engine.".into(),
+    ))
 }
 
-/// Ask the local model one question and wait for the whole answer.
+/// One worker for everything: Turtle AI cloud for the features sent there, the local model for
+/// the rest and whenever the cloud can't answer. The local model is only loaded when needed.
+fn start_worker(
+    cloud: Arc<ceevee_ai::cloud::CloudClient>,
+    path: PathBuf,
+) -> ceevee_ai::ModelWorker {
+    let backend =
+        ceevee_ai::cloud::RoutedBackend::new(cloud, Box::new(move || local_backend(&path)));
+    ceevee_ai::ModelWorker::spawn(backend, std::time::Duration::from_secs(300))
+}
+
+/// Ask the AI one question and wait for the whole answer.
 #[tauri::command]
 #[specta::specta]
 pub async fn ask_model(
@@ -157,7 +171,8 @@ pub async fn ask_model(
     generate(&app, &engine, prompt).await
 }
 
-/// The model worker, starting the engine if needed.
+/// The model worker, starting the engine if needed. Async commands use `ai_cmd::worker`, which
+/// brings the AI settings up to date first.
 pub fn worker_for(
     app: &tauri::AppHandle,
     engine: &Engine,
@@ -168,12 +183,19 @@ pub fn worker_for(
         .recommend(Role::General, ram)
         .ok_or("This computer does not have enough memory for the built-in models.")?;
     let path = models_dir(app)?.join(&entry.file);
-    if !path.exists() {
+    let cloud = app
+        .try_state::<Arc<ceevee_ai::cloud::CloudClient>>()
+        .ok_or("The AI is still starting. Try again in a moment.")?
+        .inner()
+        .clone();
+    // On this computer only, a missing model is the answer right away. With the cloud chosen the
+    // worker starts anyway and only needs the model if the cloud can't answer.
+    if cloud.config().settings.engine == ceevee_ai::cloud::Engine::Local && !path.exists() {
         return Err("Download the model in Settings first.".into());
     }
     let mut slot = engine.worker.lock().map_err(|e| e.to_string())?;
     if slot.is_none() {
-        *slot = Some(start_worker(path)?);
+        *slot = Some(start_worker(cloud, path));
     }
     slot.clone()
         .ok_or_else(|| "The model did not start.".into())
@@ -185,7 +207,7 @@ pub async fn generate(
     engine: &Engine,
     prompt: String,
 ) -> Result<String, String> {
-    let worker = worker_for(app, engine)?;
+    let worker = crate::ai_cmd::worker(app, engine).await?;
     let job = worker.submit(
         ceevee_ai::Priority::Interactive,
         ceevee_ai::GenerateRequest::new(prompt),

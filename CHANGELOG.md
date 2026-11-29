@@ -4,6 +4,7 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- Turtle AI cloud (optional): in setup and in Settings, AI, choose whether CeeVee's AI runs on this computer or in High Turtle's cloud, which writes noticeably stronger resumes and cover letters in seconds. Each feature can stay local or use the cloud, with its credit cost shown. A consent dialog says exactly what is sent and what never is, your phone number and home address can be hidden from anything sent, and every answer says where it came from. If the cloud is busy, offline or out of credits, CeeVee answers on this computer instead, and when the month's credits are used up it stays local until they reset.
 - When you keep a job that CeeVee found in your email, its company is now added to your watchlist, so the company is followed up. A company you blocked stays blocked.
 - Interview practice: on a job, press Practice for this job to get five likely questions from the posting and your profile, write an answer, and get short coaching feedback from the local AI. Keep any answer as a note with the application so it is there before the real interview.
 - Interview invitations in your email now show on the application card with the time, and an Add to calendar button gives you a calendar file with a reminder an hour before and a short list of what to prepare.

@@ -101,6 +101,8 @@ pub async fn run<T: DeserializeOwned>(
         req.grammar = Some(grammar.clone());
         req.max_tokens = spec.max_tokens;
         req.temperature = spec.temperature;
+        req.task = Some(spec.id.to_owned());
+        req.schema = Some(schema.clone());
         let job = worker.submit(priority, req, None);
         let raw = job
             .result

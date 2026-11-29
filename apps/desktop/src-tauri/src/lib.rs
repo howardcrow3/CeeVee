@@ -1,6 +1,7 @@
 //! CeeVee desktop shell: window, tray, single instance and the typed command
 //! surface the UI calls. Domain logic lives in the `ceevee-*` crates.
 
+mod ai_cmd;
 mod analytics_cmd;
 mod apply_tool;
 mod chat_act;
@@ -43,6 +44,11 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             license_cmd::activate_license,
             license_cmd::deactivate_license,
             license_cmd::open_license_page,
+            ai_cmd::ai_settings,
+            ai_cmd::set_ai_settings,
+            ai_cmd::ai_check,
+            ai_cmd::ai_status,
+            ai_cmd::open_turtle_ai_page,
             diagnostics::diagnostics,
             diagnostics::dismiss_crash,
             diagnostics::open_log_folder,
@@ -238,6 +244,7 @@ pub fn run() {
             app.manage(bus);
             app.manage(mail_cmd::GoogleSignIn::default());
             license_cmd::setup(app, db.clone());
+            ai_cmd::setup(app);
             analytics_cmd::setup(app, db.clone());
             extension_cmd::setup(app, db.clone());
             deep_link::setup(app);

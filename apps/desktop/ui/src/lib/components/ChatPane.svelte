@@ -5,10 +5,14 @@
   import { actionNotes, buildPrompt, wantsAction, focusLine, loadChatContext, contextChip, contextSummary, friendlyError, suggestions, type ChatContext, type Turn } from '$lib/chat';
   import { openSettings } from '$lib/settings-ui.svelte';
   import ModelSetup from './ModelSetup.svelte';
+  import { ai, loadAi, loadLastAnswer } from '$lib/ai-ui.svelte';
+  import { answerNote, engineLabel, usesCloud } from '$lib/ai';
 
   let { focus = '', compact = false }: { focus?: string; compact?: boolean } = $props();
   let context = $state<ChatContext>({ jobs: [], applications: [], jobTypes: [], waiting: 0 });
-  let turns = $state<(Turn & { needsModel?: boolean; notes?: string[] })[]>([]);
+  let turns = $state<(Turn & { needsModel?: boolean; notes?: string[]; source?: string })[]>([]);
+  let settings = $derived(ai.view?.settings ?? null);
+  let cloudChat = $derived(settings ? usesCloud(settings, 'chat') : false);
   let draft = $state('');
   let thinking = $state(false);
   let list: HTMLDivElement | undefined = $state();
@@ -16,8 +20,14 @@
   let atTop = $derived(!compact && turns.length === 0 && !thinking);
 
   onMount(async () => {
+    if (!ai.view) loadAi();
     context = await loadChatContext();
   });
+
+  /** Where the last answer came from: a receipt for the cloud, or why it fell back. */
+  async function source(): Promise<string | undefined> {
+    return answerNote(await loadLastAnswer()) || undefined;
+  }
 
   async function send(text: string) {
     const message = text.trim();
@@ -32,7 +42,7 @@
       if (wantsAction(message)) {
         const a = await commands.chatAct(message);
         if (a.status === 'ok') {
-          turns = [...turns, { role: 'assistant', text: a.data.reply, notes: actionNotes(a.data.did, a.data.waiting) }];
+          turns = [...turns, { role: 'assistant', text: a.data.reply, notes: actionNotes(a.data.did, a.data.waiting), source: await source() }];
           context = await loadChatContext();
           return;
         }
@@ -41,7 +51,7 @@
         return;
       }
       const r = await commands.askModel(buildPrompt(contextSummary(context) + focusLine(focus), history, message));
-      if (r.status === 'ok') turns = [...turns, { role: 'assistant', text: r.data.trim() || 'I have nothing to add.' }];
+      if (r.status === 'ok') turns = [...turns, { role: 'assistant', text: r.data.trim() || 'I have nothing to add.', source: await source() }];
       else {
         const f = friendlyError(r.error);
         turns = [...turns, { role: 'assistant', text: f.text, needsModel: f.needsModel }];
@@ -68,10 +78,11 @@
   <textarea aria-label="Message CeeVee" rows="2" placeholder={focus ? 'Ask about this' : 'Ask about your jobs and applications'} bind:value={draft} onkeydown={onKey}></textarea>
   <div class="bar">
     <span class="note">{contextChip(context)}. Conversations are not saved yet.</span>
+    <button type="button" class="engine" title="Change where AI runs" onclick={() => openSettings('ai')}><span class="dot" class:on={cloudChat}></span>{engineLabel(settings)}</button>
     <button onclick={() => send(draft)} disabled={thinking || draft.trim() === ''}>Send</button>
   </div>
 </div>
-<ModelSetup />
+{#if !(cloudChat && ai.view?.licensed)}<ModelSetup />{/if}
 {/snippet}
 
 <div class="chat" class:compact class:top={atTop}>
@@ -99,7 +110,8 @@
             <span class="who">{t.role === 'user' ? 'You' : 'CeeVee'}</span>
             <p>{t.text}</p>
             {#if t.notes}{#each t.notes as n (n)}<span class="note">{n}</span>{/each}{/if}
-            {#if t.needsModel}<button class="link" onclick={() => openSettings('general')}>Download it in Settings</button>{/if}
+            {#if t.source}<span class="note source">{t.source}</span>{/if}
+            {#if t.needsModel}<button class="link" onclick={() => openSettings('ai')}>Download it in Settings</button>{/if}
           </li>
         {/each}
         {#if thinking}<li class="assistant"><span class="who">CeeVee</span><p class="note">Thinking</p></li>{/if}
@@ -134,4 +146,9 @@
   .composer textarea:focus { outline: none; }
   .composer:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
   .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .bar .note { flex: 1; min-width: 0; }
+  .engine { background: var(--paper); color: var(--body); border: 1px solid var(--line); border-radius: var(--r-pill); font-weight: 400; font-size: 12px; white-space: nowrap; }
+  .engine .dot { margin-right: 6px; }
+  .engine:hover:not(:disabled) { background: var(--hover); border-color: var(--line); color: var(--ink); }
+  .source { font-size: 11.5px; padding: 0 4px; }
 </style>

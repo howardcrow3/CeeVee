@@ -2,7 +2,7 @@
   import { settingsTabs, type SettingsTab } from '$lib/settings';
   import { settingsUi, closeSettings } from '$lib/settings-ui.svelte';
   import LicensePanel from './LicensePanel.svelte';
-  import LocalAiPanel from './LocalAiPanel.svelte';
+  import AiPanel from './AiPanel.svelte';
   import BoardsPanel from './BoardsPanel.svelte';
   import MailAccountPanel from './MailAccountPanel.svelte';
   import AnalyticsPanel from './AnalyticsPanel.svelte';
@@ -40,7 +40,8 @@
       <div class="body">
         {#if settingsUi.tab === 'general'}
           <LicensePanel />
-          <LocalAiPanel />
+        {:else if settingsUi.tab === 'ai'}
+          <AiPanel />
         {:else if settingsUi.tab === 'search'}
           <BoardsPanel />
         {:else if settingsUi.tab === 'accounts'}

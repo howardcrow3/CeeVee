@@ -400,7 +400,7 @@ pub async fn draft_mail_reply(
     again: bool,
 ) -> Result<ReplyResult, String> {
     require_write(&lic).await?;
-    let worker = worker_for(&app, &engine)?;
+    let worker = crate::ai_cmd::worker(&app, &engine).await?;
     let r = ceevee_mail::reply::draft_reply(&db, &worker, i64::from(id), &instructions, again)
         .await
         .map_err(e)?;

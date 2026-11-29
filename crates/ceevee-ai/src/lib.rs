@@ -1,9 +1,11 @@
-//! Local AI: model catalog, hardware check and resumable model downloads.
+//! AI: model catalog, hardware check, resumable model downloads, and the optional Turtle AI
+//! cloud backend ([`cloud`]).
 //! The llama.cpp runtime, tasks and grammars arrive in later PRs
 //! (docs/TECHNICAL_PLAN.md, section 5).
 
 pub mod backend;
 pub mod catalog;
+pub mod cloud;
 pub mod download;
 pub mod eval;
 pub mod grammar;

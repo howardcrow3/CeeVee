@@ -379,7 +379,7 @@ pub async fn preview_resume_import(
     if text.trim().is_empty() {
         return Err("Paste the text of your resume first.".into());
     }
-    let worker = crate::models::worker_for(&app, &engine)?;
+    let worker = crate::ai_cmd::worker(&app, &engine).await?;
     let out: ceevee_ai::task::TaskOutput<ceevee_profile::ResumeDraft> = ceevee_ai::task::run(
         &worker,
         &ceevee_ai::task::IMPORT_RESUME,
@@ -892,7 +892,7 @@ pub async fn draft_for_job(
     instructions: String,
 ) -> Result<JobDraft, String> {
     let (posting, _) = posting_text(&db, i64::from(id)).await?;
-    let worker = crate::models::worker_for(&app, &engine)?;
+    let worker = crate::ai_cmd::worker(&app, &engine).await?;
     let mut before = String::new();
     let draft = match kind.as_str() {
         "cover_letter" => {
@@ -1013,7 +1013,7 @@ pub async fn practice_questions(
     let profile = ceevee_mail::reply::profile_text(&db)
         .await
         .map_err(|e| e.to_string())?;
-    let worker = crate::models::worker_for(&app, &engine)?;
+    let worker = crate::ai_cmd::worker(&app, &engine).await?;
     ceevee_docs::practice::questions(&worker, &profile, &posting)
         .await
         .map_err(|e| e.to_string())
@@ -1034,7 +1034,7 @@ pub async fn practice_feedback(
     let profile = ceevee_mail::reply::profile_text(&db)
         .await
         .map_err(|e| e.to_string())?;
-    let worker = crate::models::worker_for(&app, &engine)?;
+    let worker = crate::ai_cmd::worker(&app, &engine).await?;
     ceevee_docs::practice::feedback(&worker, &question, &answer, &profile, &posting)
         .await
         .map_err(|e| e.to_string())

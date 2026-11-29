@@ -18,6 +18,18 @@ export const commands = {
 	 *  fixed addresses can be opened.
 	 */
 	openLicensePage: (which: string) => typedError<null, string>(__TAURI_INVOKE("open_license_page", { which })),
+	aiSettings: () => typedError<AiView_Serialize, string>(__TAURI_INVOKE("ai_settings")),
+	/**
+	 *  Save the AI choice. Setup and Settings both call this, so they always agree. Choosing the cloud
+	 *  needs the consent dialog first.
+	 */
+	setAiSettings: (settings: AiSettings_Deserialize) => typedError<AiView_Serialize, string>(__TAURI_INVOKE("set_ai_settings", { settings })),
+	/**  Check the service and, when the cloud is chosen, fetch the plan and credits. */
+	aiCheck: () => typedError<AiCheck_Serialize, string>(__TAURI_INVOKE("ai_check")),
+	/**  Who answered last, for the line under an answer. (Async because it borrows state.) */
+	aiStatus: () => typedError<CloudStatus_Serialize, string>(__TAURI_INVOKE("ai_status")),
+	/**  Open the Turtle AI page on turtlebox.studio, where the add-on is bought. */
+	openTurtleAiPage: () => typedError<null, string>(__TAURI_INVOKE("open_turtle_ai_page")),
 	diagnostics: () => typedError<Diagnostics_Serialize, string>(__TAURI_INVOKE("diagnostics")),
 	/**  The person has read the crash notice. */
 	dismissCrash: () => typedError<null, string>(__TAURI_INVOKE("dismiss_crash")),
@@ -104,7 +116,7 @@ export const commands = {
 	modelProgress: () => __TAURI_INVOKE<DownloadProgress>("model_progress"),
 	/**  Stop the download. What was fetched is kept, so starting again resumes. */
 	cancelModelDownload: () => __TAURI_INVOKE<void>("cancel_model_download"),
-	/**  Ask the local model one question and wait for the whole answer. */
+	/**  Ask the AI one question and wait for the whole answer. */
 	askModel: (prompt: string) => typedError<string, string>(__TAURI_INVOKE("ask_model", { prompt })),
 	/**  Run one chat message through the agent and return what it said and did. */
 	chatAct: (message: string) => typedError<ChatActResult, string>(__TAURI_INVOKE("chat_act", { message })),
@@ -248,6 +260,98 @@ export const commands = {
 };
 
 /* Types */
+/**  What the cloud says right now, for the AI tab. */
+export type AiCheck = AiCheck_Serialize | AiCheck_Deserialize;
+
+/**  What the cloud says right now, for the AI tab. */
+export type AiCheck_Deserialize = {
+	/**  The service answered its health check. */
+	reachable: boolean,
+	/**  `on`, `paid-only` or `off`; empty when unreachable. */
+	mode: string,
+	status: CloudStatus_Deserialize,
+	/**  Why the cloud can't be used now, in one sentence; empty when it can. */
+	problem: string,
+};
+
+/**  What the cloud says right now, for the AI tab. */
+export type AiCheck_Serialize = {
+	/**  The service answered its health check. */
+	reachable: boolean,
+	/**  `on`, `paid-only` or `off`; empty when unreachable. */
+	mode: string,
+	status: CloudStatus_Serialize,
+	/**  Why the cloud can't be used now, in one sentence; empty when it can. */
+	problem: string,
+};
+
+/**
+ *  The AI choice, made once in setup and kept in Settings, AI. Setup and Settings write the same
+ *  value.
+ */
+export type AiSettings = AiSettings_Serialize | AiSettings_Deserialize;
+
+/**
+ *  The AI choice, made once in setup and kept in Settings, AI. Setup and Settings write the same
+ *  value.
+ */
+export type AiSettings_Deserialize = {
+	engine?: Engine,
+	/**  The person has seen and accepted the cloud consent dialog. Cloud is never used without it. */
+	consented?: boolean,
+	/**
+	 *  Replace the phone number and home address with placeholders before anything is sent, and
+	 *  put them back in the answer.
+	 */
+	hide_contact?: boolean,
+	/**  Features that use the cloud when `engine` is cloud. The rest stay on this computer. */
+	cloud_features?: Feature[],
+	/**  The setup step has been answered. */
+	chosen?: boolean,
+};
+
+/**
+ *  The AI choice, made once in setup and kept in Settings, AI. Setup and Settings write the same
+ *  value.
+ */
+export type AiSettings_Serialize = {
+	engine: Engine,
+	/**  The person has seen and accepted the cloud consent dialog. Cloud is never used without it. */
+	consented: boolean,
+	/**
+	 *  Replace the phone number and home address with placeholders before anything is sent, and
+	 *  put them back in the answer.
+	 */
+	hide_contact: boolean,
+	/**  Features that use the cloud when `engine` is cloud. The rest stay on this computer. */
+	cloud_features: Feature[],
+	/**  The setup step has been answered. */
+	chosen: boolean,
+};
+
+/**  Everything the AI tab and the setup step show. */
+export type AiView = AiView_Serialize | AiView_Deserialize;
+
+/**  Everything the AI tab and the setup step show. */
+export type AiView_Deserialize = {
+	settings: AiSettings_Deserialize,
+	/**  The per-feature switches, in display order, with what each sends and costs. */
+	features: FeatureInfo[],
+	status: CloudStatus_Deserialize,
+	/**  A license is activated on this computer (the cloud needs one). */
+	licensed: boolean,
+};
+
+/**  Everything the AI tab and the setup step show. */
+export type AiView_Serialize = {
+	settings: AiSettings_Serialize,
+	/**  The per-feature switches, in display order, with what each sends and costs. */
+	features: FeatureInfo[],
+	status: CloudStatus_Serialize,
+	/**  A license is activated on this computer (the cloud needs one). */
+	licensed: boolean,
+};
+
 export type AnalyticsView = {
 	/**  `unset` (not asked yet), `granted` or `denied`. */
 	consent: string,
@@ -346,6 +450,52 @@ export type ChatEdit = {
 	doc: DocView,
 };
 
+/**  What is known about the account, from the last session or answer. */
+export type CloudStatus = CloudStatus_Serialize | CloudStatus_Deserialize;
+
+/**  What is known about the account, from the last session or answer. */
+export type CloudStatus_Deserialize = {
+	/**  `turtle-ai`, `turtle-ai-ceevee` or `trial`. */
+	plan?: string | null,
+	credits?: Credits | null,
+	/**  Credits ran out: until this time every request goes to this computer without asking. */
+	out_until?: string | null,
+	/**  `402 NO_PLAN` was answered: no plan and the trial is used. Cleared by a good session. */
+	no_plan: boolean,
+	/**  The most recent answer of any feature. */
+	last?: LastAnswer_Deserialize | null,
+	/**
+	 *  The most recent chat answer, for the line under it. Kept apart so a background task that
+	 *  finishes meanwhile (an email label, a job score) can't take its place.
+	 */
+	last_chat?: LastAnswer_Deserialize | null,
+};
+
+/**  What is known about the account, from the last session or answer. */
+export type CloudStatus_Serialize = {
+	/**  `turtle-ai`, `turtle-ai-ceevee` or `trial`. */
+	plan: string | null,
+	credits: Credits | null,
+	/**  Credits ran out: until this time every request goes to this computer without asking. */
+	out_until: string | null,
+	/**  `402 NO_PLAN` was answered: no plan and the trial is used. Cleared by a good session. */
+	no_plan: boolean,
+	/**  The most recent answer of any feature. */
+	last: LastAnswer_Serialize | null,
+	/**
+	 *  The most recent chat answer, for the line under it. Kept apart so a background task that
+	 *  finishes meanwhile (an email label, a job score) can't take its place.
+	 */
+	last_chat: LastAnswer_Serialize | null,
+};
+
+/**  Credits this month, as the service reports them. */
+export type Credits = {
+	used: number,
+	limit: number,
+	resetsAt: string,
+};
+
 export type Diagnostics = Diagnostics_Serialize | Diagnostics_Deserialize;
 
 export type Diagnostics_Deserialize = {
@@ -400,6 +550,9 @@ export type DueLine = {
 	never_contacted: boolean,
 };
 
+/**  Where AI runs. There is no "off": AI is what CeeVee does, so the only choice is where. */
+export type Engine = "local" | "cloud";
+
 /**  Events published by feature crates. Variants are added as features land. */
 export type Event = 
 /**  A job row changed state or progress (`job` table). */
@@ -418,6 +571,38 @@ export type ExtensionView = {
 	/**  A browser asking to connect, waiting for approval: its id and name. Empty when none. */
 	pending_id: string,
 	pending_browser: string,
+};
+
+/**  Why an answer came from this computer although the cloud was chosen. */
+export type Fallback = 
+/**  `402 CREDITS`: this month's credits are used up. */
+"credits" | 
+/**  `402 NO_PLAN`: no Turtle AI plan and the trial credits are used. */
+"no_plan" | 
+/**  `429`: too many requests at once. */
+"busy" | 
+/**  `503`, a network error or a timeout. */
+"unreachable" | 
+/**  `403 LICENCE`, or no activated licence on this computer. */
+"licence" | 
+/**  `413 TOO_LARGE`. */
+"too_large" | 
+/**  Anything else the service refused. */
+"refused";
+
+/**  A group of tasks the person can send to the cloud or keep local, one switch each in Settings. */
+export type Feature = "tailor" | "cover_letter" | "score" | "interview" | "chat" | "reading" | "email";
+
+/**  What a feature is called, what it sends and what it usually costs, for the Settings list. */
+export type FeatureInfo = {
+	feature: Feature,
+	label: string,
+	/**  What is sent when it runs in the cloud. */
+	sends: string,
+	/**  Typical credits for one use. One credit is $0.001 of model cost. */
+	credits: number,
+	/**  What one use is, after "about N credits". */
+	per: string,
 };
 
 /**  What the user filled in on the feedback form. */
@@ -613,6 +798,41 @@ export type KnownLine_Serialize = {
 	name: string,
 	title: string | null,
 	profile_url: string | null,
+};
+
+/**  The most recent answer, for the banner under it. */
+export type LastAnswer = LastAnswer_Serialize | LastAnswer_Deserialize;
+
+/**  The most recent answer, for the banner under it. */
+export type LastAnswer_Deserialize = {
+	/**  True when Turtle AI cloud answered. */
+	cloud: boolean,
+	feature: Feature,
+	/**  Set when the cloud was chosen but this computer answered. */
+	fallback?: Fallback | null,
+	/**  The banner text; empty when there is nothing to say. */
+	message: string,
+	/**  Credits the cloud answer used. */
+	credits: number,
+	/**  What was sent, in words ("Your resume and the job listing"), for the receipt. */
+	sent: string,
+	at: string,
+};
+
+/**  The most recent answer, for the banner under it. */
+export type LastAnswer_Serialize = {
+	/**  True when Turtle AI cloud answered. */
+	cloud: boolean,
+	feature: Feature,
+	/**  Set when the cloud was chosen but this computer answered. */
+	fallback: Fallback | null,
+	/**  The banner text; empty when there is nothing to say. */
+	message: string,
+	/**  Credits the cloud answer used. */
+	credits: number,
+	/**  What was sent, in words ("Your resume and the job listing"), for the receipt. */
+	sent: string,
+	at: string,
 };
 
 /**  What the license screen and the banner need. */

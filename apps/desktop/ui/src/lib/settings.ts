@@ -1,6 +1,7 @@
 /** The tabs of the settings modal, in order. Add a tab here and map it to a component in SettingsModal. */
 export const settingsTabs = [
   { id: 'general', label: 'General' },
+  { id: 'ai', label: 'AI' },
   { id: 'search', label: 'Job search' },
   { id: 'accounts', label: 'Accounts' },
   { id: 'browser', label: 'Browser' },
