@@ -172,8 +172,7 @@ pub async fn ai_check(
     if !reachable {
         problem = ceevee_ai::cloud::Fallback::Unreachable.reason(None);
     } else if mode == "off" {
-        problem = "Turtle AI cloud is paused for maintenance. CeeVee uses this computer meanwhile."
-            .into();
+        problem = "Turtle AI cloud is paused for maintenance.".into();
     } else if cfg.settings.engine == Engine::Cloud && cfg.settings.consented {
         if let Err(f) = cloud.refresh_usage().await {
             let st = cloud.status();

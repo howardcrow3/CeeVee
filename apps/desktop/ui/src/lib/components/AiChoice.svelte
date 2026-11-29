@@ -66,6 +66,9 @@
     <input type="checkbox" checked={s.hide_contact} onchange={(e) => setHide(e.currentTarget.checked)} />
     Hide my phone number and home address from anything sent to the cloud
   </label>
+  {#if cloud && !ai.view?.licensed}
+    <p class="warn" role="status">Turtle AI cloud needs an activated CeeVee license. Until you activate one in Settings, General, CeeVee uses this computer, so download the local AI too.</p>
+  {/if}
   {#if setup}<p class="note">You can change this any time in Settings, AI.</p>{/if}
   {#if ai.error}<p role="alert">{ai.error}</p>{/if}
   <CloudConsent bind:open={consentOpen} hideContact={s.hide_contact} onaccept={accepted} ondecline={declined} />
@@ -92,5 +95,6 @@
   .check { display: flex; gap: 8px; align-items: center; font-size: 13px; cursor: pointer; }
   .check input { accent-color: var(--ink); }
   p { margin: 0; }
+  .warn { padding: 8px 12px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--ink); font-size: 13px; }
   @media (max-width: 560px) { .choice { grid-template-columns: auto minmax(0, 1fr); } .side { grid-column: 2; } }
 </style>

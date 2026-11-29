@@ -18,7 +18,7 @@ import {
 
 const local: AiSettings = { engine: 'local', consented: false, hide_contact: true, cloud_features: ['tailor', 'chat'], chosen: true };
 const cloud: AiSettings = { ...local, engine: 'cloud', consented: true };
-const status: CloudStatus = { plan: null, credits: null, out_until: null, no_plan: false, last: null };
+const status: CloudStatus = { plan: null, credits: null, out_until: null, no_plan: false, last: null, last_chat: null };
 const credits = (used: number, limit = 1000) => ({ used, limit, resetsAt: '2026-12-01T00:00:00Z' });
 
 describe('credits', () => {
@@ -35,7 +35,7 @@ describe('credits', () => {
   it('warns at 80% and when used up', () => {
     expect(creditWarning(credits(799))).toBe('');
     expect(creditWarning(credits(800))).toBe(
-      "You've used 800 of 1,000 cloud credits. AI switches to this computer on 1 Dec or when they run out."
+      "You've used 800 of 1,000 cloud credits. When they run out, AI uses this computer until they reset on 1 Dec."
     );
     expect(creditWarning(credits(1000))).toBe('Cloud credits are used up until 1 Dec. AI uses this computer until then.');
     expect(creditWarning(null)).toBe('');
@@ -78,10 +78,12 @@ describe('settings', () => {
     expect(costNote(null, tailor)).toBe('');
   });
   it('counts the setup step done for cloud or an installed model', () => {
-    expect(aiStepDone(cloud, false)).toBe(true);
-    expect(aiStepDone(local, false)).toBe(false);
-    expect(aiStepDone(local, true)).toBe(true);
-    expect(aiStepDone(null, false)).toBe(false);
+    expect(aiStepDone(cloud, true, false)).toBe(true);
+    expect(aiStepDone(cloud, false, false)).toBe(false);
+    expect(aiStepDone(cloud, false, true)).toBe(true);
+    expect(aiStepDone(local, true, false)).toBe(false);
+    expect(aiStepDone(local, false, true)).toBe(true);
+    expect(aiStepDone(null, false, false)).toBe(false);
   });
 });
 

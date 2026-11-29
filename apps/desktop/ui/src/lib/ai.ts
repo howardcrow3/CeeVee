@@ -39,10 +39,9 @@ export function meterPercent(c: Credits): number {
 export function creditWarning(c: Credits | null | undefined): string {
   if (!c || c.limit <= 0) return '';
   const reset = shortDate(c.resetsAt);
-  const on = reset ? ` on ${reset}` : ' next month';
   if (c.used >= c.limit) return `Cloud credits are used up until${reset ? ` ${reset}` : ' next month'}. AI uses this computer until then.`;
   if (c.used / c.limit >= 0.8)
-    return `You've used ${number.format(c.used)} of ${number.format(c.limit)} cloud credits. AI switches to this computer${on} or when they run out.`;
+    return `You've used ${number.format(c.used)} of ${number.format(c.limit)} cloud credits. When they run out, AI uses this computer until they reset${reset ? ` on ${reset}` : ' next month'}.`;
   return '';
 }
 
@@ -81,10 +80,14 @@ export function costNote(s: AiSettings | null, info: FeatureInfo | undefined): s
   return `Uses about ${info.credits} Turtle AI cloud credits.`;
 }
 
-/** The AI setup step is done: cloud chosen and agreed to, or the local model installed. */
-export function aiStepDone(s: AiSettings | null, modelInstalled: boolean): boolean {
-  if (s?.engine === 'cloud' && s.consented) return true;
-  return modelInstalled;
+/** The cloud can answer: chosen, agreed to, and a license activated (the service needs one). */
+export function cloudReady(s: AiSettings | null, licensed: boolean): boolean {
+  return s?.engine === 'cloud' && s.consented && licensed;
+}
+
+/** The AI setup step is done: the cloud ready to answer, or the local model installed. */
+export function aiStepDone(s: AiSettings | null, licensed: boolean, modelInstalled: boolean): boolean {
+  return cloudReady(s, licensed) || modelInstalled;
 }
 
 /** The line under an answer: where it came from and, for the cloud, what was sent and its cost. */

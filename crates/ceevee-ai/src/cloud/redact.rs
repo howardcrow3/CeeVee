@@ -110,7 +110,9 @@ impl Redactor {
 }
 
 /// Runs of digits and phone punctuation with 10 to 15 digits, optionally starting with `+`.
-/// Dates ("2019-2021", "2020-01-31") have 8 digits or fewer and are left alone.
+/// Dates ("2019-2021", "2020-01-31") have 8 digits or fewer and are left alone; a spaced dash
+/// ("2019-01 - 2021-06") ends a run, and a run with two years in it ("2019 2020 2021") is a list
+/// of years, not a phone number.
 pub fn find_phones(text: &str) -> Vec<String> {
     let chars: Vec<char> = text.chars().collect();
     let mut out = Vec::new();
@@ -129,7 +131,10 @@ pub fn find_phones(text: &str) -> Vec<String> {
             let d = chars[j];
             if d.is_ascii_digit() {
                 digits += 1;
-            } else if !(matches!(d, ' ' | '-' | '.' | '(' | ')') || (d == '+' && j == i)) {
+            } else if (matches!(d, '-' | '–') && j > i && chars[j - 1] == ' ')
+                || !(matches!(d, ' ' | '-' | '.' | '(' | ')') || (d == '+' && j == i))
+            {
+                // A spaced dash separates two things, such as the ends of a date range.
                 break;
             }
             j += 1;
@@ -140,8 +145,12 @@ pub fn find_phones(text: &str) -> Vec<String> {
             end -= 1;
         }
         let followed_by_word = end < chars.len() && chars[end].is_alphanumeric();
-        if (10..=15).contains(&digits) && !followed_by_word {
-            let s: String = chars[i..end].iter().collect();
+        let s: String = chars[i..end].iter().collect();
+        let years = s
+            .split(|c: char| !c.is_ascii_digit())
+            .filter(|g| g.len() == 4 && (g.starts_with("19") || g.starts_with("20")))
+            .count();
+        if (10..=15).contains(&digits) && !followed_by_word && years < 2 {
             let s = s.trim().to_owned();
             if !out.contains(&s) {
                 out.push(s);
@@ -155,6 +164,8 @@ pub fn find_phones(text: &str) -> Vec<String> {
 }
 
 /// "<number> <up to four words> <street word>", such as "1234 NE 5th St" or "12 Oak Street".
+/// The words after the number and the street word must be capitalised (or numbers, like "5th"),
+/// so a sentence such as "40% and helped drive growth" is never taken for an address.
 pub fn find_street_addresses(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     for line in text.lines() {
@@ -166,7 +177,18 @@ pub fn find_street_addresses(text: &str) -> Vec<String> {
             if !is_number || (*start > 0 && line[..*start].ends_with(['$', '£', '€'])) {
                 continue;
             }
-            for (end_start, end_word) in words.iter().skip(k + 2).take(4) {
+            let named = |w: &str| {
+                w.chars()
+                    .next()
+                    .is_some_and(|c| c.is_uppercase() || c.is_ascii_digit())
+            };
+            for (n, (end_start, end_word)) in words.iter().enumerate().skip(k + 1).take(5) {
+                if !named(end_word) {
+                    break;
+                }
+                if n < k + 2 {
+                    continue;
+                }
                 let bare = end_word.trim_end_matches(['.', ',']).to_ascii_lowercase();
                 if STREET_WORDS.contains(&bare.as_str()) {
                     let end = end_start + end_word.trim_end_matches(',').len();

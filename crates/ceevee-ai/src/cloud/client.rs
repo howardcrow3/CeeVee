@@ -63,7 +63,11 @@ pub struct CloudStatus {
     pub out_until: Option<String>,
     /// `402 NO_PLAN` was answered: no plan and the trial is used. Cleared by a good session.
     pub no_plan: bool,
+    /// The most recent answer of any feature.
     pub last: Option<LastAnswer>,
+    /// The most recent chat answer, for the line under it. Kept apart so a background task that
+    /// finishes meanwhile (an email label, a job score) can't take its place.
+    pub last_chat: Option<LastAnswer>,
 }
 
 struct Session {
@@ -75,11 +79,21 @@ struct Session {
 struct State {
     session: Option<Session>,
     status: CloudStatus,
+    /// After the cloud didn't answer, requests stay local until this time instead of each one
+    /// waiting for the same timeout.
+    cool_until: Option<DateTime<Utc>>,
 }
+
+/// How long requests stay on this computer after the cloud was unreachable.
+const COOLDOWN: chrono::TimeDelta = chrono::TimeDelta::minutes(2);
 
 pub struct CloudClient {
     base: String,
+    /// For the Settings commands, on the app's runtime.
     http: reqwest::Client,
+    /// For answers, on the model worker's own runtime. A pooled connection is driven by the
+    /// runtime that opened it, so the two must not share one client.
+    worker_http: reqwest::Client,
     signer: Arc<dyn Signer>,
     config: RwLock<CloudConfig>,
     state: Mutex<State>,
@@ -130,6 +144,23 @@ pub struct Answer {
     pub credits: u32,
 }
 
+/// Run `fut`, giving up with `Cancelled` soon after `cancel` is set.
+async fn until_cancelled<T>(
+    cancel: &AtomicBool,
+    fut: impl std::future::Future<Output = Result<T, CloudError>>,
+) -> Result<T, CloudError> {
+    let mut fut = std::pin::pin!(fut);
+    loop {
+        if cancel.load(Ordering::Relaxed) {
+            return Err(CloudError::Cancelled);
+        }
+        tokio::select! {
+            r = &mut fut => return r,
+            () = tokio::time::sleep(Duration::from_millis(200)) => {}
+        }
+    }
+}
+
 async fn read_json<T: serde::de::DeserializeOwned>(res: reqwest::Response) -> Option<T> {
     serde_json::from_str(&res.text().await.ok()?).ok()
 }
@@ -140,17 +171,20 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 
 impl CloudClient {
     pub fn new(base: impl Into<String>, signer: Arc<dyn Signer>) -> Self {
-        let http = reqwest::Client::builder()
-            .connect_timeout(Duration::from_secs(10))
-            // Long writing on the larger model can take a minute; anything past this is treated
-            // as unreachable and answered locally.
-            .timeout(Duration::from_secs(150))
-            .user_agent(concat!("CeeVee/", env!("CARGO_PKG_VERSION")))
-            .build()
-            .unwrap_or_default();
+        let make = || {
+            reqwest::Client::builder()
+                .connect_timeout(Duration::from_secs(10))
+                // Long writing on the larger model can take a minute; anything past this is
+                // treated as unreachable and answered locally.
+                .timeout(Duration::from_secs(150))
+                .user_agent(concat!("CeeVee/", env!("CARGO_PKG_VERSION")))
+                .build()
+                .unwrap_or_default()
+        };
         Self {
             base: base.into().trim_end_matches('/').to_owned(),
-            http,
+            http: make(),
+            worker_http: make(),
             signer,
             config: RwLock::new(CloudConfig::default()),
             state: Mutex::new(State::default()),
@@ -191,6 +225,9 @@ impl CloudClient {
             return Err(Some(Fallback::Licence));
         }
         let st = lock(&self.state);
+        if st.cool_until.is_some_and(|c| c > now) {
+            return Err(Some(Fallback::Unreachable));
+        }
         if let Some(until) = st
             .status
             .out_until
@@ -211,7 +248,7 @@ impl CloudClient {
         let message = fallback
             .map(|f| f.message(st.status.out_until.as_deref().or(resets.as_deref())))
             .unwrap_or_default();
-        st.status.last = Some(LastAnswer {
+        let answer = LastAnswer {
             cloud,
             feature,
             fallback,
@@ -223,7 +260,11 @@ impl CloudClient {
                 String::new()
             },
             at: Utc::now().to_rfc3339(),
-        });
+        };
+        if feature == Feature::Chat {
+            st.status.last_chat = Some(answer.clone());
+        }
+        st.status.last = Some(answer);
     }
 
     fn note_credits(&self, credits: Option<Credits>) {
@@ -273,12 +314,12 @@ impl CloudClient {
 
     async fn post(
         &self,
+        http: &reqwest::Client,
         path: &str,
         body: String,
         token: Option<&str>,
     ) -> Result<reqwest::Response, CloudError> {
-        let mut req = self
-            .http
+        let mut req = http
             .post(format!("{}{path}", self.base))
             .header("content-type", "application/json");
         for (k, v) in self.headers(&body) {
@@ -315,7 +356,7 @@ impl CloudClient {
     }
 
     /// A valid token, starting or renewing the session when it has less than 5 minutes left.
-    async fn token(&self) -> Result<String, CloudError> {
+    async fn token(&self, http: &reqwest::Client) -> Result<String, CloudError> {
         {
             let st = lock(&self.state);
             if let Some(s) = &st.session {
@@ -332,14 +373,17 @@ impl CloudClient {
             "platform": cfg.platform,
         })
         .to_string();
-        let res = self.post("/v1/session", body, None).await.map_err(|e| {
-            // A 401 on the session itself is a signature problem, not an expired token.
-            if e == CloudError::Reauth {
-                CloudError::Fallback(Fallback::Refused)
-            } else {
-                e
-            }
-        })?;
+        let res = self
+            .post(http, "/v1/session", body, None)
+            .await
+            .map_err(|e| {
+                // A 401 on the session itself is a signature problem, not an expired token.
+                if e == CloudError::Reauth {
+                    CloudError::Fallback(Fallback::Refused)
+                } else {
+                    e
+                }
+            })?;
         let reply: SessionReply = read_json(res)
             .await
             .ok_or(CloudError::Fallback(Fallback::Unreachable))?;
@@ -369,7 +413,7 @@ impl CloudClient {
             CloudError::Fallback(f) => f,
             _ => Fallback::Refused,
         };
-        let token = self.token().await.map_err(flat)?;
+        let token = self.token(&self.http).await.map_err(flat)?;
         let mut req = self.http.get(format!("{}/v1/usage", self.base));
         for (k, v) in self.headers("") {
             req = req.header(k, v);
@@ -391,12 +435,15 @@ impl CloudClient {
             }
             self.note_credits(u.credits);
         }
+        lock(&self.state).cool_until = None;
         Ok(self.status())
     }
 
     /// Answer one request in the cloud. A task with a schema goes to `/v1/task`; anything else is
     /// sent to `/v1/chat` as one user message. Contact details are hidden first and restored in
     /// the answer when the setting is on. A `401 TOKEN` gets one retry with a fresh session.
+    /// `on_token` gets the whole answer once it is complete, never a half-answer from a stream
+    /// that broke or was retried. Cancelling stops waiting within a fifth of a second.
     pub async fn answer(
         &self,
         task: Option<&str>,
@@ -405,6 +452,26 @@ impl CloudClient {
         cancel: &AtomicBool,
         on_token: &mut (dyn FnMut(&str) + Send),
     ) -> Result<Answer, CloudError> {
+        let result = until_cancelled(cancel, self.attempt(task, prompt, schema)).await;
+        match &result {
+            Ok(_) => lock(&self.state).cool_until = None,
+            Err(CloudError::Fallback(Fallback::Unreachable)) => {
+                lock(&self.state).cool_until = Some(Utc::now() + COOLDOWN);
+            }
+            Err(_) => {}
+        }
+        let a = result?;
+        on_token(&a.text);
+        Ok(a)
+    }
+
+    async fn attempt(
+        &self,
+        task: Option<&str>,
+        prompt: &str,
+        schema: Option<&Value>,
+    ) -> Result<Answer, CloudError> {
+        let http = &self.worker_http;
         let cfg = self.config();
         let redactor = if cfg.settings.hide_contact {
             Redactor::for_text(prompt, cfg.phone.as_deref(), cfg.address.as_deref())
@@ -414,26 +481,17 @@ impl CloudClient {
         let prompt = redactor.hide(prompt);
         let mut retried = false;
         loop {
-            if cancel.load(Ordering::Relaxed) {
-                return Err(CloudError::Cancelled);
-            }
-            let token = self.token().await?;
+            let token = self.token(http).await?;
             let result = match schema {
-                Some(s) => self.task(&token, task, &prompt, s).await,
-                None => self.chat(&token, task, &prompt, cancel, on_token).await,
+                Some(s) => self.task(http, &token, task, &prompt, s).await,
+                None => self.chat(http, &token, task, &prompt).await,
             };
             match result {
                 Err(CloudError::Reauth) if !retried => retried = true,
                 Err(CloudError::Reauth) => return Err(CloudError::Fallback(Fallback::Refused)),
                 Err(e) => return Err(e),
                 Ok(mut a) => {
-                    if cancel.load(Ordering::Relaxed) {
-                        return Err(CloudError::Cancelled);
-                    }
                     a.text = redactor.restore(&a.text);
-                    if schema.is_some() {
-                        on_token(&a.text);
-                    }
                     return Ok(a);
                 }
             }
@@ -442,6 +500,7 @@ impl CloudClient {
 
     async fn task(
         &self,
+        http: &reqwest::Client,
         token: &str,
         task: Option<&str>,
         prompt: &str,
@@ -454,7 +513,7 @@ impl CloudClient {
             "quality": "standard",
         })
         .to_string();
-        let res = self.post("/v1/task", body, Some(token)).await?;
+        let res = self.post(http, "/v1/task", body, Some(token)).await?;
         let reply: TaskReply = read_json(res)
             .await
             .ok_or(CloudError::Fallback(Fallback::Unreachable))?;
@@ -467,11 +526,10 @@ impl CloudClient {
 
     async fn chat(
         &self,
+        http: &reqwest::Client,
         token: &str,
         task: Option<&str>,
         prompt: &str,
-        cancel: &AtomicBool,
-        on_token: &mut (dyn FnMut(&str) + Send),
     ) -> Result<Answer, CloudError> {
         let body = json!({
             "task": Feature::cloud_task(task),
@@ -479,7 +537,7 @@ impl CloudClient {
             "quality": "standard",
         })
         .to_string();
-        let res = self.post("/v1/chat", body, Some(token)).await?;
+        let res = self.post(http, "/v1/chat", body, Some(token)).await?;
         let mut stream = res.bytes_stream();
         let mut buf: Vec<u8> = Vec::new();
         let mut text = String::new();
@@ -518,22 +576,15 @@ impl CloudClient {
         };
         let mut finished = false;
         while let Some(chunk) = stream.next().await {
-            if cancel.load(Ordering::Relaxed) {
-                return Err(CloudError::Cancelled);
-            }
             let chunk = chunk.map_err(|_| CloudError::Fallback(Fallback::Unreachable))?;
             buf.extend_from_slice(&chunk);
             while let Some(nl) = buf.iter().position(|b| *b == b'\n') {
                 let line: Vec<u8> = buf.drain(..=nl).collect();
-                let before = text.len();
                 let r = handle(&line, &mut text);
                 if let Err(e) = &r {
                     self.note_error(e);
                 }
                 finished = r?;
-                if text.len() > before {
-                    on_token(&text[before..]);
-                }
                 if finished {
                     break;
                 }

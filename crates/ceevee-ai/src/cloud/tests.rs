@@ -242,6 +242,11 @@ fn phones_are_found_but_dates_and_money_are_not() {
     assert_eq!(find_phones(text), vec!["+1 (206) 555-0142", "425.555.0199"]);
     assert!(find_phones("ID ABC2065550142").is_empty());
     assert_eq!(find_phones("tel: 2065550142"), vec!["2065550142"]);
+    // Date ranges and lists of years are not phone numbers.
+    assert!(find_phones("Acme Corp 2019-01 - 2021-06").is_empty());
+    assert!(find_phones("Awards 2019 2020 2021").is_empty());
+    assert!(find_phones("Acme 2019.01 – 2021.06, Remote").is_empty());
+    assert_eq!(find_phones("call (206) 555-2019"), vec!["(206) 555-2019"]);
 }
 
 #[test]
@@ -256,6 +261,10 @@ fn street_addresses_are_found_but_cities_are_not() {
     );
     assert!(find_street_addresses("Led 12 engineers in Seattle").is_empty());
     assert!(find_street_addresses("Raised $5 million on Main Street").is_empty());
+    // Ordinary resume sentences that happen to hold a street word.
+    assert!(find_street_addresses("Grew revenue 40% and helped drive growth").is_empty());
+    assert!(find_street_addresses("Led 5 engineers in a new way").is_empty());
+    assert!(find_street_addresses("Hired 3 people to run the court").is_empty());
 }
 
 #[test]
@@ -405,6 +414,46 @@ async fn busy_paused_and_offline_fall_back() {
 }
 
 #[tokio::test]
+async fn after_an_unreachable_cloud_requests_stay_local_for_a_while() {
+    let c = client("http://127.0.0.1:1", cloud_settings());
+    let (r, _) = ask(&c, Some("score_match"), "x", Some(serde_json::json!({}))).await;
+    assert_eq!(r.unwrap_err(), CloudError::Fallback(Fallback::Unreachable));
+    let now = chrono::Utc::now();
+    assert_eq!(
+        c.decide(Feature::Tailor, now),
+        Err(Some(Fallback::Unreachable))
+    );
+    assert_eq!(
+        c.decide(Feature::Tailor, now + chrono::Duration::minutes(3)),
+        Ok(())
+    );
+}
+
+#[tokio::test]
+async fn cancelling_stops_waiting_for_a_slow_cloud() {
+    // A server that accepts the connection and never answers.
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", l.local_addr().unwrap());
+    tokio::spawn(async move {
+        let mut held = Vec::new();
+        while let Ok((s, _)) = l.accept().await {
+            held.push(s);
+        }
+    });
+    let c = client(&base, cloud_settings());
+    let cancel = Arc::new(AtomicBool::new(false));
+    let flag = cancel.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        flag.store(true, std::sync::atomic::Ordering::Relaxed);
+    });
+    let started = std::time::Instant::now();
+    let r = c.answer(None, "x", None, &cancel, &mut |_| {}).await;
+    assert_eq!(r.unwrap_err(), CloudError::Cancelled);
+    assert!(started.elapsed() < Duration::from_secs(3));
+}
+
+#[tokio::test]
 async fn no_licence_means_no_cloud() {
     let c = Arc::new(CloudClient::new("http://127.0.0.1:1", Arc::new(FakeSigner)));
     c.set_config(CloudConfig {
@@ -430,7 +479,7 @@ async fn chat_streams_ndjson() {
     let a = r.unwrap();
     assert_eq!(a.text, "Hello there");
     assert_eq!(a.credits, 2);
-    assert_eq!(pieces.concat(), "Hello there");
+    assert_eq!(pieces, vec!["Hello there"], "the whole answer, once");
     let req = seen.lock().unwrap()[1].clone();
     assert!(req.starts_with("POST /v1/chat "));
     assert!(req.contains(r#""task":"ceevee.chat""#));
@@ -531,6 +580,10 @@ async fn the_worker_uses_the_cloud_for_chosen_features_only() {
     assert!(last.cloud && last.fallback.is_none());
     assert_eq!(last.credits, 40);
     assert_eq!(last.sent, "Your resume and the job listing");
+    assert!(
+        c.status().last_chat.is_none(),
+        "only chat answers set last_chat"
+    );
     // Scoring stays on this computer by default and never contacts the service.
     assert_eq!(run(&w, Some("score_match")).await.unwrap(), "local");
     assert_eq!(*calls.lock().unwrap(), 1);

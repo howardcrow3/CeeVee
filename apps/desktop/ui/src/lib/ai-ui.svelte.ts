@@ -31,14 +31,14 @@ export async function saveAi(settings: AiSettings): Promise<boolean> {
   return false;
 }
 
-/** Who answered last, for the line under a reply. */
+/** Who answered the last chat message, for the line under the reply. */
 export async function loadLastAnswer(): Promise<LastAnswer | null> {
   try {
     const r = await commands.aiStatus();
     if (r.status === 'ok') {
-      ai.last = r.data.last;
+      ai.last = r.data.last_chat;
       if (ai.view) ai.view.status = r.data;
-      return r.data.last;
+      return r.data.last_chat;
     }
   } catch {
     // Outside the app there is no status.

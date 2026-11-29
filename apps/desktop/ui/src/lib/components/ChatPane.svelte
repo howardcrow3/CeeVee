@@ -82,7 +82,7 @@
     <button onclick={() => send(draft)} disabled={thinking || draft.trim() === ''}>Send</button>
   </div>
 </div>
-{#if !cloudChat}<ModelSetup />{/if}
+{#if !(cloudChat && ai.view?.licensed)}<ModelSetup />{/if}
 {/snippet}
 
 <div class="chat" class:compact class:top={atTop}>

@@ -462,7 +462,13 @@ export type CloudStatus_Deserialize = {
 	out_until?: string | null,
 	/**  `402 NO_PLAN` was answered: no plan and the trial is used. Cleared by a good session. */
 	no_plan: boolean,
+	/**  The most recent answer of any feature. */
 	last?: LastAnswer_Deserialize | null,
+	/**
+	 *  The most recent chat answer, for the line under it. Kept apart so a background task that
+	 *  finishes meanwhile (an email label, a job score) can't take its place.
+	 */
+	last_chat?: LastAnswer_Deserialize | null,
 };
 
 /**  What is known about the account, from the last session or answer. */
@@ -474,7 +480,13 @@ export type CloudStatus_Serialize = {
 	out_until: string | null,
 	/**  `402 NO_PLAN` was answered: no plan and the trial is used. Cleared by a good session. */
 	no_plan: boolean,
+	/**  The most recent answer of any feature. */
 	last: LastAnswer_Serialize | null,
+	/**
+	 *  The most recent chat answer, for the line under it. Kept apart so a background task that
+	 *  finishes meanwhile (an email label, a job score) can't take its place.
+	 */
+	last_chat: LastAnswer_Serialize | null,
 };
 
 /**  Credits this month, as the service reports them. */

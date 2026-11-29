@@ -8,7 +8,7 @@
   import ModelSetup from '$lib/components/ModelSetup.svelte';
   import AiChoice from '$lib/components/AiChoice.svelte';
   import { ai, loadAi } from '$lib/ai-ui.svelte';
-  import { aiStepDone } from '$lib/ai';
+  import { aiStepDone, cloudReady } from '$lib/ai';
   import GoogleSignIn from '$lib/components/GoogleSignIn.svelte';
   import ResumeImport from '$lib/components/ResumeImport.svelte';
 
@@ -27,12 +27,13 @@
 
   const done = $derived<Record<StepId, boolean>>({
     gmail: googleAccount(accounts) !== undefined,
-    model: aiStepDone(ai.view?.settings ?? null, modelInstalled),
+    model: aiStepDone(ai.view?.settings ?? null, ai.view?.licensed ?? false, modelInstalled),
     resume: resumeSaved
   });
   const steps = $derived(stepStates(done));
   const stateOf = (id: StepId) => steps.find((s) => s.id === id)?.state ?? 'todo';
-  const cloud = $derived(ai.view?.settings.engine === 'cloud' && ai.view.settings.consented);
+  // Without an activated license the cloud can't answer, so the local download stays on offer.
+  const cloud = $derived(cloudReady(ai.view?.settings ?? null, ai.view?.licensed ?? false));
   const allDone = $derived(done.gmail && done.model && done.resume);
 
   async function loadAccounts() {
