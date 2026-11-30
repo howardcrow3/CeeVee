@@ -310,7 +310,7 @@
   aside { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
   ul { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-  .item { width: 100%; min-height: 30px; padding: 6px 10px; text-align: left; line-height: 1.35; font-weight: 400; background: transparent; color: var(--ink); border: 1px solid transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item { display: block; width: 100%; min-height: 30px; padding: 6px 10px; text-align: left; line-height: 1.35; font-weight: 400; background: transparent; color: var(--ink); border: 1px solid transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .item:hover:not(:disabled) { background: var(--hover); border-color: transparent; color: var(--ink); }
   .item.cur { background: var(--hover); border-color: var(--border-control); font-weight: 500; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; }

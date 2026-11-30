@@ -4,6 +4,7 @@
   import { applyTheme, loadTheme, saveTheme, type ThemeChoice } from '$lib/theme';
   import { settingsTabs } from '$lib/settings';
   import { menuLicense, pillText } from '$lib/license';
+  import GoogleSignIn from './GoogleSignIn.svelte';
   import { licenseUi, openBuyPage, refreshLicense } from '$lib/license-ui.svelte';
 
   let { canFeedback = false, onfeedback }: { canFeedback?: boolean; onfeedback?: () => void } = $props();
@@ -55,6 +56,9 @@
           {#if lic.buy}<button class="buy" onclick={() => { open = false; void openBuyPage(); }}>Buy CeeVee</button>{/if}
         </div>
       {/if}
+      <div class="google" role="group" aria-label="Google">
+        <GoogleSignIn compact onsettings={() => { open = false; openSettings('accounts'); }} />
+      </div>
       <div class="grp">Settings</div>
       {#each settingsTabs as t (t.id)}
         <button role="menuitem" onclick={() => { open = false; openSettings(t.id); }}>{t.label}</button>
@@ -105,6 +109,7 @@
   .lt { font-size: 12px; font-weight: 600; color: var(--ink); }
   .lic.ended .lt { color: var(--danger); }
   .ld { font-size: 11.5px; color: var(--body); }
+  .google { padding: 4px 8px 6px; }
   .grp { font-size: 11px; color: var(--muted); font-weight: 500; padding: 6px 8px 2px; }
   .buy { border: 0; border-radius: var(--r-sm); font-size: 12px; padding: 0 8px; height: 26px; line-height: 26px; text-align: center; background: var(--ink); color: var(--on-ink); font-weight: 500; }
   .sep { height: 1px; background: var(--line); margin: 4px 0; }

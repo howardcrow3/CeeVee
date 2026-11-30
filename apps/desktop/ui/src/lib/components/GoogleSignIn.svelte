@@ -3,7 +3,7 @@
   import { commands, type MailAccountLine } from '$lib/bindings';
   import { googleAccount } from '$lib/inbox';
 
-  let { onchange }: { onchange?: () => void } = $props();
+  let { onchange, compact = false, onsettings }: { onchange?: () => void; compact?: boolean; onsettings?: () => void } = $props();
 
   let available = $state(false);
   let accounts = $state<MailAccountLine[]>([]);
@@ -56,14 +56,23 @@
 
 {#if available}
   <div class="box">
+    {#if compact}
+      <p class="note">Lets CeeVee read recruiter replies in your email. Read-only.</p>
+    {:else}
     <p class="note">
       Optional. Sign in with Google and CeeVee can read replies from recruiters in your Gmail and keep your applications up to
       date. It asks for read-only access: it cannot send, change or delete anything, and you can remove access at any time in
       your Google account.
     </p>
-    {#if signedIn}<p><b>Signed in with Google</b> as {signedIn.address}.</p>{/if}
+    {/if}
+    {#if signedIn && compact}
+      <p class="who"><b>Signed in with Google</b><br />{signedIn.address}</p>
+      {#if onsettings}<button class="ghost" onclick={onsettings}>Sign out in Settings</button>{/if}
+    {:else if signedIn}<p><b>Signed in with Google</b> as {signedIn.address}.</p>{/if}
     <div class="row">
-      {#if busy}
+      {#if signedIn && compact}
+        <!-- Signed in: the menu shows the account and a way to sign out. -->
+      {:else if busy}
         <span class="note">Waiting for Google. Finish in your browser, or cancel to start over.</span>
         <button class="ghost" onclick={cancel}>Cancel</button>
       {:else}
@@ -85,6 +94,7 @@
 <style>
   .box { display: flex; flex-direction: column; gap: 8px; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .who { margin: 0; font-size: 12px; color: var(--body); overflow-wrap: anywhere; }
   b { color: var(--ink); font-weight: 500; }
   /* Google's sign-in button: white with a grey outline in light, near black in dark. */
   .gbtn { --g-bg: #fff; --g-line: #747775; --g-text: #1f1f1f; display: inline-flex; align-items: center; gap: 8px; height: 32px;

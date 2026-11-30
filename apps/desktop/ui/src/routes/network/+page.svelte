@@ -167,7 +167,6 @@
   .muted { color: var(--ink-muted, inherit); opacity: 0.8; }
   .due { margin-top: 24px; max-width: 760px; }
   .due h2 { margin: 0; }
-  .button { display: inline-block; }
   .disabled { opacity: 0.5; }
   input, select { font: inherit; background: var(--paper); color: var(--ink); border: 1px solid var(--border-control); padding: 6px 10px; }
 </style>

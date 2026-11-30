@@ -156,7 +156,7 @@
 </ol>
 
 <div class="row foot">
-  {#if allDone}<a class="btn" href={resolve('/')} onclick={finish}>You are set. Start in chat</a>
+  {#if allDone}<a class="button" href={resolve('/')} onclick={finish}>You are set. Start in chat</a>
   {:else}<a href={resolve('/')} onclick={finish}>Skip for now</a>{/if}
   <span class="note">Next: add a <a href={resolve('/job-types')}>job type</a>, and your LinkedIn <a href={resolve('/network')}>connections</a>.</span>
 </div>

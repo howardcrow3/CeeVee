@@ -64,7 +64,7 @@
     border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-pop); overflow: hidden; outline: none; }
   .tabs { background: var(--sidebar); border-right: 1px solid var(--line); padding: 12px 8px; display: flex; flex-direction: column; gap: 1px; }
   .tabs h2 { font-size: 15px; padding: 4px 8px 12px; margin: 0; }
-  .tabs button { height: 28px; padding: 0 8px; border: 0; background: transparent; color: var(--body); text-align: left;
+  .tabs button { height: 28px; padding: 0 8px; border: 0; background: transparent; color: var(--body); text-align: left; justify-content: flex-start;
     font-size: 13px; border-radius: var(--r-sm); }
   .tabs button:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
   .tabs button.on { background: var(--selected); color: var(--ink); font-weight: 500; }
