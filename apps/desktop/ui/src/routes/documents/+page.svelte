@@ -176,7 +176,7 @@
         <span class="label">Ask for a change</span>
         <textarea aria-label="What should change" rows="3" placeholder="For example: make the opening shorter and warmer" bind:value={ask}></textarea>
         <div class="row">
-          <button disabled={asking || !ask.trim()} onclick={() => chat()}>{asking ? 'Working…' : 'Make the change'}</button>
+          <button disabled={asking || !ask.trim()} aria-busy={asking} onclick={() => chat()}>{asking ? 'Working…' : 'Make the change'}</button>
           {#if held}<button class="ghost" onclick={keepHeld}>Save it anyway</button>{/if}
         </div>
         {#if held}<pre class="held">{held.proposed}</pre>{/if}
