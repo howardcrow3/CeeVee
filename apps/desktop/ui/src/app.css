@@ -66,3 +66,5 @@ td { padding: 7px 12px; border-bottom: 1px solid var(--line); vertical-align: to
 button.link { all: unset; cursor: pointer; color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent);
   text-underline-offset: 3px; text-decoration-thickness: 2px; border-radius: var(--r-sm); }
 button.link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
