@@ -201,7 +201,7 @@
       <span class="label">{tab === 'resume' ? 'Your resume' : 'Yours'}</span>
       <ul>
         {#each shelfDocs.mine as d (d.id)}
-          <li><button class="ghost item" class:cur={open?.id === d.id} onclick={() => { mode = 'view'; pick(d.id); }}>{d.title}</button></li>
+          <li><button class="item" class:cur={open?.id === d.id} title={d.title} onclick={() => { mode = 'view'; pick(d.id); }}>{d.title}</button></li>
         {/each}
       </ul>
     {/if}
@@ -209,7 +209,7 @@
       <span class="label">Written for a job</span>
       <ul>
         {#each shelfDocs.perJob as d (d.id)}
-          <li><button class="ghost item" class:cur={open?.id === d.id} onclick={() => { mode = 'view'; pick(d.id); }}>{jobName(d.title)}</button></li>
+          <li><button class="item" class:cur={open?.id === d.id} title={d.title} onclick={() => { mode = 'view'; pick(d.id); }}>{jobName(d.title)}</button></li>
         {/each}
       </ul>
     {/if}
@@ -305,12 +305,14 @@
   .count { color: var(--muted); font-size: 12px; margin-left: 4px; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
-  .layout { display: grid; grid-template-columns: 240px 1fr; gap: 24px; margin-top: 24px; }
+  .layout { display: grid; grid-template-columns: 280px 1fr; gap: 24px; margin-top: 24px; }
   @media (max-width: 700px) { .layout { grid-template-columns: 1fr; } }
-  aside, section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-  .item { width: 100%; text-align: left; text-transform: none; letter-spacing: 0; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
-  .item.cur { border-color: var(--accent); }
+  aside { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  ul { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .item { width: 100%; min-height: 30px; padding: 6px 10px; text-align: left; line-height: 1.35; font-weight: 400; background: transparent; color: var(--ink); border: 1px solid transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item:hover:not(:disabled) { background: var(--hover); border-color: transparent; color: var(--ink); }
+  .item.cur { background: var(--hover); border-color: var(--border-control); font-weight: 500; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; }
   textarea { font: 400 14px/1.6 var(--font-body, inherit); background: var(--paper); color: var(--ink); border: 1px solid var(--border-control); padding: 16px; width: 100%; resize: vertical; }
   select { font: inherit; background: var(--paper); color: var(--ink); border: 1px solid var(--border-control); padding: 12px 16px; }
