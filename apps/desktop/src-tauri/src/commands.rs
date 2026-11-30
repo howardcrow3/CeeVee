@@ -448,7 +448,16 @@ pub async fn preview_resume_import(
         ceevee_ai::Priority::Interactive,
     )
     .await
-    .map_err(|e| e.to_string())?;
+    .map_err(|e| {
+        // The full reason goes to the log; the screen gets a plain sentence.
+        tracing::error!("resume import failed ({} characters of text): {e}", text.chars().count());
+        let s = e.to_string();
+        if s.contains("download the model") || s.contains("isn't installed") {
+            s
+        } else {
+            "CeeVee could not finish reading that resume. Nothing was changed. Try again, or paste the text instead.".to_string()
+        }
+    })?;
     let plan = ceevee_profile::plan_import(&db, &out.value)
         .await
         .map_err(|e| e.to_string())?;

@@ -123,8 +123,12 @@ export const commands = {
 	modelProgress: () => __TAURI_INVOKE<DownloadProgress>("model_progress"),
 	/**  Stop the download. What was fetched is kept, so starting again resumes. */
 	cancelModelDownload: () => __TAURI_INVOKE<void>("cancel_model_download"),
-	/**  Ask the AI one question and wait for the whole answer. */
-	askModel: (prompt: string) => typedError<string, string>(__TAURI_INVOKE("ask_model", { prompt })),
+	/**
+	 *  Ask the AI one question. The answer is sent piece by piece as `chat-token` events tagged with
+	 *  `request_id`, and the whole cleaned answer is returned at the end. The model's reasoning
+	 *  (`<think>` blocks) is never shown.
+	 */
+	askModel: (prompt: string, requestId: string | null) => typedError<string, string>(__TAURI_INVOKE("ask_model", { prompt, requestId })),
 	/**  Run one chat message through the agent and return what it said and did. */
 	chatAct: (message: string) => typedError<ChatActResult, string>(__TAURI_INVOKE("chat_act", { message })),
 	listDocuments: () => typedError<DocLine[], string>(__TAURI_INVOKE("list_documents")),
