@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { commands, type CategoryLine } from '$lib/bindings';
-  import { describeCategory, edited, formFrom, newCategory } from '$lib/categories';
+  import { describeCategory, edited, formFrom, newCategory, pageState } from '$lib/categories';
   import Toggle from '$lib/components/Toggle.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
 
@@ -17,6 +17,7 @@
   let remote_ok = $state(true);
   let min_pay = $state('');
   let remote_only = $state(false);
+  let view = $derived(pageState({ loaded, error, count: items.length, creating }));
 
   async function load() {
     try {
@@ -103,11 +104,13 @@
 {/if}
 {#if error}<p role="alert">{error}</p>{/if}
 
-{#if loaded && !error && items.length === 0 && !creating}
+{#if view === 'loading'}
+  <p class="note" role="status">Loading your job types…</p>
+{:else if view === 'empty'}
   <EmptyState title="No job types yet">
     <p>A job type says what you are looking for, such as Product jobs in Denver. Choose New job type to add one.</p>
   </EmptyState>
-{:else if items.length > 0}
+{:else if view === 'list'}
   <ul class="list" aria-label="Job types">
     {#each items as c (c.id)}
       <li class:off={!c.active && editing !== c.id} class:edit={editing === c.id}>

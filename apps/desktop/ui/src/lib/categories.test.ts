@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeCategory, newCategory, payNumber, splitList } from './categories';
+import { describeCategory, newCategory, pageState, payNumber, splitList } from './categories';
 
 describe('categories', () => {
   it('splits lists on commas and new lines', () => {
@@ -54,5 +54,18 @@ describe('hard rules', () => {
     const c = newCategory({ name: 'x', titles: 'pm', keywords: '', locations: '', avoid: '', remote_ok: true, min_pay: '120k', remote_only: true });
     expect(describeCategory(c)).toContain('remote only');
     expect(describeCategory(c)).toContain('pay at least $120,000');
+  });
+});
+
+describe('pageState', () => {
+  it('says loading until the first answer, even with an error pending', () => {
+    expect(pageState({ loaded: false, error: '', count: 0, creating: false })).toBe('loading');
+    expect(pageState({ loaded: false, error: 'x', count: 0, creating: false })).toBe('loading');
+  });
+  it('shows the empty state, the list, or nothing extra', () => {
+    expect(pageState({ loaded: true, error: '', count: 0, creating: false })).toBe('empty');
+    expect(pageState({ loaded: true, error: '', count: 2, creating: true })).toBe('list');
+    expect(pageState({ loaded: true, error: 'x', count: 0, creating: false })).toBe('none');
+    expect(pageState({ loaded: true, error: '', count: 0, creating: true })).toBe('none');
   });
 });
