@@ -112,6 +112,7 @@ pub async fn list_jobs(db: tauri::State<'_, ceevee_db::Db>) -> Result<Vec<JobLin
                 "greenhouse" => "Greenhouse job board".into(),
                 "lever" => "Lever job board".into(),
                 "ashby" => "Ashby job board".into(),
+                "workday" => "Workday job board".into(),
                 other => other.to_string(),
             },
         });
@@ -195,7 +196,7 @@ pub async fn pending_approval_count(db: tauri::State<'_, ceevee_db::Db>) -> Resu
 pub struct CompanyLine {
     pub id: u32,
     pub name: String,
-    /// `Greenhouse`, `Lever` or `Ashby` when its job board was found.
+    /// `Greenhouse`, `Lever`, `Ashby` or `Workday` when its job board was found.
     pub board: Option<String>,
     /// Something to tell the person, such as "could not find a job board".
     pub note: Option<String>,
@@ -206,6 +207,7 @@ fn board_label(ats: &str) -> String {
         "greenhouse" => "Greenhouse",
         "lever" => "Lever",
         "ashby" => "Ashby",
+        "workday" => "Workday",
         other => other,
     }
     .to_string()

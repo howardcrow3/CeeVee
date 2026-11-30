@@ -500,7 +500,7 @@ export type CompanyLine = CompanyLine_Serialize | CompanyLine_Deserialize;
 export type CompanyLine_Deserialize = {
 	id: number,
 	name: string,
-	/**  `Greenhouse`, `Lever` or `Ashby` when its job board was found. */
+	/**  `Greenhouse`, `Lever`, `Ashby` or `Workday` when its job board was found. */
 	board?: string | null,
 	/**  Something to tell the person, such as "could not find a job board". */
 	note?: string | null,
@@ -510,7 +510,7 @@ export type CompanyLine_Deserialize = {
 export type CompanyLine_Serialize = {
 	id: number,
 	name: string,
-	/**  `Greenhouse`, `Lever` or `Ashby` when its job board was found. */
+	/**  `Greenhouse`, `Lever`, `Ashby` or `Workday` when its job board was found. */
 	board: string | null,
 	/**  Something to tell the person, such as "could not find a job board". */
 	note: string | null,

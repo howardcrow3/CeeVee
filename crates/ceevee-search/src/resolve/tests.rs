@@ -7,6 +7,9 @@ impl Fetcher for Fake {
         let r = self.0.get(&url).cloned();
         Box::pin(async move { r.ok_or_else(|| ceevee_core::Error::Other("404".into())) })
     }
+    fn post_json(&self, url: String, _body: String) -> sources::FetchFuture {
+        self.get(url)
+    }
 }
 
 #[test]
@@ -22,6 +25,14 @@ fn reads_board_links() {
     assert_eq!(
         board_from_url("https://jobs.ashbyhq.com/ramp?x=1"),
         Some((BoardKind::Ashby, "ramp".into()))
+    );
+    assert_eq!(
+        board_from_url("https://acme.wd5.myworkdayjobs.com/en-US/External/job/NY/x_1"),
+        Some((BoardKind::Workday, "acme:5:External".into()))
+    );
+    assert_eq!(
+        board_from_url("https://acme.wd1.myworkdayjobs.com/Careers"),
+        Some((BoardKind::Workday, "acme:1:Careers".into()))
     );
     assert_eq!(board_from_url("https://example.com/careers"), None);
     assert_eq!(board_from_url("https://jobs.lever.co/"), None);
@@ -105,4 +116,25 @@ async fn an_unknown_board_still_adds_the_company_and_says_so() {
     .await
     .unwrap();
     assert!(w.note.unwrap().contains("Workday"));
+}
+
+#[tokio::test]
+async fn a_workday_link_is_read_and_saved() {
+    let db = ceevee_db::Db::open_in_memory().await.unwrap();
+    let mut m = HashMap::new();
+    m.insert(
+        "https://initech.wd5.myworkdayjobs.com/wday/cxs/initech/External/jobs".to_string(),
+        r#"{"total":1,"jobPostings":[{"title":"Analyst","externalPath":"/job/NY/Analyst_R1","locationsText":"New York"}]}"#.to_string(),
+    );
+    let a = add_watched(
+        &db,
+        &Fake(m),
+        "Initech",
+        Some("https://initech.wd5.myworkdayjobs.com/en-US/External"),
+    )
+    .await
+    .unwrap();
+    assert_eq!(a.company.ats.as_deref(), Some("workday"));
+    assert_eq!(a.company.board_token.as_deref(), Some("initech:5:External"));
+    assert!(a.note.is_none());
 }

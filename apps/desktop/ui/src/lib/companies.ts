@@ -11,7 +11,7 @@ export const boardSystems = [
   { name: 'Greenhouse', note: 'Read now. Found from the company name or a boards.greenhouse.io link.', ready: true },
   { name: 'Lever', note: 'Read now. Found from the company name or a jobs.lever.co link.', ready: true },
   { name: 'Ashby', note: 'Read now. Found from the company name or a jobs.ashbyhq.com link.', ready: true },
-  { name: 'Workday', note: 'Coming soon. A Workday careers link is saved but not read yet.', ready: false }
+  { name: 'Workday', note: 'Read now. Needs the careers link, such as acme.wd5.myworkdayjobs.com/External, because its name cannot be guessed.', ready: true }
 ] as const;
 
 /** One plain line about a watched company's job board. */

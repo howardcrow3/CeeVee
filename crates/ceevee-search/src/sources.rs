@@ -20,6 +20,8 @@ pub enum BoardKind {
     Greenhouse,
     Lever,
     Ashby,
+    /// Token is `tenant:N:site`, as in `tenant.wdN.myworkdayjobs.com/site`.
+    Workday,
 }
 
 /// One company's public board.
@@ -38,6 +40,7 @@ impl BoardKind {
             Self::Greenhouse => "greenhouse",
             Self::Lever => "lever",
             Self::Ashby => "ashby",
+            Self::Workday => "workday",
         }
     }
     pub fn parse(s: &str) -> Option<Self> {
@@ -45,6 +48,7 @@ impl BoardKind {
             "greenhouse" => Some(Self::Greenhouse),
             "lever" => Some(Self::Lever),
             "ashby" => Some(Self::Ashby),
+            "workday" => Some(Self::Workday),
             _ => None,
         }
     }
@@ -59,6 +63,12 @@ impl Board {
             }
             BoardKind::Lever => format!("https://api.lever.co/v0/postings/{t}?mode=json"),
             BoardKind::Ashby => format!("https://api.ashbyhq.com/posting-api/job-board/{t}"),
+            BoardKind::Workday => match workday_parts(t) {
+                Some((tenant, n, site)) => format!(
+                    "https://{tenant}.wd{n}.myworkdayjobs.com/wday/cxs/{tenant}/{site}/jobs"
+                ),
+                None => String::new(),
+            },
         }
     }
     fn source(&self) -> &'static str {
@@ -66,8 +76,38 @@ impl Board {
             BoardKind::Greenhouse => "greenhouse",
             BoardKind::Lever => "lever",
             BoardKind::Ashby => "ashby",
+            BoardKind::Workday => "workday",
         }
     }
+
+    /// The JSON body to send for one page of a Workday list. Other boards are read with a plain GET.
+    pub fn page_body(&self, offset: usize) -> Option<String> {
+        (self.kind == BoardKind::Workday).then(|| {
+            format!(r#"{{"appliedFacets":{{}},"limit":{WORKDAY_PAGE},"offset":{offset},"searchText":""}}"#)
+        })
+    }
+}
+
+/// Jobs Workday gives per page, the most it allows.
+const WORKDAY_PAGE: usize = 20;
+/// Pages read per search, so one huge employer cannot stall it.
+const WORKDAY_MAX_PAGES: usize = 10;
+
+/// Split a Workday token `tenant:N:site` into its parts, checking each is safe in a web address.
+pub fn workday_parts(token: &str) -> Option<(&str, &str, &str)> {
+    let mut it = token.split(':');
+    let (tenant, n, site) = (it.next()?, it.next()?, it.next()?);
+    let safe = |s: &str| {
+        !s.is_empty()
+            && s.chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    };
+    let ok = it.next().is_none()
+        && safe(tenant)
+        && safe(site)
+        && n.chars().all(|c| c.is_ascii_digit())
+        && !n.is_empty();
+    ok.then_some((tenant, n, site))
 }
 
 fn text(v: &Value, key: &str) -> Option<String> {
@@ -168,6 +208,27 @@ pub fn parse_feed(board: &Board, json: &str) -> Result<Vec<NewPosting>> {
                 });
             }
         }
+        BoardKind::Workday => {
+            let (tenant, n, site) = workday_parts(&board.token)
+                .ok_or_else(|| Error::Invalid("Workday board name is not valid".into()))?;
+            let jobs = v
+                .get("jobPostings")
+                .and_then(Value::as_array)
+                .ok_or_else(|| Error::Invalid("Workday feed has no jobs list".into()))?;
+            for j in jobs {
+                let (Some(title), Some(path)) = (text(j, "title"), text(j, "externalPath")) else {
+                    continue;
+                };
+                out.push(NewPosting {
+                    source: board.source().into(),
+                    url: format!("https://{tenant}.wd{n}.myworkdayjobs.com/en-US/{site}{path}"),
+                    company: board.company.clone(),
+                    title,
+                    location: text(j, "locationsText"),
+                    ..NewPosting::default()
+                });
+            }
+        }
     }
     Ok(out)
 }
@@ -176,6 +237,40 @@ pub type FetchFuture = Pin<Box<dyn Future<Output = Result<String>> + Send>>;
 
 pub trait Fetcher: Send + Sync {
     fn get(&self, url: String) -> FetchFuture;
+    /// Send a JSON body and return the answer. Only Workday boards need this.
+    fn post_json(&self, url: String, _body: String) -> FetchFuture {
+        Box::pin(async move { Err(Error::Other(format!("{url}: posting is not supported"))) })
+    }
+}
+
+/// Read one page of a board: a GET for most boards, a POST for Workday.
+pub async fn fetch_page(fetcher: &dyn Fetcher, board: &Board, offset: usize) -> Result<String> {
+    match board.page_body(offset) {
+        Some(body) => fetcher.post_json(board.feed_url(), body).await,
+        None => fetcher.get(board.feed_url()).await,
+    }
+}
+
+/// Read a whole board: one request, or for Workday a few pages joined into one list.
+pub async fn fetch_board(fetcher: &dyn Fetcher, board: &Board) -> Result<Vec<NewPosting>> {
+    if board.kind != BoardKind::Workday {
+        return parse_feed(board, &fetcher.get(board.feed_url()).await?);
+    }
+    let mut out = Vec::new();
+    for page in 0..WORKDAY_MAX_PAGES {
+        let body = fetch_page(fetcher, board, page * WORKDAY_PAGE).await?;
+        let items = parse_feed(board, &body)?;
+        let total = serde_json::from_str::<Value>(&body)
+            .ok()
+            .and_then(|v| v.get("total").and_then(Value::as_u64))
+            .unwrap_or(0) as usize;
+        let got = items.len();
+        out.extend(items);
+        if got == 0 || (page + 1) * WORKDAY_PAGE >= total {
+            break;
+        }
+    }
+    Ok(out)
 }
 
 /// The most a job feed may send. Real feeds are well under this; a runaway one is cut off.
@@ -216,6 +311,26 @@ impl HttpFetcher {
 }
 
 impl Fetcher for HttpFetcher {
+    fn post_json(&self, url: String, body: String) -> FetchFuture {
+        let client = self.client.clone();
+        Box::pin(async move {
+            let res = client
+                .post(&url)
+                .header("Content-Type", "application/json")
+                .header("Accept", "application/json")
+                .body(body)
+                .send()
+                .await
+                .map_err(|e| Error::Other(format!("fetching {url}: {e}")))?;
+            if !res.status().is_success() {
+                return Err(Error::Other(format!("{url} answered {}", res.status())));
+            }
+            read_capped(res, MAX_BODY)
+                .await
+                .map_err(|e| Error::Other(format!("reading {url}: {e}")))
+        })
+    }
+
     fn get(&self, url: String) -> FetchFuture {
         let client = self.client.clone();
         Box::pin(async move {
@@ -254,10 +369,7 @@ pub async fn run(
 ) -> Result<SearchSummary> {
     let mut s = SearchSummary::default();
     for b in boards {
-        let parsed = match fetcher.get(b.feed_url()).await {
-            Ok(body) => parse_feed(b, &body),
-            Err(e) => Err(e),
-        };
+        let parsed = fetch_board(fetcher, b).await;
         let items = match parsed {
             Ok(i) => i,
             Err(e) => {

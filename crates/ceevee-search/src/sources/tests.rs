@@ -141,3 +141,76 @@ async fn a_feed_within_the_limit_is_read_and_one_over_it_is_refused() {
     let err = read_capped(res, 1024).await.unwrap_err();
     assert!(err.contains("too large"), "{err}");
 }
+
+#[test]
+fn workday_tokens_are_checked() {
+    assert_eq!(
+        workday_parts("acme:5:External"),
+        Some(("acme", "5", "External"))
+    );
+    assert_eq!(workday_parts("acme:x:External"), None);
+    assert_eq!(workday_parts("acme:5:Ex/ternal"), None);
+    assert_eq!(workday_parts("acme:5"), None);
+}
+
+#[test]
+fn reads_a_workday_page() {
+    let b = Board {
+        kind: BoardKind::Workday,
+        token: "acme:5:External".into(),
+        company: "Acme".into(),
+    };
+    assert_eq!(
+        b.feed_url(),
+        "https://acme.wd5.myworkdayjobs.com/wday/cxs/acme/External/jobs"
+    );
+    assert!(b.page_body(20).unwrap().contains(r#""offset":20"#));
+    let json = r#"{"total":2,"jobPostings":[
+        {"title":"Analyst","externalPath":"/job/NY/Analyst_R1","locationsText":"New York"},
+        {"title":"No path"}]}"#;
+    let out = parse_feed(&b, json).unwrap();
+    assert_eq!(out.len(), 1);
+    assert_eq!(
+        out[0].url,
+        "https://acme.wd5.myworkdayjobs.com/en-US/External/job/NY/Analyst_R1"
+    );
+    assert_eq!(out[0].location.as_deref(), Some("New York"));
+    assert_eq!(out[0].source, "workday");
+}
+
+struct Pages;
+impl Fetcher for Pages {
+    fn get(&self, _: String) -> FetchFuture {
+        Box::pin(async { Err(Error::Other("no GET".into())) })
+    }
+    fn post_json(&self, _: String, body: String) -> FetchFuture {
+        let offset: usize = if body.contains(r#""offset":20"#) {
+            20
+        } else {
+            0
+        };
+        let n = if offset == 0 { 20 } else { 5 };
+        let jobs: Vec<String> = (0..n)
+            .map(|i| {
+                format!(
+                    r#"{{"title":"Job {}","externalPath":"/job/x/J{}"}}"#,
+                    offset + i,
+                    offset + i
+                )
+            })
+            .collect();
+        let out = format!(r#"{{"total":25,"jobPostings":[{}]}}"#, jobs.join(","));
+        Box::pin(async move { Ok(out) })
+    }
+}
+
+#[tokio::test]
+async fn a_workday_board_is_read_page_by_page() {
+    let b = Board {
+        kind: BoardKind::Workday,
+        token: "acme:5:External".into(),
+        company: "Acme".into(),
+    };
+    let all = fetch_board(&Pages, &b).await.unwrap();
+    assert_eq!(all.len(), 25);
+}
