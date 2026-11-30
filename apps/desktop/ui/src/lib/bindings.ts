@@ -761,6 +761,8 @@ export type JobLine_Deserialize = {
 	fit: string,
 	/**  One plain sentence that says why. */
 	why: string,
+	/**  Where it was found, such as "Greenhouse job board". */
+	source: string,
 };
 
 /**  One line of the jobs list. */
@@ -778,6 +780,8 @@ export type JobLine_Serialize = {
 	fit: string,
 	/**  One plain sentence that says why. */
 	why: string,
+	/**  Where it was found, such as "Greenhouse job board". */
+	source: string,
 };
 
 /**  A job that fits a job type well enough to be listed under it. */

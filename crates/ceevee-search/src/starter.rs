@@ -89,9 +89,20 @@ fn same(a: &Board, b: &Board) -> bool {
     a.kind == b.kind && a.token.eq_ignore_ascii_case(&b.token)
 }
 
+/// Whether there is anything to search for: at least one active job type. Without one, a search
+/// would only fill the list with postings nobody asked for.
+pub async fn has_criteria(db: &Db) -> Result<bool> {
+    Ok(crate::categories::list(db).await?.iter().any(|c| c.active))
+}
+
 /// Search the person's own boards and, unless turned off, the starter boards. A board the person
 /// added is never searched twice. Problems with starter boards are logged, not reported.
+/// Does nothing when there is no active job type to search for.
 pub async fn run_all(db: &Db, fetcher: &dyn Fetcher, now: &str) -> Result<SearchSummary> {
+    if !has_criteria(db).await? {
+        tracing::info!("search skipped: no active job types");
+        return Ok(SearchSummary::default());
+    }
     let own = sources::load_boards(db).await?;
     let mut total = sources::run(db, fetcher, &own, now).await?;
     if is_enabled(db).await? {
