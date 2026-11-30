@@ -2,7 +2,9 @@
   import { onMount, tick } from 'svelte';
   import { resolve } from '$app/paths';
   import { commands } from '$lib/bindings';
-  import { actionNotes, buildPrompt, wantsAction, focusLine, loadChatContext, contextChip, contextSummary, friendlyError, suggestions, type ChatContext, type Turn } from '$lib/chat';
+  import { goto } from '$app/navigation';
+  import { handoff } from '$lib/formchat-handoff.svelte';
+  import { actionNotes, buildPrompt, wantsAction, wantsNewJobType, focusLine, loadChatContext, contextChip, contextSummary, friendlyError, suggestions, type ChatContext, type Turn } from '$lib/chat';
   import { openSettings } from '$lib/settings-ui.svelte';
   import ModelSetup from './ModelSetup.svelte';
   import { ai, loadAi, loadLastAnswer } from '$lib/ai-ui.svelte';
@@ -39,6 +41,14 @@
     await tick();
     list?.scrollTo({ top: list.scrollHeight });
     try {
+      if (wantsNewJobType(message)) {
+        // A new job type is filled in on its form, so the person can check it before it is saved.
+        handoff.form = 'job_type';
+        handoff.message = message;
+        turns = [...turns, { role: 'assistant', text: 'I will fill that in on the Job types page, where you can check it and change anything before it is saved.' }];
+        await goto(resolve('/job-types'));
+        return;
+      }
       if (wantsAction(message)) {
         const a = await commands.chatAct(message);
         if (a.status === 'ok') {

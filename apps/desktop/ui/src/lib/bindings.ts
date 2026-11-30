@@ -120,6 +120,11 @@ export const commands = {
 	askModel: (prompt: string) => typedError<string, string>(__TAURI_INVOKE("ask_model", { prompt })),
 	/**  Run one chat message through the agent and return what it said and did. */
 	chatAct: (message: string) => typedError<ChatActResult, string>(__TAURI_INVOKE("chat_act", { message })),
+	/**
+	 *  Fill a form from what the person said. The form as it stands goes in, so edits made by hand
+	 *  are kept. Saves nothing.
+	 */
+	formChat: (form: string, valuesJson: string, history: FormChatTurn[], message: string) => typedError<FormChatResult, string>(__TAURI_INVOKE("form_chat", { form, valuesJson, history, message })),
 	listDocuments: () => typedError<DocLine[], string>(__TAURI_INVOKE("list_documents")),
 	getDocument: (id: number) => typedError<DocView, string>(__TAURI_INVOKE("get_document", { id })),
 	/**  Make a new document. Resumes must be valid JSON. */
@@ -632,6 +637,22 @@ export type FeedbackInput_Serialize = {
 	email: string | null,
 	/**  "Send anonymously": no email is sent, and the service keeps none. */
 	anonymous: boolean,
+};
+
+export type FormChatResult = {
+	/**  What CeeVee says back. */
+	reply: string,
+	/**  The whole form after the changes, as a JSON object. */
+	values_json: string,
+	/**  Fields the chat changed, so the form can mark them. */
+	changed: string[],
+	/**  Anything that could not be used, in plain words. */
+	notes: string[],
+};
+
+export type FormChatTurn = {
+	from_person: boolean,
+	text: string,
 };
 
 /**  A job CeeVee started from an email, waiting for the user to keep or dismiss it. */

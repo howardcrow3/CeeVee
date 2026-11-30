@@ -8,6 +8,7 @@ pub mod catalog;
 pub mod cloud;
 pub mod download;
 pub mod eval;
+pub mod formfill;
 pub mod grammar;
 pub mod hardware;
 #[cfg(feature = "llama")]

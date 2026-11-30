@@ -55,8 +55,25 @@ export function describeCategory(c: CategoryLine): string {
   return parts.join('; ') || 'No rules yet';
 }
 
+/** What the job type form holds: text boxes and two switches. */
+export type JobTypeForm = {
+  name: string;
+  titles: string;
+  keywords: string;
+  locations: string;
+  avoid: string;
+  remote_ok: boolean;
+  min_pay: string;
+  remote_only: boolean;
+};
+
+/** An empty form for a new job type. */
+export function blankForm(): JobTypeForm {
+  return { name: '', titles: '', keywords: '', locations: '', avoid: '', remote_ok: true, min_pay: '', remote_only: false };
+}
+
 /** Text for the edit form from a saved category. */
-export function formFrom(c: CategoryLine) {
+export function formFrom(c: CategoryLine): JobTypeForm {
   return {
     name: c.name,
     titles: c.titles.join(', '),
@@ -70,6 +87,6 @@ export function formFrom(c: CategoryLine) {
 }
 
 /** The saved category with the edit form applied. Keeps its id and on/off state. */
-export function edited(c: CategoryLine, f: ReturnType<typeof formFrom>): CategoryLine {
+export function edited(c: CategoryLine, f: JobTypeForm): CategoryLine {
   return { ...newCategory(f), id: c.id, active: c.active };
 }
