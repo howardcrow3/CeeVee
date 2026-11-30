@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, tick } from 'svelte';
+  import { tick } from 'svelte';
   import { askForm, recent, type FormTurn, type FormUpdate } from '$lib/formchat';
   import { friendlyError } from '$lib/chat';
   import { openSettings } from '$lib/settings-ui.svelte';
@@ -50,8 +50,14 @@
     list?.scrollTo({ top: list.scrollHeight });
   }
 
-  onMount(() => {
-    if (start.trim() !== '') send(start);
+  // Sends the hand-off message when the chat opens, or when a new one arrives while it is open.
+  let sent = '';
+  $effect(() => {
+    const m = start.trim();
+    if (m !== '' && m !== sent) {
+      sent = m;
+      send(m);
+    }
   });
 
   function onKey(e: KeyboardEvent) {

@@ -70,10 +70,49 @@ pub fn job_type_form() -> FormSpec {
     }
 }
 
+/// The fields of an application tracked by hand: a job applied to outside CeeVee.
+pub fn application_form() -> FormSpec {
+    FormSpec {
+        id: "application",
+        about: "a job application to track",
+        fields: vec![
+            FieldSpec {
+                key: "company",
+                label: "Company",
+                hint: "The employer's name.",
+                kind: FieldKind::Text,
+            },
+            FieldSpec {
+                key: "title",
+                label: "Job title",
+                hint: "The title of the job applied for.",
+                kind: FieldKind::Text,
+            },
+            FieldSpec {
+                key: "status",
+                label: "Status",
+                hint: "Where it stands: sent means applied; use draft only if not yet sent.",
+                kind: FieldKind::Choice(vec![
+                    "sent",
+                    "draft",
+                    "screening",
+                    "interview",
+                    "offer",
+                    "accepted",
+                    "rejected",
+                    "declined",
+                    "withdrawn",
+                ]),
+            },
+        ],
+    }
+}
+
 /// The form behind an id, or `None` for a form that cannot be filled by chat yet.
 pub fn form_spec(id: &str) -> Option<FormSpec> {
     match id {
         "job_type" => Some(job_type_form()),
+        "application" => Some(application_form()),
         _ => None,
     }
 }
@@ -157,6 +196,17 @@ mod tests {
             ]
         );
         assert!(form_spec("job_type").is_some() && form_spec("nope").is_none());
+    }
+
+    #[test]
+    fn application_statuses_are_ones_the_app_accepts() {
+        let f = application_form();
+        let FieldKind::Choice(opts) = &f.fields[2].kind else {
+            panic!()
+        };
+        for o in opts {
+            assert!(ceevee_search::tracking::Status::parse(o).is_ok(), "{o}");
+        }
     }
 
     #[test]

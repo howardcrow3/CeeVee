@@ -4,7 +4,7 @@
   import { commands } from '$lib/bindings';
   import { goto } from '$app/navigation';
   import { handoff } from '$lib/formchat-handoff.svelte';
-  import { actionNotes, buildPrompt, wantsAction, wantsNewJobType, focusLine, loadChatContext, contextChip, contextSummary, friendlyError, suggestions, type ChatContext, type Turn } from '$lib/chat';
+  import { actionNotes, buildPrompt, wantsAction, wantsNewApplication, wantsNewJobType, focusLine, loadChatContext, contextChip, contextSummary, friendlyError, suggestions, type ChatContext, type Turn } from '$lib/chat';
   import { openSettings } from '$lib/settings-ui.svelte';
   import ModelSetup from './ModelSetup.svelte';
   import { ai, loadAi, loadLastAnswer } from '$lib/ai-ui.svelte';
@@ -41,6 +41,13 @@
     await tick();
     list?.scrollTo({ top: list.scrollHeight });
     try {
+      if (wantsNewApplication(message)) {
+        handoff.form = 'application';
+        handoff.message = message;
+        turns = [...turns, { role: 'assistant', text: 'I will fill that in on the Applications page, where you can check it and change anything before it is added.' }];
+        await goto(resolve('/applications'));
+        return;
+      }
       if (wantsNewJobType(message)) {
         // A new job type is filled in on its form, so the person can check it before it is saved.
         handoff.form = 'job_type';

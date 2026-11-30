@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { blankForm } from './categories';
-import { jobTypeFormFrom, jobTypeValues, recent } from './formchat';
+import { applicationFormFrom, applicationValues, jobTypeFormFrom, jobTypeValues, recent } from './formchat';
 
 describe('chat to form', () => {
   it('reads the form as plain values', () => {
@@ -27,5 +27,13 @@ describe('chat to form', () => {
     const t = Array.from({ length: 9 }, (_, i) => ({ from_person: true, text: String(i) }));
     expect(recent(t)).toHaveLength(6);
     expect(recent(t)[0].text).toBe('3');
+  });
+});
+
+describe('applications', () => {
+  it('round trips and keeps what the chat left out', () => {
+    const now = { company: 'Acme', title: '', status: 'sent' };
+    expect(applicationValues({ ...now, title: ' PM ' })).toEqual({ company: 'Acme', title: 'PM', status: 'sent' });
+    expect(applicationFormFrom({ title: 'Analyst', status: 'interview' }, now)).toEqual({ company: 'Acme', title: 'Analyst', status: 'interview' });
   });
 });

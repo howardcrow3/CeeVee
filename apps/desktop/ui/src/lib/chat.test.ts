@@ -69,7 +69,7 @@ describe('focus', () => {
     expect(jobFocus({ title: 'PM', company: null, score: null, state: 'saved' })).toBe('the job PM (saved)'));
 });
 
-import { actionNotes, wantsAction, wantsNewJobType } from './chat';
+import { actionNotes, wantsAction, wantsNewApplication, wantsNewJobType } from './chat';
 
 describe('actions', () => {
   it('sends change requests to the agent', () => {
@@ -96,5 +96,13 @@ describe('new job types go to the form', () => {
   it('leaves switching one on or off to the agent', () => {
     expect(wantsNewJobType('turn off my design job type')).toBe(false);
     expect(wantsNewJobType('Which jobs match me best?')).toBe(false);
+  });
+});
+
+describe('new applications go to the form', () => {
+  it('catches "I applied" and "track an application"', () => {
+    expect(wantsNewApplication('I applied to Acme as a product manager')).toBe(true);
+    expect(wantsNewApplication('Please track an application at Globex')).toBe(true);
+    expect(wantsNewApplication('How are my applications going?')).toBe(false);
   });
 });

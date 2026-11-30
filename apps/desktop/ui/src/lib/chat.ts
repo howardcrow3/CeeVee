@@ -127,6 +127,12 @@ export function wantsNewJobType(message: string): boolean {
   return /\b(add|create|make|new|start)\b/.test(m);
 }
 
+/** True when the person says they applied somewhere or asks to track an application; it is filled in on the Add application form. */
+export function wantsNewApplication(message: string): boolean {
+  const m = message.toLowerCase();
+  return /\b(i (just )?(applied|sent (in )?(my|an) application)|(add|track|log|record) (an? |this |my )?(job )?application)\b/.test(m);
+}
+
 /** What to show under a reply from the agent. */
 export function actionNotes(did: string[], waiting: number): string[] {
   const notes = [...did];

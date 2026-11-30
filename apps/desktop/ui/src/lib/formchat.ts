@@ -55,3 +55,17 @@ export function jobTypeFormFrom(values: Record<string, unknown>, now: JobTypeFor
 export function recent(turns: FormTurn[], max = 6): FormTurn[] {
   return turns.slice(-max);
 }
+
+/** The add-application form as plain values. */
+export function applicationValues(f: { company: string; title: string; status: string }): Record<string, unknown> {
+  return { company: f.company.trim(), title: f.title.trim(), status: f.status };
+}
+
+/** The chat's values put back into the add-application form. */
+export function applicationFormFrom(values: Record<string, unknown>, now: { company: string; title: string; status: string }) {
+  return {
+    company: typeof values.company === 'string' ? values.company : now.company,
+    title: typeof values.title === 'string' ? values.title : now.title,
+    status: typeof values.status === 'string' && values.status !== '' ? values.status : now.status
+  };
+}
