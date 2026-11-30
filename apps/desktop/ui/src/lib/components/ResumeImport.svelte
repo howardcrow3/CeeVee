@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Busy from './Busy.svelte';
   import { commands, type ProfileChange } from '$lib/bindings';
   import { accepted, savedSummary, resumeFeedbackPrompt } from '$lib/onboarding';
   import { RESUME_ACCEPT, sizeProblem } from '$lib/resume-upload';
@@ -112,7 +113,7 @@
 
 <div class="import">
   <div class="row">
-    <button onclick={() => input?.click()} disabled={loadingFile || reading}>{loadingFile ? 'Opening' : 'Upload resume'}</button>
+    <button onclick={() => input?.click()} disabled={loadingFile || reading} aria-busy={loadingFile}>{loadingFile ? 'Opening…' : 'Upload resume'}</button>
     <span class="note">PDF, Word, text or Markdown. It is read on this computer.</span>
   </div>
   <input class="hidden" type="file" accept={RESUME_ACCEPT} aria-label="Choose a resume file" bind:this={input} onchange={onFile} />
@@ -121,10 +122,10 @@
     <details>
       <summary>Or paste the text</summary>
       <textarea aria-label="Resume text" rows="8" bind:value={text}></textarea>
-      <div class="row"><button class="ghost" onclick={read} disabled={reading || text.trim() === ''}>{reading ? 'Reading' : 'Read my resume'}</button></div>
+      <div class="row"><button class="ghost" onclick={read} disabled={reading || text.trim() === ''} aria-busy={reading}>{reading ? 'Reading…' : 'Read my resume'}</button></div>
     </details>
   {/if}
-  {#if reading}<p role="status">Reading your resume…</p>{/if}
+  {#if reading}<Busy bar>Reading your resume…</Busy>{/if}
   {#if changes.length}
     <ul class="plain">
       {#each changes as c, i (i)}
@@ -138,7 +139,7 @@
   {#if saved && !feedback && !reviewing}
     <div class="row"><button class="ghost" onclick={review}>Get resume feedback</button></div>
   {/if}
-  {#if reviewing}<p role="status">The AI is reading your resume…</p>{/if}
+  {#if reviewing}<Busy bar>The AI is reading your resume…</Busy>{/if}
   {#if feedback}
     <div class="payoff" role="status">
       <strong>🎉 Here is how to make your resume stronger</strong>

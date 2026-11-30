@@ -97,7 +97,7 @@
   <div class="bar">
     <span class="note">{contextChip(context)}. Conversations are not saved yet.</span>
     <button type="button" class="engine" title="Change where AI runs" onclick={() => openSettings('ai')}><span class="dot" class:on={cloudChat}></span>{engineLabel(settings)}</button>
-    <button onclick={() => send(draft)} disabled={thinking || draft.trim() === ''}>Send</button>
+    <button onclick={() => send(draft)} disabled={thinking || draft.trim() === ''} aria-busy={thinking}>Send</button>
   </div>
 </div>
 {#if !(cloudChat && ai.view?.licensed)}<ModelSetup />{/if}
@@ -136,7 +136,7 @@
           <li class="assistant" aria-busy="true">
             <span class="who">CeeVee</span>
             {#if streaming}<p>{streaming}</p>
-            {:else}<p class="typing" role="status" aria-label="CeeVee is thinking"><span></span><span></span><span></span></p>{/if}
+            {:else}<p class="note"><span class="tb-dots" aria-hidden="true"><i></i><i></i><i></i></span> <span class="sr-only">Thinking</span></p>{/if}
           </li>
         {/if}
       </ol>
@@ -164,12 +164,6 @@
   .turns li.user { align-items: flex-end; }
   .turns p { margin: 0; white-space: pre-wrap; padding: 8px 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); max-width: 90%; }
   .turns li.user p { background: var(--selected); }
-  .turns p.typing { display: inline-flex; gap: 4px; align-items: center; padding: 12px; }
-  .typing span { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite ease-in-out; }
-  .typing span:nth-child(2) { animation-delay: 0.2s; }
-  .typing span:nth-child(3) { animation-delay: 0.4s; }
-  @keyframes blink { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { .typing span { animation: none; opacity: 0.6; } }
   .who { font-size: 11px; color: var(--muted); padding: 0 4px; }
   .composer { max-width: 720px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--border-control); border-radius: var(--r-md); background: var(--surface); padding: 8px; }
   .composer textarea { border: 0; background: transparent; resize: none; padding: 4px; font: inherit; color: var(--ink); width: 100%; box-sizing: border-box; }
