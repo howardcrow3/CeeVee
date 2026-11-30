@@ -79,6 +79,9 @@ async fn first_search_finds_jobs_with_no_boards_added() {
 #[tokio::test]
 async fn own_board_failures_are_still_reported() {
     let db = Db::open_in_memory().await.unwrap();
+    categories::create(&db, "Any", &Criteria::default())
+        .await
+        .unwrap();
     sources::save_boards(
         &db,
         &[Board {
@@ -115,6 +118,9 @@ async fn can_be_turned_off_and_on() {
 #[tokio::test]
 async fn a_board_the_person_added_is_not_searched_twice() {
     let db = Db::open_in_memory().await.unwrap();
+    categories::create(&db, "Any", &Criteria::default())
+        .await
+        .unwrap();
     sources::save_boards(
         &db,
         &[Board {
@@ -132,4 +138,32 @@ async fn a_board_the_person_added_is_not_searched_twice() {
         .unwrap();
     assert_eq!(s.new, 1);
     assert_eq!(s.duplicates, 0);
+}
+
+#[tokio::test]
+async fn nothing_is_searched_without_a_job_type() {
+    let db = Db::open_in_memory().await.unwrap();
+    sources::save_boards(
+        &db,
+        &[Board {
+            kind: BoardKind::Greenhouse,
+            token: "mine".into(),
+            company: "Mine".into(),
+        }],
+    )
+    .await
+    .unwrap();
+    let mut m = HashMap::new();
+    m.insert(feed_url("stripe"), Ok(gh_feed(1, "Product Manager")));
+    m.insert(feed_url("mine"), Ok(gh_feed(2, "Engineer")));
+    assert!(!has_criteria(&db).await.unwrap());
+    let s = run_all(&db, &Fake(m), "2026-11-26T00:00:00Z")
+        .await
+        .unwrap();
+    assert_eq!((s.new, s.boards_ok), (0, 0));
+    assert_eq!(postings_count(&db).await, 0);
+}
+
+async fn postings_count(db: &Db) -> usize {
+    crate::postings::recent(db, 10).await.unwrap().len()
 }

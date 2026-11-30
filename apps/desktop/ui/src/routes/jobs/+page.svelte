@@ -46,6 +46,22 @@
     }
   }
 
+  /** Jobs that came in with no job type to search for; saved ones are kept. */
+  const unrelated = $derived(types.length === 0 ? jobs.filter((j) => j.state !== 'saved') : []);
+
+  async function clearUnrelated() {
+    applyError = '';
+    for (const j of unrelated) {
+      const r = await commands.dismissJob(j.id);
+      if (r.status !== 'ok') {
+        applyError = r.error;
+        break;
+      }
+    }
+    openId = null;
+    await load();
+  }
+
   async function dismissPicked() {
     applyError = '';
     for (const id of picked) {
@@ -158,8 +174,14 @@
 
 <header class="head">
   <span class="label">Jobs</span>
-  <button onclick={search} disabled={searching} aria-busy={searching}>{searching ? 'Searching…' : 'Search now'}</button>
+  <button onclick={search} disabled={searching || (loaded && types.length === 0)} aria-busy={searching} title={loaded && types.length === 0 ? 'Add a job type first' : ''}>{searching ? 'Searching…' : 'Search now'}</button>
 </header>
+{#if loaded && types.length === 0 && jobs.length > 0}
+  <div class="bulk" role="region" aria-label="Jobs with no job type">
+    <span>You have no job types yet, so these {unrelated.length === 1 ? 'job was' : `${unrelated.length} jobs were`} not found for anything you asked for. Tell CeeVee in chat what job you want and it will search for that.</span>
+    <button class="ghost" onclick={clearUnrelated}>Clear them</button>
+  </div>
+{/if}
 {#if summary}<p role="status">{summary}</p>{/if}
 {#if applyError}<p role="alert">{applyError}</p>{/if}
 {#if draftMessage}<p role="status">{draftMessage}</p>{/if}
@@ -180,7 +202,7 @@
   <p role="alert">{error}</p>
 {:else if loaded && jobs.length === 0}
   <EmptyState title="Jobs CeeVee finds will appear here">
-    <p>Say what you want in a <a href={resolve('/job-types')}>job type</a>, add companies to watch in Settings, then choose Search now.</p>
+    <p>CeeVee only searches for what you ask for. Tell it in chat what job you want, and it creates a <a href={resolve('/job-types')}>job type</a> and searches for it. Each job shows where it was found.</p>
   </EmptyState>
 {:else if jobs.length > 0}
   <div class="bar">
@@ -236,6 +258,7 @@
         <div class="note">{open.company ?? 'Company not listed'} · {placeText(open)}</div>
         <div class="note"><span class="dot" class:on={open.state === 'saved'}></span>{statusWord(open.state)} · {fitWord(open.fit)}</div>
         {#if open.why}<div class="note">{open.why}</div>{/if}
+        <div class="note">Found on: {open.source}</div>
         <ResumeGapPanel job={open.id} />
         <IntroPanel job={open.id} />
         <PracticePanel job={open.id} />
