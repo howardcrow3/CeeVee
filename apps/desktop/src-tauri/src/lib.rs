@@ -10,6 +10,7 @@ mod deep_link;
 mod diagnostics;
 mod extension_cmd;
 mod feedback_cmd;
+mod form_chat;
 mod license_cmd;
 mod mail_cmd;
 mod models;
@@ -92,6 +93,7 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             models::cancel_model_download,
             models::ask_model,
             chat_act::chat_act,
+            form_chat::form_chat,
             commands::list_documents,
             commands::get_document,
             commands::create_document,

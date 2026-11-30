@@ -128,6 +128,20 @@ export function wantsAction(message: string): boolean {
   return /\b(add|create|make|new|start|turn|switch|enable|disable|stop|pause|resume)\b/.test(m);
 }
 
+/** True when the message asks for a new job type, which is filled in on the Job types form so the person can check it before it is saved. */
+export function wantsNewJobType(message: string): boolean {
+  const m = message.toLowerCase();
+  if (!wantsAction(message)) return false;
+  if (/\b(turn|switch|enable|disable|stop|pause|resume)\b/.test(m)) return false;
+  return /\b(add|create|make|new|start)\b/.test(m);
+}
+
+/** True when the person says they applied somewhere or asks to track an application; it is filled in on the Add application form. */
+export function wantsNewApplication(message: string): boolean {
+  const m = message.toLowerCase();
+  return /\b(i (just )?(applied|sent (in )?(my|an) application)|(add|track|log|record) (an? |this |my )?(job )?application)\b/.test(m);
+}
+
 /** What to show under a reply from the agent. */
 export function actionNotes(did: string[], waiting: number): string[] {
   const notes = [...did];

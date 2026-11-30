@@ -68,14 +68,6 @@ impl TaskSpec {
             .map_err(|e| Error::Invalid(format!("task {} schema is not JSON: {e}", self.id)))
     }
 
-    /// Whether a schema opted in to `"x-lenient"`: such tasks save a partial answer over failing.
-    fn lenient_fallback(&self) -> bool {
-        self.schema_value()
-            .ok()
-            .and_then(|s| s.get("x-lenient").and_then(Value::as_bool))
-            == Some(true)
-    }
-
     pub fn grammar(&self) -> Result<String> {
         json_schema_to_gbnf(&self.schema_value()?)
     }
@@ -103,36 +95,70 @@ pub async fn run<T: DeserializeOwned>(
     let schema = spec.schema_value()?;
     let grammar = spec.grammar()?;
     let base = render(spec.prompt, vars)?;
-    let mut prompt = base.clone();
+    run_prompt(
+        worker,
+        &Prepared {
+            id: spec.id,
+            version: spec.version,
+            schema: &schema,
+            grammar: &grammar,
+            prompt: &base,
+            max_tokens: spec.max_tokens,
+            temperature: spec.temperature,
+        },
+        priority,
+    )
+    .await
+}
+
+/// A task whose prompt and schema were built at run time, such as a form's fields.
+pub struct Prepared<'a> {
+    pub id: &'static str,
+    pub version: u32,
+    pub schema: &'a Value,
+    pub grammar: &'a str,
+    pub prompt: &'a str,
+    pub max_tokens: u32,
+    pub temperature: f32,
+}
+
+/// Ask with a ready prompt, schema and grammar; retry once with the error on a bad answer.
+pub async fn run_prompt<T: DeserializeOwned>(
+    worker: &ModelWorker,
+    task: &Prepared<'_>,
+    priority: Priority,
+) -> Result<TaskOutput<T>> {
+    let base = task.prompt;
+    let mut prompt = base.to_owned();
     let mut last_problem = String::new();
     let mut last_raw = String::new();
     for attempt in 1..=MAX_ATTEMPTS {
         let mut req = GenerateRequest::new(prompt.clone());
-        req.grammar = Some(grammar.clone());
-        req.max_tokens = spec.max_tokens;
-        req.temperature = spec.temperature;
-        req.task = Some(spec.id.to_owned());
-        req.schema = Some(schema.clone());
+        req.grammar = Some(task.grammar.to_owned());
+        req.max_tokens = task.max_tokens;
+        req.temperature = task.temperature;
+        req.task = Some(task.id.to_owned());
+        req.schema = Some(task.schema.clone());
         let job = worker.submit(priority, req, None);
         let raw = job
             .result
             .await
             .map_err(|_| Error::Other("model worker stopped".into()))??;
-        match parse_output::<T>(&schema, &raw) {
+        match parse_output::<T>(task.schema, &raw) {
             Ok(value) => {
                 return Ok(TaskOutput {
                     value,
                     raw,
                     attempts: attempt,
-                    task_id: spec.id,
-                    version: spec.version,
+                    task_id: task.id,
+                    version: task.version,
                 })
             }
             Err(problem) => {
                 prompt = format!(
                     "{base}\n\nYour previous answer was rejected: {problem}\nAnswer again with JSON that fixes this."
                 );
-                tracing::warn!("task {} attempt {attempt} rejected: {problem}", spec.id);
+                tracing::warn!("task {} attempt {attempt} rejected: {problem}", task.id);
                 last_problem = problem;
                 last_raw = raw;
             }
@@ -140,20 +166,20 @@ pub async fn run<T: DeserializeOwned>(
     }
     // Keep what the model did give us: if the answer fits the type, use it and skip the schema's
     // fine print rather than lose the whole answer.
-    if spec.lenient_fallback() {
+    if task.schema.get("x-lenient").and_then(Value::as_bool) == Some(true) {
         if let Ok(value) = serde_json::from_str::<T>(last_raw.trim()) {
             return Ok(TaskOutput {
                 value,
                 raw: last_raw,
                 attempts: MAX_ATTEMPTS,
-                task_id: spec.id,
-                version: spec.version,
+                task_id: task.id,
+                version: task.version,
             });
         }
     }
     Err(Error::Invalid(format!(
         "task {} failed after {MAX_ATTEMPTS} attempts: {last_problem}",
-        spec.id
+        task.id
     )))
 }
 

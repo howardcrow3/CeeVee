@@ -4,6 +4,9 @@
   import { commands, type ApplicationLine, type ProposalLine } from '$lib/bindings';
   import { applicationName, boardColumns, dropStatus, groupByStatus, importedText, interviewText, statuses } from '$lib/applications';
   import { actionWords } from '$lib/approvals';
+  import FormChat from '$lib/components/FormChat.svelte';
+  import { applicationFormFrom, applicationValues, type FormUpdate } from '$lib/formchat';
+  import { handoff, takeHandoff } from '$lib/formchat-handoff.svelte';
   import ChatLayout from '$lib/components/ChatLayout.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
 
@@ -88,6 +91,24 @@
   let title = $state('');
   let status = $state('sent');
 
+  /** Said in the main chat before coming here: opens the form and fills it from that message. */
+  let start = $state('');
+  let filled = $state<string[]>([]);
+  // Also runs when the message arrives while this page is already open (chat pane beside it).
+  $effect(() => {
+    if (handoff.form !== 'application') return;
+    const m = takeHandoff('application');
+    if (m !== '') {
+      start = m;
+      adding = true;
+    }
+  });
+
+  function fromChat(u: FormUpdate) {
+    ({ company, title, status } = applicationFormFrom(u.values, { company, title, status }));
+    filled = u.changed;
+  }
+
   async function add() {
     error = '';
     const r = await commands.addApplication(company, title, status);
@@ -95,6 +116,8 @@
       company = '';
       title = '';
       adding = false;
+      start = '';
+      filled = [];
       await load();
     } else error = r.error;
   }
@@ -141,17 +164,26 @@
 {#if error}<p role="alert">{error}</p>{/if}
 {#if importResult}<p role="status">{importResult}</p>{/if}
 {#if adding}
-  <form class="add" onsubmit={(e) => { e.preventDefault(); add(); }}>
-    <label>Company <input bind:value={company} required /></label>
-    <label>Job title <input bind:value={title} required /></label>
-    <label>
-      Status
-      <select bind:value={status}>
-        {#each statuses as st (st.value)}<option value={st.value}>{st.label}</option>{/each}
-      </select>
-    </label>
-    <div class="row"><button type="submit">Add application</button></div>
-  </form>
+  <div class="pair">
+    <form class="add" onsubmit={(e) => { e.preventDefault(); add(); }}>
+      <label class:filled={filled.includes('company')}>Company <input bind:value={company} required oninput={() => (filled = filled.filter((k) => k !== 'company'))} /></label>
+      <label class:filled={filled.includes('title')}>Job title <input bind:value={title} required oninput={() => (filled = filled.filter((k) => k !== 'title'))} /></label>
+      <label class:filled={filled.includes('status')}>
+        Status
+        <select bind:value={status} onchange={() => (filled = filled.filter((k) => k !== 'status'))}>
+          {#each statuses as st (st.value)}<option value={st.value}>{st.label}</option>{/each}
+        </select>
+      </label>
+      <div class="row"><button type="submit">Add application</button></div>
+    </form>
+    <FormChat
+      form="application"
+      values={() => applicationValues({ company, title, status })}
+      onfill={fromChat}
+      intro="Tell me about it, such as: I applied to Acme as a product manager last week. I fill in the form. Nothing is added until you choose Add application."
+      placeholder="Describe the application"
+      {start} />
+  </div>
 {/if}
 {#if waiting.length > 0}
   <section class="waiting" aria-label="Waiting on you">
@@ -224,6 +256,10 @@
 <style>
   .head { display: flex; align-items: center; justify-content: space-between; }
   .tools { display: flex; gap: 8px; align-items: center; }
+  .button { display: inline-block; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+  .filled { box-shadow: -3px 0 0 var(--accent); padding-left: 6px; }
   .link { background: none; border: 0; padding: 0; height: auto; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
   .disabled { opacity: 0.5; }
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
