@@ -1,5 +1,6 @@
 //! Companies: found by name or alias, never duplicated by punctuation or "Inc".
 
+use crate::sources::{Board, BoardKind};
 use crate::{db_err, words};
 use ceevee_core::{Error, Result};
 use ceevee_db::Db;
@@ -37,6 +38,10 @@ pub struct Company {
     pub name: String,
     pub aliases: Vec<String>,
     pub status: Status,
+    /// The job board system the company uses (`greenhouse`, `lever`, `ashby`), when known.
+    pub ats: Option<String>,
+    /// The company's name on that board, as in the board's web address.
+    pub board_token: Option<String>,
 }
 
 const SUFFIXES: &[&str] = &[
@@ -71,24 +76,29 @@ fn from_row(r: &sqlx::sqlite::SqliteRow) -> Result<Company> {
         name: r.get("name"),
         aliases: serde_json::from_str(&aliases).map_err(|e| Error::Other(e.to_string()))?,
         status: Status::parse(r.get::<String, _>("status").as_str()),
+        ats: r.get("ats"),
+        board_token: r.get("board_token"),
     })
 }
 
 pub async fn list(db: &Db) -> Result<Vec<Company>> {
-    let rows = sqlx::query("SELECT id, name, aliases, status FROM company ORDER BY name")
-        .fetch_all(db.pool())
-        .await
-        .map_err(db_err)?;
+    let rows = sqlx::query(
+        "SELECT id, name, aliases, status, ats, board_token FROM company ORDER BY name",
+    )
+    .fetch_all(db.pool())
+    .await
+    .map_err(db_err)?;
     rows.iter().map(from_row).collect()
 }
 
 pub async fn get(db: &Db, id: i64) -> Result<Company> {
-    let row = sqlx::query("SELECT id, name, aliases, status FROM company WHERE id = ?")
-        .bind(id)
-        .fetch_optional(db.pool())
-        .await
-        .map_err(db_err)?
-        .ok_or_else(|| Error::NotFound(format!("company {id}")))?;
+    let row =
+        sqlx::query("SELECT id, name, aliases, status, ats, board_token FROM company WHERE id = ?")
+            .bind(id)
+            .fetch_optional(db.pool())
+            .await
+            .map_err(db_err)?
+            .ok_or_else(|| Error::NotFound(format!("company {id}")))?;
     from_row(&row)
 }
 
@@ -139,4 +149,65 @@ pub async fn set_status(db: &Db, id: i64, status: Status) -> Result<()> {
         .await
         .map_err(db_err)?;
     Ok(())
+}
+
+/// Start watching a company by name, adding it if it is new. A blocked company is not watched.
+pub async fn watch(db: &Db, name: &str) -> Result<Company> {
+    let c = find_or_create(db, name).await?;
+    if c.status == Status::Blocked {
+        return Err(Error::Invalid(format!(
+            "{} is on your blocked list. Unblock it first.",
+            c.name
+        )));
+    }
+    set_status(db, c.id, Status::Watchlist).await?;
+    get(db, c.id).await
+}
+
+/// Stop watching a company. Jobs already found stay.
+pub async fn unwatch(db: &Db, id: i64) -> Result<()> {
+    set_status(db, id, Status::Normal).await
+}
+
+/// Remember which job board a company uses, or forget it with `None`.
+pub async fn set_board(db: &Db, id: i64, board: Option<(BoardKind, &str)>) -> Result<()> {
+    get(db, id).await?;
+    let (ats, token) = match board {
+        Some((k, t)) => (Some(k.as_str()), Some(t.to_string())),
+        None => (None, None),
+    };
+    sqlx::query("UPDATE company SET ats = ?, board_token = ? WHERE id = ?")
+        .bind(ats)
+        .bind(token)
+        .bind(id)
+        .execute(db.pool())
+        .await
+        .map_err(db_err)?;
+    Ok(())
+}
+
+/// The boards of every watched company that has one.
+pub async fn watched_boards(db: &Db) -> Result<Vec<Board>> {
+    Ok(list(db)
+        .await?
+        .into_iter()
+        .filter(|c| c.status == Status::Watchlist)
+        .filter_map(|c| {
+            let kind = BoardKind::parse(c.ats.as_deref()?)?;
+            Some(Board {
+                kind,
+                token: c.board_token?,
+                company: c.name,
+            })
+        })
+        .collect())
+}
+
+/// How many companies are being watched.
+pub async fn watched_count(db: &Db) -> Result<usize> {
+    Ok(list(db)
+        .await?
+        .iter()
+        .filter(|c| c.status == Status::Watchlist)
+        .count())
 }

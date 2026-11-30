@@ -188,6 +188,98 @@ pub fn register_all(registry: &mut Registry, db: &Db) -> Result<()> {
             }
         },
     ))?;
+    registry.register(FnTool::new(
+        ToolSpec {
+            name: "companies.list",
+            description:
+                "List the companies the person watches, with the job board found for each.",
+            risk: Risk::Read,
+            input_schema: json!({"type": "object", "properties": {}}),
+            action: None,
+            untrusted_output: false,
+        },
+        {
+            let d = db.clone();
+            move |_| {
+                let d = d.clone();
+                Box::pin(async move {
+                    let rows: Vec<_> = ceevee_search::companies::list(&d)
+                        .await?
+                        .into_iter()
+                        .filter(|c| c.status == ceevee_search::companies::Status::Watchlist)
+                        .collect();
+                    serde_json::to_value(rows).map_err(|e| Error::Other(e.to_string()))
+                })
+            }
+        },
+    ))?;
+
+    registry.register(FnTool::new(
+        ToolSpec {
+            name: "companies.watch",
+            description: "Watch a company: CeeVee looks for its jobs on every search. Give the company name and, if the person gave one, a link to its careers page. The job board is found automatically.",
+            risk: Risk::Draft,
+            input_schema: json!({
+                "type": "object",
+                "required": ["name"],
+                "properties": {
+                    "name": {"type": "string"},
+                    "link": {"type": "string"}
+                }
+            }),
+            action: None,
+            untrusted_output: false,
+        },
+        {
+            let d = db.clone();
+            move |v| {
+                let d = d.clone();
+                Box::pin(async move {
+                    let name = v
+                        .get("name")
+                        .and_then(Value::as_str)
+                        .ok_or_else(|| Error::Invalid("name must be text".into()))?
+                        .to_string();
+                    let link = v.get("link").and_then(Value::as_str).map(str::to_string);
+                    let fetcher = ceevee_search::sources::HttpFetcher::new()?;
+                    let a = ceevee_search::resolve::add_watched(&d, &fetcher, &name, link.as_deref())
+                        .await?;
+                    Ok(json!({
+                        "id": a.company.id,
+                        "name": a.company.name,
+                        "board": a.board.map(|b| b.kind.as_str()),
+                        "note": a.note,
+                    }))
+                })
+            }
+        },
+    ))?;
+
+    registry.register(FnTool::new(
+        ToolSpec {
+            name: "companies.unwatch",
+            description: "Stop watching a company. Jobs already found stay.",
+            risk: Risk::Draft,
+            input_schema: json!({
+                "type": "object",
+                "required": ["id"],
+                "properties": {"id": {"type": "integer", "minimum": 1}}
+            }),
+            action: None,
+            untrusted_output: false,
+        },
+        {
+            let d = db.clone();
+            move |v| {
+                let d = d.clone();
+                Box::pin(async move {
+                    let id = id_of(&v)?;
+                    ceevee_search::companies::unwatch(&d, id).await?;
+                    Ok(json!({"id": id}))
+                })
+            }
+        },
+    ))?;
     Ok(())
 }
 

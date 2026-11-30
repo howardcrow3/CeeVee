@@ -9,6 +9,10 @@ describe('nav', () => {
     const labels = sections.map((x) => x.label);
     expect(labels.indexOf('Job types')).toBeLessThan(labels.indexOf('Jobs'));
   });
+  it('lists Companies right after Job types', () => {
+    const labels = sections.map((x) => x.label);
+    expect(labels.indexOf('Companies')).toBe(labels.indexOf('Job types') + 1);
+  });
   it('keeps Settings out of the sidebar list', () => {
     expect(sections.map((x) => x.label)).not.toContain('Settings');
   });

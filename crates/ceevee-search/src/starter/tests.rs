@@ -55,6 +55,7 @@ fn the_list_is_clean() {
 #[tokio::test]
 async fn first_search_finds_jobs_with_no_boards_added() {
     let db = Db::open_in_memory().await.unwrap();
+    set_enabled(&db, true).await.unwrap();
     categories::create(
         &db,
         "Product",
@@ -100,11 +101,12 @@ async fn own_board_failures_are_still_reported() {
 }
 
 #[tokio::test]
-async fn can_be_turned_off_and_on() {
+async fn is_off_until_turned_on() {
     let db = Db::open_in_memory().await.unwrap();
-    assert!(is_enabled(&db).await.unwrap());
-    set_enabled(&db, false).await.unwrap();
     assert!(!is_enabled(&db).await.unwrap());
+    categories::create(&db, "Any", &Criteria::default())
+        .await
+        .unwrap();
     let mut m = HashMap::new();
     m.insert(feed_url("stripe"), Ok(gh_feed(1, "Product Manager")));
     let s = run_all(&db, &Fake(m), "2026-11-26T00:00:00Z")
@@ -113,6 +115,26 @@ async fn can_be_turned_off_and_on() {
     assert_eq!(s.new, 0);
     set_enabled(&db, true).await.unwrap();
     assert!(is_enabled(&db).await.unwrap());
+}
+
+#[tokio::test]
+async fn a_watched_company_is_searched_without_any_job_type() {
+    let db = Db::open_in_memory().await.unwrap();
+    let c = crate::companies::watch(&db, "Acme Inc").await.unwrap();
+    crate::companies::set_board(&db, c.id, Some((BoardKind::Greenhouse, "acme")))
+        .await
+        .unwrap();
+    assert!(has_criteria(&db).await.unwrap());
+    let mut m = HashMap::new();
+    m.insert(feed_url("acme"), Ok(gh_feed(7, "Designer")));
+    m.insert(feed_url("stripe"), Ok(gh_feed(1, "Product Manager")));
+    let s = run_all(&db, &Fake(m), "2026-11-30T00:00:00Z")
+        .await
+        .unwrap();
+    // Only the watched company, because the starter feed is off.
+    assert_eq!(s.new, 1);
+    let rows = crate::postings::recent(&db, 10).await.unwrap();
+    assert_eq!(rows[0].company.as_deref(), Some("Acme Inc"));
 }
 
 #[tokio::test]
@@ -166,4 +188,39 @@ async fn nothing_is_searched_without_a_job_type() {
 
 async fn postings_count(db: &Db) -> usize {
     crate::postings::recent(db, 10).await.unwrap().len()
+}
+
+#[tokio::test]
+async fn the_migration_turns_hand_added_boards_into_watched_companies() {
+    // Simulate a database from before the migration: boards in the settings table.
+    let db = Db::open_in_memory().await.unwrap();
+    sqlx::query("INSERT INTO company (name) VALUES ('Acme')")
+        .execute(db.pool())
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO setting (key, value) VALUES ('search.boards', ?)")
+        .bind(r#"[{"kind":"lever","token":"acme","company":"ACME"},{"kind":"greenhouse","token":"newco","company":"NewCo"}]"#)
+        .execute(db.pool())
+        .await
+        .unwrap();
+    let sql = include_str!("../../../ceevee-db/migrations/0010_company_board.sql");
+    // The column already exists in a fresh database, so only run the data steps.
+    let data = sql.split_once("board_token TEXT;").unwrap().1;
+    for stmt in data.split(';').map(str::trim).filter(|s| !s.is_empty()) {
+        let stmt: String = stmt
+            .lines()
+            .filter(|l| !l.trim_start().starts_with("--"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        if stmt.trim().is_empty() {
+            continue;
+        }
+        sqlx::query(&stmt).execute(db.pool()).await.unwrap();
+    }
+    let boards = crate::companies::watched_boards(&db).await.unwrap();
+    assert_eq!(boards.len(), 2);
+    assert!(boards
+        .iter()
+        .any(|b| b.company == "Acme" && b.kind == BoardKind::Lever));
+    assert!(sources::load_boards(&db).await.unwrap().is_empty());
 }
