@@ -4,6 +4,7 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- Workday: paste a company's Workday careers link on the Companies page and CeeVee reads its jobs along with Greenhouse, Lever and Ashby. Workday lists show the job title and place; the full description is not read yet.
 - Companies: a new Companies page lists the companies you care about. Add one by name or by pasting its careers link (or just tell CeeVee in chat, such as "watch Stripe and Figma"), and CeeVee finds its Greenhouse, Lever or Ashby job board by itself. Every search reads those boards, sorts the jobs against your job types, and marks jobs from your companies Watching, listed first at the same match. A search now runs with a job type or a watched company. The built-in starter list of well-known companies is now off unless you turn it on (Companies page or Settings, Job search). Boards you added by hand in Settings move to this list.
 - Busy buttons are now easy to see: the button doing the work (Writing, Searching, Checking, Reading) turns gold with a spinner instead of greying out, long reads show a moving bar, and the chat shows animated dots while CeeVee thinks.
 
