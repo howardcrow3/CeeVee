@@ -32,7 +32,7 @@
 <section aria-label="Resume check">
   <div class="head">
     <b>Resume check</b>
-    <button class="ghost" disabled={busy} onclick={check}>{busy ? 'Checking' : gap ? 'Check again' : 'Check my resume'}</button>
+    <button class="ghost" disabled={busy} aria-busy={busy} onclick={check}>{busy ? 'Checking…' : gap ? 'Check again' : 'Check my resume'}</button>
   </div>
   {#if error}<p role="alert">{error}</p>{/if}
   {#if gap && groups}
