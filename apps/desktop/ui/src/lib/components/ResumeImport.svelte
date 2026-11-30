@@ -135,7 +135,7 @@
     <div class="row"><button onclick={save}>Save the ticked changes</button></div>
   {/if}
   {#if message}<p role="status">{message}</p>{/if}
-  {#if error}<p role="alert">{error}</p>{/if}
+  {#if error}<p role="alert" class="err">{error} {#if text.trim()}<button class="ghost" onclick={read} disabled={reading}>Try again</button>{/if}</p>{/if}
   {#if saved && !feedback && !reviewing}
     <div class="row"><button class="ghost" onclick={review}>Get resume feedback</button></div>
   {/if}
@@ -150,6 +150,7 @@
 </div>
 
 <style>
+  .err { color: var(--ink); border-left: 3px solid var(--accent); padding-left: 10px; margin: 0; }
   .import { display: flex; flex-direction: column; gap: 10px; }
   .hidden { display: none; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }

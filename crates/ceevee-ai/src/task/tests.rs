@@ -229,3 +229,19 @@ fn interview_tasks_are_well_formed() {
     assert!(parse_output::<Value>(&q, five).is_ok());
     assert!(parse_output::<Value>(&q, r#"{"questions":["Why this role at Acme?"]}"#).is_err());
 }
+
+#[test]
+fn import_resume_keeps_an_executive_resume_with_long_skills() {
+    let schema = IMPORT_RESUME.schema_value().unwrap();
+    let long = "Enterprise strategy, P&L ownership, mergers and acquisitions integration, board and investor reporting, global operations leadership, change management across regions and functions, executive coaching and talent development programs";
+    let sample = format!(
+        r#"{{"name":"A","email":null,"phone":null,"location":null,"summary":null,"work":[],"education":[],"skills":["SQL","{long}"]}}"#
+    );
+    let v: Value = parse_output(&schema, &sample).expect("long skills must not fail the import");
+    let skills = v["skills"].as_array().unwrap();
+    assert!(skills.len() > 2);
+    assert!(skills
+        .iter()
+        .all(|s| s.as_str().unwrap().chars().count() <= 200));
+    assert_eq!(skills[1], "Enterprise strategy");
+}
