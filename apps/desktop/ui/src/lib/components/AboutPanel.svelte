@@ -63,7 +63,7 @@
     {#if found}
       <button onclick={install} disabled={busy}>Install version {found}</button>
     {:else}
-      <button class="ghost" onclick={check} disabled={busy}>{busy ? 'Checking' : 'Check for updates'}</button>
+      <button class="ghost" onclick={check} disabled={busy} aria-busy={busy}>{busy ? 'Checking…' : 'Check for updates'}</button>
     {/if}
     <button class="ghost" onclick={openLogs}>Open log folder</button>
   </div>

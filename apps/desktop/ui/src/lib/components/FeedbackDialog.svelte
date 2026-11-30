@@ -95,7 +95,7 @@
     {#if error}<p role="alert" class="err">{error}</p>{/if}
     <div class="actions">
       <button class="ghost" onclick={() => (open = false)}>Cancel</button>
-      <button onclick={send} disabled={busy || !feedbackReady(rating, message)}>{busy ? 'Sending' : 'Send'}</button>
+      <button onclick={send} disabled={busy || !feedbackReady(rating, message)} aria-busy={busy}>{busy ? 'Sending…' : 'Send'}</button>
     </div>
   {/if}
 </dialog>

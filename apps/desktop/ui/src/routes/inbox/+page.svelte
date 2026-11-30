@@ -202,7 +202,7 @@
       <button class="ghost" aria-pressed={filter === 'reply'} onclick={() => (filter = 'reply')}>Needs a reply</button>
       <button class="ghost" aria-pressed={filter === 'unread'} onclick={() => (filter = 'unread')}>Unread</button>
     </div>
-    {#if !signInNeeded}<button class="ghost" onclick={check} disabled={busy}>{busy ? 'Checking' : 'Check mail now'}</button>{/if}
+    {#if !signInNeeded}<button class="ghost" onclick={check} disabled={busy} aria-busy={busy}>{busy ? 'Checking…' : 'Check mail now'}</button>{/if}
   </div>
   {#if lines.length === 0}
     <EmptyState title="No employer replies yet">
@@ -256,7 +256,7 @@
             </div>
             <p class="note">CeeVee never sends mail for you. Copy the reply into your mail app when it is right.</p>
           {:else}
-            <div class="row2"><button onclick={() => write(false)} disabled={busy}>{busy ? 'Writing' : 'Write a reply'}</button></div>
+            <div class="row2"><button onclick={() => write(false)} disabled={busy} aria-busy={busy}>{busy ? 'Writing…' : 'Write a reply'}</button></div>
           {/if}
         {:else}
           <p class="note">Choose a message to read it.</p>
