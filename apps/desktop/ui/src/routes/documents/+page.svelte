@@ -190,7 +190,7 @@
   @media (max-width: 700px) { .layout { grid-template-columns: 1fr; } }
   aside, section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-  .item { width: 100%; text-align: left; text-transform: none; letter-spacing: 0; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+  .item { width: 100%; text-align: left; text-transform: none; letter-spacing: 0; font-size: 14px; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; }
   .item.cur { border-color: var(--accent); }
   .kind { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
   .row { display: flex; gap: 8px; flex-wrap: wrap; }
