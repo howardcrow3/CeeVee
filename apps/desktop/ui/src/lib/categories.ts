@@ -73,3 +73,10 @@ export function formFrom(c: CategoryLine) {
 export function edited(c: CategoryLine, f: ReturnType<typeof formFrom>): CategoryLine {
   return { ...newCategory(f), id: c.id, active: c.active };
 }
+
+/** What the Job types page shows: a loading line first, so the page is never blank while it waits. */
+export function pageState(s: { loaded: boolean; error: string; count: number; creating: boolean }): 'loading' | 'empty' | 'list' | 'none' {
+  if (!s.loaded) return 'loading';
+  if (s.count > 0) return 'list';
+  return !s.error && !s.creating ? 'empty' : 'none';
+}
