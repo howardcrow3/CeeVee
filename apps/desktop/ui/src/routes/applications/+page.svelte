@@ -224,7 +224,6 @@
 <style>
   .head { display: flex; align-items: center; justify-content: space-between; }
   .tools { display: flex; gap: 8px; align-items: center; }
-  .button { display: inline-block; }
   .link { background: none; border: 0; padding: 0; height: auto; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
   .disabled { opacity: 0.5; }
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
