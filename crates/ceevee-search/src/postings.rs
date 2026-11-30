@@ -204,12 +204,14 @@ pub struct JobRow {
     pub company_id: Option<i64>,
     /// Where it was found: `greenhouse` or `lever`.
     pub source: String,
+    /// The company is on the watched list.
+    pub watching: bool,
 }
 
 /// Postings you have not dismissed, newest first.
 pub async fn recent(db: &Db, limit: i64) -> Result<Vec<JobRow>> {
     let rows = sqlx::query(
-        "SELECT p.id, p.title, c.name AS company, p.location, p.state, p.score, p.url, p.first_seen, p.company_id, p.source \
+        "SELECT p.id, p.title, c.name AS company, p.location, p.state, p.score, p.url, p.first_seen, p.company_id, p.source, (c.status = 'watchlist') AS watching \
          FROM posting p LEFT JOIN company c ON c.id = p.company_id \
          WHERE p.state != 'dismissed' ORDER BY p.first_seen DESC, p.id DESC LIMIT ?",
     )
@@ -230,6 +232,7 @@ pub async fn recent(db: &Db, limit: i64) -> Result<Vec<JobRow>> {
             first_seen: r.get("first_seen"),
             company_id: r.get("company_id"),
             source: r.get("source"),
+            watching: r.get::<Option<bool>, _>("watching").unwrap_or(false),
         })
         .collect())
 }

@@ -72,8 +72,15 @@ export const commands = {
 	dismissJob: (id: number) => typedError<null, string>(__TAURI_INVOKE("dismiss_job", { id })),
 	/**  Open a job posting in your default browser. Only web addresses are opened. */
 	openPosting: (url: string) => typedError<null, string>(__TAURI_INVOKE("open_posting", { url })),
-	listBoards: () => typedError<BoardLine[], string>(__TAURI_INVOKE("list_boards")),
-	saveBoards: (boards: BoardLine[]) => typedError<null, string>(__TAURI_INVOKE("save_boards", { boards })),
+	/**  The companies being watched, which includes ones kept from email. */
+	listCompanies: () => typedError<CompanyLine_Serialize[], string>(__TAURI_INVOKE("list_companies")),
+	/**  Watch a company by name or careers link, and find its job board. */
+	addCompany: (name: string, link: string | null) => typedError<CompanyLine_Serialize, string>(__TAURI_INVOKE("add_company", { name, link })),
+	/**  Stop watching a company. Jobs already found stay. */
+	unwatchCompany: (id: number) => typedError<null, string>(__TAURI_INVOKE("unwatch_company", { id })),
+	/**  Whether the built-in list of well-known company boards is searched too. Off by default. */
+	getStarterFeed: () => typedError<boolean, string>(__TAURI_INVOKE("get_starter_feed")),
+	setStarterFeed: (on: boolean) => typedError<null, string>(__TAURI_INVOKE("set_starter_feed", { on })),
 	/**  Read every watched board once and store what is new. */
 	runSearch: () => typedError<SearchResult, string>(__TAURI_INVOKE("run_search")),
 	/**
@@ -414,13 +421,6 @@ export type ApplicationsImport = {
 	skipped: number,
 };
 
-export type BoardLine = {
-	/**  `greenhouse` or `lever`. */
-	kind: string,
-	token: string,
-	company: string,
-};
-
 export type CategoryLine = {
 	id: number,
 	name: string,
@@ -496,6 +496,29 @@ export type CloudStatus_Serialize = {
 	 *  finishes meanwhile (an email label, a job score) can't take its place.
 	 */
 	last_chat: LastAnswer_Serialize | null,
+};
+
+/**  A company the person watches. */
+export type CompanyLine = CompanyLine_Serialize | CompanyLine_Deserialize;
+
+/**  A company the person watches. */
+export type CompanyLine_Deserialize = {
+	id: number,
+	name: string,
+	/**  `Greenhouse`, `Lever` or `Ashby` when its job board was found. */
+	board?: string | null,
+	/**  Something to tell the person, such as "could not find a job board". */
+	note?: string | null,
+};
+
+/**  A company the person watches. */
+export type CompanyLine_Serialize = {
+	id: number,
+	name: string,
+	/**  `Greenhouse`, `Lever` or `Ashby` when its job board was found. */
+	board: string | null,
+	/**  Something to tell the person, such as "could not find a job board". */
+	note: string | null,
 };
 
 /**  Credits this month, as the service reports them. */
@@ -790,6 +813,8 @@ export type JobLine_Deserialize = {
 	why: string,
 	/**  Where it was found, such as "Greenhouse job board". */
 	source: string,
+	/**  Its company is on the watched list. */
+	watching: boolean,
 };
 
 /**  One line of the jobs list. */
@@ -809,6 +834,8 @@ export type JobLine_Serialize = {
 	why: string,
 	/**  Where it was found, such as "Greenhouse job board". */
 	source: string,
+	/**  Its company is on the watched list. */
+	watching: boolean,
 };
 
 /**  A job that fits a job type well enough to be listed under it. */

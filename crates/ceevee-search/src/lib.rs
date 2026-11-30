@@ -9,6 +9,7 @@ pub mod fit;
 pub mod interview;
 pub mod postings;
 pub mod record;
+pub mod resolve;
 pub mod sources;
 pub mod starter;
 pub mod tracker_import;
