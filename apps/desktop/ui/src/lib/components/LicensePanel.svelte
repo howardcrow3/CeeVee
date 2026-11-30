@@ -80,7 +80,7 @@
     </div>
     <div class="row">
       <input aria-label="License key" placeholder="CEEV-XXXXX-XXXXX-XXXXX-XXXXX" bind:value={input} />
-      <button class="ghost" onclick={activate} disabled={busy || !canActivate(input)}>{busy ? 'Checking' : 'Activate'}</button>
+      <button class="ghost" onclick={activate} disabled={busy || !canActivate(input)} aria-busy={busy}>{busy ? 'Checking…' : 'Activate'}</button>
     </div>
   {:else}
     <div class="row">

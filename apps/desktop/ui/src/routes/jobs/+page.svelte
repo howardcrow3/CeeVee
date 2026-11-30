@@ -158,7 +158,7 @@
 
 <header class="head">
   <span class="label">Jobs</span>
-  <button onclick={search} disabled={searching}>{searching ? 'Searching' : 'Search now'}</button>
+  <button onclick={search} disabled={searching} aria-busy={searching}>{searching ? 'Searching…' : 'Search now'}</button>
 </header>
 {#if summary}<p role="status">{summary}</p>{/if}
 {#if applyError}<p role="alert">{applyError}</p>{/if}
@@ -241,9 +241,9 @@
         <PracticePanel job={open.id} />
         <div class="acts">
           <button class="ghost" onclick={() => openPosting(open.url)}>Open posting</button>
-          <button class="ghost" disabled={drafting !== null} onclick={() => writeDraft(open.id, 'cover_letter')}>{drafting === `${open.id}:cover_letter` ? 'Writing' : 'Write cover letter'}</button>
-          <button class="ghost" disabled={drafting !== null} onclick={() => writeDraft(open.id, 'tailored_resume')}>{drafting === `${open.id}:tailored_resume` ? 'Writing' : 'Tailor resume'}</button>
-          <button disabled={preparing !== null} onclick={() => prepare(open.id)}>{preparing === open.id ? 'Opening' : 'Prepare application'}</button>
+          <button class="ghost" disabled={drafting !== null} aria-busy={drafting === `${open.id}:cover_letter`} onclick={() => writeDraft(open.id, 'cover_letter')}>{drafting === `${open.id}:cover_letter` ? 'Writing…' : 'Write cover letter'}</button>
+          <button class="ghost" disabled={drafting !== null} aria-busy={drafting === `${open.id}:tailored_resume`} onclick={() => writeDraft(open.id, 'tailored_resume')}>{drafting === `${open.id}:tailored_resume` ? 'Writing…' : 'Tailor resume'}</button>
+          <button disabled={preparing !== null} aria-busy={preparing === open.id} onclick={() => prepare(open.id)}>{preparing === open.id ? 'Opening…' : 'Prepare application'}</button>
           <button class="ghost" onclick={() => { const id = open.id; openId = null; dismiss(id); }}>Dismiss</button>
         </div>
         {#if writingCost}<p class="note">Cover letters and tailored resumes: {writingCost.charAt(0).toLowerCase()}{writingCost.slice(1)}</p>{/if}
