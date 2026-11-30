@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
+  import { listen, type UnlistenFn } from '@tauri-apps/api/event';
   import { resolve } from '$app/paths';
   import { commands } from '$lib/bindings';
-  import { actionNotes, buildPrompt, wantsAction, focusLine, loadChatContext, contextChip, contextSummary, friendlyError, suggestions, type ChatContext, type Turn } from '$lib/chat';
+  import { actionNotes, buildPrompt, wantsAction, focusLine, loadChatContext, contextChip, contextSummary, friendlyError, stripThink, suggestions, type ChatContext, type Turn } from '$lib/chat';
   import { openSettings } from '$lib/settings-ui.svelte';
   import ModelSetup from './ModelSetup.svelte';
   import { ai, loadAi, loadLastAnswer } from '$lib/ai-ui.svelte';
@@ -15,6 +16,8 @@
   let cloudChat = $derived(settings ? usesCloud(settings, 'chat') : false);
   let draft = $state('');
   let thinking = $state(false);
+  /** The answer so far while it is being written. */
+  let streaming = $state('');
   let list: HTMLDivElement | undefined = $state();
   /** On the empty home page the box sits at the top; once the talk starts it moves to the bottom. */
   let atTop = $derived(!compact && turns.length === 0 && !thinking);
@@ -38,6 +41,19 @@
     thinking = true;
     await tick();
     list?.scrollTo({ top: list.scrollHeight });
+    streaming = '';
+    const id = crypto.randomUUID();
+    let unlisten: UnlistenFn | undefined;
+    try {
+      unlisten = await listen<{ id: string; text: string }>('chat-token', (e) => {
+        if (e.payload.id === id) {
+          streaming = stripThink(streaming + e.payload.text);
+          list?.scrollTo({ top: list.scrollHeight });
+        }
+      });
+    } catch {
+      // Outside the desktop app there is no stream; the whole answer arrives at the end.
+    }
     try {
       if (wantsAction(message)) {
         const a = await commands.chatAct(message);
@@ -50,8 +66,8 @@
         turns = [...turns, { role: 'assistant', text: f.text, needsModel: f.needsModel }];
         return;
       }
-      const r = await commands.askModel(buildPrompt(contextSummary(context) + focusLine(focus), history, message));
-      if (r.status === 'ok') turns = [...turns, { role: 'assistant', text: r.data.trim() || 'I have nothing to add.', source: await source() }];
+      const r = await commands.askModel(buildPrompt(contextSummary(context) + focusLine(focus), history, message), id);
+      if (r.status === 'ok') turns = [...turns, { role: 'assistant', text: stripThink(r.data) || 'I have nothing to add.', source: await source() }];
       else {
         const f = friendlyError(r.error);
         turns = [...turns, { role: 'assistant', text: f.text, needsModel: f.needsModel }];
@@ -59,6 +75,8 @@
     } catch (e) {
       turns = [...turns, { role: 'assistant', text: `Running outside the desktop app: ${String(e)}` }];
     } finally {
+      unlisten?.();
+      streaming = '';
       thinking = false;
       await tick();
       list?.scrollTo({ top: list.scrollHeight });
@@ -114,7 +132,13 @@
             {#if t.needsModel}<button class="link" onclick={() => openSettings('ai')}>Download it in Settings</button>{/if}
           </li>
         {/each}
-        {#if thinking}<li class="assistant"><span class="who">CeeVee</span><p class="note">Thinking</p></li>{/if}
+        {#if thinking}
+          <li class="assistant" aria-busy="true">
+            <span class="who">CeeVee</span>
+            {#if streaming}<p>{streaming}</p>
+            {:else}<p class="typing" role="status" aria-label="CeeVee is thinking"><span></span><span></span><span></span></p>{/if}
+          </li>
+        {/if}
       </ol>
     {/if}
   </div>
@@ -140,6 +164,12 @@
   .turns li.user { align-items: flex-end; }
   .turns p { margin: 0; white-space: pre-wrap; padding: 8px 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); max-width: 90%; }
   .turns li.user p { background: var(--selected); }
+  .turns p.typing { display: inline-flex; gap: 4px; align-items: center; padding: 12px; }
+  .typing span { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite ease-in-out; }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .typing span { animation: none; opacity: 0.6; } }
   .who { font-size: 11px; color: var(--muted); padding: 0 4px; }
   .composer { max-width: 720px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--border-control); border-radius: var(--r-md); background: var(--surface); padding: 8px; }
   .composer textarea { border: 0; background: transparent; resize: none; padding: 4px; font: inherit; color: var(--ink); width: 100%; box-sizing: border-box; }

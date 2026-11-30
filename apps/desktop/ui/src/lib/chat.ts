@@ -12,13 +12,16 @@ export type ChatContext = {
 
 const MAX_TURNS = 6;
 const MAX_TURN_CHARS = 600;
-const TOP_JOBS = 5;
+const TOP_JOBS = 10;
+const LISTED_APPLICATIONS = 10;
 
 /** A short, factual summary of the search that goes in front of every question. */
 export function contextSummary(c: ChatContext): string {
   const lines: string[] = [];
   const types = c.jobTypes.filter((t) => t.active).map((t) => t.name);
-  lines.push(types.length ? `Job types: ${types.join(', ')}.` : 'No job types are set up yet.');
+  if (types.length) lines.push(`Job types: ${types.join(', ')}.`);
+  // With jobs already found, "no job types" would only confuse the answer.
+  else if (c.jobs.length === 0) lines.push('No job types are set up yet.');
   const fresh = c.jobs.filter((j) => j.state !== 'saved').length;
   const saved = c.jobs.length - fresh;
   lines.push(`Jobs found: ${c.jobs.length} (${fresh} new, ${saved} saved).`);
@@ -28,11 +31,16 @@ export function contextSummary(c: ChatContext): string {
     .slice(0, TOP_JOBS)
     .map((j) => `${j.title}${j.company ? ` at ${j.company}` : ''} (${Math.round(j.score ?? 0)}%)`);
   if (top.length) lines.push(`Best matches: ${top.join('; ')}.`);
+  else if (c.jobs.length) lines.push(`Jobs: ${c.jobs.slice(0, TOP_JOBS).map((j) => `${j.title}${j.company ? ` at ${j.company}` : ''}`).join('; ')}.`);
   if (c.applications.length) {
     const counts = new Map<string, number>();
     for (const a of c.applications) counts.set(a.status, (counts.get(a.status) ?? 0) + 1);
     const parts = [...counts].map(([s, n]) => `${n} ${statusLabel(s).toLowerCase()}`);
     lines.push(`Applications: ${c.applications.length} (${parts.join(', ')}).`);
+    const listed = c.applications
+      .slice(0, LISTED_APPLICATIONS)
+      .map((a) => `${a.title}${a.company ? ` at ${a.company}` : ''} (${statusLabel(a.status).toLowerCase()})`);
+    lines.push(`Applications listed: ${listed.join('; ')}${c.applications.length > listed.length ? `; and ${c.applications.length - listed.length} more` : ''}.`);
   } else lines.push('No applications are tracked yet.');
   if (c.waiting > 0) lines.push(`${c.waiting} ${c.waiting === 1 ? 'item is' : 'items are'} waiting for approval.`);
   return lines.join('\n');
@@ -53,8 +61,9 @@ function clip(text: string): string {
 export function buildPrompt(summary: string, history: Turn[], message: string): string {
   const recent = history.slice(-MAX_TURNS).map((t) => `${t.role === 'user' ? 'Person' : 'CeeVee'}: ${clip(t.text)}`);
   return [
-    'You are CeeVee, a private assistant that helps one person with their job search. Answer briefly and plainly.',
-    'Use only the facts below. If the answer is not there, say you do not know. You cannot change anything in this answer. If asked to add or switch a job type, say to ask like "add a job type for product managers"; for anything else, say what the person can do in the app.',
+    'You are CeeVee, the assistant built into this person\'s job-search app. You are talking directly to them: say "you" and "your", never "the user" or "they". Be warm, plain and brief.',
+    'Answer from the facts below and do not invent anything. When asked about jobs or applications, name the actual ones (title, company, match) in a short list instead of telling them to look in the app. If the facts do not have the answer, say so and say where in the app to look. Write the answer only, with no notes about your own reasoning.',
+    'You cannot change anything in this answer. If asked to add or switch a job type, tell them to ask like "add a job type for product managers".',
     '',
     'Facts:',
     summary,
@@ -124,4 +133,13 @@ export function actionNotes(did: string[], waiting: number): string[] {
   const notes = [...did];
   if (waiting > 0) notes.push(`${waiting} ${waiting === 1 ? 'change is' : 'changes are'} waiting for your approval`);
   return notes;
+}
+
+/** An answer without the model's reasoning: `<think>` blocks, and an unfinished one, are removed. */
+export function stripThink(text: string): string {
+  return text
+    .replace(/<think>[\s\S]*?<\/think>/g, '')
+    .replace(/<think>[\s\S]*$/, '')
+    .replace(/^[\s\S]*?<\/think>/, '')
+    .trim();
 }

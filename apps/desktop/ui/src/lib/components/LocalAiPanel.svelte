@@ -17,7 +17,7 @@
     asking = true;
     answer = '';
     error = '';
-    const r = await commands.askModel(ask);
+    const r = await commands.askModel(ask, null);
     if (r.status === 'ok') answer = r.data;
     else error = r.error;
     asking = false;

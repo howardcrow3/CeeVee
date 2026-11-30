@@ -160,15 +160,57 @@ fn start_worker(
     ceevee_ai::ModelWorker::spawn(backend, std::time::Duration::from_secs(300))
 }
 
-/// Ask the AI one question and wait for the whole answer.
+/// What the chat shows while an answer is being written: the visible text so far, never the
+/// model's reasoning.
+#[derive(Clone, serde::Serialize)]
+struct ChatToken {
+    id: String,
+    text: String,
+}
+
+/// Ask the AI one question. The answer is sent piece by piece as `chat-token` events tagged with
+/// `request_id`, and the whole cleaned answer is returned at the end. The model's reasoning
+/// (`<think>` blocks) is never shown.
 #[tauri::command]
 #[specta::specta]
 pub async fn ask_model(
     app: tauri::AppHandle,
     engine: tauri::State<'_, Arc<Engine>>,
     prompt: String,
+    request_id: Option<String>,
 ) -> Result<String, String> {
-    generate(&app, &engine, prompt).await
+    use tauri::Emitter;
+    let worker = crate::ai_cmd::worker(&app, &engine).await?;
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
+    // Qwen3 reads /no_think as "answer directly"; other models ignore it.
+    let job = worker.submit(
+        ceevee_ai::Priority::Interactive,
+        ceevee_ai::GenerateRequest::new(format!("{prompt} /no_think")),
+        Some(tx),
+    );
+    let pump_app = app.clone();
+    let pump = tokio::spawn(async move {
+        let mut filter = ceevee_ai::think::ThinkFilter::default();
+        while let Some(piece) = rx.recv().await {
+            let text = filter.push(&piece);
+            if let (false, Some(id)) = (text.is_empty(), &request_id) {
+                let _ = pump_app.emit(
+                    "chat-token",
+                    ChatToken {
+                        id: id.clone(),
+                        text,
+                    },
+                );
+            }
+        }
+    });
+    let result = job
+        .result
+        .await
+        .map_err(|_| "The model stopped before it answered.".to_string())?
+        .map_err(|e| e.to_string());
+    let _ = pump.await;
+    result.map(|t| ceevee_ai::think::strip_think(&t))
 }
 
 /// The model worker, starting the engine if needed. Async commands use `ai_cmd::worker`, which

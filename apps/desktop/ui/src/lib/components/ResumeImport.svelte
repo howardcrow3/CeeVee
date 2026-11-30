@@ -99,7 +99,7 @@
     reviewing = true;
     feedbackError = '';
     try {
-      const r = await commands.askModel(resumeFeedbackPrompt(text));
+      const r = await commands.askModel(resumeFeedbackPrompt(text), null);
       if (r.status === 'ok') feedback = r.data.trim();
       else feedbackError = friendlyError(r.error).text;
     } catch (e) {
