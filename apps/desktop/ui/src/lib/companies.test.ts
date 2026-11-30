@@ -17,7 +17,8 @@ describe('companies', () => {
     expect(addedMessage({ name: 'Ramp', board: 'Ashby', note: null })).toBe('Watching Ramp. Found its Ashby job board.');
     expect(addedMessage({ name: 'Acme', board: null, note: 'No luck.' })).toBe('Watching Acme. No luck.');
   });
-  it('marks Workday as not ready', () => {
-    expect(boardSystems.filter((b) => !b.ready).map((b) => b.name)).toEqual(['Workday']);
+  it('lists the four supported systems', () => {
+    expect(boardSystems.map((b) => b.name)).toEqual(['Greenhouse', 'Lever', 'Ashby', 'Workday']);
+    expect(boardSystems.every((b) => b.ready)).toBe(true);
   });
 });

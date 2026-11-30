@@ -1,7 +1,8 @@
 //! Find a company's job board from its name or from a careers link it was given.
 //!
 //! A pasted link is read directly. A bare name is tried as a board name on each supported board
-//! system, and the first one that answers with a real job list wins. Workday is not read yet.
+//! system, and the first one that answers with a real job list wins. Workday names cannot be
+//! guessed, so a Workday board needs its careers link.
 
 use crate::sources::{self, Board, BoardKind, Fetcher};
 use crate::words;
@@ -16,6 +17,20 @@ pub fn board_from_url(url: &str) -> Option<(BoardKind, String)> {
     let mut parts = u.split(['/', '?', '#']);
     let host = parts.next()?.to_lowercase();
     let host = host.strip_prefix("www.").unwrap_or(&host).to_string();
+    if let Some(prefix) = host.strip_suffix(".myworkdayjobs.com") {
+        // tenant.wdN, then an optional language such as en-US, then the site name.
+        let (tenant, wd) = prefix.split_once('.')?;
+        let n = wd.strip_prefix("wd")?;
+        let mut rest = parts.filter(|p| !p.is_empty());
+        let mut site = rest.next()?;
+        let is_lang = |s: &str| s.len() == 5 && s.as_bytes()[2] == b'-';
+        if is_lang(site) {
+            site = rest.next()?;
+        }
+        let token = format!("{tenant}:{n}:{site}");
+        let ok = sources::workday_parts(&token).is_some();
+        return ok.then_some((BoardKind::Workday, token));
+    }
     let first = parts.next().filter(|p| !p.is_empty())?;
     let kind = match host.as_str() {
         "boards.greenhouse.io" | "job-boards.greenhouse.io" | "boards.eu.greenhouse.io" => {
@@ -76,7 +91,7 @@ pub async fn resolve(fetcher: &dyn Fetcher, name: &str, input: &str) -> Option<B
             token,
             company: name.to_string(),
         };
-        if let Ok(body) = fetcher.get(board.feed_url()).await {
+        if let Ok(body) = sources::fetch_page(fetcher, &board, 0).await {
             if sources::parse_feed(&board, &body).is_ok() {
                 return Some(board);
             }
@@ -85,7 +100,7 @@ pub async fn resolve(fetcher: &dyn Fetcher, name: &str, input: &str) -> Option<B
     None
 }
 
-/// Whether a link is a Workday careers page, which CeeVee recognises but cannot read yet.
+/// Whether a link is a Workday careers page.
 pub fn is_workday(url: &str) -> bool {
     words(url).contains("myworkdayjobs")
 }
@@ -142,7 +157,7 @@ pub async fn add_watched(
         Some(b) => crate::companies::set_board(db, company.id, Some((b.kind, &b.token))).await?,
         None if link.as_deref().is_some_and(is_workday) => {
             note = Some(format!(
-                "{} uses Workday, which CeeVee cannot read yet. It is on your list and will be searched once Workday is supported.",
+                "I could not read that Workday page. {} is on your list; check the link is its careers page and try again.",
                 company.name
             ));
         }
