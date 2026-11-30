@@ -42,7 +42,7 @@
     await tick();
     list?.scrollTo({ top: list.scrollHeight });
     streaming = '';
-    const id = crypto.randomUUID();
+    const id = `chat-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     let unlisten: UnlistenFn | undefined;
     try {
       unlisten = await listen<{ id: string; text: string }>('chat-token', (e) => {
