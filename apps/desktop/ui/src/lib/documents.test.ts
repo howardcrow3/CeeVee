@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeEdit, isResume, kindLabel, starter } from './documents';
+import { defaultPrompt, describeEdit, isResume, jobName, kindLabel, shelf, starter, tabOf } from './documents';
 
 describe('documents', () => {
   it('names kinds in plain words', () => {
@@ -30,5 +30,34 @@ describe('describeEdit', () => {
   });
   it('warns when flagged changes were accepted', () => {
     expect(describeEdit({ applied: true, flagged: ['40'] })).toContain('Check these');
+  });
+});
+
+describe('documents home page', () => {
+  const docs = [
+    { id: 1, kind: 'base_resume', title: 'My resume', for_job: false },
+    { id: 2, kind: 'tailored_resume', title: 'Resume: Acme, Designer', for_job: true },
+    { id: 3, kind: 'cover_letter', title: 'Cover letter: Acme, Designer', for_job: true },
+    { id: 4, kind: 'email', title: 'Reply', for_job: false }
+  ];
+  it('files each kind on its shelf', () => {
+    expect(tabOf('base_resume')).toBe('resume');
+    expect(tabOf('resume_variant')).toBe('resume');
+    expect(tabOf('cover_letter')).toBe('cover_letter');
+    expect(tabOf('email')).toBe('email');
+  });
+  it('splits master copies from per-job copies', () => {
+    const r = shelf(docs, 'resume');
+    expect(r.mine.map((d) => d.id)).toEqual([1]);
+    expect(r.perJob.map((d) => d.id)).toEqual([2]);
+    expect(shelf(docs, 'cover_letter').perJob.map((d) => d.id)).toEqual([3]);
+  });
+  it('shows the job, not the document type, in a per-job title', () => {
+    expect(jobName('Cover letter: Acme, Designer')).toBe('Acme, Designer');
+    expect(jobName('Plain')).toBe('Plain');
+  });
+  it('starts the AI box with a plain request', () => {
+    expect(defaultPrompt('cover_letter', 'Acme, Designer')).toBe('Write a cover letter for Acme, Designer');
+    expect(defaultPrompt('tailored_resume', '')).toBe('Tailor my resume for the job I pick');
   });
 });

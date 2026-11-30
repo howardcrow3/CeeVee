@@ -96,7 +96,7 @@
   <div class="bar">
     <span class="note">{contextChip(context)}. Conversations are not saved yet.</span>
     <button type="button" class="engine" title="Change where AI runs" onclick={() => openSettings('ai')}><span class="dot" class:on={cloudChat}></span>{engineLabel(settings)}</button>
-    <button onclick={() => send(draft)} disabled={thinking || draft.trim() === ''}>Send</button>
+    <button onclick={() => send(draft)} disabled={thinking || draft.trim() === ''} aria-busy={thinking}>Send</button>
   </div>
 </div>
 {#if !(cloudChat && ai.view?.licensed)}<ModelSetup />{/if}
@@ -131,7 +131,7 @@
             {#if t.needsModel}<button class="link" onclick={() => openSettings('ai')}>Download it in Settings</button>{/if}
           </li>
         {/each}
-        {#if thinking}<li class="assistant"><span class="who">CeeVee</span><p class="note">Thinking</p></li>{/if}
+        {#if thinking}<li class="assistant"><span class="who">CeeVee</span><p class="note"><span class="tb-dots" aria-hidden="true"><i></i><i></i><i></i></span> <span class="sr-only">Thinking</span></p></li>{/if}
       </ol>
     {/if}
   </div>

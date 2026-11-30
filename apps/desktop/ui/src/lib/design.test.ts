@@ -33,3 +33,17 @@ describe('Turtlebox design tokens', () => {
     }
   });
 });
+
+import progressCss from '../styles/turtlebox-progress.css?raw';
+
+describe('Progress indicator', () => {
+  it('keeps a busy button vivid, not greyed out, in both themes', () => {
+    expect(progressCss).toMatch(/button\[aria-busy="true"\]:disabled\{\s*opacity:1/);
+    expect(progressCss).toContain('var(--accent)');
+    expect(progressCss).not.toMatch(/#[0-9a-f]{3,6}/i); // tokens only, so light and dark both work
+  });
+
+  it('respects reduced motion', () => {
+    expect(progressCss).toContain('prefers-reduced-motion: reduce');
+  });
+});
