@@ -2,6 +2,7 @@
 export const sections = [
   { href: '/', label: 'Chat' },
   { href: '/job-types', label: 'Job types' },
+  { href: '/companies', label: 'Companies' },
   { href: '/jobs', label: 'Jobs' },
   { href: '/applications', label: 'Applications' },
   { href: '/inbox', label: 'Inbox' },

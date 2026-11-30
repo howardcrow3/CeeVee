@@ -19,6 +19,7 @@ use std::pin::Pin;
 pub enum BoardKind {
     Greenhouse,
     Lever,
+    Ashby,
 }
 
 /// One company's public board.
@@ -31,6 +32,24 @@ pub struct Board {
     pub company: String,
 }
 
+impl BoardKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Greenhouse => "greenhouse",
+            Self::Lever => "lever",
+            Self::Ashby => "ashby",
+        }
+    }
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "greenhouse" => Some(Self::Greenhouse),
+            "lever" => Some(Self::Lever),
+            "ashby" => Some(Self::Ashby),
+            _ => None,
+        }
+    }
+}
+
 impl Board {
     pub fn feed_url(&self) -> String {
         let t = &self.token;
@@ -39,12 +58,14 @@ impl Board {
                 format!("https://boards-api.greenhouse.io/v1/boards/{t}/jobs?content=true")
             }
             BoardKind::Lever => format!("https://api.lever.co/v0/postings/{t}?mode=json"),
+            BoardKind::Ashby => format!("https://api.ashbyhq.com/posting-api/job-board/{t}"),
         }
     }
     fn source(&self) -> &'static str {
         match self.kind {
             BoardKind::Greenhouse => "greenhouse",
             BoardKind::Lever => "lever",
+            BoardKind::Ashby => "ashby",
         }
     }
 }
@@ -122,6 +143,26 @@ pub fn parse_feed(board: &Board, json: &str) -> Result<Vec<NewPosting>> {
                     company: board.company.clone(),
                     title,
                     location: j.get("categories").and_then(|c| text(c, "location")),
+                    body: text(j, "descriptionPlain"),
+                    ..NewPosting::default()
+                });
+            }
+        }
+        BoardKind::Ashby => {
+            let jobs = v
+                .get("jobs")
+                .and_then(Value::as_array)
+                .ok_or_else(|| Error::Invalid("Ashby feed has no jobs list".into()))?;
+            for j in jobs {
+                let (Some(title), Some(url)) = (text(j, "title"), text(j, "jobUrl")) else {
+                    continue;
+                };
+                out.push(NewPosting {
+                    source: board.source().into(),
+                    url,
+                    company: board.company.clone(),
+                    title,
+                    location: text(j, "location"),
                     body: text(j, "descriptionPlain"),
                     ..NewPosting::default()
                 });

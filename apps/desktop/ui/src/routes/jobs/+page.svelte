@@ -238,7 +238,7 @@
             <tr class="jr" class:sel={openId === j.id} data-job={j.id} tabindex="0" onclick={() => (openId = j.id)} onkeydown={(e) => onRowKey(e, j.id)}>
               <td class="pick" onclick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${j.title}`} checked={picked.has(j.id)} onchange={() => (picked = toggleId(picked, j.id))} /></td>
               <td class="t"><b>{j.title}</b></td>
-              <td class="t">{j.company ?? 'Company not listed'}</td>
+              <td class="t">{j.company ?? 'Company not listed'}{#if j.watching} <span class="watch">Watching</span>{/if}</td>
               <td class="t">{placeText(j)}</td>
               <td><span class="dot" class:on={j.state === 'saved'}></span>{statusWord(j.state)}</td>
               <td title={j.why}>{fitWord(j.fit)}</td>
@@ -277,6 +277,7 @@
 </ChatLayout>
 
 <style>
+  .watch { font-size: 11px; color: var(--accent); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 0 6px; margin-left: 4px; white-space: nowrap; }
   .head { display: flex; align-items: center; justify-content: space-between; }
   .bar { display: flex; align-items: center; gap: 8px; }
   .find { flex: 1; max-width: 320px; }

@@ -47,6 +47,8 @@ pub struct JobLine {
     pub why: String,
     /// Where it was found, such as "Greenhouse job board".
     pub source: String,
+    /// Its company is on the watched list.
+    pub watching: bool,
 }
 
 /// A job that fits a job type well enough to be listed under it.
@@ -105,9 +107,11 @@ pub async fn list_jobs(db: tauri::State<'_, ceevee_db::Db>) -> Result<Vec<JobLin
             known,
             fit,
             why,
+            watching: r.watching,
             source: match r.source.as_str() {
                 "greenhouse" => "Greenhouse job board".into(),
                 "lever" => "Lever job board".into(),
+                "ashby" => "Ashby job board".into(),
                 other => other.to_string(),
             },
         });
@@ -186,61 +190,111 @@ pub async fn pending_approval_count(db: tauri::State<'_, ceevee_db::Db>) -> Resu
     Ok(n as u32)
 }
 
-#[derive(Debug, Clone, Serialize, serde::Deserialize, Type)]
-pub struct BoardLine {
-    /// `greenhouse` or `lever`.
-    pub kind: String,
-    pub token: String,
-    pub company: String,
+/// A company the person watches.
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct CompanyLine {
+    pub id: u32,
+    pub name: String,
+    /// `Greenhouse`, `Lever` or `Ashby` when its job board was found.
+    pub board: Option<String>,
+    /// Something to tell the person, such as "could not find a job board".
+    pub note: Option<String>,
 }
 
-fn to_board(b: BoardLine) -> Result<ceevee_search::sources::Board, String> {
-    use ceevee_search::sources::{Board, BoardKind};
-    let kind = match b.kind.as_str() {
-        "greenhouse" => BoardKind::Greenhouse,
-        "lever" => BoardKind::Lever,
-        other => return Err(format!("unknown job board type \"{other}\"")),
-    };
-    Ok(Board {
-        kind,
-        token: b.token.trim().to_owned(),
-        company: b.company.trim().to_owned(),
-    })
+fn board_label(ats: &str) -> String {
+    match ats {
+        "greenhouse" => "Greenhouse",
+        "lever" => "Lever",
+        "ashby" => "Ashby",
+        other => other,
+    }
+    .to_string()
 }
 
+fn company_line(c: ceevee_search::companies::Company, note: Option<String>) -> CompanyLine {
+    let note = note.or_else(|| {
+        c.board_token
+            .is_none()
+            .then(|| "No job board found yet".to_string())
+    });
+    CompanyLine {
+        id: c.id as u32,
+        name: c.name,
+        board: c
+            .ats
+            .as_deref()
+            .filter(|_| c.board_token.is_some())
+            .map(board_label),
+        note,
+    }
+}
+
+/// The companies being watched, which includes ones kept from email.
 #[tauri::command]
 #[specta::specta]
-pub async fn list_boards(db: tauri::State<'_, ceevee_db::Db>) -> Result<Vec<BoardLine>, String> {
-    use ceevee_search::sources::BoardKind;
-    let boards = ceevee_search::sources::load_boards(&db)
+pub async fn list_companies(
+    db: tauri::State<'_, ceevee_db::Db>,
+) -> Result<Vec<CompanyLine>, String> {
+    use ceevee_search::companies::Status;
+    let rows = ceevee_search::companies::list(&db)
         .await
         .map_err(|e| e.to_string())?;
-    Ok(boards
+    Ok(rows
         .into_iter()
-        .map(|b| BoardLine {
-            kind: match b.kind {
-                BoardKind::Greenhouse => "greenhouse".into(),
-                BoardKind::Lever => "lever".into(),
-            },
-            token: b.token,
-            company: b.company,
-        })
+        .filter(|c| c.status == Status::Watchlist)
+        .map(|c| company_line(c, None))
         .collect())
 }
 
+/// Watch a company by name or careers link, and find its job board.
 #[tauri::command]
 #[specta::specta]
-pub async fn save_boards(
+pub async fn add_company(
     lic: tauri::State<'_, std::sync::Arc<crate::license_cmd::Service>>,
     db: tauri::State<'_, ceevee_db::Db>,
-    boards: Vec<BoardLine>,
+    name: String,
+    link: Option<String>,
+) -> Result<CompanyLine, String> {
+    crate::license_cmd::require_write(&lic).await?;
+    let fetcher = ceevee_search::sources::HttpFetcher::new().map_err(|e| e.to_string())?;
+    let a = ceevee_search::resolve::add_watched(&db, &fetcher, &name, link.as_deref())
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(company_line(a.company, a.note))
+}
+
+/// Stop watching a company. Jobs already found stay.
+#[tauri::command]
+#[specta::specta]
+pub async fn unwatch_company(
+    lic: tauri::State<'_, std::sync::Arc<crate::license_cmd::Service>>,
+    db: tauri::State<'_, ceevee_db::Db>,
+    id: u32,
 ) -> Result<(), String> {
     crate::license_cmd::require_write(&lic).await?;
-    let boards = boards
-        .into_iter()
-        .map(to_board)
-        .collect::<Result<Vec<_>, _>>()?;
-    ceevee_search::sources::save_boards(&db, &boards)
+    ceevee_search::companies::unwatch(&db, i64::from(id))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// Whether the built-in list of well-known company boards is searched too. Off by default.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_starter_feed(db: tauri::State<'_, ceevee_db::Db>) -> Result<bool, String> {
+    ceevee_search::starter::is_enabled(&db)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn set_starter_feed(
+    lic: tauri::State<'_, std::sync::Arc<crate::license_cmd::Service>>,
+    db: tauri::State<'_, ceevee_db::Db>,
+    on: bool,
+) -> Result<(), String> {
+    crate::license_cmd::require_write(&lic).await?;
+    ceevee_search::starter::set_enabled(&db, on)
         .await
         .map_err(|e| e.to_string())
 }
@@ -507,7 +561,7 @@ pub async fn run_search(
         .map_err(|e| e.to_string())?
     {
         return Err(
-            "Add a job type first. Tell CeeVee in chat what kind of job you want, and then search."
+            "Add a job type or a company first. Tell CeeVee in chat what kind of job you want or which companies to watch, and then search."
                 .into(),
         );
     }

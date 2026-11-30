@@ -151,3 +151,15 @@ describe('gapGroups', () => {
     expect(g).toEqual({ add: ['sql'], ask: ['kubernetes'], covered: ['python'] });
   });
 });
+
+describe('byMatch and watched companies', () => {
+  it('puts a watched company first at the same match', async () => {
+    const { byMatch } = await import('./jobs');
+    const out = byMatch([
+      { id: 1, score: 70, watching: false },
+      { id: 2, score: 70, watching: true },
+      { id: 3, score: 80, watching: false }
+    ]);
+    expect(out.map((j) => j.id)).toEqual([3, 2, 1]);
+  });
+});

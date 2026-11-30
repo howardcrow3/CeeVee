@@ -4,7 +4,7 @@
 //!
 //! The list is a convenience, not a promise: a company can move boards or close one. A starter
 //! board that cannot be read is skipped quietly (and logged). Only the person's own boards report
-//! failures. The person can turn the starter feed off with [`set_enabled`].
+//! failures. The starter feed is off by default; the person can turn it on with [`set_enabled`].
 
 use crate::sources::{self, Board, BoardKind, Fetcher, SearchSummary};
 use ceevee_core::Result;
@@ -62,14 +62,15 @@ pub fn boards() -> Vec<Board> {
         .collect()
 }
 
-/// Whether the starter feed is on. It is on unless the person turned it off.
+/// Whether the starter feed is on. It is off unless the person turned it on, because it fills the
+/// Jobs list with postings from companies they never chose.
 pub async fn is_enabled(db: &Db) -> Result<bool> {
     let row = sqlx::query("SELECT value FROM setting WHERE key = ?")
         .bind(SETTING)
         .fetch_optional(db.pool())
         .await
         .map_err(crate::db_err)?;
-    Ok(row.is_none_or(|r| r.get::<String, _>("value") != "off"))
+    Ok(row.is_some_and(|r| r.get::<String, _>("value") == "on"))
 }
 
 pub async fn set_enabled(db: &Db, on: bool) -> Result<()> {
@@ -89,21 +90,27 @@ fn same(a: &Board, b: &Board) -> bool {
     a.kind == b.kind && a.token.eq_ignore_ascii_case(&b.token)
 }
 
-/// Whether there is anything to search for: at least one active job type. Without one, a search
-/// would only fill the list with postings nobody asked for.
+/// Whether there is anything to search for: an active job type (what) or a watched company
+/// (where). Without either, a search would only fill the list with postings nobody asked for.
 pub async fn has_criteria(db: &Db) -> Result<bool> {
-    Ok(crate::categories::list(db).await?.iter().any(|c| c.active))
+    Ok(crate::categories::list(db).await?.iter().any(|c| c.active)
+        || crate::companies::watched_count(db).await? > 0)
 }
 
-/// Search the person's own boards and, unless turned off, the starter boards. A board the person
+/// Search the person's own boards and, if turned on, the starter boards. A board the person
 /// added is never searched twice. Problems with starter boards are logged, not reported.
-/// Does nothing when there is no active job type to search for.
+/// Does nothing when there is no active job type and no watched company.
 pub async fn run_all(db: &Db, fetcher: &dyn Fetcher, now: &str) -> Result<SearchSummary> {
     if !has_criteria(db).await? {
         tracing::info!("search skipped: no active job types");
         return Ok(SearchSummary::default());
     }
-    let own = sources::load_boards(db).await?;
+    let mut own = sources::load_boards(db).await?;
+    for b in crate::companies::watched_boards(db).await? {
+        if !own.iter().any(|o| same(o, &b)) {
+            own.push(b);
+        }
+    }
     let mut total = sources::run(db, fetcher, &own, now).await?;
     if is_enabled(db).await? {
         let extra: Vec<Board> = boards()

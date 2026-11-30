@@ -120,3 +120,30 @@ async fn job_type_needs_a_name_and_unique() {
         .await
         .is_err());
 }
+
+#[tokio::test]
+async fn watched_companies_can_be_listed_and_dropped() {
+    let (db, r, _id) = setup().await;
+    assert!(r.call("companies.watch", json!({})).await.is_err());
+    assert_eq!(
+        r.call("companies.list", json!({}))
+            .await
+            .unwrap()
+            .as_array()
+            .unwrap()
+            .len(),
+        0
+    );
+    let c = ceevee_search::companies::watch(&db, "Acme").await.unwrap();
+    let list = r.call("companies.list", json!({})).await.unwrap();
+    assert_eq!(list[0]["name"], "Acme");
+    r.call("companies.unwatch", json!({"id": c.id}))
+        .await
+        .unwrap();
+    let list = r.call("companies.list", json!({})).await.unwrap();
+    assert_eq!(list.as_array().unwrap().len(), 0);
+    assert!(r
+        .call("companies.unwatch", json!({"id": 9999}))
+        .await
+        .is_err());
+}

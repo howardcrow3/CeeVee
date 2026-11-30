@@ -15,11 +15,14 @@ export function fitWord(fit: string): string {
   return fit === 'strong' ? 'Strong' : fit === 'possible' ? 'Possible' : fit === 'skip' ? 'Skip' : 'Not scored';
 }
 
-/** Best matches first; jobs with the same match keep their order (newest first). */
-export function byMatch<T extends { score?: number | null }>(jobs: T[]): T[] {
+/** Best matches first. At the same match, jobs at watched companies come first; after that jobs
+ * keep their order (newest first). */
+export function byMatch<T extends { score?: number | null; watching?: boolean }>(jobs: T[]): T[] {
   return jobs
     .map((j, i) => ({ j, i }))
-    .sort((a, b) => (b.j.score ?? -1) - (a.j.score ?? -1) || a.i - b.i)
+    .sort((a, b) => (b.j.score ?? -1) - (a.j.score ?? -1) ||
+        Number(!!b.j.watching) - Number(!!a.j.watching) ||
+        a.i - b.i)
     .map((x) => x.j);
 }
 
