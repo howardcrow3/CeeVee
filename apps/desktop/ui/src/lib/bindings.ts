@@ -542,6 +542,8 @@ export type DocLine = {
 	/**  `base_resume`, `resume_variant`, `tailored_resume`, `cover_letter` or `email`. */
 	kind: string,
 	title: string,
+	/**  True when the document was written for one job (it hangs off that job's application). */
+	for_job: boolean,
 };
 
 export type DocView = {

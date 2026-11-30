@@ -660,6 +660,8 @@ pub struct DocLine {
     /// `base_resume`, `resume_variant`, `tailored_resume`, `cover_letter` or `email`.
     pub kind: String,
     pub title: String,
+    /// True when the document was written for one job (it hangs off that job's application).
+    pub for_job: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Type)]
@@ -696,6 +698,7 @@ pub async fn list_documents(db: tauri::State<'_, ceevee_db::Db>) -> Result<Vec<D
             id: d.id as u32,
             kind: d.kind.as_str().to_owned(),
             title: d.title,
+            for_job: d.application_id.is_some(),
         })
         .collect())
 }
