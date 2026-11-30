@@ -124,7 +124,13 @@
       <div class="row"><button class="ghost" onclick={read} disabled={reading || text.trim() === ''}>{reading ? 'Reading' : 'Read my resume'}</button></div>
     </details>
   {/if}
-  {#if reading}<p role="status">Reading your resume…</p>{/if}
+  {#if reading}
+    <div class="busy" role="status" aria-live="polite">
+      <span class="spin" aria-hidden="true"></span>
+      <div><strong>Reading your resume…</strong><span>This can take a minute on a local model.</span></div>
+      <div class="bar" aria-hidden="true"><i></i></div>
+    </div>
+  {/if}
   {#if changes.length}
     <ul class="plain">
       {#each changes as c, i (i)}
@@ -134,11 +140,17 @@
     <div class="row"><button onclick={save}>Save the ticked changes</button></div>
   {/if}
   {#if message}<p role="status">{message}</p>{/if}
-  {#if error}<p role="alert">{error}</p>{/if}
+  {#if error}<p role="alert" class="err">{error} {#if text.trim()}<button class="ghost" onclick={read} disabled={reading}>Try again</button>{/if}</p>{/if}
   {#if saved && !feedback && !reviewing}
     <div class="row"><button class="ghost" onclick={review}>Get resume feedback</button></div>
   {/if}
-  {#if reviewing}<p role="status">The AI is reading your resume…</p>{/if}
+  {#if reviewing}
+    <div class="busy" role="status" aria-live="polite">
+      <span class="spin" aria-hidden="true"></span>
+      <div><strong>The AI is reviewing your resume…</strong></div>
+      <div class="bar" aria-hidden="true"><i></i></div>
+    </div>
+  {/if}
   {#if feedback}
     <div class="payoff" role="status">
       <strong>🎉 Here is how to make your resume stronger</strong>
@@ -149,6 +161,16 @@
 </div>
 
 <style>
+  .busy { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; padding: 14px 16px; border: 1px solid var(--accent); border-radius: var(--r-md); background: var(--selected); color: var(--ink); }
+  .busy strong { display: block; font-size: 1.05em; }
+  .busy span:not(.spin) { color: var(--ink); opacity: 0.8; font-size: 0.9em; }
+  .spin { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
+  .bar { grid-column: 1 / -1; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 40%; background: var(--accent); border-radius: 999px; animation: slide 1.4s ease-in-out infinite; }
+  .err { color: var(--ink); border-left: 3px solid var(--accent); padding-left: 10px; margin: 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes slide { 0% { margin-left: -40%; } 100% { margin-left: 100%; } }
+  @media (prefers-reduced-motion: reduce) { .spin, .bar i { animation-duration: 3s; } }
   .import { display: flex; flex-direction: column; gap: 10px; }
   .hidden { display: none; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
