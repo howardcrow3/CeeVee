@@ -97,7 +97,7 @@
     </div>
   {/each}
   {#if accounts.length > 0}
-    <div class="row"><button onclick={syncNow} disabled={busy}>{busy ? 'Checking' : 'Check mail now'}</button></div>
+    <div class="row"><button onclick={syncNow} disabled={busy} aria-busy={busy}>{busy ? 'Checking…' : 'Check mail now'}</button></div>
   {/if}
   <GoogleSignIn onchange={load} />
   <p class="note">Or connect any email account with an app password:</p>
@@ -113,8 +113,8 @@
       create one in their security settings.
     </p>
     <div class="row">
-      <button onclick={connect} disabled={busy || !looksLikeAddress(address) || host.trim() === '' || password === ''}>
-        {busy ? 'Checking the sign-in' : 'Connect email'}
+      <button onclick={connect} disabled={busy || !looksLikeAddress(address) || host.trim() === '' || password === ''} aria-busy={busy}>
+        {busy ? 'Checking the sign-in…' : 'Connect email'}
       </button>
     </div>
   </div>

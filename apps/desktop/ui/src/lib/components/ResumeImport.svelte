@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Busy from './Busy.svelte';
   import { commands, type ProfileChange } from '$lib/bindings';
   import { accepted, savedSummary, resumeFeedbackPrompt } from '$lib/onboarding';
   import { RESUME_ACCEPT, sizeProblem } from '$lib/resume-upload';
@@ -112,7 +113,7 @@
 
 <div class="import">
   <div class="row">
-    <button onclick={() => input?.click()} disabled={loadingFile || reading}>{loadingFile ? 'Opening' : 'Upload resume'}</button>
+    <button onclick={() => input?.click()} disabled={loadingFile || reading} aria-busy={loadingFile}>{loadingFile ? 'Opening…' : 'Upload resume'}</button>
     <span class="note">PDF, Word, text or Markdown. It is read on this computer.</span>
   </div>
   <input class="hidden" type="file" accept={RESUME_ACCEPT} aria-label="Choose a resume file" bind:this={input} onchange={onFile} />
@@ -121,16 +122,10 @@
     <details>
       <summary>Or paste the text</summary>
       <textarea aria-label="Resume text" rows="8" bind:value={text}></textarea>
-      <div class="row"><button class="ghost" onclick={read} disabled={reading || text.trim() === ''}>{reading ? 'Reading' : 'Read my resume'}</button></div>
+      <div class="row"><button class="ghost" onclick={read} disabled={reading || text.trim() === ''} aria-busy={reading}>{reading ? 'Reading…' : 'Read my resume'}</button></div>
     </details>
   {/if}
-  {#if reading}
-    <div class="busy" role="status" aria-live="polite">
-      <span class="spin" aria-hidden="true"></span>
-      <div><strong>Reading your resume…</strong><span>This can take a minute on a local model.</span></div>
-      <div class="bar" aria-hidden="true"><i></i></div>
-    </div>
-  {/if}
+  {#if reading}<Busy bar>Reading your resume…</Busy>{/if}
   {#if changes.length}
     <ul class="plain">
       {#each changes as c, i (i)}
@@ -144,13 +139,7 @@
   {#if saved && !feedback && !reviewing}
     <div class="row"><button class="ghost" onclick={review}>Get resume feedback</button></div>
   {/if}
-  {#if reviewing}
-    <div class="busy" role="status" aria-live="polite">
-      <span class="spin" aria-hidden="true"></span>
-      <div><strong>The AI is reviewing your resume…</strong></div>
-      <div class="bar" aria-hidden="true"><i></i></div>
-    </div>
-  {/if}
+  {#if reviewing}<Busy bar>The AI is reading your resume…</Busy>{/if}
   {#if feedback}
     <div class="payoff" role="status">
       <strong>🎉 Here is how to make your resume stronger</strong>
@@ -161,16 +150,7 @@
 </div>
 
 <style>
-  .busy { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; padding: 14px 16px; border: 1px solid var(--accent); border-radius: var(--r-md); background: var(--selected); color: var(--ink); }
-  .busy strong { display: block; font-size: 1.05em; }
-  .busy span:not(.spin) { color: var(--ink); opacity: 0.8; font-size: 0.9em; }
-  .spin { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
-  .bar { grid-column: 1 / -1; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
-  .bar i { display: block; height: 100%; width: 40%; background: var(--accent); border-radius: 999px; animation: slide 1.4s ease-in-out infinite; }
   .err { color: var(--ink); border-left: 3px solid var(--accent); padding-left: 10px; margin: 0; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  @keyframes slide { 0% { margin-left: -40%; } 100% { margin-left: 100%; } }
-  @media (prefers-reduced-motion: reduce) { .spin, .bar i { animation-duration: 3s; } }
   .import { display: flex; flex-direction: column; gap: 10px; }
   .hidden { display: none; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
