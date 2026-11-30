@@ -45,6 +45,8 @@ pub struct JobLine {
     pub fit: String,
     /// One plain sentence that says why.
     pub why: String,
+    /// Where it was found, such as "Greenhouse job board".
+    pub source: String,
 }
 
 /// A job that fits a job type well enough to be listed under it.
@@ -103,6 +105,11 @@ pub async fn list_jobs(db: tauri::State<'_, ceevee_db::Db>) -> Result<Vec<JobLin
             known,
             fit,
             why,
+            source: match r.source.as_str() {
+                "greenhouse" => "Greenhouse job board".into(),
+                "lever" => "Lever job board".into(),
+                other => other.to_string(),
+            },
         });
     }
     Ok(out)
@@ -387,7 +394,16 @@ pub async fn preview_resume_import(
         ceevee_ai::Priority::Interactive,
     )
     .await
-    .map_err(|e| e.to_string())?;
+    .map_err(|e| {
+        // The full reason goes to the log; the screen gets a plain sentence.
+        tracing::error!("resume import failed ({} characters of text): {e}", text.chars().count());
+        let s = e.to_string();
+        if s.contains("download the model") || s.contains("isn't installed") {
+            s
+        } else {
+            "CeeVee could not finish reading that resume. Nothing was changed. Try again, or paste the text instead.".to_string()
+        }
+    })?;
     let plan = ceevee_profile::plan_import(&db, &out.value)
         .await
         .map_err(|e| e.to_string())?;
@@ -495,6 +511,15 @@ pub async fn run_search(
             ceevee_analytics::Feature::JobSearchRun,
         ))
         .await;
+    if !ceevee_search::starter::has_criteria(&db)
+        .await
+        .map_err(|e| e.to_string())?
+    {
+        return Err(
+            "Add a job type first. Tell CeeVee in chat what kind of job you want, and then search."
+                .into(),
+        );
+    }
     let fetcher = ceevee_search::sources::HttpFetcher::new().map_err(|e| e.to_string())?;
     let now = ceevee_search::sources::now_iso();
     let s = ceevee_search::starter::run_all(&db, &fetcher, &now)

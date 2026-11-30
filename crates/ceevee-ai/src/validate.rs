@@ -13,6 +13,91 @@ pub fn validate(schema: &Value, value: &Value) -> Result<(), String> {
     check(schema, value, "$")
 }
 
+/// Make a model answer fit a schema that opts in with `"x-lenient": true` at its top level, so one
+/// over-long string never throws away a whole answer. Over-long strings are cut at a word
+/// boundary (or, with `"x-splitLong": true`, split at commas, semicolons and bullets first);
+/// arrays over `maxItems` keep their first items. Anything else is left for `validate` to judge.
+pub fn repair(schema: &Value, value: &mut Value) {
+    if schema.get("x-lenient").and_then(Value::as_bool) == Some(true) {
+        clamp(schema, value);
+    }
+}
+
+fn truncate_words(text: &str, max: usize) -> String {
+    if text.chars().count() <= max {
+        return text.to_owned();
+    }
+    let cut: String = text.chars().take(max).collect();
+    let trimmed = match cut.rfind(char::is_whitespace) {
+        Some(i) if i > max / 2 => &cut[..i],
+        _ => cut.as_str(),
+    };
+    trimmed
+        .trim_end_matches([' ', ',', ';', ':', '-'])
+        .to_owned()
+}
+
+fn clamp(schema: &Value, v: &mut Value) {
+    let Some(s) = schema.as_object() else { return };
+    let max_len = s
+        .get("maxLength")
+        .and_then(Value::as_u64)
+        .map(|n| n as usize);
+    if let (Some(max), Value::String(text)) = (max_len, &mut *v) {
+        if text.chars().count() > max {
+            *text = truncate_words(text, max);
+        }
+    }
+    match v {
+        Value::Array(items) => {
+            if s.get("items")
+                .and_then(|i| i.get("x-splitLong"))
+                .and_then(Value::as_bool)
+                == Some(true)
+            {
+                let max = s
+                    .get("items")
+                    .and_then(|i| i.get("maxLength"))
+                    .and_then(Value::as_u64)
+                    .unwrap_or(u64::MAX) as usize;
+                let mut out = Vec::with_capacity(items.len());
+                for item in items.drain(..) {
+                    match item {
+                        Value::String(t) if t.chars().count() > max => {
+                            for part in t.split([',', ';', '\u{2022}', '|', '\n']) {
+                                let part = part.trim();
+                                if !part.is_empty() {
+                                    out.push(Value::String(truncate_words(part, max)));
+                                }
+                            }
+                        }
+                        other => out.push(other),
+                    }
+                }
+                *items = out;
+            }
+            if let Some(max) = s.get("maxItems").and_then(Value::as_u64) {
+                items.truncate(max as usize);
+            }
+            if let Some(item_schema) = s.get("items") {
+                for item in items.iter_mut() {
+                    clamp(item_schema, item);
+                }
+            }
+        }
+        Value::Object(obj) => {
+            if let Some(Value::Object(props)) = s.get("properties") {
+                for (key, sub) in props {
+                    if let Some(val) = obj.get_mut(key) {
+                        clamp(sub, val);
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
 fn type_ok(name: &str, v: &Value) -> bool {
     match name {
         "string" => v.is_string(),
@@ -162,5 +247,30 @@ mod tests {
         let o = json!({"oneOf": [{"type": "number"}, {"type": "integer"}]});
         assert!(validate(&o, &json!(1)).is_err()); // matches both
         assert!(validate(&o, &json!(1.5)).is_ok());
+    }
+}
+
+#[cfg(test)]
+mod repair_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn lenient_schema_splits_and_trims() {
+        let schema = json!({"x-lenient": true, "type":"object","properties":{
+            "skills":{"type":"array","maxItems":3,"items":{"type":"string","maxLength":20,"x-splitLong":true}},
+            "note":{"type":"string","maxLength":10}}});
+        let mut v = json!({"skills":["Go","P&L management, board reporting, M&A integration","c","d"],"note":"a very long note indeed"});
+        repair(&schema, &mut v);
+        assert!(validate(&schema, &v).is_ok(), "{v}");
+        assert_eq!(v["skills"][1], "P&L management");
+    }
+
+    #[test]
+    fn strict_schema_is_untouched() {
+        let schema = json!({"type":"string","maxLength":3});
+        let mut v = json!("abcdef");
+        repair(&schema, &mut v);
+        assert!(validate(&schema, &v).is_err());
     }
 }

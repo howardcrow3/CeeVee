@@ -11,7 +11,7 @@ use serde_json::Value;
 
 use crate::backend::GenerateRequest;
 use crate::grammar::json_schema_to_gbnf;
-use crate::validate::validate;
+use crate::validate::{repair, validate};
 use crate::worker::{ModelWorker, Priority};
 
 /// How many times the model is asked before the task fails.
@@ -78,8 +78,9 @@ pub fn parse_output<T: DeserializeOwned>(
     schema: &Value,
     raw: &str,
 ) -> std::result::Result<T, String> {
-    let value: Value =
+    let mut value: Value =
         serde_json::from_str(raw.trim()).map_err(|e| format!("not valid JSON: {e}"))?;
+    repair(schema, &mut value);
     validate(schema, &value)?;
     serde_json::from_value(value).map_err(|e| format!("does not fit the expected type: {e}"))
 }
@@ -130,6 +131,7 @@ pub async fn run_prompt<T: DeserializeOwned>(
     let base = task.prompt;
     let mut prompt = base.to_owned();
     let mut last_problem = String::new();
+    let mut last_raw = String::new();
     for attempt in 1..=MAX_ATTEMPTS {
         let mut req = GenerateRequest::new(prompt.clone());
         req.grammar = Some(task.grammar.to_owned());
@@ -156,8 +158,23 @@ pub async fn run_prompt<T: DeserializeOwned>(
                 prompt = format!(
                     "{base}\n\nYour previous answer was rejected: {problem}\nAnswer again with JSON that fixes this."
                 );
+                tracing::warn!("task {} attempt {attempt} rejected: {problem}", task.id);
                 last_problem = problem;
+                last_raw = raw;
             }
+        }
+    }
+    // Keep what the model did give us: if the answer fits the type, use it and skip the schema's
+    // fine print rather than lose the whole answer.
+    if task.schema.get("x-lenient").and_then(Value::as_bool) == Some(true) {
+        if let Ok(value) = serde_json::from_str::<T>(last_raw.trim()) {
+            return Ok(TaskOutput {
+                value,
+                raw: last_raw,
+                attempts: MAX_ATTEMPTS,
+                task_id: task.id,
+                version: task.version,
+            });
         }
     }
     Err(Error::Invalid(format!(

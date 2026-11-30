@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPrompt, contextChip, contextSummary, friendlyError, suggestions, type ChatContext } from './chat';
+import { stripThink, buildPrompt, contextChip, contextSummary, friendlyError, suggestions, type ChatContext } from './chat';
 
 const ctx: ChatContext = {
   jobs: [
@@ -43,7 +43,7 @@ describe('chat', () => {
     expect(p).toContain('Person: What now?');
   });
   it('clips very long turns', () => {
-    expect(buildPrompt('f', [], 'x'.repeat(2000)).length).toBeLessThan(1200);
+    expect(buildPrompt('f', [], 'x'.repeat(2000)).length).toBeLessThan(1600);
   });
   it('labels what the assistant sees', () => {
     expect(contextChip(ctx)).toBe('Sees 3 jobs, 3 applications');
@@ -104,5 +104,27 @@ describe('new applications go to the form', () => {
     expect(wantsNewApplication('I applied to Acme as a product manager')).toBe(true);
     expect(wantsNewApplication('Please track an application at Globex')).toBe(true);
     expect(wantsNewApplication('How are my applications going?')).toBe(false);
+  });
+});
+
+describe('natural answers', () => {
+  it('speaks to the person and asks for real names', () => {
+    const p = buildPrompt('f', [], 'q');
+    expect(p).toContain('say "you" and "your"');
+    expect(p).toContain('name the actual ones');
+  });
+  it('lists applications, not just counts', () => {
+    const s = contextSummary(ctx);
+    expect(s).toContain('Applications listed: PM at Acme (applied); Dev at Initech (applied); Lead at Hooli (interview).');
+  });
+  it('does not claim there are no job types when jobs exist', () => {
+    const s = contextSummary({ ...ctx, jobTypes: [] });
+    expect(s).not.toContain('No job types');
+  });
+  it('strips reasoning', () => {
+    expect(stripThink('<think>\nthe user asks\n</think>\n\nYou have 3 jobs.')).toBe('You have 3 jobs.');
+    expect(stripThink('<think>unfinished')).toBe('');
+    expect(stripThink('plan</think>Hi')).toBe('Hi');
+    expect(stripThink('Plain.')).toBe('Plain.');
   });
 });

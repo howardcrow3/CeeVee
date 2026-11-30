@@ -1,10 +1,11 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
+  import { listen, type UnlistenFn } from '@tauri-apps/api/event';
   import { resolve } from '$app/paths';
   import { commands } from '$lib/bindings';
   import { goto } from '$app/navigation';
   import { handoff } from '$lib/formchat-handoff.svelte';
-  import { actionNotes, buildPrompt, wantsAction, wantsNewApplication, wantsNewJobType, focusLine, loadChatContext, contextChip, contextSummary, friendlyError, suggestions, type ChatContext, type Turn } from '$lib/chat';
+  import { actionNotes, buildPrompt, wantsAction, wantsNewApplication, wantsNewJobType, focusLine, loadChatContext, contextChip, contextSummary, friendlyError, stripThink, suggestions, type ChatContext, type Turn } from '$lib/chat';
   import { openSettings } from '$lib/settings-ui.svelte';
   import ModelSetup from './ModelSetup.svelte';
   import { ai, loadAi, loadLastAnswer } from '$lib/ai-ui.svelte';
@@ -17,6 +18,8 @@
   let cloudChat = $derived(settings ? usesCloud(settings, 'chat') : false);
   let draft = $state('');
   let thinking = $state(false);
+  /** The answer so far while it is being written. */
+  let streaming = $state('');
   let list: HTMLDivElement | undefined = $state();
   /** On the empty home page the box sits at the top; once the talk starts it moves to the bottom. */
   let atTop = $derived(!compact && turns.length === 0 && !thinking);
@@ -40,6 +43,19 @@
     thinking = true;
     await tick();
     list?.scrollTo({ top: list.scrollHeight });
+    streaming = '';
+    const id = `chat-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    let unlisten: UnlistenFn | undefined;
+    try {
+      unlisten = await listen<{ id: string; text: string }>('chat-token', (e) => {
+        if (e.payload.id === id) {
+          streaming = stripThink(streaming + e.payload.text);
+          list?.scrollTo({ top: list.scrollHeight });
+        }
+      });
+    } catch {
+      // Outside the desktop app there is no stream; the whole answer arrives at the end.
+    }
     try {
       if (wantsNewApplication(message)) {
         handoff.form = 'application';
@@ -67,8 +83,8 @@
         turns = [...turns, { role: 'assistant', text: f.text, needsModel: f.needsModel }];
         return;
       }
-      const r = await commands.askModel(buildPrompt(contextSummary(context) + focusLine(focus), history, message));
-      if (r.status === 'ok') turns = [...turns, { role: 'assistant', text: r.data.trim() || 'I have nothing to add.', source: await source() }];
+      const r = await commands.askModel(buildPrompt(contextSummary(context) + focusLine(focus), history, message), id);
+      if (r.status === 'ok') turns = [...turns, { role: 'assistant', text: stripThink(r.data) || 'I have nothing to add.', source: await source() }];
       else {
         const f = friendlyError(r.error);
         turns = [...turns, { role: 'assistant', text: f.text, needsModel: f.needsModel }];
@@ -76,6 +92,8 @@
     } catch (e) {
       turns = [...turns, { role: 'assistant', text: `Running outside the desktop app: ${String(e)}` }];
     } finally {
+      unlisten?.();
+      streaming = '';
       thinking = false;
       await tick();
       list?.scrollTo({ top: list.scrollHeight });
@@ -131,7 +149,13 @@
             {#if t.needsModel}<button class="link" onclick={() => openSettings('ai')}>Download it in Settings</button>{/if}
           </li>
         {/each}
-        {#if thinking}<li class="assistant"><span class="who">CeeVee</span><p class="note"><span class="tb-dots" aria-hidden="true"><i></i><i></i><i></i></span> <span class="sr-only">Thinking</span></p></li>{/if}
+        {#if thinking}
+          <li class="assistant" aria-busy="true">
+            <span class="who">CeeVee</span>
+            {#if streaming}<p>{streaming}</p>
+            {:else}<p class="note"><span class="tb-dots" aria-hidden="true"><i></i><i></i><i></i></span> <span class="sr-only">Thinking</span></p>{/if}
+          </li>
+        {/if}
       </ol>
     {/if}
   </div>
