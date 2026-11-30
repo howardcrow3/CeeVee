@@ -1,9 +1,11 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { commands, type DocLine, type DocView } from '$lib/bindings';
-  import { describeEdit, docKinds, isResume, kindLabel, starter } from '$lib/documents';
+  import { commands, type DocLine, type DocView, type JobDraft, type JobLine } from '$lib/bindings';
+  import { defaultPrompt, describeEdit, docTabs, isResume, jobName, kindLabel, shelf, starter, tabBlurb, type DocTab } from '$lib/documents';
+  import { draftLabel, draftNote } from '$lib/jobs';
+  import ResumeReview from '$lib/components/ResumeReview.svelte';
   import ResumeForm from '$lib/components/ResumeForm.svelte';
-  import EmptyState from '$lib/components/EmptyState.svelte';
+  import { resolve } from '$app/paths';
   import ResumeImport from '$lib/components/ResumeImport.svelte';
 
   let docs = $state<DocLine[]>([]);
@@ -12,9 +14,23 @@
   let error = $state('');
   let message = $state('');
   let savedPath = $state('');
-  let creating = $state(false);
-  let newKind = $state('cover_letter');
-  let newTitle = $state('');
+  let tab = $state<DocTab>('resume');
+  let mode = $state<'view' | 'write' | 'upload'>('view');
+  let jobs = $state<JobLine[]>([]);
+  let jobId = $state<number | null>(null);
+  let prompt = $state('');
+  let promptEdited = $state(false);
+  let writing = $state(false);
+  let jobDraft = $state<JobDraft | null>(null);
+  let shelfDocs = $derived(shelf(docs, tab));
+  let aiKind = $derived(tab === 'cover_letter' ? 'cover_letter' : 'tailored_resume');
+  let jobLabel = $derived.by(() => {
+    const j = jobs.find((x) => x.id === jobId);
+    return j ? [j.company, j.title].filter(Boolean).join(', ') : '';
+  });
+  $effect(() => {
+    if (!promptEdited) prompt = defaultPrompt(aiKind, jobLabel);
+  });
   let loaded = $state(false);
   let asText = $state(false);
   let a4 = $state(false);
@@ -33,7 +49,62 @@
       loaded = true;
     }
   }
-  onMount(loadList);
+  onMount(async () => {
+    await loadList();
+    const r = await commands.listJobs().catch(() => null);
+    if (r && r.status === 'ok') jobs = r.data;
+  });
+
+  function chooseTab(t: DocTab) {
+    tab = t;
+    mode = 'view';
+    open = null;
+    jobDraft = null;
+    promptEdited = false;
+  }
+
+  async function writeIt() {
+    if (jobId === null) return;
+    error = '';
+    writing = true;
+    try {
+      const r = await commands.draftForJob(jobId, aiKind, promptEdited ? prompt : '');
+      if (r.status === 'ok') jobDraft = r.data;
+      else error = r.error;
+    } finally {
+      writing = false;
+    }
+  }
+
+  async function keepDraft() {
+    if (!jobDraft || jobId === null) return;
+    const r = await commands.saveJobDraft(jobId, jobDraft.kind, jobDraft.content);
+    if (r.status === 'ok') {
+      jobDraft = null;
+      mode = 'view';
+      await loadList();
+      await pick(r.data);
+    } else error = r.error;
+  }
+
+  async function startBlank() {
+    error = '';
+    const kind = tab === 'resume' ? 'base_resume' : tab;
+    const r = await commands.createDocument(kind, tab === 'resume' ? 'My resume' : 'Untitled', starter(kind));
+    if (r.status === 'ok') {
+      await loadList();
+      await pick(r.data);
+    } else error = r.error;
+  }
+
+  async function fromProfile() {
+    error = '';
+    const r = await commands.saveBaseResume();
+    if (r.status === 'ok') {
+      await loadList();
+      await pick(r.data);
+    } else error = r.error;
+  }
 
   function show(d: DocView) {
     open = d;
@@ -46,17 +117,6 @@
     const r = await commands.getDocument(id);
     if (r.status === 'ok') show(r.data);
     else error = r.error;
-  }
-
-  async function create() {
-    error = '';
-    const r = await commands.createDocument(newKind, newTitle, starter(newKind));
-    if (r.status === 'ok') {
-      creating = false;
-      newTitle = '';
-      await loadList();
-      await pick(r.data);
-    } else error = r.error;
   }
 
   async function run(action: 'save' | 'undo' | 'redo') {
@@ -114,40 +174,86 @@
 </script>
 
 <span class="label">Documents</span>
+<p class="lead">Everything CeeVee writes for your job search, with every earlier version. {tabBlurb(tab)}</p>
 {#if error}<p role="alert">{error}</p>{/if}
+<nav class="tabs" aria-label="Document type">
+  {#each docTabs as t (t.id)}
+    <button class="ghost tab" class:cur={tab === t.id} aria-pressed={tab === t.id} onclick={() => chooseTab(t.id)}>
+      {t.label} <span class="count">{shelf(docs, t.id).mine.length + shelf(docs, t.id).perJob.length}</span>
+    </button>
+  {/each}
+</nav>
+<div class="actions">
+  {#if tab !== 'email'}
+    <button onclick={() => { mode = 'write'; open = null; jobDraft = null; }}>{tab === 'cover_letter' ? 'Write a cover letter with AI' : 'Tailor my resume to a job'}</button>
+  {/if}
+  {#if tab === 'resume'}
+    <button class="ghost" onclick={() => { mode = 'upload'; open = null; }}>Upload a resume file</button>
+  {/if}
+  <button class="ghost" onclick={startBlank}>Start from a blank page</button>
+</div>
 <div class="layout">
   <aside>
-    {#if loaded && docs.length === 0 && !creating}
-      <EmptyState title="No documents yet">
-        <p>Your resume and cover letters are kept here, with every earlier version. Start with your resume.</p>
-        <ResumeImport showPaste={false} onsaved={loadList} />
-      </EmptyState>
+    {#if loaded && shelfDocs.mine.length + shelfDocs.perJob.length === 0}
+      <p class="note">Nothing here yet.</p>
     {/if}
-    <ul>
-      {#each docs as d (d.id)}
-        <li>
-          <button class="ghost item" class:cur={open?.id === d.id} onclick={() => pick(d.id)}>
-            <span class="kind">{kindLabel(d.kind)}</span>{d.title}
-          </button>
-        </li>
-      {/each}
-    </ul>
-    {#if creating}
-      <div class="form">
-        <select aria-label="Type" bind:value={newKind}>
-          {#each docKinds as k (k.value)}<option value={k.value}>{k.label}</option>{/each}
-        </select>
-        <input aria-label="Title" placeholder="Title" bind:value={newTitle} />
-        <div class="row">
-          <button onclick={create}>Create</button>
-          <button class="ghost" onclick={() => (creating = false)}>Cancel</button>
-        </div>
-      </div>
-    {:else}
-      <button onclick={() => (creating = true)}>New document</button>
+    {#if shelfDocs.mine.length > 0}
+      <span class="label">{tab === 'resume' ? 'Your resume' : 'Yours'}</span>
+      <ul>
+        {#each shelfDocs.mine as d (d.id)}
+          <li><button class="item" class:cur={open?.id === d.id} title={d.title} onclick={() => { mode = 'view'; pick(d.id); }}>{d.title}</button></li>
+        {/each}
+      </ul>
+    {/if}
+    {#if shelfDocs.perJob.length > 0}
+      <span class="label">Written for a job</span>
+      <ul>
+        {#each shelfDocs.perJob as d (d.id)}
+          <li><button class="item" class:cur={open?.id === d.id} title={d.title} onclick={() => { mode = 'view'; pick(d.id); }}>{jobName(d.title)}</button></li>
+        {/each}
+      </ul>
     {/if}
   </aside>
-  {#if open}
+  {#if mode === 'upload'}
+    <section>
+      <h2>Upload a resume</h2>
+      <p class="note">Uploading adds a file you already have. To write something new instead, use the other button.</p>
+      <ResumeImport showPaste={false} onsaved={async () => { await loadList(); mode = 'view'; }} />
+      <div class="row"><button class="ghost" onclick={fromProfile}>Or build one from my profile</button></div>
+    </section>
+  {:else if mode === 'write'}
+    <section>
+      <h2>{tab === 'cover_letter' ? 'Write a cover letter' : 'Tailor your resume'}</h2>
+      {#if jobDraft && jobDraft.kind === 'tailored_resume' && jobDraft.before !== ''}
+        <ResumeReview before={jobDraft.before} after={jobDraft.after} flagged={jobDraft.flagged} bind:content={jobDraft.content} onaccept={keepDraft} onthrow={() => (jobDraft = null)} />
+      {:else if jobDraft}
+        <p class="note">{draftNote(jobDraft.flagged)}</p>
+        <textarea aria-label="Draft {draftLabel(jobDraft.kind)}" rows="16" bind:value={jobDraft.content}></textarea>
+        <div class="row">
+          <button onclick={keepDraft}>Save it</button>
+          <button class="ghost" onclick={() => (jobDraft = null)}>Throw away</button>
+        </div>
+        <p class="note">After you save it, you can keep changing it by typing, or by telling CeeVee what to change.</p>
+      {:else if jobs.length === 0}
+        <p>CeeVee writes these for a specific job. You have no jobs yet, so <a href={resolve('/jobs')}>find or add a job</a> first.</p>
+      {:else}
+        <label class="field">Which job is it for?
+          <select aria-label="Job" bind:value={jobId}>
+            <option value={null} disabled>Pick a job</option>
+            {#each jobs as j (j.id)}<option value={j.id}>{[j.company, j.title].filter(Boolean).join(', ')}</option>{/each}
+          </select>
+        </label>
+        <label class="field">Tell CeeVee what you want
+          <textarea rows="3" bind:value={prompt} oninput={() => (promptEdited = true)}></textarea>
+        </label>
+        <div class="row">
+          <button disabled={writing || jobId === null} onclick={writeIt}>{writing ? 'Writing…' : 'Write it'}</button>
+          <button class="ghost" onclick={() => (mode = 'view')}>Cancel</button>
+        </div>
+        <p class="note">CeeVee uses your resume and the job posting. You see the jobDraft before anything is saved.</p>
+      {/if}
+    </section>
+  {:else if open}
     <section>
       <h2>{open.title}</h2>
       <p class="note">
@@ -182,19 +288,32 @@
         {#if held}<pre class="held">{held.proposed}</pre>{/if}
       </div>
     </section>
+  {:else if loaded}
+    <section>
+      <h2>{docTabs.find((t) => t.id === tab)?.label}</h2>
+      <p>{tabBlurb(tab)}</p>
+      <p class="note">Use the buttons above: write one with AI, or {tab === 'resume' ? 'upload a file' : 'start from a blank page'}. Creating and uploading are separate on purpose.</p>
+    </section>
   {/if}
 </div>
 
 <style>
-  .layout { display: grid; grid-template-columns: 240px 1fr; gap: 24px; margin-top: 24px; }
+  .lead { margin: 8px 0 16px; max-width: 70ch; color: var(--body); }
+  .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .tab { text-transform: none; letter-spacing: 0; font-size: 14px; }
+  .tab.cur { border-color: var(--accent); }
+  .count { color: var(--muted); font-size: 12px; margin-left: 4px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .layout { display: grid; grid-template-columns: 280px 1fr; gap: 24px; margin-top: 24px; }
   @media (max-width: 700px) { .layout { grid-template-columns: 1fr; } }
-  aside, section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-  .item { width: 100%; text-align: left; text-transform: none; letter-spacing: 0; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
-  .item.cur { border-color: var(--accent); }
-  .kind { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  aside { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  ul { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .item { width: 100%; min-height: 30px; padding: 6px 10px; text-align: left; line-height: 1.35; font-weight: 400; background: transparent; color: var(--ink); border: 1px solid transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item:hover:not(:disabled) { background: var(--hover); border-color: transparent; color: var(--ink); }
+  .item.cur { background: var(--hover); border-color: var(--border-control); font-weight: 500; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; }
-  .form { display: flex; flex-direction: column; gap: 8px; }
   textarea { font: 400 14px/1.6 var(--font-body, inherit); background: var(--paper); color: var(--ink); border: 1px solid var(--border-control); padding: 16px; width: 100%; resize: vertical; }
   select { font: inherit; background: var(--paper); color: var(--ink); border: 1px solid var(--border-control); padding: 12px 16px; }
   p { margin: 0; }
