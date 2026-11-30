@@ -73,9 +73,9 @@ export const commands = {
 	/**  Open a job posting in your default browser. Only web addresses are opened. */
 	openPosting: (url: string) => typedError<null, string>(__TAURI_INVOKE("open_posting", { url })),
 	/**  The companies being watched, which includes ones kept from email. */
-	listCompanies: () => typedError<CompanyLine[], string>(__TAURI_INVOKE("list_companies")),
+	listCompanies: () => typedError<CompanyLine_Serialize[], string>(__TAURI_INVOKE("list_companies")),
 	/**  Watch a company by name or careers link, and find its job board. */
-	addCompany: (name: string, link: string | null) => typedError<CompanyLine, string>(__TAURI_INVOKE("add_company", { name, link })),
+	addCompany: (name: string, link: string | null) => typedError<CompanyLine_Serialize, string>(__TAURI_INVOKE("add_company", { name, link })),
 	/**  Stop watching a company. Jobs already found stay. */
 	unwatchCompany: (id: number) => typedError<null, string>(__TAURI_INVOKE("unwatch_company", { id })),
 	/**  Whether the built-in list of well-known company boards is searched too. Off by default. */
@@ -412,16 +412,6 @@ export type ApplicationsImport = {
 	skipped: number,
 };
 
-/**  A company the person watches. */
-export type CompanyLine = {
-	id: number,
-	name: string,
-	/**  `Greenhouse`, `Lever` or `Ashby` when its job board was found. */
-	board: string | null,
-	/**  Something to tell the person, such as "could not find a job board". */
-	note: string | null,
-};
-
 export type CategoryLine = {
 	id: number,
 	name: string,
@@ -497,6 +487,29 @@ export type CloudStatus_Serialize = {
 	 *  finishes meanwhile (an email label, a job score) can't take its place.
 	 */
 	last_chat: LastAnswer_Serialize | null,
+};
+
+/**  A company the person watches. */
+export type CompanyLine = CompanyLine_Serialize | CompanyLine_Deserialize;
+
+/**  A company the person watches. */
+export type CompanyLine_Deserialize = {
+	id: number,
+	name: string,
+	/**  `Greenhouse`, `Lever` or `Ashby` when its job board was found. */
+	board?: string | null,
+	/**  Something to tell the person, such as "could not find a job board". */
+	note?: string | null,
+};
+
+/**  A company the person watches. */
+export type CompanyLine_Serialize = {
+	id: number,
+	name: string,
+	/**  `Greenhouse`, `Lever` or `Ashby` when its job board was found. */
+	board: string | null,
+	/**  Something to tell the person, such as "could not find a job board". */
+	note: string | null,
 };
 
 /**  Credits this month, as the service reports them. */
@@ -1098,4 +1111,5 @@ async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; dat
         return { status: "error", error: e as any };
     }
 }
+
 

@@ -15,13 +15,13 @@ export const boardSystems = [
 ] as const;
 
 /** One plain line about a watched company's job board. */
-export function boardLine(c: { board: string | null; note: string | null }): string {
+export function boardLine(c: { board?: string | null; note?: string | null }): string {
   if (c.board) return `Reads its ${c.board} job board`;
   return c.note ?? 'No job board found yet';
 }
 
 /** What to say once a company has been added. */
-export function addedMessage(c: { name: string; board: string | null; note: string | null }): string {
+export function addedMessage(c: { name: string; board?: string | null; note?: string | null }): string {
   return c.board
     ? `Watching ${c.name}. Found its ${c.board} job board.`
     : `Watching ${c.name}. ${c.note ?? ''}`.trim();
