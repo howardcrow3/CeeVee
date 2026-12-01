@@ -47,6 +47,8 @@ pub struct JobLine {
     pub why: String,
     /// Where it was found, such as "Greenhouse job board".
     pub source: String,
+    /// When CeeVee first found it, as an ISO date and time.
+    pub found: String,
     /// Its company is on the watched list.
     pub watching: bool,
 }
@@ -108,6 +110,7 @@ pub async fn list_jobs(db: tauri::State<'_, ceevee_db::Db>) -> Result<Vec<JobLin
             fit,
             why,
             watching: r.watching,
+            found: r.first_seen,
             source: match r.source.as_str() {
                 "greenhouse" => "Greenhouse job board".into(),
                 "lever" => "Lever job board".into(),

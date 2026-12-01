@@ -26,6 +26,48 @@ export function byMatch<T extends { score?: number | null; watching?: boolean }>
     .map((x) => x.j);
 }
 
+/** When a job was found, in plain words: Today, Yesterday, "3 days ago", or a date after a week. */
+export function foundText(iso: string, now: Date = new Date()): string {
+  const t = new Date(iso);
+  if (!iso || Number.isNaN(t.getTime())) return 'Date not known';
+  const days = daysAgo(t, now);
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return `${days} days ago`;
+  const opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' };
+  if (t.getFullYear() !== now.getFullYear()) opts.year = 'numeric';
+  return t.toLocaleDateString('en-US', opts);
+}
+
+/** Whole calendar days between `t` and `now`. */
+function daysAgo(t: Date, now: Date): number {
+  const a = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const b = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate());
+  return Math.round((a - b) / 86_400_000);
+}
+
+export type FoundWindow = 'any' | 'today' | 'week' | 'month';
+export type JobSort = 'fit' | 'newest' | 'oldest';
+
+/** Whether a job found at `iso` falls inside the window. Jobs with no known date stay in "any". */
+export function foundWithin(iso: string, win: FoundWindow, now: Date = new Date()): boolean {
+  if (win === 'any') return true;
+  const t = new Date(iso);
+  if (Number.isNaN(t.getTime())) return false;
+  const d = daysAgo(t, now);
+  return win === 'today' ? d <= 0 : win === 'week' ? d < 7 : d < 30;
+}
+
+/** Jobs in the order asked for. "fit" is best match first; the dates sort by when each was found. */
+export function sortJobs<T extends { score?: number | null; watching?: boolean; found?: string }>(jobs: T[], by: JobSort): T[] {
+  if (by === 'fit') return byMatch(jobs);
+  const dir = by === 'newest' ? -1 : 1;
+  return jobs
+    .map((j, i) => ({ j, i }))
+    .sort((a, b) => dir * (a.j.found ?? '').localeCompare(b.j.found ?? '') || a.i - b.i)
+    .map((x) => x.j);
+}
+
 export function placeText(j: Pick<JobLine, 'location'>): string {
   return j.location ?? 'Location not listed';
 }
