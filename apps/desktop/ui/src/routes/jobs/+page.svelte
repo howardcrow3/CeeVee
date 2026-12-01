@@ -2,7 +2,7 @@
   import { resolve } from '$app/paths';
   import { onMount } from 'svelte';
   import { commands, type CategoryLine, type JobDraft, type JobLine, type JobTypeMatch } from '$lib/bindings';
-  import { byMatch, filterJobs, jobsOfType, draftLabel, draftNote, fitWord, placeText, prepareSummary, selectedText, statusWord, stepId, toggleAllIds, toggleId } from '$lib/jobs';
+  import { filterJobs, foundText, foundWithin, sortJobs, type FoundWindow, type JobSort, jobsOfType, draftLabel, draftNote, fitWord, placeText, prepareSummary, selectedText, statusWord, stepId, toggleAllIds, toggleId } from '$lib/jobs';
   import { searchSummary } from '$lib/boards';
   import ChatLayout from '$lib/components/ChatLayout.svelte';
   import { jobFocus } from '$lib/chat';
@@ -22,7 +22,14 @@
   let types = $state<CategoryLine[]>([]);
   let matches = $state<JobTypeMatch[]>([]);
   let typeId = $state<number | null>(null);
-  const shown = $derived(byMatch(filterJobs(jobs, { state: stateFilter, text, only: jobsOfType(matches, typeId) })));
+  let foundWin = $state<FoundWindow>('any');
+  let sortBy = $state<JobSort>('fit');
+  const shown = $derived(
+    sortJobs(
+      filterJobs(jobs, { state: stateFilter, text, only: jobsOfType(matches, typeId) }).filter((j) => foundWithin(j.found, foundWin)),
+      sortBy
+    )
+  );
   const open = $derived(jobs.find((j) => j.id === openId) ?? null);
   const chips: { value: 'all' | 'new' | 'saved'; label: string }[] = [
     { value: 'all', label: 'All' },
@@ -217,6 +224,17 @@
         {#each types as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
       </select>
     {/if}
+    <select aria-label="Found" bind:value={foundWin}>
+      <option value="any">Found any time</option>
+      <option value="today">Found today</option>
+      <option value="week">Found in the past 7 days</option>
+      <option value="month">Found in the past 30 days</option>
+    </select>
+    <select aria-label="Sort jobs" bind:value={sortBy}>
+      <option value="fit">Best fit first</option>
+      <option value="newest">Newest found first</option>
+      <option value="oldest">Oldest found first</option>
+    </select>
     <input class="find" aria-label="Filter jobs" placeholder="Filter by title, company or place" bind:value={text} />
     <span class="count note">{shown.length} of {jobs.length}</span>
   </div>
@@ -231,7 +249,7 @@
     <div class="plate">
       <table>
         <thead>
-          <tr><th class="pick"><input type="checkbox" aria-label="Select all shown" checked={allPicked} onchange={() => (picked = toggleAllIds(picked, shown.map((j) => j.id)))} /></th><th>Role</th><th>Company</th><th>Place</th><th>Status</th><th>Fit</th></tr>
+          <tr><th class="pick"><input type="checkbox" aria-label="Select all shown" checked={allPicked} onchange={() => (picked = toggleAllIds(picked, shown.map((j) => j.id)))} /></th><th>Role</th><th>Company</th><th>Place</th><th>Status</th><th>Fit</th><th>Found</th></tr>
         </thead>
         <tbody>
           {#each shown as j (j.id)}
@@ -242,9 +260,10 @@
               <td class="t">{placeText(j)}</td>
               <td><span class="dot" class:on={j.state === 'saved'}></span>{statusWord(j.state)}</td>
               <td title={j.why}>{fitWord(j.fit)}</td>
+              <td class="t" title={j.found}>{foundText(j.found)}</td>
             </tr>
           {:else}
-            <tr><td colspan="6" class="none">No jobs match this filter.</td></tr>
+            <tr><td colspan="7" class="none">No jobs match this filter.</td></tr>
           {/each}
         </tbody>
       </table>
@@ -258,7 +277,7 @@
         <div class="note">{open.company ?? 'Company not listed'} · {placeText(open)}</div>
         <div class="note"><span class="dot" class:on={open.state === 'saved'}></span>{statusWord(open.state)} · {fitWord(open.fit)}</div>
         {#if open.why}<div class="note">{open.why}</div>{/if}
-        <div class="note">Found on: {open.source}</div>
+        <div class="note">Found on: {open.source} · {foundText(open.found)}</div>
         <ResumeGapPanel job={open.id} />
         <IntroPanel job={open.id} />
         <PracticePanel job={open.id} />

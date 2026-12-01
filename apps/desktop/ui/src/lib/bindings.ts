@@ -813,6 +813,8 @@ export type JobLine_Deserialize = {
 	why: string,
 	/**  Where it was found, such as "Greenhouse job board". */
 	source: string,
+	/**  When CeeVee first found it, as an ISO date and time. */
+	found: string,
 	/**  Its company is on the watched list. */
 	watching: boolean,
 };
@@ -834,6 +836,8 @@ export type JobLine_Serialize = {
 	why: string,
 	/**  Where it was found, such as "Greenhouse job board". */
 	source: string,
+	/**  When CeeVee first found it, as an ISO date and time. */
+	found: string,
 	/**  Its company is on the watched list. */
 	watching: boolean,
 };

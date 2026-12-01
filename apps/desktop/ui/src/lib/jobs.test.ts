@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byMatch, draftLabel, draftNote, fitWord, gapGroups, knownText, matchText, placeText, statusWord } from './jobs';
+import { byMatch, foundText, foundWithin, sortJobs, draftLabel, draftNote, fitWord, gapGroups, knownText, matchText, placeText, statusWord } from './jobs';
 
 describe('jobs helpers', () => {
   it('words the status', () => {
@@ -161,5 +161,38 @@ describe('byMatch and watched companies', () => {
       { id: 3, score: 80, watching: false }
     ]);
     expect(out.map((j) => j.id)).toEqual([3, 2, 1]);
+  });
+});
+
+describe('found dates', () => {
+  const now = new Date(2026, 11, 1, 15, 0, 0);
+  const at = (y: number, m: number, d: number) => new Date(y, m, d, 9).toISOString();
+  it('words when a job was found', () => {
+    expect(foundText(at(2026, 11, 1), now)).toBe('Today');
+    expect(foundText(at(2026, 10, 30), now)).toBe('Yesterday');
+    expect(foundText(at(2026, 10, 27), now)).toBe('4 days ago');
+    expect(foundText(at(2026, 10, 12), now)).toBe('Nov 12');
+    expect(foundText(at(2025, 10, 12), now)).toBe('Nov 12, 2025');
+    expect(foundText('', now)).toBe('Date not known');
+  });
+  it('filters by window', () => {
+    expect(foundWithin(at(2026, 11, 1), 'today', now)).toBe(true);
+    expect(foundWithin(at(2026, 10, 30), 'today', now)).toBe(false);
+    expect(foundWithin(at(2026, 10, 26), 'week', now)).toBe(true);
+    expect(foundWithin(at(2026, 10, 24), 'week', now)).toBe(false);
+    expect(foundWithin(at(2026, 10, 5), 'month', now)).toBe(true);
+    expect(foundWithin(at(2026, 9, 1), 'month', now)).toBe(false);
+    expect(foundWithin('', 'any', now)).toBe(true);
+    expect(foundWithin('', 'week', now)).toBe(false);
+  });
+  it('sorts by date found', () => {
+    const jobs = [
+      { id: 1, found: '2026-11-10T00:00:00Z', score: 90 },
+      { id: 2, found: '2026-11-30T00:00:00Z', score: 10 },
+      { id: 3, found: '2026-11-20T00:00:00Z', score: 50 }
+    ];
+    expect(sortJobs(jobs, 'newest').map((j) => j.id)).toEqual([2, 3, 1]);
+    expect(sortJobs(jobs, 'oldest').map((j) => j.id)).toEqual([1, 3, 2]);
+    expect(sortJobs(jobs, 'fit').map((j) => j.id)).toEqual([1, 3, 2]);
   });
 });
