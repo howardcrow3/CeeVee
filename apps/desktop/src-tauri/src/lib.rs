@@ -271,7 +271,14 @@ pub fn run() {
                 let _ = window.hide();
             }
         })
-        .invoke_handler(builder.invoke_handler())
+        .invoke_handler({
+            // Count each command for the anonymous usage statistics, then run it.
+            let run = builder.invoke_handler();
+            move |invoke| {
+                analytics_cmd::count(invoke.message.command());
+                run(invoke)
+            }
+        })
         .build(tauri::generate_context!())
         .expect("error while building CeeVee");
 

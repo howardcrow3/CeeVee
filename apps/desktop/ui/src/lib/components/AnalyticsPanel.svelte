@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { commands, type AnalyticsView } from '$lib/bindings';
-  import { sentSummary, shouldAsk, statusLine } from '$lib/analytics';
+  import { sentSummary, shouldAsk, whyLine } from '$lib/analytics';
 
-  /** `ask` is the one-time card at first run; `settings` is the always-available switch. */
+  /** `ask` is the accept-the-terms step at first run; `settings` describes the usage statistics. */
   let { mode }: { mode: 'ask' | 'settings' } = $props();
 
   let view = $state<AnalyticsView | null>(null);
@@ -17,42 +17,46 @@
       // Running outside the desktop app: nothing to show.
     }
   }
-  async function choose(share: boolean) {
+  async function accept() {
     error = '';
-    const r = await commands.setAnalyticsConsent(share);
+    const r = await commands.setAnalyticsConsent(true);
     if (r.status === 'ok') await load();
     else error = r.error;
+  }
+  async function open(which: 'terms' | 'privacy') {
+    const r = await commands.openInfoPage(which);
+    if (r.status !== 'ok') error = r.error;
   }
 
   onMount(load);
 </script>
 
 {#if mode === 'ask' && shouldAsk(view)}
-  <div class="banner" role="region" aria-label="Help improve CeeVee">
-    <span>
-      <strong>Help improve CeeVee?</strong>
-      {sentSummary} You can change this any time in Settings.
-    </span>
-    <span class="row">
-      <button class="ghost" onclick={() => choose(false)}>No thanks</button>
-      <button onclick={() => choose(true)}>Share anonymous counts</button>
-    </span>
+  <div class="overlay">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="terms-title">
+      <h2 id="terms-title">Before you start</h2>
+      <p>By using CeeVee you agree to the CeeVee terms of use and the Turtlebox terms.</p>
+      <p>{sentSummary} {whyLine}</p>
+      {#if error}<p role="alert">{error}</p>{/if}
+      <div class="row">
+        <button class="ghost" onclick={() => open('terms')}>Read the terms</button>
+        <button class="ghost" onclick={() => open('privacy')}>Privacy notice</button>
+        <button onclick={accept}>Accept and continue</button>
+      </div>
+    </div>
   </div>
 {:else if mode === 'settings' && view}
   <section>
-    <h2>Usage analytics</h2>
+    <h2>Anonymous usage statistics</h2>
     <p>{sentSummary}</p>
-    <p>{statusLine(view)}</p>
+    <p>{whyLine}</p>
     {#if error}<p role="alert">{error}</p>{/if}
-    {#if view.consent === 'granted'}
-      <button class="ghost" onclick={() => choose(false)}>Stop sharing</button>
-    {:else}
-      <button onclick={() => choose(true)}>Share anonymous counts</button>
-    {/if}
+    <button class="ghost" onclick={() => open('privacy')}>What is sent</button>
   </section>
 {/if}
 
 <style>
-  .banner { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; border: 1px solid var(--line); background: var(--surface); padding: 12px 16px; }
-  .row { display: flex; gap: 8px; flex-shrink: 0; }
+  .overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35); display: grid; place-items: center; z-index: 100; }
+  .dialog { max-width: 520px; border: 1px solid var(--line); background: var(--surface); padding: 20px 24px; }
+  .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 </style>

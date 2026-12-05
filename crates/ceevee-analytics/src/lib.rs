@@ -1,201 +1,522 @@
-//! Opt-in, anonymous usage analytics.
+//! Anonymous usage statistics: which CeeVee features people use and which they ignore.
+//!
+//! The app counts features by the commands the UI calls ([`command_feature`]), keeps the counts on this
+//! computer, and at most once a day sends one summary to the High Turtle usage service
+//! (`POST https://feedback.turtlebox.studio/v1/usage`; spec in the highturtle repo, feedback/USAGE.md).
+//! The service only adds it to daily totals.
 //!
 //! Privacy rules, enforced by the types here rather than by care:
-//! - Nothing is sent unless the person chose "Share" ([`Consent::Granted`]). The default is
-//!   [`Consent::Unset`], which sends nothing.
-//! - An [`Event`] is a fixed list of names with fixed, non-text parameters. There is no way to
-//!   attach a free-form string, so resume, job, email or chat text cannot be added by mistake.
-//! - The only identifier is a random id made for analytics alone. It is not the license machine
-//!   hash, not the license key, and not derived from anything on the computer.
+//! - A summary holds the app version, OS, processor type, license type, trial day, the week CeeVee was first
+//!   opened, counts per feature id from [`CATALOG`], the ids used in the last 7 and 30 days, and error codes.
+//!   There is no field for text, so resume, job, email or chat text cannot be added by mistake.
+//! - There is no identifier at all: no install id, license key, machine hash or random client id.
+//! - Always on, covered by the terms the person accepts at first run, and described in Settings (Howard's decision, 2026-12-05: the
+//!   statistics are needed to run and improve CeeVee). Because there is no off switch, the summary must stay
+//!   strictly anonymous. The earlier opt-in's answer is no longer used; everyone sees the new notice once.
 
+use std::collections::BTreeMap;
+use std::sync::Mutex;
 use std::time::Duration;
 
 use ceevee_db::Db;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-const CONSENT_KEY: &str = "analytics_consent";
-const ID_KEY: &str = "analytics_client_id";
-const ENDPOINT: &str = "https://www.google-analytics.com/mp/collect";
+/// Set once the person has accepted the terms in the first-run step. (The earlier opt-in kept its answer in
+/// `analytics_consent`; that is no longer read.)
+const NOTICE_KEY: &str = "usage_notice_seen";
+const STATE_KEY: &str = "usage_state";
+/// The random id of the earlier Google Analytics opt-in. Cleared at start; nothing reads it any more.
+const OLD_ID_KEY: &str = "analytics_client_id";
+pub const USAGE_URL: &str = "https://feedback.turtlebox.studio/v1/usage";
 
-/// The person's choice.
+/// Whether the person has accepted the terms at first run (they cover the usage statistics). Nothing is
+/// sent before that.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Consent {
-    /// Not asked yet. Nothing is sent.
-    Unset,
-    Granted,
-    Denied,
+pub enum Notice {
+    Unseen,
+    Seen,
 }
 
-impl Consent {
-    fn parse(s: Option<&str>) -> Self {
-        match s {
-            Some("granted") => Self::Granted,
-            Some("denied") => Self::Denied,
-            _ => Self::Unset,
+/// Every feature id CeeVee reports. A change that adds a feature adds its id here, and to
+/// [`command_feature`], in the same pull request. Ids are never reused for something else.
+pub const CATALOG: &[&str] = &[
+    "ceevee.jobs.view",
+    "ceevee.jobs.search",
+    "ceevee.jobs.dismiss",
+    "ceevee.jobs.open_posting",
+    "ceevee.jobs.people",
+    "ceevee.jobs.starter_feed",
+    "ceevee.companies.view",
+    "ceevee.companies.add",
+    "ceevee.companies.unwatch",
+    "ceevee.job_types.view",
+    "ceevee.job_types.edit",
+    "ceevee.proposals.view",
+    "ceevee.proposals.approve",
+    "ceevee.proposals.skip",
+    "ceevee.resume.import",
+    "ceevee.resume.save",
+    "ceevee.resume.gap",
+    "ceevee.profile.apply_changes",
+    "ceevee.documents.view",
+    "ceevee.documents.edit",
+    "ceevee.documents.undo",
+    "ceevee.documents.chat_edit",
+    "ceevee.documents.export_pdf",
+    "ceevee.documents.draft_for_job",
+    "ceevee.applications.view",
+    "ceevee.applications.add",
+    "ceevee.applications.import",
+    "ceevee.applications.prepare",
+    "ceevee.applications.status",
+    "ceevee.applications.save_draft",
+    "ceevee.practice.questions",
+    "ceevee.practice.feedback",
+    "ceevee.practice.save",
+    "ceevee.interview.calendar",
+    "ceevee.chat.ask",
+    "ceevee.chat.act",
+    "ceevee.chat.form",
+    "ceevee.ai.settings",
+    "ceevee.ai.check",
+    "ceevee.ai.turtle_page",
+    "ceevee.model.download",
+    "ceevee.mail.connect_imap",
+    "ceevee.mail.connect_google",
+    "ceevee.mail.disconnect",
+    "ceevee.mail.sync",
+    "ceevee.inbox.view",
+    "ceevee.inbox.open_message",
+    "ceevee.inbox.link_message",
+    "ceevee.inbox.draft_reply",
+    "ceevee.inbox.found_jobs",
+    "ceevee.network.view",
+    "ceevee.network.import_contacts",
+    "ceevee.network.import_linkedin",
+    "ceevee.network.tier",
+    "ceevee.network.due",
+    "ceevee.network.snooze",
+    "ceevee.network.log_contact",
+    "ceevee.network.goal",
+    "ceevee.meetings.view",
+    "ceevee.meetings.plan",
+    "ceevee.meetings.finish",
+    "ceevee.meetings.cancel",
+    "ceevee.meetings.prep",
+    "ceevee.meetings.calendar",
+    "ceevee.intros.paths",
+    "ceevee.intros.draft",
+    "ceevee.intros.record",
+    "ceevee.extension.approve",
+    "ceevee.extension.deny",
+    "ceevee.extension.disconnect",
+    "ceevee.license.activate",
+    "ceevee.license.deactivate",
+    "ceevee.license.buy",
+    "ceevee.update.install",
+    "ceevee.feedback.send",
+    "ceevee.help.log_folder",
+    "ceevee.help.info_page",
+];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Signal {
+    /// Its screen or panel was shown.
+    Opened,
+    /// Its main action ran.
+    Used,
+    /// Started but cancelled.
+    Abandoned,
+}
+
+/// The feature a UI command stands for. Commands the app calls on its own (status, progress and
+/// count polls, settings reads) are not counted, so the numbers reflect what people do.
+pub fn command_feature(command: &str) -> Option<(&'static str, Signal)> {
+    use Signal::*;
+    Some(match command {
+        "list_jobs" | "list_job_type_matches" => ("ceevee.jobs.view", Opened),
+        "run_search" => ("ceevee.jobs.search", Used),
+        "dismiss_job" => ("ceevee.jobs.dismiss", Used),
+        "open_posting" => ("ceevee.jobs.open_posting", Used),
+        "people_at_job" => ("ceevee.jobs.people", Opened),
+        "set_starter_feed" => ("ceevee.jobs.starter_feed", Used),
+        "list_companies" => ("ceevee.companies.view", Opened),
+        "add_company" => ("ceevee.companies.add", Used),
+        "unwatch_company" => ("ceevee.companies.unwatch", Used),
+        "list_categories" => ("ceevee.job_types.view", Opened),
+        "create_category" | "update_category" | "delete_category" | "set_category_active" => {
+            ("ceevee.job_types.edit", Used)
+        }
+        "list_proposals" => ("ceevee.proposals.view", Opened),
+        "approve_proposal" => ("ceevee.proposals.approve", Used),
+        "skip_proposal" => ("ceevee.proposals.skip", Used),
+        "preview_resume_import" | "read_resume_file" => ("ceevee.resume.import", Opened),
+        "save_base_resume" => ("ceevee.resume.save", Used),
+        "resume_gap" => ("ceevee.resume.gap", Used),
+        "apply_profile_changes" => ("ceevee.profile.apply_changes", Used),
+        "list_documents" | "get_document" => ("ceevee.documents.view", Opened),
+        "create_document" | "save_document" => ("ceevee.documents.edit", Used),
+        "undo_document" | "redo_document" => ("ceevee.documents.undo", Used),
+        "chat_edit_document" => ("ceevee.documents.chat_edit", Used),
+        "export_document_pdf" | "show_in_folder" => ("ceevee.documents.export_pdf", Used),
+        "draft_for_job" => ("ceevee.documents.draft_for_job", Used),
+        "list_applications" => ("ceevee.applications.view", Opened),
+        "add_application" => ("ceevee.applications.add", Used),
+        "import_applications" => ("ceevee.applications.import", Used),
+        "prepare_application" => ("ceevee.applications.prepare", Used),
+        "set_application_status" => ("ceevee.applications.status", Used),
+        "save_job_draft" => ("ceevee.applications.save_draft", Used),
+        "practice_questions" | "practice_notes" => ("ceevee.practice.questions", Opened),
+        "practice_feedback" => ("ceevee.practice.feedback", Used),
+        "practice_save" | "practice_delete" => ("ceevee.practice.save", Used),
+        "interview_calendar_file" => ("ceevee.interview.calendar", Used),
+        "ask_model" => ("ceevee.chat.ask", Used),
+        "chat_act" => ("ceevee.chat.act", Used),
+        "form_chat" => ("ceevee.chat.form", Used),
+        "set_ai_settings" => ("ceevee.ai.settings", Used),
+        "ai_check" => ("ceevee.ai.check", Used),
+        "open_turtle_ai_page" => ("ceevee.ai.turtle_page", Used),
+        "start_model_download" => ("ceevee.model.download", Used),
+        "cancel_model_download" => ("ceevee.model.download", Abandoned),
+        "connect_imap" => ("ceevee.mail.connect_imap", Used),
+        "connect_google" => ("ceevee.mail.connect_google", Used),
+        "cancel_google_sign_in" => ("ceevee.mail.connect_google", Abandoned),
+        "disconnect_mail_account" => ("ceevee.mail.disconnect", Used),
+        "sync_mail" => ("ceevee.mail.sync", Used),
+        "list_inbox" => ("ceevee.inbox.view", Opened),
+        "open_message" => ("ceevee.inbox.open_message", Used),
+        "link_message" => ("ceevee.inbox.link_message", Used),
+        "draft_mail_reply" => ("ceevee.inbox.draft_reply", Used),
+        "list_found_jobs" => ("ceevee.inbox.found_jobs", Opened),
+        "confirm_found_job" => ("ceevee.inbox.found_jobs", Used),
+        "dismiss_found_job" => ("ceevee.inbox.found_jobs", Abandoned),
+        "list_people" => ("ceevee.network.view", Opened),
+        "import_contacts" => ("ceevee.network.import_contacts", Used),
+        "import_linkedin_connections" => ("ceevee.network.import_linkedin", Used),
+        "set_person_tier" => ("ceevee.network.tier", Used),
+        "people_due" => ("ceevee.network.due", Opened),
+        "snooze_person" => ("ceevee.network.snooze", Used),
+        "log_contact" => ("ceevee.network.log_contact", Used),
+        "set_network_goal" => ("ceevee.network.goal", Used),
+        "list_meetings" => ("ceevee.meetings.view", Opened),
+        "plan_meeting" => ("ceevee.meetings.plan", Used),
+        "finish_meeting" => ("ceevee.meetings.finish", Used),
+        "cancel_meeting" => ("ceevee.meetings.cancel", Used),
+        "meeting_prep" => ("ceevee.meetings.prep", Used),
+        "meeting_calendar_file" => ("ceevee.meetings.calendar", Used),
+        "intro_paths" => ("ceevee.intros.paths", Opened),
+        "intro_draft" => ("ceevee.intros.draft", Used),
+        "record_intro_ask" => ("ceevee.intros.record", Used),
+        "extension_approve" => ("ceevee.extension.approve", Used),
+        "extension_deny" => ("ceevee.extension.deny", Used),
+        "extension_disconnect_all" => ("ceevee.extension.disconnect", Used),
+        "activate_license" => ("ceevee.license.activate", Used),
+        "deactivate_license" => ("ceevee.license.deactivate", Used),
+        "open_license_page" => ("ceevee.license.buy", Used),
+        "install_update" => ("ceevee.update.install", Used),
+        "send_feedback" => ("ceevee.feedback.send", Used),
+        "open_log_folder" => ("ceevee.help.log_folder", Used),
+        "open_info_page" => ("ceevee.help.info_page", Used),
+        _ => return None,
+    })
+}
+
+pub fn known(id: &str) -> bool {
+    CATALOG.contains(&id)
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Counts {
+    #[serde(default)]
+    pub opened: u32,
+    #[serde(default)]
+    pub used: u32,
+    #[serde(default)]
+    pub abandoned: u32,
+}
+
+/// What is kept on this computer between summaries (one settings row).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct State {
+    /// Day of first run, "YYYY-MM-DD". Only its ISO week is ever sent.
+    #[serde(default)]
+    pub first_day: Option<String>,
+    /// Day the last summary was sent (UTC).
+    #[serde(default)]
+    pub last_sent: Option<String>,
+    #[serde(default)]
+    pub counts: BTreeMap<String, Counts>,
+    /// Feature id -> last day it was used.
+    #[serde(default)]
+    pub last_used: BTreeMap<String, String>,
+    #[serde(default)]
+    pub errors: BTreeMap<String, u32>,
+}
+
+impl State {
+    pub fn mark(&mut self, id: &str, signal: Signal, today: &str) {
+        if !known(id) {
+            return;
+        }
+        let c = self.counts.entry(id.to_string()).or_default();
+        match signal {
+            Signal::Opened => c.opened = c.opened.saturating_add(1),
+            Signal::Used => {
+                c.used = c.used.saturating_add(1);
+                self.last_used.insert(id.to_string(), today.to_string());
+            }
+            Signal::Abandoned => c.abandoned = c.abandoned.saturating_add(1),
         }
     }
-    fn as_str(self) -> &'static str {
-        match self {
-            Self::Granted => "granted",
-            Self::Denied => "denied",
-            Self::Unset => "unset",
-        }
+
+    pub fn error(&mut self, code: &str) {
+        *self.errors.entry(code.to_string()).or_default() += 1;
+    }
+
+    pub fn clear(&mut self) {
+        self.counts.clear();
+        self.last_used.clear();
+        self.errors.clear();
+    }
+
+    pub fn due(&self, today: &str) -> bool {
+        self.last_sent.as_deref() != Some(today)
+    }
+
+    pub fn sent(&mut self, today: &str) {
+        self.last_sent = Some(today.to_string());
+        self.counts.clear();
+        self.errors.clear();
+        let cutoff = days_before(today, 30);
+        self.last_used
+            .retain(|_, d| cutoff.as_deref().is_none_or(|c| d.as_str() > c));
     }
 }
 
-/// Features worth counting. Names only; adding a variant is the only way to add an event.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Feature {
-    ResumeImported,
-    JobSearchRun,
-    ApplicationDrafted,
-    ApplicationSubmitted,
-    MailChecked,
-    DocumentExported,
-    GoogleSignedIn,
+pub fn today_utc() -> String {
+    chrono::Utc::now().date_naive().to_string()
 }
 
-impl Feature {
-    fn name(self) -> &'static str {
-        match self {
-            Self::ResumeImported => "resume_imported",
-            Self::JobSearchRun => "job_search_run",
-            Self::ApplicationDrafted => "application_drafted",
-            Self::ApplicationSubmitted => "application_submitted",
-            Self::MailChecked => "mail_checked",
-            Self::DocumentExported => "document_exported",
-            Self::GoogleSignedIn => "google_signed_in",
-        }
-    }
+fn days_before(today: &str, n: i64) -> Option<String> {
+    let d: chrono::NaiveDate = today.parse().ok()?;
+    Some((d - chrono::Duration::days(n)).to_string())
 }
 
-/// Everything that can be sent. No variant carries text from the person's data.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Event {
-    /// App started. Version, OS and architecture are build constants.
-    AppStart,
-    /// A feature was used.
-    FeatureUsed(Feature),
-    /// The app closed unexpectedly. Carries no message, path or stack text.
-    Crash,
+/// ISO week of a "YYYY-MM-DD" day, as "2026-W49".
+pub fn iso_week(day: &str) -> Option<String> {
+    use chrono::Datelike;
+    let w = day.parse::<chrono::NaiveDate>().ok()?.iso_week();
+    Some(format!("{}-W{:02}", w.year(), w.week()))
 }
 
-/// Build facts attached to every event.
+/// Build facts and license type for a summary.
 #[derive(Debug, Clone)]
-pub struct Context {
+pub struct Facts {
     pub version: String,
+    /// "windows" | "macos" | "linux"
     pub os: String,
+    /// "x64" | "arm64" | "x86", if known.
+    pub arch: Option<String>,
+    /// "trial" | "paid" | "expired" | "none"
+    pub license: String,
+    pub trial_day: Option<i64>,
 }
 
-impl Event {
-    fn to_json(&self, ctx: &Context) -> Value {
-        let (name, extra) = match self {
-            Self::AppStart => ("app_start", None),
-            Self::FeatureUsed(f) => ("feature_used", Some(("feature", f.name()))),
-            Self::Crash => ("app_crash", None),
-        };
-        let mut params = json!({
-            "app_version": ctx.version,
-            "os": ctx.os,
-            "engagement_time_msec": 1,
-        });
-        if let Some((k, v)) = extra {
-            params[k] = json!(v);
+/// The JSON summary to send for `today` (UTC).
+pub fn summary(state: &State, facts: &Facts, today: &str) -> Value {
+    let mut features = serde_json::Map::new();
+    for (id, c) in &state.counts {
+        let mut f = serde_json::Map::new();
+        for (k, v) in [
+            ("opened", c.opened),
+            ("used", c.used),
+            ("abandoned", c.abandoned),
+        ] {
+            if v > 0 {
+                f.insert(k.into(), json!(v));
+            }
         }
-        json!({ "name": name, "params": params })
-    }
-}
-
-/// Where events go. `None` credentials means analytics is built out of this build.
-#[derive(Debug, Clone)]
-pub struct Target {
-    pub measurement_id: String,
-    pub api_secret: String,
-    /// Overridable for tests.
-    pub endpoint: String,
-}
-
-impl Target {
-    pub fn new(measurement_id: &str, api_secret: &str) -> Self {
-        Self {
-            measurement_id: measurement_id.into(),
-            api_secret: api_secret.into(),
-            endpoint: ENDPOINT.into(),
+        if !f.is_empty() {
+            features.insert(id.clone(), Value::Object(f));
         }
     }
+    let within = |n| {
+        let cutoff = days_before(today, n);
+        state
+            .last_used
+            .iter()
+            .filter(|(_, d)| cutoff.as_deref().is_none_or(|c| d.as_str() > c))
+            .map(|(id, _)| id.clone())
+            .collect::<Vec<_>>()
+    };
+    let mut v = json!({
+        "app": "ceevee",
+        "version": facts.version,
+        "os": facts.os,
+        "license": facts.license,
+        "features": features,
+        "used_7d": within(7),
+        "used_30d": within(30),
+    });
+    if let Some(a) = &facts.arch {
+        v["arch"] = json!(a);
+    }
+    if facts.license == "trial" {
+        if let Some(d) = facts.trial_day {
+            v["trial_day"] = json!(d.clamp(0, 90));
+        }
+    }
+    if let Some(w) = state.first_day.as_deref().and_then(iso_week) {
+        v["install_week"] = json!(w);
+    }
+    if !state.errors.is_empty() {
+        v["errors"] = json!(state.errors);
+    }
+    v
 }
 
+/// The service: counts in memory, saved to the database by [`Analytics::flush`], sent by [`Analytics::send_if_due`].
 pub struct Analytics {
     db: Db,
-    target: Option<Target>,
-    ctx: Context,
+    state: Mutex<Option<State>>,
+    endpoint: String,
     http: reqwest::Client,
 }
 
 impl Analytics {
-    pub fn new(db: Db, target: Option<Target>, ctx: Context) -> Self {
+    pub fn new(db: Db) -> Self {
+        Self::with_endpoint(db, USAGE_URL)
+    }
+
+    pub fn with_endpoint(db: Db, endpoint: &str) -> Self {
         let http = reqwest::Client::builder()
-            .timeout(Duration::from_secs(5))
+            .timeout(Duration::from_secs(20))
             .build()
             .unwrap_or_default();
         Self {
             db,
-            target,
-            ctx,
+            state: Mutex::new(None),
+            endpoint: endpoint.into(),
             http,
         }
     }
 
-    pub async fn consent(&self) -> Consent {
-        let v = self.db.get_setting(CONSENT_KEY).await.ok().flatten();
-        Consent::parse(v.as_deref())
-    }
-
-    /// Record the choice. Turning analytics off also forgets the random id, so a later
-    /// opt-in starts a fresh, unlinked one.
-    pub async fn set_consent(&self, c: Consent) -> ceevee_core::Result<()> {
-        self.db.set_setting(CONSENT_KEY, c.as_str()).await?;
-        if c != Consent::Granted {
-            self.db.set_setting(ID_KEY, "").await?;
+    /// Loads the saved counts and forgets the earlier opt-in's random id. Call once at start.
+    pub async fn load(&self) {
+        let saved: State = self
+            .db
+            .get_setting(STATE_KEY)
+            .await
+            .ok()
+            .flatten()
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or_default();
+        let _ = self.db.set_setting(OLD_ID_KEY, "").await;
+        let mut g = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let st = g.get_or_insert(saved);
+        if st.first_day.is_none() {
+            st.first_day = Some(today_utc());
         }
-        Ok(())
     }
 
-    async fn client_id(&self) -> Option<String> {
-        if let Some(id) = self.db.get_setting(ID_KEY).await.ok().flatten() {
-            if !id.is_empty() {
-                return Some(id);
+    pub async fn notice(&self) -> Notice {
+        match self
+            .db
+            .get_setting(NOTICE_KEY)
+            .await
+            .ok()
+            .flatten()
+            .as_deref()
+        {
+            Some("1") => Notice::Seen,
+            _ => Notice::Unseen,
+        }
+    }
+
+    pub async fn notice_seen(&self) -> ceevee_core::Result<()> {
+        self.db.set_setting(NOTICE_KEY, "1").await
+    }
+
+    /// Counts a UI command. Cheap and synchronous: safe to call for every command.
+    pub fn command(&self, name: &str) {
+        if let Some((id, signal)) = command_feature(name) {
+            self.mark(id, signal);
+        }
+    }
+
+    pub fn mark(&self, id: &str, signal: Signal) {
+        if let Some(st) = self
+            .state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_mut()
+        {
+            st.mark(id, signal, &today_utc());
+        }
+    }
+
+    pub fn error(&self, code: &str) {
+        if let Some(st) = self
+            .state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_mut()
+        {
+            st.error(code);
+        }
+    }
+
+    fn snapshot(&self) -> Option<State> {
+        self.state.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// Saves the counts so a restart does not lose them.
+    pub async fn flush(&self) {
+        if let Some(st) = self.snapshot() {
+            if let Ok(s) = serde_json::to_string(&st) {
+                let _ = self.db.set_setting(STATE_KEY, &s).await;
             }
         }
-        let id = uuid::Uuid::new_v4().to_string();
-        self.db.set_setting(ID_KEY, &id).await.ok()?;
-        Some(id)
     }
 
-    /// Send one event if, and only if, the person agreed and this build has credentials.
-    /// Never fails the caller: errors are logged and dropped.
-    pub async fn track(&self, event: Event) {
-        let Some(target) = &self.target else { return };
-        if self.consent().await != Consent::Granted {
+    /// Sends today's summary if none was sent today. Never fails the caller.
+    pub async fn send_if_due(&self, facts: &Facts) {
+        let today = today_utc();
+        let Some(st) = self.snapshot() else { return };
+        if !st.due(&today) {
             return;
         }
-        let Some(client_id) = self.client_id().await else {
+        // Nothing is sent until the person has accepted the terms, which include these statistics.
+        if self.notice().await != Notice::Seen {
             return;
-        };
-        let body = json!({ "client_id": client_id, "events": [event.to_json(&self.ctx)] });
-        let result = self
+        }
+        let body = summary(&st, facts, &today).to_string();
+        let res = self
             .http
-            .post(&target.endpoint)
-            .query(&[
-                ("measurement_id", target.measurement_id.as_str()),
-                ("api_secret", target.api_secret.as_str()),
-            ])
+            .post(&self.endpoint)
             .header("content-type", "application/json")
-            .body(body.to_string())
+            .body(body)
             .send()
             .await;
-        if let Err(e) = result {
-            tracing::debug!("analytics send failed: {e}");
+        let done = match res {
+            // 400: the service refused this summary's shape; drop it rather than send it again every day.
+            Ok(r) => r.status().is_success() || r.status().as_u16() == 400,
+            Err(e) => {
+                tracing::debug!("usage send failed: {e}");
+                false
+            }
+        };
+        if done {
+            if let Some(st) = self
+                .state
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .as_mut()
+            {
+                st.sent(&today);
+            }
+            self.flush().await;
         }
     }
 }
