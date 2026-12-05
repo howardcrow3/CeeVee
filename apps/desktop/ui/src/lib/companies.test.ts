@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest';
+import { addedMessage, boardLine, boardSystems, isLink } from './companies';
+
+describe('companies', () => {
+  it('tells links from names', () => {
+    expect(isLink('https://jobs.lever.co/acme')).toBe(true);
+    expect(isLink('jobs.lever.co/acme')).toBe(true);
+    expect(isLink('Acme Inc.')).toBe(false);
+    expect(isLink('Stripe')).toBe(false);
+  });
+  it('describes the board in plain words', () => {
+    expect(boardLine({ board: 'Ashby', note: null })).toBe('Reads its Ashby job board');
+    expect(boardLine({ board: null, note: null })).toBe('No job board found yet');
+    expect(boardLine({ board: null, note: 'Try a link.' })).toBe('Try a link.');
+  });
+  it('says what happened after adding', () => {
+    expect(addedMessage({ name: 'Ramp', board: 'Ashby', note: null })).toBe('Watching Ramp. Found its Ashby job board.');
+    expect(addedMessage({ name: 'Acme', board: null, note: 'No luck.' })).toBe('Watching Acme. No luck.');
+  });
+  it('lists the four supported systems', () => {
+    expect(boardSystems.map((b) => b.name)).toEqual(['Greenhouse', 'Lever', 'Ashby', 'Workday']);
+    expect(boardSystems.every((b) => b.ready)).toBe(true);
+  });
+});
