@@ -68,9 +68,22 @@ pub fn check_navigation(url: &str, page_text: Option<&str>) -> Result<(), Refusa
     }
     if let Some(t) = page_text {
         let t = t.to_ascii_lowercase();
-        if t.contains("captcha")
-            || t.contains("verify you are human")
-            || t.contains("i'm not a robot")
+        // A challenge the person is asked to pass. The bare word "captcha" is not enough: many
+        // real forms carry a "protected by reCAPTCHA" footer and no challenge at all.
+        let t = t.replace('\u{2019}', "'");
+        if [
+            "verify you are human",
+            "verify you're human",
+            "i'm not a robot",
+            "i am not a robot",
+            "complete the captcha",
+            "solve the captcha",
+            "complete the security check",
+            "select all images",
+            "select all squares",
+        ]
+        .iter()
+        .any(|p| t.contains(p))
         {
             return Err(Refusal::Captcha);
         }
@@ -95,6 +108,26 @@ pub fn is_submit_control(text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_recaptcha_footer_is_not_a_challenge() {
+        let footer = "Apply for this job. This site is protected by reCAPTCHA and the Google Privacy Policy applies.";
+        assert_eq!(
+            check_navigation("https://boards.greenhouse.io/acme/jobs/1", Some(footer)),
+            Ok(())
+        );
+        for t in [
+            "Please complete the CAPTCHA to continue",
+            "I\u{2019}m not a robot",
+            "Select all images with traffic lights",
+        ] {
+            assert_eq!(
+                check_navigation("https://jobs.acme.com/apply", Some(t)),
+                Err(Refusal::Captcha),
+                "{t}"
+            );
+        }
+    }
 
     #[test]
     fn job_titles_that_start_like_a_signup_page_are_not_refused() {
