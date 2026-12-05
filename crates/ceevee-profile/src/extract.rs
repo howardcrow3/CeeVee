@@ -42,7 +42,7 @@ pub fn text_from_file(name: &str, bytes: &[u8]) -> Result<String, String> {
 fn from_pdf(bytes: &[u8]) -> Result<String, String> {
     // A damaged or unusual PDF can make the reader panic; report it as a failure instead.
     let owned = bytes.to_vec();
-    std::panic::catch_unwind(move || pdf_extract::extract_text_from_mem(&owned))
+    ceevee_core::crash::catch_expected(move || pdf_extract::extract_text_from_mem(&owned))
         .map_err(|_| "CeeVee could not read that PDF.".to_string())?
         .map_err(|_| {
             "CeeVee could not read that PDF. If it is protected or a scan, paste the text instead."

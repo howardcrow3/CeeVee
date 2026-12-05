@@ -5,7 +5,7 @@
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
-use ceevee_agent::policy::Policy;
+use ceevee_agent::policy::{Mode, Policy};
 use ceevee_agent::runner::{
     AgentProfile, Harness, NoLog, Outcome, RunContext, RunResult, StepResult,
 };
@@ -58,6 +58,22 @@ pub fn describe(tool: &str, args: &serde_json::Value) -> Option<String> {
     }
 }
 
+/// Chat changes the person asked for run at once, but only while the run has read nothing from a
+/// posting, email or web page: the policy queues an automatic call that used untrusted text, so a
+/// posting cannot talk the assistant into changing your job types or companies.
+pub fn chat_policy() -> Policy {
+    let mut p = Policy::new();
+    for action in [
+        "jobtypes.create",
+        "jobtypes.set_active",
+        "companies.watch",
+        "companies.unwatch",
+    ] {
+        p.set_global(action, Mode::Auto);
+    }
+    p
+}
+
 /// Turn a finished run into what the person sees.
 pub fn summarize(result: &RunResult) -> ChatActResult {
     let did = result
@@ -94,7 +110,7 @@ pub async fn chat_act(
 ) -> Result<ChatActResult, String> {
     crate::license_cmd::require_write(&lic).await?;
     let worker = crate::ai_cmd::worker(&app, &engine).await?;
-    let policy = Policy::new();
+    let policy = chat_policy();
     let harness = Harness {
         worker: &worker,
         registry: &registry,
@@ -131,6 +147,39 @@ mod tests {
             args,
             risk: Risk::Draft,
             result,
+        }
+    }
+
+    #[test]
+    fn chat_changes_run_unless_the_run_read_untrusted_text() {
+        use ceevee_agent::policy::{Call, Decision};
+        use ceevee_agent::tools::ToolSpec;
+        let policy = chat_policy();
+        for action in [
+            "jobtypes.create",
+            "jobtypes.set_active",
+            "companies.watch",
+            "companies.unwatch",
+        ] {
+            let tool = ToolSpec {
+                name: action,
+                description: "",
+                risk: Risk::Act,
+                input_schema: json!({}),
+                action: Some(action),
+                untrusted_output: false,
+            };
+            let call = |from_untrusted| Call {
+                tool: &tool,
+                category: None,
+                user_initiated: false,
+                from_untrusted,
+            };
+            assert_eq!(policy.decide(&call(false)), Decision::Run, "{action}");
+            assert!(
+                matches!(policy.decide(&call(true)), Decision::Queue(_)),
+                "{action} must wait after reading a posting"
+            );
         }
     }
 

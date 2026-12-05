@@ -51,6 +51,10 @@ pub fn setup(app: &tauri::App) {
             .map(|l| format!("{}:{}", l.file(), l.line()))
             .unwrap_or_default();
         tracing::error!("panic at {location}: {message}");
+        if ceevee_core::crash::panic_expected() {
+            // Caught and reported to the person as a failure: not a crash.
+            return;
+        }
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_secs())
