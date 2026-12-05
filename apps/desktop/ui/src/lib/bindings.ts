@@ -6,6 +6,10 @@ import { invoke as __TAURI_INVOKE } from "@tauri-apps/api/core";
 export const commands = {
 	appInfo: () => typedError<AppInfo, string>(__TAURI_INVOKE("app_info")),
 	analyticsStatus: () => typedError<AnalyticsView, string>(__TAURI_INVOKE("analytics_status")),
+	/**
+	 *  The person accepted the terms in the first-run step. (`share` is kept for the UI's existing call; it is ignored,
+	 *  because the anonymous statistics are part of the terms and have no off switch.)
+	 */
 	setAnalyticsConsent: (share: boolean) => typedError<null, string>(__TAURI_INVOKE("set_analytics_consent", { share })),
 	/**  Where the person stands: trial days left, expired (read-only) or licensed. */
 	licenseStatus: () => typedError<LicenseView_Serialize, string>(__TAURI_INVOKE("license_status")),
@@ -369,9 +373,9 @@ export type AiView_Serialize = {
 };
 
 export type AnalyticsView = {
-	/**  `unset` (not asked yet), `granted` or `denied`. */
+	/**  `unset` until the person has accepted the terms in the first-run step, then `granted`. */
 	consent: string,
-	/**  False in builds without Google credentials: the choice is saved but nothing is sent. */
+	/**  Always true: every release build sends. */
 	available: boolean,
 };
 

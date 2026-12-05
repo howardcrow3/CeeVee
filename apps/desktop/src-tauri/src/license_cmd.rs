@@ -153,3 +153,19 @@ pub fn open_info_page(app: tauri::AppHandle, which: String) -> Result<(), String
 pub async fn require_write(svc: &Service) -> Result<(), String> {
     svc.require_write(Utc::now()).await.map_err(err)
 }
+
+/// License type and trial day for the anonymous usage statistics: never the key, email or seats.
+pub async fn usage_license(app: &tauri::AppHandle) -> (&'static str, Option<i64>) {
+    let Some(svc) = app.try_state::<Arc<Service>>() else {
+        return ("none", None);
+    };
+    let Ok(r) = svc.status(Utc::now()).await else {
+        return ("none", None);
+    };
+    match r.status {
+        Status::Licensed { .. } => ("paid", None),
+        Status::Expired { .. } => ("expired", None),
+        Status::Trial { days_left, .. } => ("trial", Some((14 - i64::from(days_left)).max(0))),
+        Status::NotStarted => ("trial", Some(0)),
+    }
+}
