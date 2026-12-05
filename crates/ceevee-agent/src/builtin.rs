@@ -121,7 +121,7 @@ pub fn register_all(registry: &mut Registry, db: &Db) -> Result<()> {
         ToolSpec {
             name: "jobtypes.create",
             description: "Add a kind of job to look for: a name plus titles, keywords, places and words to avoid.",
-            risk: Risk::Draft,
+            risk: Risk::Act,
             input_schema: json!({
                 "type": "object",
                 "required": ["name"],
@@ -134,7 +134,7 @@ pub fn register_all(registry: &mut Registry, db: &Db) -> Result<()> {
                     "avoid": strings
                 }
             }),
-            action: None,
+            action: Some("jobtypes.create"),
             untrusted_output: false,
         },
         {
@@ -160,7 +160,7 @@ pub fn register_all(registry: &mut Registry, db: &Db) -> Result<()> {
         ToolSpec {
             name: "jobtypes.set_active",
             description: "Turn a job type on or off. Off job types are not used to score jobs.",
-            risk: Risk::Draft,
+            risk: Risk::Act,
             input_schema: json!({
                 "type": "object",
                 "required": ["id", "active"],
@@ -169,7 +169,7 @@ pub fn register_all(registry: &mut Registry, db: &Db) -> Result<()> {
                     "active": {"type": "boolean"}
                 }
             }),
-            action: None,
+            action: Some("jobtypes.set_active"),
             untrusted_output: false,
         },
         {
@@ -218,7 +218,7 @@ pub fn register_all(registry: &mut Registry, db: &Db) -> Result<()> {
         ToolSpec {
             name: "companies.watch",
             description: "Watch a company: CeeVee looks for its jobs on every search. Give the company name and, if the person gave one, a link to its careers page. The job board is found automatically.",
-            risk: Risk::Draft,
+            risk: Risk::Act,
             input_schema: json!({
                 "type": "object",
                 "required": ["name"],
@@ -227,7 +227,7 @@ pub fn register_all(registry: &mut Registry, db: &Db) -> Result<()> {
                     "link": {"type": "string"}
                 }
             }),
-            action: None,
+            action: Some("companies.watch"),
             untrusted_output: false,
         },
         {
@@ -259,13 +259,13 @@ pub fn register_all(registry: &mut Registry, db: &Db) -> Result<()> {
         ToolSpec {
             name: "companies.unwatch",
             description: "Stop watching a company. Jobs already found stay.",
-            risk: Risk::Draft,
+            risk: Risk::Act,
             input_schema: json!({
                 "type": "object",
                 "required": ["id"],
                 "properties": {"id": {"type": "integer", "minimum": 1}}
             }),
-            action: None,
+            action: Some("companies.unwatch"),
             untrusted_output: false,
         },
         {

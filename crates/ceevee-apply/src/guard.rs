@@ -58,8 +58,11 @@ pub fn check_navigation(url: &str, page_text: Option<&str>) -> Result<(), Refusa
         if host_is(&host, "ziprecruiter.com") && path.contains("1-click") {
             return Err(Refusal::ZipRecruiterOneClick);
         }
-        if path.contains("/signup") || path.contains("/register") || path.contains("create-account")
-        {
+        // Whole path segments, so a job called `registered-nurse` is not mistaken for a sign-up.
+        let signup = path
+            .split('/')
+            .any(|seg| matches!(seg, "signup" | "sign-up" | "register" | "registration"));
+        if signup || path.contains("create-account") {
             return Err(Refusal::AccountCreation);
         }
     }
@@ -92,6 +95,28 @@ pub fn is_submit_control(text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn job_titles_that_start_like_a_signup_page_are_not_refused() {
+        for url in [
+            "https://jobs.acme.com/jobs/registered-nurse/123",
+            "https://jobs.acme.com/careers/registrar",
+            "https://jobs.acme.com/signups-team-lead",
+        ] {
+            assert_eq!(check_navigation(url, None), Ok(()), "{url}");
+        }
+        for url in [
+            "https://jobs.acme.com/register",
+            "https://jobs.acme.com/en/Sign-Up/",
+            "https://jobs.acme.com/candidate/registration?x=1",
+        ] {
+            assert_eq!(
+                check_navigation(url, None),
+                Err(Refusal::AccountCreation),
+                "{url}"
+            );
+        }
+    }
 
     #[test]
     fn never_list_pages_are_refused() {

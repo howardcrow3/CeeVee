@@ -10,6 +10,25 @@ const PREFIX: &str = "crash-";
 const NEW: &str = ".txt";
 const SEEN: &str = ".seen";
 
+thread_local! {
+    static EXPECTED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// Run `f`, catching a panic from code that is known to choke on odd input (a damaged PDF).
+/// While it runs, [`panic_expected`] is true on this thread, so the crash-report hook does not
+/// write a report and the next start does not say CeeVee closed unexpectedly.
+pub fn catch_expected<T>(f: impl FnOnce() -> T + std::panic::UnwindSafe) -> std::thread::Result<T> {
+    EXPECTED.with(|c| c.set(c.get() + 1));
+    let r = std::panic::catch_unwind(f);
+    EXPECTED.with(|c| c.set(c.get() - 1));
+    r
+}
+
+/// True while this thread is inside [`catch_expected`].
+pub fn panic_expected() -> bool {
+    EXPECTED.with(|c| c.get() > 0)
+}
+
 /// The text of a report. `message` and `location` come from the panic.
 pub fn format_report(
     version: &str,
@@ -79,6 +98,17 @@ pub fn mark_all_seen(dir: &Path) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn expected_panics_are_flagged_only_while_caught() {
+        assert!(!super::panic_expected());
+        let r = super::catch_expected(|| {
+            assert!(super::panic_expected());
+            panic!("odd input");
+        });
+        assert!(r.is_err());
+        assert!(!super::panic_expected());
+    }
+
     use super::*;
 
     fn tmp(name: &str) -> PathBuf {
