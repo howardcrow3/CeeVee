@@ -21,13 +21,16 @@ pub async fn check_for_update(app: AppHandle) -> Result<Option<UpdateInfo>, Stri
         Ok(update) => update,
         // The server answered but has no update feed (404, no release yet): up to date.
         Err(tauri_plugin_updater::Error::ReleaseNotFound) => None,
-        // No answer at all (offline, DNS, TLS): say so.
+        // No answer at all. Tell "you are offline" apart from "our update server
+        // is not up yet" by trying the main site, which is always published.
         Err(tauri_plugin_updater::Error::Reqwest(e)) => {
             tracing::warn!("update check could not reach the server: {e}");
-            return Err(
+            return Err(if site_reachable().await {
+                "No updates are published yet. This build can't check for updates until the first release is out."
+            } else {
                 "Couldn't reach the update server. Check your internet connection and try again."
-                    .into(),
-            );
+            }
+            .into());
         }
         Err(e) => return Err(e.to_string()),
     };
@@ -35,6 +38,17 @@ pub async fn check_for_update(app: AppHandle) -> Result<Option<UpdateInfo>, Stri
         version: u.version.clone(),
         notes: u.body.clone(),
     }))
+}
+
+/// True when the main website answers, so a failed update check is not the user's connection.
+async fn site_reachable() -> bool {
+    let Ok(client) = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(5))
+        .build()
+    else {
+        return false;
+    };
+    client.head("https://turtlebox.studio/").send().await.is_ok()
 }
 
 /// Download, verify (signature) and install the newest version, then restart.
