@@ -11,13 +11,17 @@ What the code does is in `.github/workflows/release.yml`; the one-time account s
 - [ ] License backend live in highturtle (`docs/LICENSE_API.md`) and FastSpring connected.
 - [ ] Windows and Mac test machines for the pass below.
 
-## Cut the release
+## Cut the release (small and often)
 
-1. Put the release notes in `CHANGELOG.md` under `## X.Y.Z`.
-2. `node scripts/bump-version.mjs X.Y.Z`, open a PR, merge it.
-3. Tag the merge commit `vX.Y.Z-beta.1` first. The workflow builds, signs, checks signatures and publishes to Beta. Install it on both test machines.
-4. Tag `vX.Y.Z` for Stable. The publish job waits for your approval in the `release` environment.
-5. Publish the draft GitHub release. The website's download buttons point at `dl.turtlebox.studio/ceevee/latest/CeeVee-setup.exe` and `CeeVee.dmg`.
+We release in small steps, often, so what we ship is tested on real machines. Installed apps read `updates/v1/stable.json` and offer anything newer.
+
+1. `node scripts/prepare-release.mjs patch` (or `minor`, or an explicit `X.Y.Z`). It sets the version everywhere and moves the `## Unreleased` notes in `CHANGELOG.md` under the new version.
+2. Commit, open a PR "Release X.Y.Z", merge it once checks pass.
+3. Actions, Release, Run workflow on `main`, version `X.Y.Z`. The run makes the tag itself, builds and signs Windows and macOS, checks the signatures, attaches everything to a draft GitHub release, and uploads the files and update manifest when AWS is set up. Use `X.Y.Z-beta.1` first when a change is risky: Beta needs no approval and does not reach installed apps.
+4. A stable run waits for approval in the `release` environment. Approve it, then publish the draft GitHub release.
+5. On a test machine, open the previous version and check that "Check for updates" finds and installs the new one.
+
+Pushing a `vX.Y.Z` tag by hand still works the same way.
 
 ## Test pass on a clean machine (Windows 11 and Apple silicon Mac)
 

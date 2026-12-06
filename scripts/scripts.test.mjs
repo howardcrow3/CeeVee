@@ -142,3 +142,21 @@ test('keychain service names equal the bundle identifier', async () => {
   assert.match(readFileSync(new URL('crates/ceevee-license/src/anchor.rs', root), 'utf8'), new RegExp(`Entry::new\\("${id}"`));
   assert.match(readFileSync(new URL('crates/ceevee-mail/src/secrets.rs', root), 'utf8'), new RegExp(`SERVICE: &str = "${id}"`));
 });
+
+test('prepare-release picks the next version and rolls the changelog', async () => {
+  const { nextVersion, rollChangelog } = await import('./prepare-release.mjs');
+  assert.equal(nextVersion('0.1.0', 'patch'), '0.1.1');
+  assert.equal(nextVersion('0.1.9', 'minor'), '0.2.0');
+  assert.equal(nextVersion('0.1.0', '1.0.0'), '1.0.0');
+  assert.throws(() => nextVersion('0.1.0', 'bogus'));
+  const out = rollChangelog('# Changelog\n\n## Unreleased\n\n- New thing.\n\n## 0.1.0\n\n- Old.\n', '0.1.1');
+  assert.match(out, /## Unreleased\n\n## 0\.1\.1\n\n- New thing\.\n\n## 0\.1\.0/);
+  assert.throws(() => rollChangelog('## Unreleased\n\n## 0.1.0\n- x\n', '0.1.1'), /empty/);
+});
+
+test('the Release workflow can be run by hand with a version and creates its own tag', async () => {
+  const { readFileSync } = await import('node:fs');
+  const r = readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8');
+  assert.match(r, /workflow_dispatch:\s+inputs:\s+version:/);
+  assert.match(r, /gh release create "\$\{\{ needs\.check\.outputs\.tag \}\}" --target "\$GITHUB_SHA"/);
+});
