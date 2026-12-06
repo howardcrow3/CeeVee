@@ -1,4 +1,4 @@
-import type { JobLine } from './bindings';
+import type { JobLine, StartResult } from './bindings';
 
 /** The status word shown beside a job's dot. */
 export function statusWord(state: string): string {
@@ -73,7 +73,7 @@ export function placeText(j: Pick<JobLine, 'location'>): string {
 }
 
 /** What to tell the person after CeeVee filled in an application form. */
-export function prepareSummary(r: { filled: number; missing: string[]; resume: string | null; cover_letter?: string | null }): string {
+export function prepareSummary(r: { filled: number; missing: string[]; resume?: string | null; cover_letter?: string | null }): string {
   const fields = r.filled === 1 ? '1 field' : `${r.filled} fields`;
   const resume = r.resume ? ` Resume attached: ${r.resume}.` : ' No resume was attached, add one in Documents.';
   const letter = r.cover_letter ? ` Cover letter attached: ${r.cover_letter}.` : '';
@@ -149,4 +149,12 @@ export function jobsOfType(matches: { job: number; job_type: number }[], jobType
 export function gapGroups(terms: { term: string; status: string }[]) {
   const pick = (s: string) => terms.filter((t) => t.status === s).map((t) => t.term);
   return { add: pick('profile'), ask: pick('missing'), covered: pick('shown') };
+}
+
+/** What starting an application did, as a few plain sentences. */
+export function startSummary(r: StartResult): string[] {
+  const out = [...r.notes];
+  if (r.prepared) out.push(prepareSummary(r.prepared));
+  else if (r.prepare_error) out.push(`The form was not opened: ${r.prepare_error}`);
+  return out;
 }

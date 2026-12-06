@@ -142,6 +142,17 @@ export function wantsNewApplication(message: string): boolean {
   return /\b(i (just )?(applied|sent (in )?(my|an) application)|(add|track|log|record) (an? |this |my )?(job )?application)\b/.test(m);
 }
 
+/** The link in a message that is asking to add, save or apply to a job, or that is only a link.
+ * `null` for a question that merely mentions one. */
+export function jobLinkIn(message: string): string | null {
+  const m = message.match(/https?:\/\/[^\s<>"']+/i);
+  if (!m) return null;
+  const link = m[0].replace(/[.,;:!?)\]]+$/, '');
+  const rest = message.replace(m[0], ' ').trim().toLowerCase();
+  const asks = /\b(add|save|track|import|apply|applying|queue|here is|here's|this (job|role|posting|one))\b/.test(rest);
+  return rest === '' || asks ? link : null;
+}
+
 /** What to show under a reply from the agent. */
 export function actionNotes(did: string[], waiting: number): string[] {
   const notes = [...did];

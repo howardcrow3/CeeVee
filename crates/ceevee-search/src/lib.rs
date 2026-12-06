@@ -7,6 +7,7 @@ pub mod categories;
 pub mod companies;
 pub mod fit;
 pub mod interview;
+pub mod link;
 pub mod postings;
 pub mod record;
 pub mod resolve;

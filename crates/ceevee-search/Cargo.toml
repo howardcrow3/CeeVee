@@ -16,6 +16,7 @@ tracing.workspace = true
 reqwest.workspace = true
 sqlx.workspace = true
 csv = "1"
+url = "2"
 
 [dev-dependencies]
 tokio.workspace = true

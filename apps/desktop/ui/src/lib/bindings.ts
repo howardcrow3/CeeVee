@@ -133,6 +133,15 @@ export const commands = {
 	 *  (`<think>` blocks) is never shown.
 	 */
 	askModel: (prompt: string, requestId: string | null) => typedError<string, string>(__TAURI_INVOKE("ask_model", { prompt, requestId })),
+	/**  Read a job posting from a link and fill in its details. Saves nothing. */
+	readJobLink: (url: string) => typedError<LinkPreview, string>(__TAURI_INVOKE("read_job_link", { url })),
+	/**  Keep a job from what the person confirmed in the form. */
+	addJob: (url: string, title: string, company: string, location: string, pay: string, body: string) => typedError<AddedJob, string>(__TAURI_INVOKE("add_job", { url, title, company, location, pay, body })),
+	/**
+	 *  Draft this job's cover letter and resume, then open its form filled in. The person checks
+	 *  the form and presses Submit.
+	 */
+	startApplication: (id: number) => typedError<StartResult_Serialize, string>(__TAURI_INVOKE("start_application", { id })),
 	/**  Run one chat message through the agent and return what it said and did. */
 	chatAct: (message: string) => typedError<ChatActResult, string>(__TAURI_INVOKE("chat_act", { message })),
 	/**
@@ -280,6 +289,13 @@ export const commands = {
 };
 
 /* Types */
+/**  A job that was added. */
+export type AddedJob = {
+	id: number,
+	/**  The job was already in CeeVee, so nothing new was stored. */
+	duplicate: boolean,
+};
+
 /**  What the cloud says right now, for the AI tab. */
 export type AiCheck = AiCheck_Serialize | AiCheck_Deserialize;
 
@@ -932,6 +948,20 @@ export type LicenseView_Serialize = {
 	note: string | null,
 };
 
+/**  What was read from a link. Nothing is saved yet; the person checks and corrects it. */
+export type LinkPreview = {
+	/**  The address to keep, after redirects. */
+	url: string,
+	title: string,
+	company: string,
+	location: string,
+	pay: string,
+	/**  The posting's text, handed back when the job is added. */
+	body: string,
+	/**  `page` when the site's own data gave the details, `ai` when the local model read the text. */
+	read_by: string,
+};
+
 export type LinkedInImport = {
 	added: number,
 	updated: number,
@@ -1112,6 +1142,29 @@ export type SearchResult = {
 	new: number,
 	duplicates: number,
 	failures: string[],
+};
+
+/**  What starting an application did, in plain sentences. */
+export type StartResult = StartResult_Serialize | StartResult_Deserialize;
+
+/**  What starting an application did, in plain sentences. */
+export type StartResult_Deserialize = {
+	/**  What was drafted and saved, and anything that could not be. */
+	notes: string[],
+	/**  The form filled in the browser, when it could be opened. */
+	prepared?: PrepareResult_Deserialize | null,
+	/**  Why the form was not opened, when it was not. */
+	prepare_error?: string | null,
+};
+
+/**  What starting an application did, in plain sentences. */
+export type StartResult_Serialize = {
+	/**  What was drafted and saved, and anything that could not be. */
+	notes: string[],
+	/**  The form filled in the browser, when it could be opened. */
+	prepared: PrepareResult_Serialize | null,
+	/**  Why the form was not opened, when it was not. */
+	prepare_error: string | null,
 };
 
 export type SyncLine = {

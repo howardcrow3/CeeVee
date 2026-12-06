@@ -2,8 +2,12 @@
   import { resolve } from '$app/paths';
   import { onMount } from 'svelte';
   import { commands, type CategoryLine, type JobDraft, type JobLine, type JobTypeMatch } from '$lib/bindings';
-  import { filterJobs, foundText, foundWithin, sortJobs, type FoundWindow, type JobSort, jobsOfType, draftLabel, draftNote, fitWord, placeText, prepareSummary, selectedText, statusWord, stepId, toggleAllIds, toggleId } from '$lib/jobs';
+  import { startSummary, filterJobs, foundText, foundWithin, sortJobs, type FoundWindow, type JobSort, jobsOfType, draftLabel, draftNote, fitWord, placeText, prepareSummary, selectedText, statusWord, stepId, toggleAllIds, toggleId } from '$lib/jobs';
   import { searchSummary } from '$lib/boards';
+  import FormChat from '$lib/components/FormChat.svelte';
+  import { addJobFormFrom, addJobValues, type AddJobForm, type FormUpdate } from '$lib/formchat';
+  import { handoff, takeHandoff } from '$lib/formchat-handoff.svelte';
+  import { jobLinkIn } from '$lib/chat';
   import ChatLayout from '$lib/components/ChatLayout.svelte';
   import { jobFocus } from '$lib/chat';
   import ResumeReview from '$lib/components/ResumeReview.svelte';
@@ -128,6 +132,92 @@
     } else applyError = r.error;
   }
 
+  // Add a job from a link: read the page, let the person (or chat) correct it, keep it, and
+  // optionally start the application.
+  let adding = $state(false);
+  let addForm = $state<AddJobForm>({ url: '', company: '', title: '', location: '', pay: '' });
+  let addBody = $state('');
+  let addStart = $state(true);
+  let reading = $state(false);
+  let savingJob = $state(false);
+  let readNote = $state('');
+  let addFilled = $state<string[]>([]);
+  let startNotes = $state<string[]>([]);
+
+  // A link said in the main chat arrives here and is read at once.
+  $effect(() => {
+    if (handoff.form !== 'add_job') return;
+    const m = takeHandoff('add_job');
+    if (m === '') return;
+    adding = true;
+    addForm.url = jobLinkIn(m) ?? m.trim();
+    readLink();
+  });
+
+  function fromChat(u: FormUpdate) {
+    const before = addForm.url;
+    addForm = addJobFormFrom(u.values, addForm);
+    addFilled = u.changed;
+    if (addForm.url !== '' && addForm.url !== before && addForm.title === '' && addForm.company === '') readLink();
+  }
+
+  async function readLink() {
+    const url = addForm.url.trim();
+    if (url === '' || reading) return;
+    reading = true;
+    readNote = '';
+    applyError = '';
+    try {
+      const r = await commands.readJobLink(url);
+      if (r.status === 'ok') {
+        addForm = { url: r.data.url, company: r.data.company, title: r.data.title, location: r.data.location, pay: r.data.pay };
+        addBody = r.data.body;
+        addFilled = ['url', 'company', 'title', 'location', 'pay'].filter((k) => addForm[k as keyof AddJobForm] !== '');
+        readNote = r.data.read_by === 'ai' ? 'The local AI read the posting. Check the details.' : 'Read from the posting. Check the details.';
+      } else applyError = r.error;
+    } finally {
+      reading = false;
+    }
+  }
+
+  async function addJob() {
+    if (savingJob) return;
+    savingJob = true;
+    applyError = '';
+    startNotes = [];
+    summary = '';
+    try {
+      const f = addForm;
+      const r = await commands.addJob(f.url.trim(), f.title, f.company, f.location, f.pay, addBody);
+      if (r.status !== 'ok') {
+        applyError = r.error;
+        return;
+      }
+      const id = r.data.id;
+      const label = `${f.title} at ${f.company}`;
+      summary = r.data.duplicate ? `${label} was already in your list.` : `Added ${label}.`;
+      adding = false;
+      addForm = { url: '', company: '', title: '', location: '', pay: '' };
+      addBody = '';
+      readNote = '';
+      addFilled = [];
+      await load();
+      openId = id;
+      if (addStart) {
+        preparing = id;
+        summary += ' Writing your cover letter and resume, then opening the form…';
+        const s = await commands.startApplication(id);
+        if (s.status === 'ok') {
+          startNotes = startSummary(s.data);
+          summary = r.data.duplicate ? `${label} was already in your list.` : `Added ${label}.`;
+        } else applyError = s.error;
+        preparing = null;
+      }
+    } finally {
+      savingJob = false;
+    }
+  }
+
   async function dismiss(id: number) {
     const r = await commands.dismissJob(id);
     if (r.status === 'ok') await load();
@@ -181,6 +271,7 @@
 
 <header class="head">
   <span class="label">Jobs</span>
+  <button class="ghost" onclick={() => (adding = !adding)}>{adding ? 'Cancel' : 'Add job'}</button>
   <button onclick={search} disabled={searching || (loaded && types.length === 0)} aria-busy={searching} title={loaded && types.length === 0 ? 'Add a job type first' : ''}>{searching ? 'Searching…' : 'Search now'}</button>
 </header>
 {#if loaded && types.length === 0 && jobs.length > 0}
@@ -189,6 +280,32 @@
     <button class="ghost" onclick={clearUnrelated}>Clear them</button>
   </div>
 {/if}
+{#if adding}
+  <div class="pair">
+    <form class="add" onsubmit={(e) => { e.preventDefault(); addJob(); }}>
+      <label class:filled={addFilled.includes('url')}>Link to the job posting
+        <span class="row">
+          <input type="url" placeholder="https://" bind:value={addForm.url} required oninput={() => (addFilled = addFilled.filter((k) => k !== 'url'))} onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); readLink(); } }} />
+          <button type="button" class="ghost" disabled={reading || addForm.url.trim() === ''} aria-busy={reading} onclick={readLink}>{reading ? 'Reading…' : 'Read link'}</button>
+        </span>
+      </label>
+      {#if readNote}<p class="note" role="status">{readNote}</p>{/if}
+      <label class:filled={addFilled.includes('company')}>Company <input bind:value={addForm.company} required oninput={() => (addFilled = addFilled.filter((k) => k !== 'company'))} /></label>
+      <label class:filled={addFilled.includes('title')}>Job title <input bind:value={addForm.title} required oninput={() => (addFilled = addFilled.filter((k) => k !== 'title'))} /></label>
+      <label class:filled={addFilled.includes('location')}>Place <input bind:value={addForm.location} oninput={() => (addFilled = addFilled.filter((k) => k !== 'location'))} /></label>
+      <label class:filled={addFilled.includes('pay')}>Pay <input bind:value={addForm.pay} oninput={() => (addFilled = addFilled.filter((k) => k !== 'pay'))} /></label>
+      <label class="check"><input type="checkbox" bind:checked={addStart} /> Start the application: write a cover letter and tailored resume, then fill in the form for you to check</label>
+      <div class="row"><button type="submit" disabled={savingJob || reading} aria-busy={savingJob}>{savingJob ? 'Adding…' : addStart ? 'Add job and apply' : 'Add job'}</button></div>
+    </form>
+    <FormChat
+      form="add_job"
+      values={() => addJobValues(addForm)}
+      onfill={fromChat}
+      intro="Paste a link to a job and I read the posting and fill in the form. You can correct anything here or by telling me. Nothing is added until you choose Add job."
+      placeholder="Paste a link or describe the job"/>
+  </div>
+{/if}
+{#if startNotes.length > 0}<ul class="notes" role="status">{#each startNotes as n (n)}<li>{n}</li>{/each}</ul>{/if}
 {#if summary}<p role="status">{summary}</p>{/if}
 {#if applyError}<p role="alert">{applyError}</p>{/if}
 {#if draftMessage}<p role="status">{draftMessage}</p>{/if}
@@ -326,4 +443,11 @@
   .draft { display: flex; flex-direction: column; gap: 12px; max-width: 760px; margin: 16px 0; }
   .draft textarea { font: inherit; background: var(--paper); color: var(--ink); border: 1px solid var(--border-control); border-radius: var(--r-sm); padding: 8px 12px; }
   .row { display: flex; gap: 8px; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .add { display: flex; flex-direction: column; gap: 8px; }
+  .add label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
+  .add label.filled { box-shadow: -3px 0 0 var(--accent); padding-left: 6px; }
+  .add .check { flex-direction: row; align-items: flex-start; gap: 8px; color: var(--body); }
+  .add .row input { flex: 1; }
+  .notes { margin: 0; padding-left: 18px; }
 </style>

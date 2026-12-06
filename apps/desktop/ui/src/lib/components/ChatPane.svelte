@@ -5,7 +5,7 @@
   import { commands } from '$lib/bindings';
   import { goto } from '$app/navigation';
   import { handoff } from '$lib/formchat-handoff.svelte';
-  import { actionNotes, buildPrompt, wantsAction, wantsNewApplication, wantsNewJobType, focusLine, loadChatContext, contextChip, contextSummary, friendlyError, stripThink, suggestions, type ChatContext, type Turn } from '$lib/chat';
+  import { actionNotes, buildPrompt, jobLinkIn, wantsAction, wantsNewApplication, wantsNewJobType, focusLine, loadChatContext, contextChip, contextSummary, friendlyError, stripThink, suggestions, type ChatContext, type Turn } from '$lib/chat';
   import { openSettings } from '$lib/settings-ui.svelte';
   import ModelSetup from './ModelSetup.svelte';
   import { ai, loadAi, loadLastAnswer } from '$lib/ai-ui.svelte';
@@ -57,6 +57,14 @@
       // Outside the desktop app there is no stream; the whole answer arrives at the end.
     }
     try {
+      const jobLink = jobLinkIn(message);
+      if (jobLink) {
+        handoff.form = 'add_job';
+        handoff.message = jobLink;
+        turns = [...turns, { role: 'assistant', text: 'I will read that link and fill in the job on the Jobs page, where you can check it and change anything before it is added.' }];
+        await goto(resolve('/jobs'));
+        return;
+      }
       if (wantsNewApplication(message)) {
         handoff.form = 'application';
         handoff.message = message;

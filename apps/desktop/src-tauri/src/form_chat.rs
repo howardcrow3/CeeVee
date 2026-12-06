@@ -108,11 +108,52 @@ pub fn application_form() -> FormSpec {
     }
 }
 
+/// The fields of a job added by hand, from a link.
+pub fn add_job_form() -> FormSpec {
+    FormSpec {
+        id: "add_job",
+        about: "a job to add to the list, usually from a link to its posting",
+        fields: vec![
+            FieldSpec {
+                key: "url",
+                label: "Link to the posting",
+                hint: "The web address of the job posting, exactly as given.",
+                kind: FieldKind::Text,
+            },
+            FieldSpec {
+                key: "company",
+                label: "Company",
+                hint: "The employer's name.",
+                kind: FieldKind::Text,
+            },
+            FieldSpec {
+                key: "title",
+                label: "Job title",
+                hint: "The title of the job.",
+                kind: FieldKind::Text,
+            },
+            FieldSpec {
+                key: "location",
+                label: "Place",
+                hint: "Where the job is, or Remote.",
+                kind: FieldKind::Text,
+            },
+            FieldSpec {
+                key: "pay",
+                label: "Pay",
+                hint: "The pay as the posting states it, such as \"150000-180000 USD per year\".",
+                kind: FieldKind::Text,
+            },
+        ],
+    }
+}
+
 /// The form behind an id, or `None` for a form that cannot be filled by chat yet.
 pub fn form_spec(id: &str) -> Option<FormSpec> {
     match id {
         "job_type" => Some(job_type_form()),
         "application" => Some(application_form()),
+        "add_job" => Some(add_job_form()),
         _ => None,
     }
 }
@@ -207,6 +248,14 @@ mod tests {
         for o in opts {
             assert!(ceevee_search::tracking::Status::parse(o).is_ok(), "{o}");
         }
+    }
+
+    #[test]
+    fn the_add_job_form_can_be_filled_by_chat() {
+        let f = form_spec("add_job").expect("form is listed");
+        let keys: Vec<_> = f.fields.iter().map(|x| x.key).collect();
+        assert_eq!(keys, ["url", "company", "title", "location", "pay"]);
+        assert!(f.schema().is_object());
     }
 
     #[test]
