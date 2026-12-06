@@ -48,7 +48,11 @@ async fn site_reachable() -> bool {
     else {
         return false;
     };
-    client.head("https://turtlebox.studio/").send().await.is_ok()
+    client
+        .head("https://turtlebox.studio/")
+        .send()
+        .await
+        .is_ok()
 }
 
 /// Download, verify (signature) and install the newest version, then restart.
