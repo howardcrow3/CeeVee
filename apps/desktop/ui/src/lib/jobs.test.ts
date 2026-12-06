@@ -196,3 +196,17 @@ describe('found dates', () => {
     expect(sortJobs(jobs, 'fit').map((j) => j.id)).toEqual([1, 3, 2]);
   });
 });
+
+import { startSummary } from './jobs';
+
+describe('startSummary', () => {
+  it('lists the drafts and the form result', () => {
+    const r = { notes: ['Saved a cover letter in Documents.'], prepared: { message: '', filled: 3, missing: [], resume: 'Resume: PM', cover_letter: null }, prepare_error: null };
+    const out = startSummary(r);
+    expect(out[0]).toBe('Saved a cover letter in Documents.');
+    expect(out[1]).toContain('Filled 3 fields.');
+  });
+  it('says why the form did not open', () => {
+    expect(startSummary({ notes: [], prepared: null, prepare_error: 'Install Chrome' })).toEqual(['The form was not opened: Install Chrome']);
+  });
+});

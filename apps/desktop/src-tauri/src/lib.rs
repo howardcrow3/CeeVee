@@ -1,6 +1,7 @@
 //! CeeVee desktop shell: window, tray, single instance and the typed command
 //! surface the UI calls. Domain logic lives in the `ceevee-*` crates.
 
+mod add_job;
 mod ai_cmd;
 mod analytics_cmd;
 mod apply_tool;
@@ -92,6 +93,9 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             models::model_progress,
             models::cancel_model_download,
             models::ask_model,
+            add_job::read_job_link,
+            add_job::add_job,
+            add_job::start_application,
             chat_act::chat_act,
             form_chat::form_chat,
             commands::list_documents,
@@ -243,6 +247,7 @@ pub fn run() {
             let mut registry = ceevee_agent::tools::Registry::new();
             ceevee_agent::builtin::register_all(&mut registry, &db)?;
             apply_tool::register(&mut registry, app.handle(), &db)?;
+            add_job::register(&mut registry, app.handle())?;
             app.manage(registry);
             app.manage(std::sync::Arc::new(models::DownloadState::default()));
             app.manage(std::sync::Arc::new(models::Engine::default()));

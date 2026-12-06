@@ -69,3 +69,17 @@ export function applicationFormFrom(values: Record<string, unknown>, now: { comp
     status: typeof values.status === 'string' && values.status !== '' ? values.status : now.status
   };
 }
+
+/** The fields of the add-job form. */
+export type AddJobForm = { url: string; company: string; title: string; location: string; pay: string };
+
+/** The add-job form as plain values the chat reads and writes. */
+export function addJobValues(f: AddJobForm): Record<string, unknown> {
+  return { url: f.url.trim(), company: f.company.trim(), title: f.title.trim(), location: f.location.trim(), pay: f.pay.trim() };
+}
+
+/** The chat's values put back into the add-job form. Anything missing keeps what the form has. */
+export function addJobFormFrom(values: Record<string, unknown>, now: AddJobForm): AddJobForm {
+  const text = (k: keyof AddJobForm) => (typeof values[k] === 'string' ? (values[k] as string) : now[k]);
+  return { url: text('url'), company: text('company'), title: text('title'), location: text('location'), pay: text('pay') };
+}

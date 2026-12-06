@@ -37,3 +37,15 @@ describe('applications', () => {
     expect(applicationFormFrom({ title: 'Analyst', status: 'interview' }, now)).toEqual({ company: 'Acme', title: 'Analyst', status: 'interview' });
   });
 });
+
+import { addJobFormFrom, addJobValues } from './formchat';
+
+describe('add-job form', () => {
+  const now = { url: 'https://a.com/1', company: 'Acme', title: 'PM', location: '', pay: '' };
+  it('reads and writes plain values', () => {
+    expect(addJobValues({ ...now, company: ' Acme ' })).toEqual({ url: 'https://a.com/1', company: 'Acme', title: 'PM', location: '', pay: '' });
+  });
+  it('keeps what the chat did not mention', () => {
+    expect(addJobFormFrom({ title: 'Senior PM', pay: 5 }, now)).toEqual({ ...now, title: 'Senior PM' });
+  });
+});

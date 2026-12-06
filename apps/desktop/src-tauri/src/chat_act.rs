@@ -16,7 +16,8 @@ use specta::Type;
 use crate::models::Engine;
 
 const PROMPT: &str = "You are CeeVee, a private assistant that helps one person with their job \
-search. Use the tools to look things up or to add or switch off a kind of job, or to watch a company or stop watching it. Do only what the \
+search. Use the tools to look things up or to add or switch off a kind of job, or to watch a company or stop watching it. When the person gives a \
+link to a job posting, add it with jobs.add_from_link; if they also want to apply, then call apply.prepare with the job's id. Do only what the \
 person asked. When you are done, say in one or two plain sentences what you found or did.";
 
 /// What the assistant can use from chat.
@@ -25,6 +26,8 @@ const ALLOW: &[&str] = &[
     "search.get_posting",
     "jobtypes.*",
     "companies.*",
+    "jobs.add_from_link",
+    "apply.prepare",
 ];
 
 #[derive(Debug, Clone, Serialize, Type)]
@@ -54,6 +57,7 @@ pub fn describe(tool: &str, args: &serde_json::Value) -> Option<String> {
         }
         "companies.watch" => Some(format!("Now watching {name}")),
         "companies.unwatch" => Some("Stopped watching a company".to_string()),
+        "jobs.add_from_link" => Some("Added a job from a link".to_string()),
         _ => None,
     }
 }
@@ -68,6 +72,7 @@ pub fn chat_policy() -> Policy {
         "jobtypes.set_active",
         "companies.watch",
         "companies.unwatch",
+        "jobs.add_from_link",
     ] {
         p.set_global(action, Mode::Auto);
     }
@@ -160,6 +165,7 @@ mod tests {
             "jobtypes.set_active",
             "companies.watch",
             "companies.unwatch",
+            "jobs.add_from_link",
         ] {
             let tool = ToolSpec {
                 name: action,

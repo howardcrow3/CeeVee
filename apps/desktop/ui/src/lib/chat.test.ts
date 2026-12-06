@@ -128,3 +128,17 @@ describe('natural answers', () => {
     expect(stripThink('Plain.')).toBe('Plain.');
   });
 });
+
+import { jobLinkIn } from './chat';
+
+describe('job links go to the add-job form', () => {
+  it('takes a bare link or one with an add/apply request', () => {
+    expect(jobLinkIn('https://jobs.lever.co/acme/123')).toBe('https://jobs.lever.co/acme/123');
+    expect(jobLinkIn('Please add this job https://acme.com/careers/pm, thanks.')).toBe('https://acme.com/careers/pm');
+    expect(jobLinkIn('apply to https://acme.com/j/1')).toBe('https://acme.com/j/1');
+  });
+  it('leaves questions and messages without a link alone', () => {
+    expect(jobLinkIn('what do you think of https://acme.com/j/1')).toBeNull();
+    expect(jobLinkIn('add a job type for designers')).toBeNull();
+  });
+});
