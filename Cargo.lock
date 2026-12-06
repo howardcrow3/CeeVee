@@ -813,6 +813,7 @@ dependencies = [
  "ceevee-profile",
  "ceevee-search",
  "chrono",
+ "reqwest 0.12.28",
  "serde",
  "serde_json",
  "specta",

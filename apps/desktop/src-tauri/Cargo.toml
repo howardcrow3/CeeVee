@@ -30,6 +30,7 @@ ceevee-bridge = { path = "../../../crates/ceevee-bridge" }
 ceevee-license = { path = "../../../crates/ceevee-license" }
 ceevee-analytics = { path = "../../../crates/ceevee-analytics" }
 chrono.workspace = true
+reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 specta.workspace = true
