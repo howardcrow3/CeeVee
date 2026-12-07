@@ -16,6 +16,7 @@ members = [
   "crates/ceevee-license",
   "crates/ceevee-analytics",
   "crates/ceevee-bridge",
+  "crates/ceevee-mcp",
   "crates/turtle-backup",
 ]
 

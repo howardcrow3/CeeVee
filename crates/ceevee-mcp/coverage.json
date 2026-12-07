@@ -1,0 +1,377 @@
+{
+ "add_job::add_job": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "add_job::read_job_link": {
+  "exempt": "Opens a window or file on screen for the person; nothing to return to an outside app."
+ },
+ "add_job::start_application": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "ai_cmd::ai_check": {
+  "exempt": "Local model settings; managed in the app only."
+ },
+ "ai_cmd::ai_settings": {
+  "exempt": "Local model settings; managed in the app only."
+ },
+ "ai_cmd::ai_status": {
+  "exempt": "Local model settings; managed in the app only."
+ },
+ "ai_cmd::open_turtle_ai_page": {
+  "exempt": "Local model settings; managed in the app only."
+ },
+ "ai_cmd::set_ai_settings": {
+  "exempt": "Local model settings; managed in the app only."
+ },
+ "analytics_cmd::analytics_status": {
+  "exempt": "App usage statistics settings; not job-search data."
+ },
+ "analytics_cmd::set_analytics_consent": {
+  "exempt": "App usage statistics settings; not job-search data."
+ },
+ "app_info": {
+  "exempt": "App version and platform; no job-search data."
+ },
+ "backup_cmd::back_up_now": {
+  "exempt": "Database backup settings and files; managed in the app only."
+ },
+ "backup_cmd::backup_status": {
+  "exempt": "Database backup settings and files; managed in the app only."
+ },
+ "backup_cmd::choose_backup_folder": {
+  "exempt": "Database backup settings and files; managed in the app only."
+ },
+ "backup_cmd::open_backup_folder": {
+  "exempt": "Database backup settings and files; managed in the app only."
+ },
+ "backup_cmd::set_backup_settings": {
+  "exempt": "Database backup settings and files; managed in the app only."
+ },
+ "chat_act::chat_act": {
+  "exempt": "CeeVee own chat; outside apps use the tools directly."
+ },
+ "commands::add_application": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::add_company": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::apply_profile_changes": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::approve_proposal": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::cancel_meeting": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::chat_edit_document": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::create_category": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::create_document": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::delete_category": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::dismiss_job": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::draft_for_job": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::export_document_pdf": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::finish_meeting": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::get_document": {
+  "exempt": "TODO tool: read a resume or letter."
+ },
+ "commands::get_starter_feed": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::import_applications": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::import_contacts": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::import_linkedin_connections": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::interview_calendar_file": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::intro_draft": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::intro_paths": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::list_applications": {
+  "tool": "list_applications"
+ },
+ "commands::list_categories": {
+  "exempt": "TODO tool: read job types."
+ },
+ "commands::list_companies": {
+  "tool": "list_companies"
+ },
+ "commands::list_documents": {
+  "exempt": "TODO tool: list documents."
+ },
+ "commands::list_job_type_matches": {
+  "exempt": "TODO tool: matches per job type."
+ },
+ "commands::list_jobs": {
+  "tool": "list_jobs"
+ },
+ "commands::list_meetings": {
+  "exempt": "TODO tool: read meetings."
+ },
+ "commands::list_people": {
+  "exempt": "TODO tool: read network contacts."
+ },
+ "commands::list_proposals": {
+  "exempt": "TODO tool: read the approvals queue."
+ },
+ "commands::log_contact": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::meeting_calendar_file": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::meeting_prep": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::network_progress": {
+  "exempt": "TODO tool: read network goals."
+ },
+ "commands::open_posting": {
+  "exempt": "Opens a window or file on screen for the person; nothing to return to an outside app."
+ },
+ "commands::pending_approval_count": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::people_at_job": {
+  "exempt": "TODO tool: connections at a company."
+ },
+ "commands::people_due": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::plan_meeting": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::practice_delete": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::practice_feedback": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::practice_notes": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::practice_questions": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::practice_save": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::prepare_application": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::preview_resume_import": {
+  "exempt": "Opens a window or file on screen for the person; nothing to return to an outside app."
+ },
+ "commands::read_resume_file": {
+  "exempt": "Opens a window or file on screen for the person; nothing to return to an outside app."
+ },
+ "commands::record_intro_ask": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::redo_document": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::resume_gap": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::run_search": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::save_base_resume": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::save_document": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::save_job_draft": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::set_application_status": {
+  "tool": "propose_application_status"
+ },
+ "commands::set_category_active": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::set_network_goal": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::set_person_tier": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::set_starter_feed": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::show_in_folder": {
+  "exempt": "Opens a window or file on screen for the person; nothing to return to an outside app."
+ },
+ "commands::skip_proposal": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::snooze_person": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::undo_document": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::unwatch_company": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::update_category": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "diagnostics::diagnostics": {
+  "exempt": "Crash and log tools for the person using the app."
+ },
+ "diagnostics::dismiss_crash": {
+  "exempt": "Crash and log tools for the person using the app."
+ },
+ "diagnostics::open_log_folder": {
+  "exempt": "Crash and log tools for the person using the app."
+ },
+ "extension_cmd::extension_approve": {
+  "exempt": "Pairing the browser extension is a security approval only the person can give."
+ },
+ "extension_cmd::extension_deny": {
+  "exempt": "Pairing the browser extension is a security approval only the person can give."
+ },
+ "extension_cmd::extension_disconnect_all": {
+  "exempt": "Pairing the browser extension is a security approval only the person can give."
+ },
+ "extension_cmd::extension_status": {
+  "exempt": "Pairing the browser extension is a security approval only the person can give."
+ },
+ "feedback_cmd::feedback_available": {
+  "exempt": "Sends feedback as the person; not for outside apps."
+ },
+ "feedback_cmd::feedback_email": {
+  "exempt": "Sends feedback as the person; not for outside apps."
+ },
+ "feedback_cmd::send_feedback": {
+  "exempt": "Sends feedback as the person; not for outside apps."
+ },
+ "form_chat::form_chat": {
+  "exempt": "CeeVee own chat; outside apps use the tools directly."
+ },
+ "license_cmd::activate_license": {
+  "exempt": "License and trial are never available to outside apps (policy: settings.license)."
+ },
+ "license_cmd::deactivate_license": {
+  "exempt": "License and trial are never available to outside apps (policy: settings.license)."
+ },
+ "license_cmd::license_status": {
+  "exempt": "License and trial are never available to outside apps (policy: settings.license)."
+ },
+ "license_cmd::open_info_page": {
+  "exempt": "License and trial are never available to outside apps (policy: settings.license)."
+ },
+ "license_cmd::open_license_page": {
+  "exempt": "License and trial are never available to outside apps (policy: settings.license)."
+ },
+ "mail_cmd::cancel_google_sign_in": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "mail_cmd::confirm_found_job": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "mail_cmd::connect_google": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "mail_cmd::connect_imap": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "mail_cmd::disconnect_mail_account": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "mail_cmd::dismiss_found_job": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "mail_cmd::draft_mail_reply": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "mail_cmd::google_available": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "mail_cmd::imap_preset": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "mail_cmd::link_message": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "mail_cmd::list_application_choices": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "mail_cmd::list_found_jobs": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "mail_cmd::list_inbox": {
+  "exempt": "TODO tool: read tracked recruiter mail (needs a privacy decision)."
+ },
+ "mail_cmd::list_mail_accounts": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "mail_cmd::open_message": {
+  "exempt": "Opens a window or file on screen for the person; nothing to return to an outside app."
+ },
+ "mail_cmd::sync_mail": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "mail_cmd::unread_mail_count": {
+  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "mcp_cmd::mcp_status": {
+  "exempt": "Turns the MCP server on or off for the person; an outside app must never manage its own access."
+ },
+ "mcp_cmd::reset_mcp_token": {
+  "exempt": "Turns the MCP server on or off for the person; an outside app must never manage its own access."
+ },
+ "mcp_cmd::set_mcp_enabled": {
+  "exempt": "Turns the MCP server on or off for the person; an outside app must never manage its own access."
+ },
+ "models::ask_model": {
+  "exempt": "Local model download and chat plumbing; not job-search data."
+ },
+ "models::cancel_model_download": {
+  "exempt": "Local model download and chat plumbing; not job-search data."
+ },
+ "models::model_progress": {
+  "exempt": "Local model download and chat plumbing; not job-search data."
+ },
+ "models::model_status": {
+  "exempt": "Local model download and chat plumbing; not job-search data."
+ },
+ "models::start_model_download": {
+  "exempt": "Local model download and chat plumbing; not job-search data."
+ },
+ "updater::check_for_update": {
+  "exempt": "App updates are installed by the person."
+ },
+ "updater::install_update": {
+  "exempt": "App updates are installed by the person."
+ }
+}

@@ -1,0 +1,20 @@
+# Local MCP server
+
+CeeVee can run a local [MCP](https://modelcontextprotocol.io) server so AI apps on the same
+computer (Claude Code, Claude Desktop, others) can use the person's job search.
+
+- **Off by default.** Turn it on in Settings, AI apps.
+- **Local only.** Listens on `127.0.0.1` (ports 47841 to 47850), refuses requests that carry a
+  browser `Origin`, and needs `Authorization: Bearer <secret>`. The secret can be reset.
+- **Transport:** MCP Streamable HTTP, one JSON reply per POST to `/mcp`. No stdio shim yet.
+- **Read tools:** `list_jobs`, `get_job`, `list_applications`, `get_application`,
+  `list_companies`, `get_profile`.
+- **Write tools are proposals.** `propose_application_status` adds an `mcp_status` item to the
+  approvals queue. The person approves it in CeeVee; only then does it run (as cause `agent`). The
+  `application.status` policy set to Off blocks it.
+
+## Keeping it current
+
+`crates/ceevee-mcp/coverage.json` maps every app command to a tool or a written reason it has none.
+The test `every_app_command_has_a_tool_or_a_reason` fails when a command is missing. Entries
+marked "TODO tool" are the backlog. See CLAUDE.md.

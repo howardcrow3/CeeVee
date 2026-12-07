@@ -60,6 +60,11 @@ export const commands = {
 	extensionDeny: (id: string) => __TAURI_INVOKE<void>("extension_deny", { id }),
 	/**  Disconnect every browser; each must be approved again. */
 	extensionDisconnectAll: () => __TAURI_INVOKE<void>("extension_disconnect_all"),
+	mcpStatus: () => typedError<McpView, string>(__TAURI_INVOKE("mcp_status")),
+	/**  Turn the local MCP server on or off. */
+	setMcpEnabled: (enabled: boolean) => typedError<McpView, string>(__TAURI_INVOKE("set_mcp_enabled", { enabled })),
+	/**  Make a new secret. Every AI app connected with the old one must be set up again. */
+	resetMcpToken: () => typedError<McpView, string>(__TAURI_INVOKE("reset_mcp_token")),
 	/**  True when this build can send feedback (always: requests are signed per install). */
 	feedbackAvailable: () => __TAURI_INVOKE<boolean>("feedback_available"),
 	sendFeedback: (input: FeedbackInput_Deserialize) => typedError<null, string>(__TAURI_INVOKE("send_feedback", { input })),
@@ -1066,6 +1071,20 @@ export type MailAccountLine_Serialize = {
 	provider: string,
 	address: string,
 	last_synced_at: string | null,
+};
+
+/**  What the AI apps tab shows. */
+export type McpView = {
+	/**  The person turned the server on. */
+	enabled: boolean,
+	/**  It is listening now. */
+	running: boolean,
+	/**  The address AI apps connect to. Empty when not running. */
+	url: string,
+	/**  The secret AI apps must send. Empty when the server is off. */
+	token: string,
+	/**  A command that adds CeeVee to Claude Code. Empty when not running. */
+	claude_code_command: string,
 };
 
 /**  A planned meeting. */
