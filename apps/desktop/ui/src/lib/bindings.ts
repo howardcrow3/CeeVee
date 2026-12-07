@@ -1085,6 +1085,8 @@ export type McpView = {
 	token: string,
 	/**  A command that adds CeeVee to Claude Code. Empty when not running. */
 	claude_code_command: string,
+	/**  Settings for Claude Desktop's config file (`mcpServers`). Empty when not running. */
+	claude_desktop_config: string,
 };
 
 /**  A planned meeting. */

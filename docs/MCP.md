@@ -6,7 +6,7 @@ computer (Claude Code, Claude Desktop, others) can use the person's job search.
 - **Off by default.** Turn it on in Settings, AI apps.
 - **Local only.** Listens on `127.0.0.1` (ports 47841 to 47850), refuses requests that carry a
   browser `Origin`, and needs `Authorization: Bearer <secret>`. The secret can be reset.
-- **Transport:** MCP Streamable HTTP, one JSON reply per POST to `/mcp`. No stdio shim yet.
+- **Transport:** MCP Streamable HTTP, one JSON reply per POST to `/mcp`. Stdio mode for Claude Desktop: `CeeVee --mcp-stdio <connection file>` is a go-between that passes each line to the running server (the app writes `mcp/connection.json` in its data folder while the server is on). Settings shows the config to paste. Not yet tested by hand on Windows, where the app is a windowed program.
 - **Read tools:** `list_jobs`, `get_job`, `list_applications`, `get_application`,
   `list_companies`, `get_profile`, `list_documents`, `get_document`, `list_job_types`.
 - **Write tools are proposals:** `propose_add_job` (a link), `propose_run_search` and `propose_application_status`.

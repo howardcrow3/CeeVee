@@ -16,6 +16,7 @@ fn main() {
                 std::process::exit(1);
             }
         },
+        Some("--mcp-stdio") => ceevee_desktop::mcp_stdio(std::env::args().nth(2)),
         _ => ceevee_desktop::run(),
     }
 }

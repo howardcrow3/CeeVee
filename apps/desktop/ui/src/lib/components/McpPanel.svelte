@@ -53,6 +53,13 @@
       <p>Address: <code>{view.url}</code></p>
       <p>To add CeeVee to Claude Code, run this in a terminal:</p>
       <pre>{view.claude_code_command}</pre>
+      {#if view.claude_desktop_config}
+        <p>For Claude Desktop, add this to its config file (Settings, Developer, Edit Config), then restart it:</p>
+        <pre>{view.claude_desktop_config}</pre>
+        <div class="row">
+          <button class="ghost" onclick={() => copy(view!.claude_desktop_config, 'Claude Desktop settings')}>Copy Claude Desktop settings</button>
+        </div>
+      {/if}
       <div class="row">
         <button class="ghost" onclick={() => copy(view!.claude_code_command, 'command')}>Copy command</button>
         <button class="ghost" onclick={() => copy(view!.token, 'secret')}>Copy secret</button>
