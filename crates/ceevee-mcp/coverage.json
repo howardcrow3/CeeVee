@@ -1,9 +1,9 @@
 {
  "add_job::add_job": {
-  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+  "tool": "propose_add_job"
  },
  "add_job::read_job_link": {
-  "exempt": "Opens a window or file on screen for the person; nothing to return to an outside app."
+  "exempt": "Previews a link for the person on screen; an outside app uses propose_add_job instead."
  },
  "add_job::start_application": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
@@ -90,7 +90,7 @@
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
  },
  "commands::get_document": {
-  "exempt": "TODO tool: read a resume or letter."
+  "tool": "get_document"
  },
  "commands::get_starter_feed": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
@@ -117,13 +117,13 @@
   "tool": "list_applications"
  },
  "commands::list_categories": {
-  "exempt": "TODO tool: read job types."
+  "tool": "list_job_types"
  },
  "commands::list_companies": {
   "tool": "list_companies"
  },
  "commands::list_documents": {
-  "exempt": "TODO tool: list documents."
+  "tool": "list_documents"
  },
  "commands::list_job_type_matches": {
   "exempt": "TODO tool: matches per job type."
@@ -201,7 +201,7 @@
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
  },
  "commands::run_search": {
-  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+  "tool": "propose_run_search"
  },
  "commands::save_base_resume": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."

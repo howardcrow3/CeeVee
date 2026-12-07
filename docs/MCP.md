@@ -8,8 +8,9 @@ computer (Claude Code, Claude Desktop, others) can use the person's job search.
   browser `Origin`, and needs `Authorization: Bearer <secret>`. The secret can be reset.
 - **Transport:** MCP Streamable HTTP, one JSON reply per POST to `/mcp`. No stdio shim yet.
 - **Read tools:** `list_jobs`, `get_job`, `list_applications`, `get_application`,
-  `list_companies`, `get_profile`.
-- **Write tools are proposals.** `propose_application_status` adds an `mcp_status` item to the
+  `list_companies`, `get_profile`, `list_documents`, `get_document`, `list_job_types`.
+- **Write tools are proposals:** `propose_add_job` (a link), `propose_run_search` and `propose_application_status`.
+- **Every write tool is a proposal.** `propose_application_status` adds an `mcp_status` item to the
   approvals queue. The person approves it in CeeVee; only then does it run (as cause `agent`). The
   `application.status` policy set to Off blocks it.
 

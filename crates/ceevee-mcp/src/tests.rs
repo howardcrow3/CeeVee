@@ -213,3 +213,41 @@ fn every_app_command_has_a_tool_or_a_reason() {
         }
     }
 }
+
+#[tokio::test]
+async fn new_reads_work_and_job_and_search_requests_only_queue() {
+    let (mcp, db) = start().await;
+    for t in ["list_documents", "list_job_types"] {
+        let r = call(mcp.port(), t, json!({})).await;
+        assert_eq!(r["isError"], false, "{t}: {r}");
+    }
+    assert_eq!(call(mcp.port(), "get_document", json!({"id": 5})).await["isError"], true);
+
+    let r = call(mcp.port(), "propose_add_job", json!({"url": "https://example.com/jobs/1"})).await;
+    assert_eq!(r["isError"], false, "{r}");
+    // Asking twice does not stack up duplicates.
+    call(mcp.port(), "propose_add_job", json!({"url": "https://example.com/jobs/1"})).await;
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM proposal WHERE kind = ?")
+        .bind(crate::KIND_ADD_JOB)
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    assert_eq!(n, 1);
+    // Nothing was fetched or stored as a job.
+    let jobs: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM posting")
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    assert_eq!(jobs, 0);
+    // A link that is not a web address is refused.
+    let r = call(mcp.port(), "propose_add_job", json!({"url": "file:///etc/passwd"})).await;
+    assert_eq!(r["isError"], true);
+
+    call(mcp.port(), "propose_run_search", json!({})).await;
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM proposal WHERE kind = ?")
+        .bind(crate::KIND_RUN_SEARCH)
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    assert_eq!(n, 1);
+}

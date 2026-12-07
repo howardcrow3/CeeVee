@@ -923,6 +923,7 @@ version = "0.1.0"
 dependencies = [
  "ceevee-core",
  "ceevee-db",
+ "ceevee-docs",
  "ceevee-mail",
  "ceevee-profile",
  "ceevee-search",

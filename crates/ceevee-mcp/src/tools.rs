@@ -46,6 +46,38 @@ pub fn list() -> Vec<Value> {
             "annotations": { "readOnlyHint": true }
         }),
         json!({
+            "name": "list_documents",
+            "description": "The user's saved resumes and cover letters (titles and kinds), newest first. Optionally only one application's.",
+            "inputSchema": { "type": "object", "properties": { "application_id": { "type": "integer" } } },
+            "annotations": { "readOnlyHint": true }
+        }),
+        json!({
+            "name": "get_document",
+            "description": "One document with its current text: resume JSON or cover letter Markdown.",
+            "inputSchema": { "type": "object", "properties": { "id": { "type": "integer" } }, "required": ["id"] },
+            "annotations": { "readOnlyHint": true }
+        }),
+        json!({
+            "name": "list_job_types",
+            "description": "The kinds of job the user searches for (titles, keywords, places) and whether each is active.",
+            "inputSchema": none,
+            "annotations": { "readOnlyHint": true }
+        }),
+        json!({
+            "name": "propose_add_job",
+            "description": "Ask CeeVee to add a job from a link to its posting. Nothing is added yet: the user approves it in CeeVee, which then reads the posting.",
+            "inputSchema": { "type": "object", "properties": {
+                "url": { "type": "string" },
+                "reason": { "type": "string" } }, "required": ["url"] },
+            "annotations": { "readOnlyHint": false, "destructiveHint": false }
+        }),
+        json!({
+            "name": "propose_run_search",
+            "description": "Ask CeeVee to search for new jobs across the user's job types and watched companies. It runs only after the user approves it in CeeVee.",
+            "inputSchema": { "type": "object", "properties": { "reason": { "type": "string" } } },
+            "annotations": { "readOnlyHint": false, "destructiveHint": false }
+        }),
+        json!({
             "name": "propose_application_status",
             "description": "Ask to move an application to a new status. This does not change anything: it adds a request the user approves or skips inside CeeVee.",
             "inputSchema": { "type": "object", "properties": {
@@ -103,6 +135,31 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
             let skills = ceevee_profile::repo::list_skills(db).await.map_err(e)?;
             Ok(json!({ "basics": basics, "skills": skills }))
         }
+        "list_documents" => {
+            let app_id = args["application_id"].as_i64();
+            let docs = ceevee_docs::store::list(db, None, app_id).await.map_err(e)?;
+            Ok(Value::Array(
+                docs.into_iter()
+                    .map(|d| json!({ "id": d.id, "kind": d.kind.as_str(), "title": d.title, "application_id": d.application_id }))
+                    .collect(),
+            ))
+        }
+        "get_document" => {
+            let id = int(args, "id")?;
+            let d = ceevee_docs::store::get(db, id).await.map_err(e)?;
+            let v = ceevee_docs::store::current(db, id).await.map_err(e)?;
+            Ok(json!({ "id": d.id, "kind": d.kind.as_str(), "title": d.title,
+                "application_id": d.application_id, "content": v.content }))
+        }
+        "list_job_types" => to_json(&ceevee_search::categories::list(db).await.map_err(e)?),
+        "propose_add_job" => {
+            let url = ceevee_search::link::validate_url(args["url"].as_str().unwrap_or_default())
+                .map_err(e)?;
+            queue(db, crate::KIND_ADD_JOB, json!({ "url": url.as_str(), "reason": args["reason"].as_str().unwrap_or_default() })).await
+        }
+        "propose_run_search" => {
+            queue(db, crate::KIND_RUN_SEARCH, json!({ "reason": args["reason"].as_str().unwrap_or_default() })).await
+        }
         "propose_application_status" => {
             let id = int(args, "application_id")?;
             let to = Status::parse(args["status"].as_str().unwrap_or_default()).map_err(e)?;
@@ -152,4 +209,28 @@ pub async fn apply_proposal(db: &Db, payload: &Value, now: &str) -> ceevee_core:
     let to = Status::parse(payload["to"].as_str().unwrap_or_default())?;
     tracking::set_status(db, id, to, Cause::Agent, now).await?;
     Ok(())
+}
+
+/// Add a proposal for the user to approve, unless an identical one is already waiting.
+async fn queue(db: &Db, kind: &str, payload: Value) -> Result<Value, String> {
+    let open: Option<i64> = sqlx::query_scalar(
+        "SELECT id FROM proposal WHERE kind = ? AND state = 'pending' \
+         AND COALESCE(json_extract(payload, '$.url'), '') = ?",
+    )
+    .bind(kind)
+    .bind(payload["url"].as_str().unwrap_or_default())
+    .fetch_optional(db.pool())
+    .await
+    .map_err(|x| x.to_string())?;
+    let id = match open {
+        Some(id) => id,
+        None => sqlx::query_scalar("INSERT INTO proposal(kind, payload) VALUES (?, ?) RETURNING id")
+            .bind(kind)
+            .bind(payload.to_string())
+            .fetch_one(db.pool())
+            .await
+            .map_err(|x| x.to_string())?,
+    };
+    Ok(json!({ "queued": true, "proposal_id": id,
+        "note": "Nothing happened yet. The user will see this in CeeVee and can approve or skip it." }))
 }
