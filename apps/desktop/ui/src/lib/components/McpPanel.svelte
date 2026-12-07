@@ -1,0 +1,69 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { commands, type McpView } from '$lib/bindings';
+  import Toggle from './Toggle.svelte';
+
+  let view = $state<McpView | null>(null);
+  let error = $state('');
+  let copied = $state('');
+
+  async function load() {
+    try {
+      view = await commands.mcpStatus();
+    } catch {
+      // Running outside the desktop app: nothing to show.
+    }
+  }
+  async function toggle(on: boolean) {
+    error = '';
+    const r = await commands.setMcpEnabled(on);
+    if (r.status === 'error') error = r.error;
+    else view = r.data;
+  }
+  async function reset() {
+    error = '';
+    const r = await commands.resetMcpToken();
+    if (r.status === 'error') error = r.error;
+    else view = r.data;
+  }
+  async function copy(text: string, what: string) {
+    await navigator.clipboard.writeText(text);
+    copied = what;
+  }
+
+  onMount(load);
+</script>
+
+{#if view}
+  <section>
+    <h2>AI apps on this computer</h2>
+    <p>
+      Let an AI app such as Claude Code or Claude Desktop read your jobs, applications, companies
+      and profile. It can ask for a status change, but nothing changes until you approve it in CeeVee.
+      The connection stays on this computer and needs the secret below.
+    </p>
+    <div class="line">
+      <Toggle checked={view.enabled} label="Allow AI apps on this computer" onchange={toggle} />
+      <span>Allow AI apps on this computer</span>
+    </div>
+    {#if error}<p role="alert">{error}</p>{/if}
+    {#if view.running}
+      <p>Address: <code>{view.url}</code></p>
+      <p>To add CeeVee to Claude Code, run this in a terminal:</p>
+      <pre>{view.claude_code_command}</pre>
+      <div class="row">
+        <button class="ghost" onclick={() => copy(view!.claude_code_command, 'command')}>Copy command</button>
+        <button class="ghost" onclick={() => copy(view!.token, 'secret')}>Copy secret</button>
+        <button class="ghost" onclick={reset}>Make a new secret</button>
+      </div>
+      {#if copied}<p>Copied the {copied}.</p>{/if}
+      <p>Making a new secret disconnects every AI app until you set it up again.</p>
+    {/if}
+  </section>
+{/if}
+
+<style>
+  .line { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  pre { white-space: pre-wrap; word-break: break-all; border: 1px solid var(--line); background: var(--surface); padding: 8px 12px; }
+</style>

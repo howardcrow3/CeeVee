@@ -7,6 +7,7 @@
   import MailAccountPanel from './MailAccountPanel.svelte';
   import AnalyticsPanel from './AnalyticsPanel.svelte';
   import ExtensionPanel from './ExtensionPanel.svelte';
+  import McpPanel from './McpPanel.svelte';
   import AboutPanel from './AboutPanel.svelte';
   import BackupsPanel from './BackupsPanel.svelte';
 
@@ -49,6 +50,8 @@
           <MailAccountPanel />
         {:else if settingsUi.tab === 'browser'}
           <ExtensionPanel />
+        {:else if settingsUi.tab === 'ai-apps'}
+          <McpPanel />
         {:else if settingsUi.tab === 'backups'}
           <BackupsPanel />
         {:else if settingsUi.tab === 'privacy'}

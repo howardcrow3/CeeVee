@@ -4,6 +4,8 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- AI apps on this computer (optional, off by default): in Settings, AI apps, let Claude Code, Claude Desktop or another AI app read your jobs, applications, companies and profile through a local connection that needs a secret and never leaves this computer. An AI app can ask to change an application's status, but the request waits in Waiting on you until you approve it.
+
 ## 0.1.0
 
 - Add a job from a link: on Jobs, press Add job and paste a link to any job posting (or paste the link in the main chat, or say "add this job" with a link). CeeVee reads the posting, using the site's own data for Greenhouse, Lever and most company career pages and the local AI for the rest, and fills in the company, title, place and pay beside a chat where you can correct anything. Choose Add job and apply and CeeVee also writes a cover letter and tailored resume, then opens the application form filled in for you to check and submit. In chat, adding a job and drafting its documents happen at once; opening the form waits in Waiting on you.

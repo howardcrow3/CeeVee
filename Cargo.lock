@@ -811,6 +811,7 @@ dependencies = [
  "ceevee-google",
  "ceevee-license",
  "ceevee-mail",
+ "ceevee-mcp",
  "ceevee-network",
  "ceevee-profile",
  "ceevee-search",
@@ -914,6 +915,23 @@ dependencies = [
  "tokio-rustls",
  "tracing",
  "webpki-roots",
+]
+
+[[package]]
+name = "ceevee-mcp"
+version = "0.1.0"
+dependencies = [
+ "ceevee-core",
+ "ceevee-db",
+ "ceevee-mail",
+ "ceevee-profile",
+ "ceevee-search",
+ "getrandom 0.3.4",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]

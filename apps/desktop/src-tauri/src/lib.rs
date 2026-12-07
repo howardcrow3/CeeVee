@@ -11,6 +11,7 @@ mod commands;
 mod deep_link;
 mod diagnostics;
 mod extension_cmd;
+mod mcp_cmd;
 mod feedback_cmd;
 mod form_chat;
 mod license_cmd;
@@ -65,6 +66,9 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             extension_cmd::extension_approve,
             extension_cmd::extension_deny,
             extension_cmd::extension_disconnect_all,
+            mcp_cmd::mcp_status,
+            mcp_cmd::set_mcp_enabled,
+            mcp_cmd::reset_mcp_token,
             feedback_cmd::feedback_available,
             feedback_cmd::send_feedback,
             feedback_cmd::feedback_email,
@@ -264,6 +268,7 @@ pub fn run() {
             ai_cmd::setup(app);
             analytics_cmd::setup(app, db.clone());
             extension_cmd::setup(app, db.clone());
+            mcp_cmd::setup(app, db.clone());
             backup_cmd::spawn(app.handle().clone(), db.clone());
             deep_link::setup(app);
             app.manage(db);

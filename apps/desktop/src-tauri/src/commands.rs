@@ -609,7 +609,7 @@ pub async fn list_proposals(
         .into_iter()
         .map(|p| {
             let text = |k: &str| p.payload.get(k).and_then(|v| v.as_str()).map(str::to_owned);
-            let action = if p.kind == "mail_status" {
+            let action = if p.kind == "mail_status" || p.kind == ceevee_mcp::PROPOSAL_KIND {
                 format!("Mark application as {}", text("to").unwrap_or_default())
             } else {
                 text("tool").unwrap_or(p.kind.clone())
@@ -653,6 +653,15 @@ pub async fn approve_proposal(
             .map_err(|e| e.to_string())?;
         let now = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
         return ceevee_mail::status::apply_proposal(&db, &p.payload, &now)
+            .await
+            .map_err(|e| e.to_string());
+    }
+    if p.kind == ceevee_mcp::PROPOSAL_KIND {
+        let p = ceevee_agent::approvals::approve_only(&db, i64::from(id))
+            .await
+            .map_err(|e| e.to_string())?;
+        let now = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+        return ceevee_mcp::apply_proposal(&db, &p.payload, &now)
             .await
             .map_err(|e| e.to_string());
     }

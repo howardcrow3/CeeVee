@@ -1,0 +1,158 @@
+//! The local MCP server's side of the app: starts it when the person turns it on in Settings,
+//! and shows how to connect an AI app. What the server may do is decided in `ceevee-mcp`.
+
+use std::sync::{Arc, Mutex};
+
+use ceevee_db::Db;
+use ceevee_mcp::Mcp;
+use serde::Serialize;
+use specta::Type;
+
+/// The running server, once the person has turned it on.
+#[derive(Default)]
+pub struct McpState(Mutex<Option<Arc<Mcp>>>);
+
+impl McpState {
+    fn get(&self) -> Option<Arc<Mcp>> {
+        self.0.lock().ok().and_then(|g| g.clone())
+    }
+    fn replace(&self, next: Option<Arc<Mcp>>) {
+        if let Ok(mut g) = self.0.lock() {
+            if let Some(old) = g.take() {
+                old.stop();
+            }
+            *g = next;
+        }
+    }
+}
+
+async fn token(db: &Db) -> Result<String, String> {
+    if let Some(t) = db
+        .get_setting(ceevee_mcp::SETTING_TOKEN)
+        .await
+        .map_err(|e| e.to_string())?
+        .filter(|t| !t.is_empty())
+    {
+        return Ok(t);
+    }
+    let t = ceevee_mcp::generate_token();
+    db.set_setting(ceevee_mcp::SETTING_TOKEN, &t)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(t)
+}
+
+async fn enabled(db: &Db) -> bool {
+    db.get_setting(ceevee_mcp::SETTING_ENABLED)
+        .await
+        .ok()
+        .flatten()
+        .is_some_and(|v| v == "1")
+}
+
+async fn start(state: &McpState, db: &Db) -> Result<(), String> {
+    let t = token(db).await?;
+    let mcp = Mcp::start(db.clone(), t).await?;
+    state.replace(Some(Arc::new(mcp)));
+    Ok(())
+}
+
+/// Start the server in the background if the person turned it on earlier. It is off by default.
+pub fn setup(app: &tauri::App, db: Db) {
+    use tauri::Manager;
+    app.manage(McpState::default());
+    let handle = app.handle().clone();
+    tauri::async_runtime::spawn(async move {
+        if !enabled(&db).await {
+            return;
+        }
+        if let Some(state) = handle.try_state::<McpState>() {
+            if let Err(e) = start(&state, &db).await {
+                tracing::warn!("MCP server not started: {e}");
+            }
+        }
+    });
+}
+
+/// What the AI apps tab shows.
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct McpView {
+    /// The person turned the server on.
+    pub enabled: bool,
+    /// It is listening now.
+    pub running: bool,
+    /// The address AI apps connect to. Empty when not running.
+    pub url: String,
+    /// The secret AI apps must send. Empty when the server is off.
+    pub token: String,
+    /// A command that adds CeeVee to Claude Code. Empty when not running.
+    pub claude_code_command: String,
+}
+
+async fn view(state: &McpState, db: &Db) -> Result<McpView, String> {
+    let on = enabled(db).await;
+    let Some(mcp) = state.get() else {
+        return Ok(McpView {
+            enabled: on,
+            running: false,
+            url: String::new(),
+            token: String::new(),
+            claude_code_command: String::new(),
+        });
+    };
+    let url = format!("http://127.0.0.1:{}/mcp", mcp.port());
+    let t = token(db).await?;
+    Ok(McpView {
+        enabled: on,
+        running: true,
+        claude_code_command: format!(
+            "claude mcp add --transport http ceevee {url} --header \"Authorization: Bearer {t}\""
+        ),
+        url,
+        token: t,
+    })
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn mcp_status(
+    state: tauri::State<'_, McpState>,
+    db: tauri::State<'_, Db>,
+) -> Result<McpView, String> {
+    view(&state, &db).await
+}
+
+/// Turn the local MCP server on or off.
+#[tauri::command]
+#[specta::specta]
+pub async fn set_mcp_enabled(
+    state: tauri::State<'_, McpState>,
+    db: tauri::State<'_, Db>,
+    enabled: bool,
+) -> Result<McpView, String> {
+    db.set_setting(ceevee_mcp::SETTING_ENABLED, if enabled { "1" } else { "0" })
+        .await
+        .map_err(|e| e.to_string())?;
+    if enabled {
+        start(&state, &db).await?;
+    } else {
+        state.replace(None);
+    }
+    view(&state, &db).await
+}
+
+/// Make a new secret. Every AI app connected with the old one must be set up again.
+#[tauri::command]
+#[specta::specta]
+pub async fn reset_mcp_token(
+    state: tauri::State<'_, McpState>,
+    db: tauri::State<'_, Db>,
+) -> Result<McpView, String> {
+    db.set_setting(ceevee_mcp::SETTING_TOKEN, &ceevee_mcp::generate_token())
+        .await
+        .map_err(|e| e.to_string())?;
+    if state.get().is_some() {
+        start(&state, &db).await?;
+    }
+    view(&state, &db).await
+}
