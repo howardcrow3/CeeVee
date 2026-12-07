@@ -12,6 +12,8 @@ ceevee-core.workspace = true
 sqlx.workspace = true
 tokio.workspace = true
 tracing.workspace = true
+chrono.workspace = true
+turtle-backup = { path = "../turtle-backup" }
 
 [dev-dependencies]
 tempfile = "3"

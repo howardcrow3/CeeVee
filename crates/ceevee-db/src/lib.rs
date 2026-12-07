@@ -10,6 +10,8 @@ use ceevee_core::{Error, Result};
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
 use sqlx::SqlitePool;
 
+pub mod backup;
+
 static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
 fn db_err(e: impl std::fmt::Display) -> Error {
@@ -43,6 +45,23 @@ impl Db {
         let pool = connect(":memory:", 1).await?;
         MIGRATOR.run(&pool).await.map_err(db_err)?;
         Ok(Self { pool })
+    }
+
+    /// Write a complete, consistent copy of the database to `dest` (which must not exist) with
+    /// `VACUUM INTO`. Used by scheduled backups; the database stays usable throughout.
+    pub async fn snapshot_to(&self, dest: &Path) -> Result<()> {
+        if dest.exists() {
+            return Err(Error::Database(format!(
+                "{} already exists",
+                dest.display()
+            )));
+        }
+        sqlx::query("VACUUM INTO ?")
+            .bind(dest.to_string_lossy().to_string())
+            .execute(&self.pool)
+            .await
+            .map_err(db_err)?;
+        Ok(())
     }
 
     pub fn pool(&self) -> &SqlitePool {

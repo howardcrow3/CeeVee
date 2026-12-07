@@ -8,6 +8,7 @@
   import AnalyticsPanel from './AnalyticsPanel.svelte';
   import ExtensionPanel from './ExtensionPanel.svelte';
   import AboutPanel from './AboutPanel.svelte';
+  import BackupsPanel from './BackupsPanel.svelte';
 
   let dialog: HTMLDivElement | undefined = $state();
   $effect(() => {
@@ -48,6 +49,8 @@
           <MailAccountPanel />
         {:else if settingsUi.tab === 'browser'}
           <ExtensionPanel />
+        {:else if settingsUi.tab === 'backups'}
+          <BackupsPanel />
         {:else if settingsUi.tab === 'privacy'}
           <AnalyticsPanel mode="settings" />
           <AboutPanel />

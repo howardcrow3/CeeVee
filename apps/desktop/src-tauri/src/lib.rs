@@ -5,6 +5,7 @@ mod add_job;
 mod ai_cmd;
 mod analytics_cmd;
 mod apply_tool;
+mod backup_cmd;
 mod chat_act;
 mod commands;
 mod deep_link;
@@ -42,6 +43,11 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             app_info,
             analytics_cmd::analytics_status,
             analytics_cmd::set_analytics_consent,
+            backup_cmd::backup_status,
+            backup_cmd::set_backup_settings,
+            backup_cmd::back_up_now,
+            backup_cmd::choose_backup_folder,
+            backup_cmd::open_backup_folder,
             license_cmd::license_status,
             license_cmd::activate_license,
             license_cmd::deactivate_license,
@@ -235,6 +241,7 @@ pub fn run() {
         ))
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             diagnostics::setup(app);
@@ -257,6 +264,7 @@ pub fn run() {
             ai_cmd::setup(app);
             analytics_cmd::setup(app, db.clone());
             extension_cmd::setup(app, db.clone());
+            backup_cmd::spawn(app.handle().clone(), db.clone());
             deep_link::setup(app);
             app.manage(db);
 
