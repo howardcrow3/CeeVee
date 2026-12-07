@@ -137,7 +137,9 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
         }
         "list_documents" => {
             let app_id = args["application_id"].as_i64();
-            let docs = ceevee_docs::store::list(db, None, app_id).await.map_err(e)?;
+            let docs = ceevee_docs::store::list(db, None, app_id)
+                .await
+                .map_err(e)?;
             Ok(Value::Array(
                 docs.into_iter()
                     .map(|d| json!({ "id": d.id, "kind": d.kind.as_str(), "title": d.title, "application_id": d.application_id }))
@@ -148,8 +150,10 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
             let id = int(args, "id")?;
             let d = ceevee_docs::store::get(db, id).await.map_err(e)?;
             let v = ceevee_docs::store::current(db, id).await.map_err(e)?;
-            Ok(json!({ "id": d.id, "kind": d.kind.as_str(), "title": d.title,
-                "application_id": d.application_id, "content": v.content }))
+            Ok(
+                json!({ "id": d.id, "kind": d.kind.as_str(), "title": d.title,
+                "application_id": d.application_id, "content": v.content }),
+            )
         }
         "list_job_types" => to_json(&ceevee_search::categories::list(db).await.map_err(e)?),
         "propose_add_job" => {
@@ -158,7 +162,12 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
             queue(db, crate::KIND_ADD_JOB, json!({ "url": url.as_str(), "reason": args["reason"].as_str().unwrap_or_default() })).await
         }
         "propose_run_search" => {
-            queue(db, crate::KIND_RUN_SEARCH, json!({ "reason": args["reason"].as_str().unwrap_or_default() })).await
+            queue(
+                db,
+                crate::KIND_RUN_SEARCH,
+                json!({ "reason": args["reason"].as_str().unwrap_or_default() }),
+            )
+            .await
         }
         "propose_application_status" => {
             let id = int(args, "application_id")?;
@@ -224,12 +233,14 @@ async fn queue(db: &Db, kind: &str, payload: Value) -> Result<Value, String> {
     .map_err(|x| x.to_string())?;
     let id = match open {
         Some(id) => id,
-        None => sqlx::query_scalar("INSERT INTO proposal(kind, payload) VALUES (?, ?) RETURNING id")
-            .bind(kind)
-            .bind(payload.to_string())
-            .fetch_one(db.pool())
-            .await
-            .map_err(|x| x.to_string())?,
+        None => {
+            sqlx::query_scalar("INSERT INTO proposal(kind, payload) VALUES (?, ?) RETURNING id")
+                .bind(kind)
+                .bind(payload.to_string())
+                .fetch_one(db.pool())
+                .await
+                .map_err(|x| x.to_string())?
+        }
     };
     Ok(json!({ "queued": true, "proposal_id": id,
         "note": "Nothing happened yet. The user will see this in CeeVee and can approve or skip it." }))

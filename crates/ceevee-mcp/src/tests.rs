@@ -221,12 +221,25 @@ async fn new_reads_work_and_job_and_search_requests_only_queue() {
         let r = call(mcp.port(), t, json!({})).await;
         assert_eq!(r["isError"], false, "{t}: {r}");
     }
-    assert_eq!(call(mcp.port(), "get_document", json!({"id": 5})).await["isError"], true);
+    assert_eq!(
+        call(mcp.port(), "get_document", json!({"id": 5})).await["isError"],
+        true
+    );
 
-    let r = call(mcp.port(), "propose_add_job", json!({"url": "https://example.com/jobs/1"})).await;
+    let r = call(
+        mcp.port(),
+        "propose_add_job",
+        json!({"url": "https://example.com/jobs/1"}),
+    )
+    .await;
     assert_eq!(r["isError"], false, "{r}");
     // Asking twice does not stack up duplicates.
-    call(mcp.port(), "propose_add_job", json!({"url": "https://example.com/jobs/1"})).await;
+    call(
+        mcp.port(),
+        "propose_add_job",
+        json!({"url": "https://example.com/jobs/1"}),
+    )
+    .await;
     let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM proposal WHERE kind = ?")
         .bind(crate::KIND_ADD_JOB)
         .fetch_one(db.pool())
@@ -240,7 +253,12 @@ async fn new_reads_work_and_job_and_search_requests_only_queue() {
         .unwrap();
     assert_eq!(jobs, 0);
     // A link that is not a web address is refused.
-    let r = call(mcp.port(), "propose_add_job", json!({"url": "file:///etc/passwd"})).await;
+    let r = call(
+        mcp.port(),
+        "propose_add_job",
+        json!({"url": "file:///etc/passwd"}),
+    )
+    .await;
     assert_eq!(r["isError"], true);
 
     call(mcp.port(), "propose_run_search", json!({})).await;
