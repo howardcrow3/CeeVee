@@ -27,6 +27,7 @@
     else view = r.data;
   }
   async function copy(text: string, what: string) {
+    // eslint-disable-next-line no-undef
     await navigator.clipboard.writeText(text);
     copied = what;
   }
