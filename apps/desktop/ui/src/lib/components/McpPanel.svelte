@@ -9,7 +9,8 @@
 
   async function load() {
     try {
-      view = await commands.mcpStatus();
+      const r = await commands.mcpStatus();
+      if (r.status === 'ok') view = r.data;
     } catch {
       // Running outside the desktop app: nothing to show.
     }
