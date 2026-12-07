@@ -11,12 +11,11 @@ mod commands;
 mod deep_link;
 mod diagnostics;
 mod extension_cmd;
-mod mcp_cmd;
 mod feedback_cmd;
 mod form_chat;
 mod license_cmd;
 mod mail_cmd;
-mod models;
+mod mcp_cmd;mod models;
 #[allow(dead_code)] // called by feature crates as they land
 mod notifications;
 mod scheduler;
