@@ -74,7 +74,7 @@ async fn enabled(db: &Db) -> bool {
 
 async fn start(state: &McpState, db: &Db) -> Result<(), String> {
     let t = token(db).await?;
-    let mcp = Mcp::start(db.clone(), t).await?;
+    let mcp = Mcp::start(db.clone(), t.clone()).await?;
     state.replace(Some(Arc::new(mcp)), &t);
     Ok(())
 }
