@@ -5,6 +5,7 @@ export const settingsTabs = [
   { id: 'search', label: 'Job search' },
   { id: 'accounts', label: 'Accounts' },
   { id: 'browser', label: 'Browser' },
+  { id: 'backups', label: 'Backups' },
   { id: 'privacy', label: 'Privacy and about' }
 ] as const;
 

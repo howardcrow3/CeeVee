@@ -11,6 +11,15 @@ export const commands = {
 	 *  because the anonymous statistics are part of the terms and have no off switch.)
 	 */
 	setAnalyticsConsent: (share: boolean) => typedError<null, string>(__TAURI_INVOKE("set_analytics_consent", { share })),
+	backupStatus: () => typedError<BackupView_Serialize, string>(__TAURI_INVOKE("backup_status")),
+	/**  Save the schedule, folder and how many backups to keep. */
+	setBackupSettings: (settings: BackupSettingsView_Deserialize) => typedError<BackupView_Serialize, string>(__TAURI_INVOKE("set_backup_settings", { settings })),
+	/**  Back up now, whatever the schedule says. */
+	backUpNow: () => typedError<BackupView_Serialize, string>(__TAURI_INVOKE("back_up_now")),
+	/**  Ask for a backup folder. Null when the person cancels. */
+	chooseBackupFolder: () => typedError<string | null, string>(__TAURI_INVOKE("choose_backup_folder")),
+	/**  Open the backup folder in Finder or Explorer (made first if no backup has run yet). */
+	openBackupFolder: () => typedError<null, string>(__TAURI_INVOKE("open_backup_folder")),
 	/**  Where the person stands: trial days left, expired (read-only) or licensed. */
 	licenseStatus: () => typedError<LicenseView_Serialize, string>(__TAURI_INVOKE("license_status")),
 	/**  Activate a license key on this computer. */
@@ -439,6 +448,80 @@ export type ApplicationsImport = {
 	existing: number,
 	/**  Rows with no company or no job title. */
 	skipped: number,
+};
+
+export type BackupFileView = {
+	name: string,
+	taken: string,
+	/**  Size in bytes (a float so it crosses to TypeScript as a number). */
+	bytes: number | null,
+};
+
+/**
+ *  What the person chooses. `frequency` is `off`, `daily`, `weekly` or `monthly`; `weekday` 0 is
+ *  Sunday; a `folder` of null means CeeVee's own Backups folder.
+ */
+export type BackupSettingsView = BackupSettingsView_Serialize | BackupSettingsView_Deserialize;
+
+/**
+ *  What the person chooses. `frequency` is `off`, `daily`, `weekly` or `monthly`; `weekday` 0 is
+ *  Sunday; a `folder` of null means CeeVee's own Backups folder.
+ */
+export type BackupSettingsView_Deserialize = {
+	frequency: string,
+	weekday: number,
+	dayOfMonth: number,
+	hour: number,
+	minute: number,
+	folder?: string | null,
+	keep: number,
+};
+
+/**
+ *  What the person chooses. `frequency` is `off`, `daily`, `weekly` or `monthly`; `weekday` 0 is
+ *  Sunday; a `folder` of null means CeeVee's own Backups folder.
+ */
+export type BackupSettingsView_Serialize = {
+	frequency: string,
+	weekday: number,
+	dayOfMonth: number,
+	hour: number,
+	minute: number,
+	folder: string | null,
+	keep: number,
+};
+
+/**  Everything the Backups panel shows. Times are local, `YYYY-MM-DDTHH:MM:SS`. */
+export type BackupView = BackupView_Serialize | BackupView_Deserialize;
+
+/**  Everything the Backups panel shows. Times are local, `YYYY-MM-DDTHH:MM:SS`. */
+export type BackupView_Deserialize = {
+	settings: BackupSettingsView_Deserialize,
+	lastAttempt?: string | null,
+	lastSuccess?: string | null,
+	lastBytes?: number | null,
+	/**  Why the last attempt failed; null when it worked. */
+	lastError?: string | null,
+	nextRun?: string | null,
+	folder: string,
+	/**  The cloud service syncing the folder, when one does. */
+	cloudService?: string | null,
+	backups: BackupFileView[],
+};
+
+/**  Everything the Backups panel shows. Times are local, `YYYY-MM-DDTHH:MM:SS`. */
+export type BackupView_Serialize = {
+	settings: BackupSettingsView_Serialize,
+	lastAttempt: string | null,
+	lastSuccess: string | null,
+	lastBytes: number | null,
+	/**  Why the last attempt failed; null when it worked. */
+	lastError: string | null,
+	nextRun: string | null,
+	folder: string,
+	/**  The cloud service syncing the folder, when one does. */
+	cloudService: string | null,
+	backups: BackupFileView[],
 };
 
 export type CategoryLine = {
