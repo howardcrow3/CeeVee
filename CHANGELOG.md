@@ -4,6 +4,8 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- Claude Desktop can now connect to CeeVee: Settings, AI apps shows the settings to paste into Claude Desktop's config file.
+
 - AI apps can now also read your documents and job types, and ask CeeVee to add a job from a link or to run a search. Each request waits in Waiting on you until you approve it.
 
 - AI apps on this computer (optional, off by default): in Settings, AI apps, let Claude Code, Claude Desktop or another AI app read your jobs, applications, companies and profile through a local connection that needs a secret and never leaves this computer. An AI app can ask to change an application's status, but the request waits in Waiting on you until you approve it.

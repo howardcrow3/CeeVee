@@ -8,6 +8,7 @@
 
 mod rpc;
 mod server;
+pub mod stdio;
 mod tools;
 
 pub use server::{generate_token, Mcp, FIRST_PORT, PORT_COUNT};

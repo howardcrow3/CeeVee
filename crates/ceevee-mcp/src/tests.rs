@@ -269,3 +269,75 @@ async fn new_reads_work_and_job_and_search_requests_only_queue() {
         .unwrap();
     assert_eq!(n, 1);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn stdio_passes_messages_through_and_explains_when_closed() {
+    use crate::stdio::{self, Connection};
+    let (mcp, _db) = start().await;
+    let dir = std::env::temp_dir().join(format!("ceevee-mcp-test-{}", mcp.port()));
+    let file = dir.join("connection.json");
+    let port = mcp.port();
+    let f = file.clone();
+    let input = concat!(
+        r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#,
+        "\n",
+        r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#,
+        "\n",
+        r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#,
+        "\n",
+    );
+    // Not running yet: a request gets a readable error, a notification gets nothing.
+    let g = file.clone();
+    let closed = tokio::task::spawn_blocking(move || {
+        let mut out = Vec::new();
+        stdio::run(&g, input.as_bytes(), &mut out);
+        String::from_utf8(out).unwrap()
+    })
+    .await
+    .unwrap();
+    assert_eq!(closed.lines().count(), 2, "{closed}");
+    assert!(closed.contains("not running"), "{closed}");
+    stdio::write_connection(
+        &file,
+        &Connection {
+            port,
+            token: TOKEN.into(),
+        },
+    )
+    .unwrap();
+    let out = tokio::task::spawn_blocking(move || {
+        let mut out = Vec::new();
+        stdio::run(&f, input.as_bytes(), &mut out);
+        String::from_utf8(out).unwrap()
+    })
+    .await
+    .unwrap();
+    let lines: Vec<Value> = out
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    assert_eq!(lines.len(), 2, "{out}");
+    assert_eq!(lines[0]["id"], 1);
+    assert!(lines[1]["result"]["tools"].as_array().unwrap().len() > 5);
+
+    // A wrong secret is reported, not silently ignored.
+    stdio::write_connection(
+        &file,
+        &Connection {
+            port,
+            token: "wrong".into(),
+        },
+    )
+    .unwrap();
+    let f = file.clone();
+    let out = tokio::task::spawn_blocking(move || {
+        let mut out = Vec::new();
+        stdio::run(&f, input.as_bytes(), &mut out);
+        String::from_utf8(out).unwrap()
+    })
+    .await
+    .unwrap();
+    assert!(out.contains("secret changed"), "{out}");
+    stdio::remove_connection(&file);
+    assert!(!file.exists());
+}

@@ -313,6 +313,20 @@ pub fn run() {
     });
 }
 
+/// Run as the go-between for apps that talk over standard input and output, such as Claude
+/// Desktop (`CeeVee --mcp-stdio <connection file>`). It never opens a window or the database.
+pub fn mcp_stdio(connection_file: Option<String>) {
+    let Some(file) = connection_file else {
+        eprintln!("usage: CeeVee --mcp-stdio <connection file>");
+        std::process::exit(2);
+    };
+    ceevee_mcp::stdio::run(
+        std::path::Path::new(&file),
+        std::io::stdin().lock(),
+        std::io::stdout().lock(),
+    );
+}
+
 /// True if the committed bindings file matches what the code would generate.
 /// This is a command-line mode rather than a unit test: on Windows a test
 /// executable that links Tauri lacks the application manifest and fails to
