@@ -9,6 +9,13 @@ name: Release
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+', 'v[0-9]+.[0-9]+.[0-9]+-beta.[0-9]+']
+  # One-click releases: Actions, Release, Run workflow on main, with the version from the release PR
+  # (for example 0.1.1). The run creates the tag itself, so nobody has to push one.
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, as in Cargo.toml (for example 0.1.1 or 0.1.1-beta.1)
+        required: true
 
 permissions:
   contents: read
@@ -17,6 +24,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     outputs:
+      tag: ${{ steps.v.outputs.tag }}
       version: ${{ steps.v.outputs.version }}
       channel: ${{ steps.v.outputs.channel }}
     steps:
@@ -28,10 +36,19 @@ jobs:
         run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
       - name: Version matches tag
         id: v
+        env:
+          VERSION_INPUT: ${{ inputs.version }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "Run this workflow on main"; exit 1; }
+            version="$VERSION_INPUT"
+            git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null 2>&1 && { echo "tag v$version already exists"; exit 1; }
+          else
+            version="${GITHUB_REF_NAME#v}"
+          fi
           node scripts/bump-version.mjs --check
-          grep -q "^version = \"$version\"" Cargo.toml || { echo "Cargo.toml version differs from tag $GITHUB_REF_NAME"; exit 1; }
+          grep -q "^version = \"$version\"" Cargo.toml || { echo "Cargo.toml version differs from release v$version"; exit 1; }
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           case "$version" in *-beta.*) echo "channel=beta" >> "$GITHUB_OUTPUT";; *) echo "channel=stable" >> "$GITHUB_OUTPUT";; esac
 
@@ -226,7 +243,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           flags=""; [ "${{ needs.check.outputs.channel }}" = "beta" ] && flags="--prerelease"
-          gh release create "$GITHUB_REF_NAME" dist/* --draft $flags --title "CeeVee ${{ needs.check.outputs.version }}" --notes-file notes.md
+          gh release create "${{ needs.check.outputs.tag }}" --target "$GITHUB_SHA" dist/* --draft $flags --title "CeeVee ${{ needs.check.outputs.version }}" --notes-file notes.md
       - name: Upload to S3 and CloudFront
         if: vars.AWS_ROLE_ARN != ''
         uses: aws-actions/configure-aws-credentials@v4
