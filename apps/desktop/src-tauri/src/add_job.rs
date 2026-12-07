@@ -126,6 +126,28 @@ pub async fn read_job_link(app: tauri::AppHandle, url: String) -> Result<LinkPre
     read(&app, &url).await.map_err(|e| e.to_string())
 }
 
+/// Read a posting from a link and keep it, for an approved request from an outside AI app.
+pub(crate) async fn add_from_link(
+    app: &tauri::AppHandle,
+    db: &Db,
+    url: &str,
+) -> Result<(), String> {
+    let p = read(app, url).await.map_err(|e| e.to_string())?;
+    let u = link::validate_url(&p.url).map_err(|e| e.to_string())?;
+    let facts = Facts {
+        title: Some(p.title),
+        company: Some(p.company),
+        location: Some(p.location),
+        pay: Some(p.pay),
+        body: p.body,
+        structured: true,
+    };
+    link::add(db, u.as_str(), &facts, &ceevee_search::sources::now_iso())
+        .await
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
 /// A job that was added.
 #[derive(Debug, Clone, Serialize, Type)]
 pub struct AddedJob {

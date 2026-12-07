@@ -611,6 +611,10 @@ pub async fn list_proposals(
             let text = |k: &str| p.payload.get(k).and_then(|v| v.as_str()).map(str::to_owned);
             let action = if p.kind == "mail_status" || p.kind == ceevee_mcp::PROPOSAL_KIND {
                 format!("Mark application as {}", text("to").unwrap_or_default())
+            } else if p.kind == ceevee_mcp::KIND_ADD_JOB {
+                format!("Add the job at {}", text("url").unwrap_or_default())
+            } else if p.kind == ceevee_mcp::KIND_RUN_SEARCH {
+                "Search for new jobs".to_owned()
             } else {
                 text("tool").unwrap_or(p.kind.clone())
             };
@@ -638,6 +642,7 @@ pub async fn skip_proposal(db: tauri::State<'_, ceevee_db::Db>, id: u32) -> Resu
 #[tauri::command]
 #[specta::specta]
 pub async fn approve_proposal(
+    app: tauri::AppHandle,
     lic: tauri::State<'_, std::sync::Arc<crate::license_cmd::Service>>,
     db: tauri::State<'_, ceevee_db::Db>,
     registry: tauri::State<'_, ceevee_agent::tools::Registry>,
@@ -655,6 +660,17 @@ pub async fn approve_proposal(
         return ceevee_mail::status::apply_proposal(&db, &p.payload, &now)
             .await
             .map_err(|e| e.to_string());
+    }
+    if p.kind == ceevee_mcp::KIND_ADD_JOB || p.kind == ceevee_mcp::KIND_RUN_SEARCH {
+        // A request from an outside AI app, carried out here once the person approves it.
+        let p = ceevee_agent::approvals::approve_only(&db, i64::from(id))
+            .await
+            .map_err(|e| e.to_string())?;
+        if p.kind == ceevee_mcp::KIND_ADD_JOB {
+            let url = p.payload["url"].as_str().unwrap_or_default().to_owned();
+            return crate::add_job::add_from_link(&app, &db, &url).await;
+        }
+        return run_search(lic, db).await.map(|_| ());
     }
     if p.kind == ceevee_mcp::PROPOSAL_KIND {
         let p = ceevee_agent::approvals::approve_only(&db, i64::from(id))

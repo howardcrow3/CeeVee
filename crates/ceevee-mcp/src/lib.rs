@@ -18,6 +18,9 @@ pub const SETTING_ENABLED: &str = "mcp.enabled";
 pub const SETTING_TOKEN: &str = "mcp.token";
 /// The proposal kind a change from an outside AI app is queued as.
 pub const PROPOSAL_KIND: &str = "mcp_status";
+/// Proposal kinds the app itself carries out once approved (they need the network and the AI).
+pub const KIND_ADD_JOB: &str = "mcp_add_job";
+pub const KIND_RUN_SEARCH: &str = "mcp_run_search";
 
 #[cfg(test)]
 mod tests;
