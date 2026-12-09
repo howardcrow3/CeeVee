@@ -4,6 +4,8 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+## 0.2.0
+
 - Claude Desktop can now connect to CeeVee: Settings, AI apps shows the settings to paste into Claude Desktop's config file.
 
 - AI apps can now also read your documents and job types, and ask CeeVee to add a job from a link or to run a search. Each request waits in Waiting on you until you approve it.
