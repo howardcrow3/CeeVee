@@ -160,3 +160,12 @@ test('the Release workflow can be run by hand with a version and creates its own
   assert.match(r, /workflow_dispatch:\s+inputs:\s+version:/);
   assert.match(r, /gh release create "\$\{\{ needs\.check\.outputs\.tag \}\}" --target "\$GITHUB_SHA"/);
 });
+
+test('the update manifest carries the release notes (notes are written before the manifest)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const r = readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8');
+  const notes = r.indexOf('- name: Release notes');
+  const manifest = r.indexOf('- name: Update manifest');
+  assert.ok(notes > 0 && manifest > notes, 'Release notes step must come before Update manifest');
+  assert.match(r.slice(manifest), /make-manifest\.mjs[^\n]*--notes notes\.md/);
+});
