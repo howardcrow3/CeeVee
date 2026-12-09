@@ -377,13 +377,27 @@ pub struct Plan {
 }
 
 /// A date as `YYYY-MM-DD`, or an error that says which field is wrong. An empty string clears it.
-fn read_date(field: &str, v: Option<&str>) -> Result<Option<String>> {
+pub fn read_date(field: &str, v: Option<&str>) -> Result<Option<String>> {
     let Some(v) = v.map(str::trim).filter(|v| !v.is_empty()) else {
         return Ok(None);
     };
     chrono::NaiveDate::parse_from_str(v, "%Y-%m-%d")
         .map(|d| Some(d.format("%Y-%m-%d").to_string()))
         .map_err(|_| Error::Invalid(format!("{field} must be a date like 2026-12-31")))
+}
+
+/// Refuse a plan whose dates are not dates or whose excitement is out of range.
+pub fn validate_plan(plan: &Plan) -> Result<()> {
+    read_date("the deadline", plan.deadline.as_deref())?;
+    read_date("the follow-up date", plan.follow_up_on.as_deref())?;
+    if let Some(n) = plan.excitement {
+        if !(1..=5).contains(&n) {
+            return Err(Error::Invalid(
+                "excitement must be from 1 to 5 stars".into(),
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Set the deadline, follow-up date and excitement of an application in one go.
