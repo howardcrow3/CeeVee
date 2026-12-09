@@ -4,6 +4,8 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- When CeeVee finds an update, Settings, About now shows what is new in that version before you install it.
+
 ## 0.2.0
 
 - Claude Desktop can now connect to CeeVee: Settings, AI apps shows the settings to paste into Claude Desktop's config file.

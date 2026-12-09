@@ -7,16 +7,21 @@
   let message = $state('');
   let error = $state('');
   let found = $state<string | null>(null);
+  let foundNotes = $state('');
 
   async function check() {
     busy = true;
     message = '';
     error = '';
     found = null;
+    foundNotes = '';
     try {
       const r = await commands.checkForUpdate();
       if (r.status !== 'ok') error = r.error;
-      else if (r.data) found = r.data.version;
+      else if (r.data) {
+        found = r.data.version;
+        foundNotes = r.data.notes ?? '';
+      }
       else message = 'You have the latest version.';
     } catch (e) {
       error = `Could not check for updates: ${String(e)}`;
@@ -76,6 +81,12 @@
     CeeVee keeps a small log on this computer to help fix problems. It holds no resume, job or email
     text, and it is never sent anywhere unless you send it to support yourself.
   </p>
+  {#if found && foundNotes}
+    <div class="whatsnew">
+      <p class="note"><strong>What is new in version {found}</strong></p>
+      <p class="note">{foundNotes}</p>
+    </div>
+  {/if}
   {#if message}<p role="status">{message}</p>{/if}
   {#if error}<p role="alert">{error}</p>{/if}
 </section>
@@ -83,4 +94,5 @@
 <style>
   section { display: flex; flex-direction: column; gap: 16px; max-width: 760px; margin-top: 24px; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .whatsnew .note { white-space: pre-line; margin: 0 0 6px; }
 </style>

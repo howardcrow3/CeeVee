@@ -223,21 +223,21 @@ jobs:
       - name: Checksums
         working-directory: dist
         run: sha256sum * > SHA256SUMS && cat SHA256SUMS
-      - name: Update manifest
-        run: |
-          v="${{ needs.check.outputs.version }}"
-          base="https://dl.turtlebox.studio/ceevee/releases"
-          if ls dist/*.sig >/dev/null 2>&1; then
-            node scripts/make-manifest.mjs --version "$v" --dir dist --base "$base" --percent 100 > "dist-manifest-${{ needs.check.outputs.channel }}.json"
-            cat "dist-manifest-${{ needs.check.outputs.channel }}.json"
-          else
-            echo "::warning::no update signatures; no update manifest made"
-          fi
       - name: Release notes
         run: |
           v="${{ needs.check.outputs.version }}"
           awk -v v="$v" '$0 ~ "^## " v "( |$)" {f=1; next} /^## / {f=0} f' CHANGELOG.md > notes.md
           [ -s notes.md ] || echo "No release notes written for $v." > notes.md
+      - name: Update manifest
+        run: |
+          v="${{ needs.check.outputs.version }}"
+          base="https://dl.turtlebox.studio/ceevee/releases"
+          if ls dist/*.sig >/dev/null 2>&1; then
+            node scripts/make-manifest.mjs --version "$v" --dir dist --notes notes.md --base "$base" --percent 100 > "dist-manifest-${{ needs.check.outputs.channel }}.json"
+            cat "dist-manifest-${{ needs.check.outputs.channel }}.json"
+          else
+            echo "::warning::no update signatures; no update manifest made"
+          fi
       - name: Draft GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
