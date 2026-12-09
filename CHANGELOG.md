@@ -4,6 +4,8 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- Applications: press Export CSV to save every application as a spreadsheet file (company, job title, status, applied and interview dates, place, link). The file imports back into CeeVee, and into other trackers, without losing a row. AI apps can ask for the same list through the local connection.
+
 ## 0.2.0
 
 - Claude Desktop can now connect to CeeVee: Settings, AI apps shows the settings to paste into Claude Desktop's config file.

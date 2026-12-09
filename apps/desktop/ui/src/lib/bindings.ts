@@ -201,6 +201,11 @@ export const commands = {
 	 */
 	importApplications: (text: string) => typedError<ApplicationsImport, string>(__TAURI_INVOKE("import_applications", { text })),
 	/**
+	 *  Every application as CSV text for a spreadsheet or another tracker. It imports back into
+	 *  CeeVee without losing a row.
+	 */
+	exportApplicationsCsv: () => typedError<string, string>(__TAURI_INVOKE("export_applications_csv")),
+	/**
 	 *  Five likely interview questions for a job, from the posting and your profile, using the local
 	 *  model.
 	 */

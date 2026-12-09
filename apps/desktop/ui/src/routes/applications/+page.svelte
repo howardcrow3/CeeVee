@@ -34,6 +34,23 @@
     URL.revokeObjectURL(url);
   }
 
+  async function exportList() {
+    error = '';
+    const r = await commands.exportApplicationsCsv();
+    if (r.status !== 'ok') {
+      error = r.error;
+      return;
+    }
+    // eslint-disable-next-line no-undef
+    const url = URL.createObjectURL(new Blob([r.data], { type: 'text/csv' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ceevee-applications.csv';
+    a.click();
+    // eslint-disable-next-line no-undef
+    URL.revokeObjectURL(url);
+  }
+
   async function importList() {
     const file = importFiles?.[0];
     if (!file) return;
@@ -158,6 +175,7 @@
       Import list
       <input type="file" accept=".csv,text/csv" bind:files={importFiles} onchange={importList} disabled={importing} hidden />
     </label>
+    <button class="ghost" onclick={exportList} disabled={apps.length === 0}>Export CSV</button>
     <button onclick={() => (adding = !adding)}>{adding ? 'Cancel' : 'Add application'}</button>
   </div>
 </header>

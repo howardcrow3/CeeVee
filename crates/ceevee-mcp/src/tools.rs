@@ -2,7 +2,7 @@
 
 use ceevee_db::Db;
 use ceevee_search::tracking::{self, Cause, Status};
-use ceevee_search::{companies, postings};
+use ceevee_search::{companies, postings, tracker_export};
 use serde_json::{json, Value};
 
 pub fn list() -> Vec<Value> {
@@ -25,6 +25,12 @@ pub fn list() -> Vec<Value> {
             "name": "list_applications",
             "description": "The user's applications, optionally only one status (draft, sent, screening, interview, offer, accepted, rejected, declined, withdrawn).",
             "inputSchema": { "type": "object", "properties": { "status": { "type": "string" } } },
+            "annotations": { "readOnlyHint": true }
+        }),
+        json!({
+            "name": "export_applications_csv",
+            "description": "All of the user's applications as CSV text (Company, Job Title, Status, Applied, Interview, Location, Job URL, Added), for a spreadsheet or another tracker.",
+            "inputSchema": none,
             "annotations": { "readOnlyHint": true }
         }),
         json!({
@@ -123,6 +129,9 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
             };
             to_json(&tracking::list(db, &filter).await.map_err(e)?)
         }
+        "export_applications_csv" => Ok(json!({
+            "csv": tracker_export::export_csv(db).await.map_err(e)?
+        })),
         "get_application" => {
             let id = int(args, "id")?;
             let app = tracking::get(db, id).await.map_err(e)?;

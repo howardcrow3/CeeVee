@@ -83,6 +83,9 @@
  "commands::draft_for_job": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
  },
+ "commands::export_applications_csv": {
+  "tool": "export_applications_csv"
+ },
  "commands::export_document_pdf": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
  },
