@@ -95,6 +95,28 @@ async fn reads_work_and_a_bad_call_is_a_readable_error() {
 }
 
 #[tokio::test]
+async fn exports_the_applications_as_csv_and_changes_nothing() {
+    use ceevee_search::tracking::{self, Status};
+    let (mcp, db) = start().await;
+    tracking::add_manual(&db, "Acme", "Analyst", Status::Sent, "2026-12-01T10:00:00Z")
+        .await
+        .unwrap();
+    let r = call(mcp.port(), "export_applications_csv", json!({})).await;
+    assert_eq!(r["isError"], false, "{r}");
+    let text = r["content"][0]["text"].as_str().unwrap();
+    let v: Value = serde_json::from_str(text).unwrap();
+    let csv = v["csv"].as_str().unwrap();
+    assert!(csv.starts_with("Company,Job Title,Status"), "{csv}");
+    assert!(csv.contains("Acme,Analyst,sent"), "{csv}");
+    // A read: nothing was queued for approval.
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM proposal")
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    assert_eq!(n, 0);
+}
+
+#[tokio::test]
 async fn a_status_change_is_only_a_proposal_until_approved() {
     use ceevee_search::tracking::{self, NewApplication, Status};
     let (mcp, db) = start().await;

@@ -1400,6 +1400,18 @@ pub async fn import_applications(
     })
 }
 
+/// Every application as CSV text for a spreadsheet or another tracker. It imports back into
+/// CeeVee without losing a row.
+#[tauri::command]
+#[specta::specta]
+pub async fn export_applications_csv(
+    db: tauri::State<'_, ceevee_db::Db>,
+) -> Result<String, String> {
+    ceevee_search::tracker_export::export_csv(&db)
+        .await
+        .map_err(|e| e.to_string())
+}
+
 /// Move an application to a new status, for example after you submit it.
 #[tauri::command]
 #[specta::specta]
