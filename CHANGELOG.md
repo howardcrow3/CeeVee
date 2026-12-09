@@ -4,6 +4,8 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+## 0.2.1
+
 - When CeeVee finds an update, Settings, About now shows what is new in that version before you install it.
 - Applications: press Export CSV to save every application as a spreadsheet file (company, job title, status, applied and interview dates, place, link). The file imports back into CeeVee, and into other trackers, without losing a row. AI apps can ask for the same list through the local connection.
 
