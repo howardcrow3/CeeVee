@@ -206,6 +206,11 @@ export const commands = {
 	 */
 	exportApplicationsCsv: () => typedError<string, string>(__TAURI_INVOKE("export_applications_csv")),
 	/**
+	 *  Set an application's deadline, follow-up date and excitement. Dates are `YYYY-MM-DD`; an
+	 *  empty date or an excitement of 0 clears that field.
+	 */
+	setApplicationPlan: (id: number, deadline: string, followUpOn: string, excitement: number) => typedError<null, string>(__TAURI_INVOKE("set_application_plan", { id, deadline, followUpOn, excitement })),
+	/**
 	 *  Five likely interview questions for a job, from the posting and your profile, using the local
 	 *  model.
 	 */
@@ -438,6 +443,12 @@ export type ApplicationLine_Deserialize = {
 	applied_at?: string | null,
 	/**  When the interview is, as `YYYY-MM-DDTHH:MM` from the invitation; empty when none is known. */
 	interview_at: string,
+	/**  A date (`YYYY-MM-DD`) to act by, or empty. */
+	deadline: string,
+	/**  A date (`YYYY-MM-DD`) to follow up on, or empty. */
+	follow_up_on: string,
+	/**  How excited you are, 1 to 5 stars; 0 when not set. */
+	excitement: number,
 };
 
 export type ApplicationLine_Serialize = {
@@ -449,6 +460,12 @@ export type ApplicationLine_Serialize = {
 	applied_at: string | null,
 	/**  When the interview is, as `YYYY-MM-DDTHH:MM` from the invitation; empty when none is known. */
 	interview_at: string,
+	/**  A date (`YYYY-MM-DD`) to act by, or empty. */
+	deadline: string,
+	/**  A date (`YYYY-MM-DD`) to follow up on, or empty. */
+	follow_up_on: string,
+	/**  How excited you are, 1 to 5 stars; 0 when not set. */
+	excitement: number,
 };
 
 /**  What an application import did. */

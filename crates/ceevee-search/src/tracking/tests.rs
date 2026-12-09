@@ -229,3 +229,120 @@ async fn adding_by_hand_can_start_at_interview() {
         .unwrap();
     assert_eq!(a.status, Status::Interview);
 }
+
+#[tokio::test]
+async fn the_plan_is_saved_checked_and_cleared() {
+    let db = Db::open_in_memory().await.unwrap();
+    let a = app(&db).await;
+    assert_eq!(
+        (a.deadline, a.follow_up_on, a.excitement),
+        (None, None, None)
+    );
+    let a = set_plan(
+        &db,
+        a.id,
+        &Plan {
+            deadline: Some("2026-12-31".into()),
+            follow_up_on: Some(" 2026-12-10 ".into()),
+            excitement: Some(4),
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(a.deadline.as_deref(), Some("2026-12-31"));
+    assert_eq!(a.follow_up_on.as_deref(), Some("2026-12-10"));
+    assert_eq!(a.excitement, Some(4));
+    for bad in [
+        Plan {
+            deadline: Some("31/12/2026".into()),
+            ..Plan::default()
+        },
+        Plan {
+            follow_up_on: Some("2026-02-30".into()),
+            ..Plan::default()
+        },
+        Plan {
+            excitement: Some(0),
+            ..Plan::default()
+        },
+        Plan {
+            excitement: Some(6),
+            ..Plan::default()
+        },
+    ] {
+        assert!(set_plan(&db, a.id, &bad).await.is_err(), "{bad:?}");
+    }
+    // A bad value changes nothing.
+    assert_eq!(get(&db, a.id).await.unwrap().excitement, Some(4));
+    let a = set_plan(
+        &db,
+        a.id,
+        &Plan {
+            deadline: Some(String::new()),
+            ..Plan::default()
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        (a.deadline, a.follow_up_on, a.excitement),
+        (None, None, None)
+    );
+    assert!(set_plan(&db, 999, &Plan::default()).await.is_err());
+}
+
+#[tokio::test]
+async fn due_lists_follow_ups_and_near_deadlines_soonest_first() {
+    let db = Db::open_in_memory().await.unwrap();
+    let (a, b, c, d) = (
+        app(&db).await,
+        app(&db).await,
+        app(&db).await,
+        app(&db).await,
+    );
+    let plan = |deadline: Option<&str>, follow: Option<&str>| Plan {
+        deadline: deadline.map(Into::into),
+        follow_up_on: follow.map(Into::into),
+        excitement: None,
+    };
+    set_plan(&db, a.id, &plan(None, Some("2026-12-08")))
+        .await
+        .unwrap(); // overdue follow-up
+    set_plan(&db, b.id, &plan(Some("2026-12-11"), Some("2026-12-20")))
+        .await
+        .unwrap(); // deadline soon, follow-up later
+    set_plan(&db, c.id, &plan(Some("2027-01-30"), None))
+        .await
+        .unwrap(); // deadline far off
+    set_plan(&db, d.id, &plan(Some("2026-12-09"), Some("2026-12-09")))
+        .await
+        .unwrap();
+    // A closed application is never due.
+    set_status(
+        &db,
+        d.id,
+        Status::Sent,
+        Cause::Manual,
+        "2026-12-01T00:00:00Z",
+    )
+    .await
+    .unwrap();
+    set_status(
+        &db,
+        d.id,
+        Status::Withdrawn,
+        Cause::Manual,
+        "2026-12-02T00:00:00Z",
+    )
+    .await
+    .unwrap();
+    let due = due(&db, "2026-12-09", 3).await.unwrap();
+    let got: Vec<(i64, DueKind, i64)> = due
+        .iter()
+        .map(|x| (x.application_id, x.kind, x.days))
+        .collect();
+    assert_eq!(
+        got,
+        vec![(a.id, DueKind::FollowUp, -1), (b.id, DueKind::Deadline, 2)]
+    );
+}

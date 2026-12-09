@@ -10,7 +10,7 @@ async fn count(db: &Db, sql: &str) -> i64 {
 #[tokio::test]
 async fn migrations_create_all_core_tables() {
     let db = Db::open_in_memory().await.unwrap();
-    assert_eq!(db.schema_version().await.unwrap(), 10);
+    assert_eq!(db.schema_version().await.unwrap(), 11);
     let tables = count(
         &db,
         "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' \
@@ -120,7 +120,7 @@ async fn file_database_uses_wal_and_reopens_without_backup() {
         db.pool().close().await;
     }
     let db = Db::open(&path).await.unwrap();
-    assert_eq!(db.schema_version().await.unwrap(), 10);
+    assert_eq!(db.schema_version().await.unwrap(), 11);
     let backups = std::fs::read_dir(dir.path())
         .unwrap()
         .filter(|e| {
@@ -166,4 +166,24 @@ async fn settings_round_trip_and_overwrite() {
     db.set_setting("a", "1").await.unwrap();
     db.set_setting("a", "2").await.unwrap();
     assert_eq!(db.get_setting("a").await.unwrap().as_deref(), Some("2"));
+}
+
+#[tokio::test]
+async fn excitement_must_be_one_to_five_stars() {
+    let db = Db::open_in_memory().await.unwrap();
+    sqlx::query("INSERT INTO application (excitement) VALUES (5)")
+        .execute(db.pool())
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO application (excitement) VALUES (NULL)")
+        .execute(db.pool())
+        .await
+        .unwrap();
+    for bad in [0, 6] {
+        let r = sqlx::query("INSERT INTO application (excitement) VALUES (?)")
+            .bind(bad)
+            .execute(db.pool())
+            .await;
+        assert!(r.is_err(), "{bad} should be refused");
+    }
 }

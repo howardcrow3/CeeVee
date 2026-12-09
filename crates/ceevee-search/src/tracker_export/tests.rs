@@ -27,7 +27,23 @@ async fn exports_each_application_and_imports_back_without_loss() {
     tracking::add_manual(&db, "Globex", "Planner", Status::Rejected, now)
         .await
         .unwrap();
+    let first = tracking::list(&db, &tracking::Filter::default())
+        .await
+        .unwrap()[0]
+        .id;
+    tracking::set_plan(
+        &db,
+        first,
+        &tracking::Plan {
+            deadline: Some("2026-12-31".into()),
+            follow_up_on: Some("2026-12-10".into()),
+            excitement: Some(5),
+        },
+    )
+    .await
+    .unwrap();
     let text = export_csv(&db).await.unwrap();
+    assert!(text.contains(",2026-12-31,2026-12-10,5,"), "{text}");
     let rows = tracker_import::parse_csv(&text).unwrap();
     assert_eq!(rows.len(), 2);
     let acme = rows.iter().find(|r| r.company == "Acme, Inc.").unwrap();

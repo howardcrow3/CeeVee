@@ -9,7 +9,7 @@ computer (Claude Code, Claude Desktop, others) can use the person's job search.
 - **Transport:** MCP Streamable HTTP, one JSON reply per POST to `/mcp`. Stdio mode for Claude Desktop: `CeeVee --mcp-stdio <connection file>` is a go-between that passes each line to the running server (the app writes `mcp/connection.json` in its data folder while the server is on). Settings shows the config to paste. Not yet tested by hand on Windows, where the app is a windowed program.
 - **Read tools:** `list_jobs`, `get_job`, `list_applications`, `get_application`,
   `list_companies`, `get_profile`, `list_documents`, `get_document`, `list_job_types`,
-  `export_applications_csv`.
+  `export_applications_csv`, `list_due_applications`.
 - **Write tools are proposals:** `propose_add_job` (a link), `propose_run_search` and `propose_application_status`.
 - **Every write tool is a proposal.** `propose_application_status` adds an `mcp_status` item to the
   approvals queue. The person approves it in CeeVee; only then does it run (as cause `agent`). The

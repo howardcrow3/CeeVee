@@ -8,12 +8,15 @@ use ceevee_db::Db;
 use crate::{companies, postings, tracking};
 
 /// The header row, in order.
-pub const HEADER: [&str; 8] = [
+pub const HEADER: [&str; 11] = [
     "Company",
     "Job Title",
     "Status",
     "Applied",
     "Interview",
+    "Deadline",
+    "Follow up",
+    "Excitement",
     "Location",
     "Job URL",
     "Added",
@@ -45,6 +48,9 @@ pub async fn export_csv(db: &Db) -> Result<String> {
             a.status.as_str().to_string(),
             a.applied_at.as_deref().map_or(String::new(), day),
             a.next_interview_at.as_deref().unwrap_or("").to_string(),
+            a.deadline.clone().unwrap_or_default(),
+            a.follow_up_on.clone().unwrap_or_default(),
+            a.excitement.map_or(String::new(), |n| n.to_string()),
             cell(
                 posting
                     .as_ref()

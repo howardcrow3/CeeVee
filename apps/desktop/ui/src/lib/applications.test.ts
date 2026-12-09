@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applicationName, boardColumns, groupByStatus, importedText, interviewText, statusLabel } from './applications';
+import { applicationName, boardColumns, dayText, groupByStatus, importedText, interviewText, isDue, planText, starsText, statusLabel } from './applications';
 
 const a = (id: number, status: string, company: string | null = 'Acme') => ({
   id,
@@ -8,7 +8,10 @@ const a = (id: number, status: string, company: string | null = 'Acme') => ({
   url: null,
   status,
   applied_at: null,
-  interview_at: ''
+  interview_at: '',
+  deadline: '',
+  follow_up_on: '',
+  excitement: 0
 });
 
 describe('applications', () => {
@@ -71,5 +74,29 @@ describe('interviewText', () => {
     expect(interviewText('2026-12-03T17:00')).toBe('Interview Thu 3 Dec, 17:00');
     expect(interviewText('')).toBe('');
     expect(interviewText('soon')).toBe('');
+  });
+});
+
+describe('plan fields', () => {
+  it('writes dates in words and leaves out what is not set', () => {
+    expect(dayText('2026-12-31')).toBe('31 Dec');
+    expect(dayText('')).toBe('');
+    expect(dayText('2026-13-01')).toBe('');
+    expect(planText({ deadline: '2026-12-31', follow_up_on: '2026-12-10' })).toBe('Deadline 31 Dec · Follow up 10 Dec');
+    expect(planText({ deadline: '', follow_up_on: '2026-12-10' })).toBe('Follow up 10 Dec');
+    expect(planText({ deadline: '', follow_up_on: '' })).toBe('');
+  });
+
+  it('shows stars for 1 to 5 only', () => {
+    expect(starsText(4)).toBe('★★★★☆');
+    expect(starsText(0)).toBe('');
+    expect(starsText(6)).toBe('');
+  });
+
+  it('knows when a date has come', () => {
+    expect(isDue('2026-12-09', '2026-12-09')).toBe(true);
+    expect(isDue('2026-12-08', '2026-12-09')).toBe(true);
+    expect(isDue('2026-12-10', '2026-12-09')).toBe(false);
+    expect(isDue('', '2026-12-09')).toBe(false);
   });
 });
