@@ -117,6 +117,34 @@ async fn exports_the_applications_as_csv_and_changes_nothing() {
 }
 
 #[tokio::test]
+async fn lists_applications_with_a_date_that_is_due() {
+    use ceevee_search::tracking::{self, Plan, Status};
+    let (mcp, db) = start().await;
+    let a = tracking::add_manual(&db, "Acme", "Analyst", Status::Sent, "2026-12-01T10:00:00Z")
+        .await
+        .unwrap();
+    // A follow-up date long past is always due, whatever today is.
+    tracking::set_plan(
+        &db,
+        a.id,
+        &Plan {
+            follow_up_on: Some("2020-01-01".into()),
+            ..Plan::default()
+        },
+    )
+    .await
+    .unwrap();
+    let r = call(mcp.port(), "list_due_applications", json!({})).await;
+    assert_eq!(r["isError"], false, "{r}");
+    let v: Value = serde_json::from_str(r["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(v[0]["application_id"], a.id);
+    assert_eq!(v[0]["kind"], "FollowUp");
+    let r = call(mcp.port(), "get_application", json!({"id": a.id})).await;
+    let v: Value = serde_json::from_str(r["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(v["application"]["follow_up_on"], "2020-01-01");
+}
+
+#[tokio::test]
 async fn a_status_change_is_only_a_proposal_until_approved() {
     use ceevee_search::tracking::{self, NewApplication, Status};
     let (mcp, db) = start().await;

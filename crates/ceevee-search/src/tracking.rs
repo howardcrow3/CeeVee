@@ -114,6 +114,12 @@ pub struct Application {
     pub status: Status,
     pub applied_at: Option<String>,
     pub next_interview_at: Option<String>,
+    /// A date (`YYYY-MM-DD`) the person has to act by, for example an offer's answer date.
+    pub deadline: Option<String>,
+    /// A date (`YYYY-MM-DD`) to follow up on.
+    pub follow_up_on: Option<String>,
+    /// How excited the person is about it, 1 to 5 stars.
+    pub excitement: Option<i64>,
     pub board_order: i64,
     pub created_at: String,
 }
@@ -134,7 +140,7 @@ pub struct StatusEvent {
 }
 
 const COLUMNS: &str = "id, posting_id, company_id, category_id, status, applied_at, \
-                       next_interview_at, board_order, created_at";
+                       next_interview_at, deadline, follow_up_on, excitement, board_order, created_at";
 
 fn from_row(r: &sqlx::sqlite::SqliteRow) -> Result<Application> {
     Ok(Application {
@@ -145,6 +151,9 @@ fn from_row(r: &sqlx::sqlite::SqliteRow) -> Result<Application> {
         status: Status::parse(r.get::<String, _>("status").as_str())?,
         applied_at: r.get("applied_at"),
         next_interview_at: r.get("next_interview_at"),
+        deadline: r.get("deadline"),
+        follow_up_on: r.get("follow_up_on"),
+        excitement: r.get("excitement"),
         board_order: r.get("board_order"),
         created_at: r.get("created_at"),
     })
@@ -357,6 +366,117 @@ pub async fn reminders(db: &Db, now: &str, after_days: i64) -> Result<Vec<Remind
             })
         })
         .collect()
+}
+
+/// The planning fields of an application, as the person sets them. A `None` clears the field.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Plan {
+    pub deadline: Option<String>,
+    pub follow_up_on: Option<String>,
+    pub excitement: Option<i64>,
+}
+
+/// A date as `YYYY-MM-DD`, or an error that says which field is wrong. An empty string clears it.
+fn read_date(field: &str, v: Option<&str>) -> Result<Option<String>> {
+    let Some(v) = v.map(str::trim).filter(|v| !v.is_empty()) else {
+        return Ok(None);
+    };
+    chrono::NaiveDate::parse_from_str(v, "%Y-%m-%d")
+        .map(|d| Some(d.format("%Y-%m-%d").to_string()))
+        .map_err(|_| Error::Invalid(format!("{field} must be a date like 2026-12-31")))
+}
+
+/// Set the deadline, follow-up date and excitement of an application in one go.
+pub async fn set_plan(db: &Db, id: i64, plan: &Plan) -> Result<Application> {
+    get(db, id).await?;
+    let deadline = read_date("the deadline", plan.deadline.as_deref())?;
+    let follow_up = read_date("the follow-up date", plan.follow_up_on.as_deref())?;
+    if let Some(n) = plan.excitement {
+        if !(1..=5).contains(&n) {
+            return Err(Error::Invalid(
+                "excitement must be from 1 to 5 stars".into(),
+            ));
+        }
+    }
+    sqlx::query(
+        "UPDATE application SET deadline = ?, follow_up_on = ?, excitement = ? WHERE id = ?",
+    )
+    .bind(deadline)
+    .bind(follow_up)
+    .bind(plan.excitement)
+    .bind(id)
+    .execute(db.pool())
+    .await
+    .map_err(db_err)?;
+    get(db, id).await
+}
+
+/// Why an application needs a look today.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DueKind {
+    FollowUp,
+    Deadline,
+}
+
+/// One application with a date that is due.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Due {
+    pub application_id: i64,
+    pub kind: DueKind,
+    /// The date, `YYYY-MM-DD`.
+    pub on: String,
+    /// Days from today: negative when it is already past.
+    pub days: i64,
+}
+
+/// Open applications whose follow-up date has come, or whose deadline is within `soon_days`
+/// (or already past). Closed applications are left out. Soonest first. `today` is `YYYY-MM-DD`.
+pub async fn due(db: &Db, today: &str, soon_days: i64) -> Result<Vec<Due>> {
+    let rows = sqlx::query(
+        "SELECT id, follow_up_on, deadline, \
+                CAST(julianday(follow_up_on) - julianday(?1) AS INTEGER) AS fdays, \
+                CAST(julianday(deadline) - julianday(?1) AS INTEGER) AS ddays \
+         FROM application \
+         WHERE status NOT IN ('accepted','rejected','declined','withdrawn') \
+           AND review <> 'dismissed' \
+           AND (follow_up_on IS NOT NULL OR deadline IS NOT NULL)",
+    )
+    .bind(today)
+    .fetch_all(db.pool())
+    .await
+    .map_err(db_err)?;
+    let mut out = Vec::new();
+    for r in &rows {
+        let id: i64 = r.get("id");
+        if let Some(on) = r.get::<Option<String>, _>("follow_up_on") {
+            let days: i64 = r.get("fdays");
+            if days <= 0 {
+                out.push(Due {
+                    application_id: id,
+                    kind: DueKind::FollowUp,
+                    on,
+                    days,
+                });
+            }
+        }
+        if let Some(on) = r.get::<Option<String>, _>("deadline") {
+            let days: i64 = r.get("ddays");
+            if days <= soon_days {
+                out.push(Due {
+                    application_id: id,
+                    kind: DueKind::Deadline,
+                    on,
+                    days,
+                });
+            }
+        }
+    }
+    out.sort_by(|a, b| {
+        a.days
+            .cmp(&b.days)
+            .then(a.application_id.cmp(&b.application_id))
+    });
+    Ok(out)
 }
 
 /// Add an application by hand (a job you applied to somewhere else). Creates the company and a

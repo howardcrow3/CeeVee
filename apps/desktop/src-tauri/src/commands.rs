@@ -1274,6 +1274,12 @@ pub struct ApplicationLine {
     pub applied_at: Option<String>,
     /// When the interview is, as `YYYY-MM-DDTHH:MM` from the invitation; empty when none is known.
     pub interview_at: String,
+    /// A date (`YYYY-MM-DD`) to act by, or empty.
+    pub deadline: String,
+    /// A date (`YYYY-MM-DD`) to follow up on, or empty.
+    pub follow_up_on: String,
+    /// How excited you are, 1 to 5 stars; 0 when not set.
+    pub excitement: u32,
 }
 
 async fn application_line(
@@ -1301,6 +1307,9 @@ async fn application_line(
         status: a.status.as_str().to_string(),
         applied_at: a.applied_at,
         interview_at: a.next_interview_at.unwrap_or_default(),
+        deadline: a.deadline.unwrap_or_default(),
+        follow_up_on: a.follow_up_on.unwrap_or_default(),
+        excitement: a.excitement.map_or(0, |n| n as u32),
     }
 }
 
@@ -1398,6 +1407,30 @@ pub async fn import_applications(
         existing: s.existing as u32,
         skipped: s.skipped as u32,
     })
+}
+
+/// Set an application's deadline, follow-up date and excitement. Dates are `YYYY-MM-DD`; an
+/// empty date or an excitement of 0 clears that field.
+#[tauri::command]
+#[specta::specta]
+pub async fn set_application_plan(
+    lic: tauri::State<'_, std::sync::Arc<crate::license_cmd::Service>>,
+    db: tauri::State<'_, ceevee_db::Db>,
+    id: u32,
+    deadline: String,
+    follow_up_on: String,
+    excitement: u32,
+) -> Result<(), String> {
+    crate::license_cmd::require_write(&lic).await?;
+    let plan = ceevee_search::tracking::Plan {
+        deadline: Some(deadline),
+        follow_up_on: Some(follow_up_on),
+        excitement: (excitement > 0).then_some(i64::from(excitement)),
+    };
+    ceevee_search::tracking::set_plan(&db, i64::from(id), &plan)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 /// Every application as CSV text for a spreadsheet or another tracker. It imports back into

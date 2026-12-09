@@ -2,7 +2,7 @@
   import { resolve } from '$app/paths';
   import { onMount } from 'svelte';
   import { commands, type ApplicationLine, type ProposalLine } from '$lib/bindings';
-  import { applicationName, boardColumns, dropStatus, groupByStatus, importedText, interviewText, statuses } from '$lib/applications';
+  import { applicationName, boardColumns, dropStatus, groupByStatus, importedText, interviewText, isDue, planText, starsText, statuses } from '$lib/applications';
   import { actionWords } from '$lib/approvals';
   import FormChat from '$lib/components/FormChat.svelte';
   import { applicationFormFrom, applicationValues, type FormUpdate } from '$lib/formchat';
@@ -32,6 +32,17 @@
     a.click();
     // eslint-disable-next-line no-undef
     URL.revokeObjectURL(url);
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+
+  /** Save a change to an application's deadline, follow-up date or excitement. */
+  async function plan(a: ApplicationLine, change: { deadline?: string; follow_up_on?: string; excitement?: number }) {
+    error = '';
+    const next = { deadline: a.deadline, follow_up_on: a.follow_up_on, excitement: a.excitement, ...change };
+    const r = await commands.setApplicationPlan(a.id, next.deadline, next.follow_up_on, next.excitement);
+    if (r.status !== 'ok') error = r.error;
+    await load();
   }
 
   async function exportList() {
@@ -238,6 +249,7 @@
               <b>{a.title}</b>
               <span class="note">{a.company ?? 'Company not listed'}</span>
               {#if a.interview_at}<span class="note">{interviewText(a.interview_at)} · <button class="link" onclick={() => calendar(a.id)}>Add to calendar</button></span>{/if}
+              {#if planText(a) || starsText(a.excitement)}<span class="note" class:due={isDue(a.follow_up_on, today)}>{planText(a)} {starsText(a.excitement)}</span>{/if}
               <select aria-label={`Status of ${applicationName(a)}`} value={a.status} onchange={(e) => move(a.id, e.currentTarget.value)}>
                 {#each statuses as st (st.value)}<option value={st.value}>{st.label}</option>{/each}
               </select>
@@ -257,6 +269,14 @@
           <li>
             <b>{applicationName(a)}</b>
             {#if a.interview_at}<span class="note">{interviewText(a.interview_at)} · <button class="link" onclick={() => calendar(a.id)}>Add to calendar</button></span>{/if}
+            <span class="plan">
+              <label>Deadline <input type="date" value={a.deadline} onchange={(e) => plan(a, { deadline: e.currentTarget.value })} /></label>
+              <label class:due={isDue(a.follow_up_on, today)}>Follow up <input type="date" value={a.follow_up_on} onchange={(e) => plan(a, { follow_up_on: e.currentTarget.value })} /></label>
+              <select aria-label={`Excitement for ${applicationName(a)}`} value={a.excitement} onchange={(e) => plan(a, { excitement: Number(e.currentTarget.value) })}>
+                <option value={0}>Excitement</option>
+                {#each [1, 2, 3, 4, 5] as n (n)}<option value={n}>{starsText(n)}</option>{/each}
+              </select>
+            </span>
             <select aria-label="Status" value={a.status} onchange={(e) => move(a.id, e.currentTarget.value)}>
               {#each statuses as st (st.value)}<option value={st.value}>{st.label}</option>{/each}
             </select>
@@ -297,7 +317,10 @@
   .waiting { border: 1px solid var(--line); border-radius: var(--r-md); padding: 8px; background: var(--surface); }
   .waiting .cards { flex-direction: row; flex-wrap: wrap; }
   .waiting .cards li { min-width: 220px; flex: 1; }
-  .group { max-width: 760px; }
+  .group { max-width: 980px; }
+  .plan { display: flex; gap: 8px; align-items: center; margin-left: auto; font-size: 12px; color: var(--muted); }
+  .plan label { display: flex; gap: 4px; align-items: center; }
+  .due { color: var(--accent); font-weight: 500; }
   .rows li { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); min-height: 30px; }
   b { color: var(--ink); font-weight: 500; }
   .row { display: flex; gap: 8px; }

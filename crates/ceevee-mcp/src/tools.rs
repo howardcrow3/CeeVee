@@ -29,8 +29,14 @@ pub fn list() -> Vec<Value> {
         }),
         json!({
             "name": "export_applications_csv",
-            "description": "All of the user's applications as CSV text (Company, Job Title, Status, Applied, Interview, Location, Job URL, Added), for a spreadsheet or another tracker.",
+            "description": "All of the user's applications as CSV text (Company, Job Title, Status, Applied, Interview, Deadline, Follow up, Excitement, Location, Job URL, Added), for a spreadsheet or another tracker.",
             "inputSchema": none,
+            "annotations": { "readOnlyHint": true }
+        }),
+        json!({
+            "name": "list_due_applications",
+            "description": "Open applications whose follow-up date has come, or whose deadline is within the next few days (default 3) or past. Soonest first; days is negative when already past.",
+            "inputSchema": { "type": "object", "properties": { "soon_days": { "type": "integer", "minimum": 0, "maximum": 60 } } },
             "annotations": { "readOnlyHint": true }
         }),
         json!({
@@ -132,6 +138,11 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
         "export_applications_csv" => Ok(json!({
             "csv": tracker_export::export_csv(db).await.map_err(e)?
         })),
+        "list_due_applications" => {
+            let soon = args["soon_days"].as_i64().unwrap_or(3).clamp(0, 60);
+            let today = ceevee_search::sources::now_iso();
+            to_json(&tracking::due(db, &today[..10], soon).await.map_err(e)?)
+        }
         "get_application" => {
             let id = int(args, "id")?;
             let app = tracking::get(db, id).await.map_err(e)?;

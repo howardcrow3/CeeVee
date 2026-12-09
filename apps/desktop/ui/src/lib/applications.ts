@@ -72,3 +72,33 @@ export function interviewText(at: string): string {
   const dow = days[new Date(Date.UTC(y, mo - 1, d)).getUTCDay()];
   return `Interview ${dow} ${d} ${months[mo - 1]}, ${m[4]}:${m[5]}`;
 }
+
+const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "31 Dec" from `YYYY-MM-DD`, or nothing when the date is empty or not a date. */
+export function dayText(day: string): string {
+  const m = day.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return '';
+  const mo = Number(m[2]);
+  if (mo < 1 || mo > 12) return '';
+  return `${Number(m[3])} ${shortMonths[mo - 1]}`;
+}
+
+/** "Deadline 31 Dec · Follow up 10 Dec", leaving out what is not set. */
+export function planText(a: { deadline: string; follow_up_on: string }): string {
+  const parts: string[] = [];
+  if (dayText(a.deadline)) parts.push(`Deadline ${dayText(a.deadline)}`);
+  if (dayText(a.follow_up_on)) parts.push(`Follow up ${dayText(a.follow_up_on)}`);
+  return parts.join(' · ');
+}
+
+/** "★★★☆☆" for 1 to 5, or nothing when not set. */
+export function starsText(n: number): string {
+  if (!Number.isInteger(n) || n < 1 || n > 5) return '';
+  return '★'.repeat(n) + '☆'.repeat(5 - n);
+}
+
+/** True when a `YYYY-MM-DD` date is today or earlier. */
+export function isDue(day: string, today: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) && day <= today;
+}
