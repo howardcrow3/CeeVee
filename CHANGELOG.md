@@ -1,0 +1,69 @@
+# Changelog
+
+User-facing notes, one section per release. The release workflow copies the section whose heading matches the tag (for example `## 1.0.0`).
+
+## Unreleased
+
+- Applications: give each application a deadline, a follow-up date and 1 to 5 stars for how excited you are. In the list view they are fields on each row; a follow-up that has come is highlighted, and the board card shows them. They are also in the CSV export. AI apps can read them, and ask which applications are due.
+- Applications: press Export CSV to save every application as a spreadsheet file (company, job title, status, applied and interview dates, place, link). The file imports back into CeeVee, and into other trackers, without losing a row. AI apps can ask for the same list through the local connection.
+
+## 0.2.1
+
+- When CeeVee finds an update, Settings, About now shows what is new in that version before you install it.
+
+## 0.2.0
+
+- Claude Desktop can now connect to CeeVee: Settings, AI apps shows the settings to paste into Claude Desktop's config file.
+
+- AI apps can now also read your documents and job types, and ask CeeVee to add a job from a link or to run a search. Each request waits in Waiting on you until you approve it.
+
+- AI apps on this computer (optional, off by default): in Settings, AI apps, let Claude Code, Claude Desktop or another AI app read your jobs, applications, companies and profile through a local connection that needs a secret and never leaves this computer. An AI app can ask to change an application's status, but the request waits in Waiting on you until you approve it.
+
+## 0.1.0
+
+- Add a job from a link: on Jobs, press Add job and paste a link to any job posting (or paste the link in the main chat, or say "add this job" with a link). CeeVee reads the posting, using the site's own data for Greenhouse, Lever and most company career pages and the local AI for the rest, and fills in the company, title, place and pay beside a chat where you can correct anything. Choose Add job and apply and CeeVee also writes a cover letter and tailored resume, then opens the application form filled in for you to check and submit. In chat, adding a job and drafting its documents happen at once; opening the form waits in Waiting on you.
+- Jobs now show when CeeVee found them: a Found column (Today, Yesterday, 3 days ago, or the date) and the date beside where it was found in the job detail. You can show only jobs found today, in the past 7 days or in the past 30 days, and sort by best fit, newest found or oldest found.
+- Add things by chatting, starting with job types and applications (on Applications, Add application opens the same chat beside the form; saying "I applied to Acme as a product manager" in the main chat fills it in): on Job types, New job type opens the form beside a chat. Describe what you want ("product manager jobs in Denver or remote, at least 120k") and CeeVee fills in the form; change anything in the chat or by typing in the form, and the two stay in step. Fields the chat just filled are marked. Nothing is saved until you choose Create or Save. Asking "add a job type for ..." in the main chat now opens that form already filled in.
+- Workday: paste a company's Workday careers link on the Companies page and CeeVee reads its jobs along with Greenhouse, Lever and Ashby. Workday lists show the job title and place; the full description is not read yet.
+- Companies: a new Companies page lists the companies you care about. Add one by name or by pasting its careers link (or just tell CeeVee in chat, such as "watch Stripe and Figma"), and CeeVee finds its Greenhouse, Lever or Ashby job board by itself. Every search reads those boards, sorts the jobs against your job types, and marks jobs from your companies Watching, listed first at the same match. A search now runs with a job type or a watched company. The built-in starter list of well-known companies is now off unless you turn it on (Companies page or Settings, Job search). Boards you added by hand in Settings move to this list.
+- Busy buttons are now easy to see: the button doing the work (Writing, Searching, Checking, Reading) turns gold with a spinner instead of greying out, long reads show a moving bar, and the chat shows animated dots while CeeVee thinks.
+- Turtle AI cloud (optional): in setup and in Settings, AI, choose whether CeeVee's AI runs on this computer or in High Turtle's cloud, which writes noticeably stronger resumes and cover letters in seconds. Each feature can stay local or use the cloud, with its credit cost shown. A consent dialog says exactly what is sent and what never is, your phone number and home address can be hidden from anything sent, and every answer says where it came from. If the cloud is busy, offline or out of credits, CeeVee answers on this computer instead, and when the month's credits are used up it stays local until they reset.
+- When you keep a job that CeeVee found in your email, its company is now added to your watchlist, so the company is followed up. A company you blocked stays blocked.
+- Interview practice: on a job, press Practice for this job to get five likely questions from the posting and your profile, write an answer, and get short coaching feedback from the local AI. Keep any answer as a note with the application so it is there before the real interview.
+- Interview invitations in your email now show on the application card with the time, and an Add to calendar button gives you a calendar file with a reminder an hour before and a short list of what to prepare.
+- Switching from another tracker is one step: on Applications, press Import list and pick a CSV from Simplify, a spreadsheet or any job tracker. CeeVee finds the Company, Job Title, Status and link columns by name, understands plain status words like "Interviewing" or "Not selected", and never changes or doubles up what is already tracked.
+- Tailored resumes open in a one-screen review: what changed from your base resume is highlighted, anything the fact check could not find in your profile or the posting is marked amber, and Accept all saves it. You can still edit the text first.
+- Resume check: on a job, see which skills and tools the posting asks for and whether the resume that would be sent already shows them. Skills only in your profile are offered first, and skills you do not have are shown as questions, never added for you.
+- Explained matches: each job now says Strong, Possible or Skip with one plain sentence why (for example "Strong fit: title matches product manager, remote; does not mention sql"). Job types can have two hard rules, only remote jobs and a lowest yearly pay, and a job that breaks one is always Skip.
+- Companion browser extension (Chrome, Edge, Brave, Firefox), first version: fills application forms on Greenhouse, Lever, Ashby, Workday and similar sites in your own browser, using your CeeVee profile over a connection that never leaves your computer. It never submits.
+- Network: a weekly goal for how many people to be in touch with, a 30 day summary of introductions asked, answered and referred, and a list of people who just changed jobs to congratulate.
+- Jobs: "Find an introduction" lists the people you know at a job's company (including people who used to work there), writes a short message to start from, and remembers who you asked.
+- A Downloads button at the top right shows a count while something is downloading. It opens a panel with filter, Ongoing and Completed, and progress, size, speed, time left, pause and cancel for each. The local AI download uses it, and failed downloads can be retried.
+- The account button is now always at the bottom left of the window, however small. Opening it shows the license status (the trial countdown moved here from the top of the page), every settings section, feedback and the theme.
+
+- Network: plan meetings with people, read a short prep note, add them to any calendar (.ics file) and mark them done to log them in the person's history.
+- Jobs can be narrowed to one job type with a menu above the list.
+- Jobs: tick several rows and dismiss them together; arrow keys or j and k move between rows, x ticks one. Applications: drag a card to another column to change its status.
+- Job types can be edited and removed from the Job types screen. Removing one keeps the jobs already found.
+- Chat can add a job type or switch one off when you ask (for example, "add a job type for product managers"). It tells you what it changed.
+- An Ask CeeVee button on Jobs and Applications opens the chat beside the list. It knows which job you have open.
+- CeeVee now opens to a chat. Ask about your jobs and applications and the local AI answers from what CeeVee has found. It can only answer for now, not make changes, and conversations are not saved yet.
+- A clearer Sign in with Google button, shown in setup and in Settings under Accounts. It is optional, says it is read-only, and shows a waiting state with Cancel.
+- Applications is a board with a column for each stage (Draft, Applied, Screening, Interview, Offer, Closed), the top five cards in each and "+N more". A Table view is one click away, and items waiting on you sit in a strip at the top.
+- Network: reminders to get back in touch (close people after 30 days, warm after 90, weak after 180) with "I reached out" and "Not now".
+- Jobs is a compact list: one line per job, filters for New and Saved plus a text filter, and a detail panel on the right with the actions for the job you click.
+- Network: a people list you can search and sort into close, warm and weak, with contact import from vCard and CSV files (Google, Outlook, phone).
+- Job types in the sidebar: each job type is a saved search you can turn on or off with a switch. They replace Kinds of jobs in Settings.
+- Settings is now a window with tabs down the left (General, Job search, Accounts, Privacy and about), opened from the account menu.
+- A tighter sidebar with an account menu at the bottom left: Settings, Send feedback and a System, Light or Dark theme choice.
+- New look: Inter throughout, smaller and tighter controls, rounded corners, and matching light and dark themes.
+- First internal builds.
+- A 14-day trial, license key entry and a Buy button. After the trial CeeVee is read-only until a license is activated.
+- Email tracking: connect Gmail, Outlook, Yahoo, iCloud or any mailbox with an app password. CeeVee reads replies from employers, links them to your applications, updates their status and drafts a reply for you to edit. The new Inbox screen shows it all.
+- Optional Google sign-in for Gmail (read-only) where available.
+- CeeVee now reads your mail for anything that looks like a job update or a recruiter message, whoever sends it. It starts tracking jobs it finds (for you to confirm or dismiss) and updates the ones you already have. Mail that is not about a job is not stored.
+
+- CeeVee keeps a record of every form it fills in for you: the answers it used, the resume and cover letter it attached, and the job post as it was that day.
+- Before you submit an application, CeeVee lists every field it filled, every required field it could not answer, and anything to double check, so nothing goes out blank.
+- Your first search now works right away: CeeVee also looks at the job boards of about 30 well-known companies, so you see real openings before you add anything. You can turn this off.
+- A new People list keeps the people you know: how you know them, how close you are, notes, and a timeline of every touch. You can bring people in from a LinkedIn export, a vCard file or a contacts CSV, and CeeVee merges duplicates and shows who changed jobs when you import a newer LinkedIn export.

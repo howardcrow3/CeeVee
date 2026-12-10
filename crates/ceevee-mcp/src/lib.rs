@@ -1,0 +1,27 @@
+//! A local MCP (Model Context Protocol) server. AI apps on this computer, such as Claude Desktop
+//! or Claude Code, can read your jobs, applications, companies and profile, and can *propose*
+//! changes. A proposal waits in the approvals queue; nothing an outside app asks for changes
+//! your data until you approve it in CeeVee.
+//!
+//! The server listens on the loopback address only, needs a secret token, and is off until the
+//! person turns it on in Settings.
+
+mod rpc;
+mod server;
+pub mod stdio;
+mod tools;
+
+pub use server::{generate_token, Mcp, FIRST_PORT, PORT_COUNT};
+pub use tools::apply_proposal;
+
+/// The setting that holds whether the server is on (`"1"`), and the one that holds the token.
+pub const SETTING_ENABLED: &str = "mcp.enabled";
+pub const SETTING_TOKEN: &str = "mcp.token";
+/// The proposal kind a change from an outside AI app is queued as.
+pub const PROPOSAL_KIND: &str = "mcp_status";
+/// Proposal kinds the app itself carries out once approved (they need the network and the AI).
+pub const KIND_ADD_JOB: &str = "mcp_add_job";
+pub const KIND_RUN_SEARCH: &str = "mcp_run_search";
+
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,393 @@
+use ceevee_db::Db;
+use serde_json::{json, Value};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::{TcpListener, TcpStream};
+
+use crate::{Mcp, PROPOSAL_KIND};
+
+const TOKEN: &str = "secret";
+
+async fn start() -> (Mcp, Db) {
+    let db = Db::open_in_memory().await.unwrap();
+    let l = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    (Mcp::start_on(l, db.clone(), TOKEN.into()).unwrap(), db)
+}
+
+/// Send raw headers and a body; returns (status, body).
+async fn post(port: u16, extra: &str, auth: Option<&str>, body: &str) -> (u16, String) {
+    let mut s = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+    let a = auth.map_or(String::new(), |t| format!("Authorization: Bearer {t}\r\n"));
+    let req = format!(
+        "POST /mcp HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n{a}{extra}Content-Length: {}\r\n\r\n{body}",
+        body.len()
+    );
+    s.write_all(req.as_bytes()).await.unwrap();
+    let mut out = String::new();
+    s.read_to_string(&mut out).await.unwrap();
+    let status = out.split_whitespace().nth(1).unwrap().parse().unwrap();
+    let body = out.split("\r\n\r\n").nth(1).unwrap_or("").to_string();
+    (status, body)
+}
+
+async fn rpc(port: u16, method: &str, params: Value) -> Value {
+    let body = json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params });
+    let (st, text) = post(port, "", Some(TOKEN), &body.to_string()).await;
+    assert_eq!(st, 200, "{text}");
+    serde_json::from_str(&text).unwrap()
+}
+
+async fn call(port: u16, tool: &str, args: Value) -> Value {
+    let r = rpc(
+        port,
+        "tools/call",
+        json!({ "name": tool, "arguments": args }),
+    )
+    .await;
+    r["result"].clone()
+}
+
+#[tokio::test]
+async fn refuses_without_the_token_and_from_browsers() {
+    let (mcp, _db) = start().await;
+    let body = json!({"jsonrpc":"2.0","id":1,"method":"ping"}).to_string();
+    assert_eq!(post(mcp.port(), "", None, &body).await.0, 401);
+    assert_eq!(post(mcp.port(), "", Some("nope"), &body).await.0, 401);
+    let web = "Origin: https://evil.example\r\n";
+    assert_eq!(post(mcp.port(), web, Some(TOKEN), &body).await.0, 403);
+    assert_eq!(post(mcp.port(), "", Some(TOKEN), &body).await.0, 200);
+}
+
+#[tokio::test]
+async fn initialize_lists_tools_and_notifications_get_no_reply() {
+    let (mcp, _db) = start().await;
+    let r = rpc(
+        mcp.port(),
+        "initialize",
+        json!({"protocolVersion":"2025-03-26"}),
+    )
+    .await;
+    assert_eq!(r["result"]["protocolVersion"], "2025-03-26");
+    assert_eq!(r["result"]["serverInfo"]["name"], "ceevee");
+    let r = rpc(mcp.port(), "tools/list", json!({})).await;
+    let names: Vec<&str> = r["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["name"].as_str().unwrap())
+        .collect();
+    assert!(names.contains(&"list_jobs") && names.contains(&"propose_application_status"));
+    let note = json!({"jsonrpc":"2.0","method":"notifications/initialized"}).to_string();
+    assert_eq!(post(mcp.port(), "", Some(TOKEN), &note).await.0, 202);
+    let r = rpc(mcp.port(), "nope", json!({})).await;
+    assert_eq!(r["error"]["code"], -32601);
+}
+
+#[tokio::test]
+async fn reads_work_and_a_bad_call_is_a_readable_error() {
+    let (mcp, _db) = start().await;
+    let r = call(mcp.port(), "list_applications", json!({})).await;
+    assert_eq!(r["isError"], false);
+    assert_eq!(r["content"][0]["text"], "[]");
+    let r = call(mcp.port(), "get_application", json!({"id": 99})).await;
+    assert_eq!(r["isError"], true);
+    let r = call(mcp.port(), "get_profile", json!({})).await;
+    assert_eq!(r["isError"], false);
+}
+
+#[tokio::test]
+async fn exports_the_applications_as_csv_and_changes_nothing() {
+    use ceevee_search::tracking::{self, Status};
+    let (mcp, db) = start().await;
+    tracking::add_manual(&db, "Acme", "Analyst", Status::Sent, "2026-12-01T10:00:00Z")
+        .await
+        .unwrap();
+    let r = call(mcp.port(), "export_applications_csv", json!({})).await;
+    assert_eq!(r["isError"], false, "{r}");
+    let text = r["content"][0]["text"].as_str().unwrap();
+    let v: Value = serde_json::from_str(text).unwrap();
+    let csv = v["csv"].as_str().unwrap();
+    assert!(csv.starts_with("Company,Job Title,Status"), "{csv}");
+    assert!(csv.contains("Acme,Analyst,sent"), "{csv}");
+    // A read: nothing was queued for approval.
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM proposal")
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    assert_eq!(n, 0);
+}
+
+#[tokio::test]
+async fn lists_applications_with_a_date_that_is_due() {
+    use ceevee_search::tracking::{self, Plan, Status};
+    let (mcp, db) = start().await;
+    let a = tracking::add_manual(&db, "Acme", "Analyst", Status::Sent, "2026-12-01T10:00:00Z")
+        .await
+        .unwrap();
+    // A follow-up date long past is always due, whatever today is.
+    tracking::set_plan(
+        &db,
+        a.id,
+        &Plan {
+            follow_up_on: Some("2020-01-01".into()),
+            ..Plan::default()
+        },
+    )
+    .await
+    .unwrap();
+    let r = call(mcp.port(), "list_due_applications", json!({})).await;
+    assert_eq!(r["isError"], false, "{r}");
+    let v: Value = serde_json::from_str(r["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(v[0]["application_id"], a.id);
+    assert_eq!(v[0]["kind"], "FollowUp");
+    let r = call(mcp.port(), "get_application", json!({"id": a.id})).await;
+    let v: Value = serde_json::from_str(r["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(v["application"]["follow_up_on"], "2020-01-01");
+}
+
+#[tokio::test]
+async fn a_status_change_is_only_a_proposal_until_approved() {
+    use ceevee_search::tracking::{self, NewApplication, Status};
+    let (mcp, db) = start().await;
+    let app = tracking::create(&db, &NewApplication::default(), "2026-01-01T00:00:00Z")
+        .await
+        .unwrap();
+    let r = call(
+        mcp.port(),
+        "propose_application_status",
+        json!({"application_id": app.id, "status": "sent", "reason": "I applied"}),
+    )
+    .await;
+    assert_eq!(r["isError"], false, "{r}");
+    // Nothing changed yet.
+    assert_eq!(
+        tracking::get(&db, app.id).await.unwrap().status,
+        Status::Draft
+    );
+    let (kind, payload): (String, String) =
+        sqlx::query_as("SELECT kind, payload FROM proposal WHERE state = 'pending'")
+            .fetch_one(db.pool())
+            .await
+            .unwrap();
+    assert_eq!(kind, PROPOSAL_KIND);
+    // Approving carries it out.
+    let payload: Value = serde_json::from_str(&payload).unwrap();
+    crate::apply_proposal(&db, &payload, "2026-01-02T00:00:00Z")
+        .await
+        .unwrap();
+    assert_eq!(
+        tracking::get(&db, app.id).await.unwrap().status,
+        Status::Sent
+    );
+    // A move the board does not allow is refused up front.
+    let r = call(
+        mcp.port(),
+        "propose_application_status",
+        json!({"application_id": app.id, "status": "draft"}),
+    )
+    .await;
+    assert_eq!(r["isError"], true);
+}
+
+#[tokio::test]
+async fn off_policy_blocks_proposals() {
+    use ceevee_search::tracking::{self, NewApplication};
+    let (mcp, db) = start().await;
+    let app = tracking::create(&db, &NewApplication::default(), "2026-01-01T00:00:00Z")
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO policy(category_id, action_modes) VALUES (NULL, ?)")
+        .bind(r#"{"application.status":"off"}"#)
+        .execute(db.pool())
+        .await
+        .unwrap();
+    let r = call(
+        mcp.port(),
+        "propose_application_status",
+        json!({"application_id": app.id, "status": "sent"}),
+    )
+    .await;
+    assert_eq!(r["isError"], true);
+}
+
+/// Every app command must either map to an MCP tool or carry a written reason why not. This is
+/// how the MCP server stays current as features are added: adding a command fails this test
+/// until `coverage.json` says what to do about it. See docs/MCP.md.
+#[test]
+fn every_app_command_has_a_tool_or_a_reason() {
+    use std::collections::BTreeSet;
+    let lib = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../apps/desktop/src-tauri/src/lib.rs"
+    );
+    let src = std::fs::read_to_string(lib).unwrap();
+    let block = src
+        .split("collect_commands![")
+        .nth(1)
+        .and_then(|s| s.split(']').next())
+        .expect("the command list in lib.rs");
+    let commands: BTreeSet<String> = block
+        .split(',')
+        .map(|c| c.split_whitespace().collect::<String>())
+        .filter(|c| !c.is_empty())
+        .collect();
+    let manifest: Value =
+        serde_json::from_str(include_str!("../coverage.json")).expect("coverage.json parses");
+    let manifest = manifest.as_object().unwrap();
+    let tools: BTreeSet<String> = crate::tools::list()
+        .iter()
+        .map(|t| t["name"].as_str().unwrap().to_string())
+        .collect();
+
+    let missing: Vec<_> = commands
+        .iter()
+        .filter(|c| !manifest.contains_key(*c))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "new app commands with no MCP decision: {missing:?}. Add each to crates/ceevee-mcp/coverage.json \
+         as {{\"tool\": \"<name>\"}} (and build the tool) or {{\"exempt\": \"<why not>\"}}."
+    );
+    let stale: Vec<_> = manifest.keys().filter(|k| !commands.contains(*k)).collect();
+    assert!(
+        stale.is_empty(),
+        "coverage.json lists commands that no longer exist: {stale:?}"
+    );
+    for (cmd, v) in manifest {
+        match (
+            v.get("tool").and_then(Value::as_str),
+            v.get("exempt").and_then(Value::as_str),
+        ) {
+            (Some(t), None) => assert!(tools.contains(t), "{cmd} maps to unknown tool {t}"),
+            (None, Some(why)) => assert!(why.len() >= 15, "{cmd}: give a real reason"),
+            _ => panic!("{cmd}: use exactly one of \"tool\" or \"exempt\""),
+        }
+    }
+}
+
+#[tokio::test]
+async fn new_reads_work_and_job_and_search_requests_only_queue() {
+    let (mcp, db) = start().await;
+    for t in ["list_documents", "list_job_types"] {
+        let r = call(mcp.port(), t, json!({})).await;
+        assert_eq!(r["isError"], false, "{t}: {r}");
+    }
+    assert_eq!(
+        call(mcp.port(), "get_document", json!({"id": 5})).await["isError"],
+        true
+    );
+
+    let r = call(
+        mcp.port(),
+        "propose_add_job",
+        json!({"url": "https://example.com/jobs/1"}),
+    )
+    .await;
+    assert_eq!(r["isError"], false, "{r}");
+    // Asking twice does not stack up duplicates.
+    call(
+        mcp.port(),
+        "propose_add_job",
+        json!({"url": "https://example.com/jobs/1"}),
+    )
+    .await;
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM proposal WHERE kind = ?")
+        .bind(crate::KIND_ADD_JOB)
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    assert_eq!(n, 1);
+    // Nothing was fetched or stored as a job.
+    let jobs: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM posting")
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    assert_eq!(jobs, 0);
+    // A link that is not a web address is refused.
+    let r = call(
+        mcp.port(),
+        "propose_add_job",
+        json!({"url": "file:///etc/passwd"}),
+    )
+    .await;
+    assert_eq!(r["isError"], true);
+
+    call(mcp.port(), "propose_run_search", json!({})).await;
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM proposal WHERE kind = ?")
+        .bind(crate::KIND_RUN_SEARCH)
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    assert_eq!(n, 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn stdio_passes_messages_through_and_explains_when_closed() {
+    use crate::stdio::{self, Connection};
+    let (mcp, _db) = start().await;
+    let dir = std::env::temp_dir().join(format!("ceevee-mcp-test-{}", mcp.port()));
+    let file = dir.join("connection.json");
+    let port = mcp.port();
+    let f = file.clone();
+    let input = concat!(
+        r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#,
+        "\n",
+        r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#,
+        "\n",
+        r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#,
+        "\n",
+    );
+    // Not running yet: a request gets a readable error, a notification gets nothing.
+    let g = file.clone();
+    let closed = tokio::task::spawn_blocking(move || {
+        let mut out = Vec::new();
+        stdio::run(&g, input.as_bytes(), &mut out);
+        String::from_utf8(out).unwrap()
+    })
+    .await
+    .unwrap();
+    assert_eq!(closed.lines().count(), 2, "{closed}");
+    assert!(closed.contains("not running"), "{closed}");
+    stdio::write_connection(
+        &file,
+        &Connection {
+            port,
+            token: TOKEN.into(),
+        },
+    )
+    .unwrap();
+    let out = tokio::task::spawn_blocking(move || {
+        let mut out = Vec::new();
+        stdio::run(&f, input.as_bytes(), &mut out);
+        String::from_utf8(out).unwrap()
+    })
+    .await
+    .unwrap();
+    let lines: Vec<Value> = out
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    assert_eq!(lines.len(), 2, "{out}");
+    assert_eq!(lines[0]["id"], 1);
+    assert!(lines[1]["result"]["tools"].as_array().unwrap().len() > 5);
+
+    // A wrong secret is reported, not silently ignored.
+    stdio::write_connection(
+        &file,
+        &Connection {
+            port,
+            token: "wrong".into(),
+        },
+    )
+    .unwrap();
+    let f = file.clone();
+    let out = tokio::task::spawn_blocking(move || {
+        let mut out = Vec::new();
+        stdio::run(&f, input.as_bytes(), &mut out);
+        String::from_utf8(out).unwrap()
+    })
+    .await
+    .unwrap();
+    assert!(out.contains("secret changed"), "{out}");
+    stdio::remove_connection(&file);
+    assert!(!file.exists());
+}

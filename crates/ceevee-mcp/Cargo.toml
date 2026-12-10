@@ -1,0 +1,28 @@
+[package]
+name = "ceevee-mcp"
+description = "CeeVee: a local MCP server so AI apps on this computer can read your job search"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+ceevee-core.workspace = true
+ceevee-db.workspace = true
+ceevee-search.workspace = true
+ceevee-profile.workspace = true
+ceevee-docs.workspace = true
+ceevee-mail = { path = "../ceevee-mail" }
+getrandom = "0.3"
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+tokio = { workspace = true, features = ["net", "io-util"] }
+tracing.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["net", "io-util", "rt-multi-thread", "macros"] }
+
+[lints]
+workspace = true
