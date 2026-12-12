@@ -99,6 +99,18 @@ pub fn list() -> Vec<Value> {
                 "required": ["application_id", "status"] },
             "annotations": { "readOnlyHint": false, "destructiveHint": false }
         }),
+        json!({
+            "name": "propose_application_plan",
+            "description": "Ask to set an application's deadline, follow-up date or excitement (1 to 5 stars). This does not change anything: it adds a request the user approves or skips inside CeeVee. Leave out a field to keep it as it is; send an empty string (or 0 for stars) to clear it.",
+            "inputSchema": { "type": "object", "properties": {
+                "application_id": { "type": "integer" },
+                "deadline": { "type": "string", "description": "A date like 2026-12-31." },
+                "follow_up_on": { "type": "string", "description": "A date like 2026-12-31." },
+                "excitement": { "type": "integer", "description": "1 to 5 stars, or 0 to clear." },
+                "reason": { "type": "string", "description": "Why, in a sentence the user will read." } },
+                "required": ["application_id"] },
+            "annotations": { "readOnlyHint": false, "destructiveHint": false }
+        }),
     ]
 }
 
@@ -226,8 +238,90 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
                 "note": "Nothing changed yet. The user will see this in CeeVee and can approve or skip it."
             }))
         }
+        "propose_application_plan" => {
+            let id = int(args, "application_id")?;
+            let app = tracking::get(db, id).await.map_err(e)?;
+            let mut payload = json!({
+                "application_id": id, "reason": args["reason"].as_str().unwrap_or_default(),
+                "source": "mcp",
+            });
+            let mut plan = plan_of(&app);
+            for (key, label) in [
+                ("deadline", "the deadline"),
+                ("follow_up_on", "the follow-up date"),
+            ] {
+                if let Some(v) = args.get(key).filter(|v| !v.is_null()) {
+                    let v = v
+                        .as_str()
+                        .ok_or_else(|| format!("{key} must be text like 2026-12-31"))?;
+                    let day = tracking::read_date(label, Some(v)).map_err(e)?;
+                    payload[key] = json!(day.clone().unwrap_or_default());
+                    if key == "deadline" {
+                        plan.deadline = day
+                    } else {
+                        plan.follow_up_on = day
+                    }
+                }
+            }
+            if let Some(v) = args.get("excitement").filter(|v| !v.is_null()) {
+                let n = v
+                    .as_i64()
+                    .ok_or("excitement must be a whole number from 1 to 5")?;
+                payload["excitement"] = json!(n);
+                plan.excitement = if n == 0 { None } else { Some(n) };
+            }
+            if payload.get("deadline").is_none()
+                && payload.get("follow_up_on").is_none()
+                && payload.get("excitement").is_none()
+            {
+                return Err("send a deadline, a follow-up date or an excitement".into());
+            }
+            // Check the whole result up front so a bad value is refused here, not at approval.
+            tracking::validate_plan(&plan).map_err(e)?;
+            let proposal: i64 = sqlx::query_scalar(
+                "INSERT INTO proposal(kind, payload) VALUES (?, ?) RETURNING id",
+            )
+            .bind(crate::KIND_APPLICATION_PLAN)
+            .bind(payload.to_string())
+            .fetch_one(db.pool())
+            .await
+            .map_err(|x| x.to_string())?;
+            Ok(json!({
+                "queued": true,
+                "proposal_id": proposal,
+                "note": "Nothing changed yet. The user will see this in CeeVee and can approve or skip it."
+            }))
+        }
         _ => Err(format!("unknown tool {name}")),
     }
+}
+
+fn plan_of(a: &tracking::Application) -> tracking::Plan {
+    tracking::Plan {
+        deadline: a.deadline.clone(),
+        follow_up_on: a.follow_up_on.clone(),
+        excitement: a.excitement,
+    }
+}
+
+/// Carry out an approved `mcp_plan` proposal: only the fields the app asked about change.
+pub async fn apply_plan_proposal(db: &Db, payload: &Value) -> ceevee_core::Result<()> {
+    let id = payload["application_id"]
+        .as_i64()
+        .ok_or_else(|| ceevee_core::Error::Invalid("proposal has no application".into()))?;
+    let app = tracking::get(db, id).await?;
+    let mut plan = plan_of(&app);
+    if let Some(v) = payload["deadline"].as_str() {
+        plan.deadline = Some(v.to_owned()).filter(|v| !v.is_empty());
+    }
+    if let Some(v) = payload["follow_up_on"].as_str() {
+        plan.follow_up_on = Some(v.to_owned()).filter(|v| !v.is_empty());
+    }
+    if let Some(n) = payload["excitement"].as_i64() {
+        plan.excitement = if n == 0 { None } else { Some(n) };
+    }
+    tracking::set_plan(db, id, &plan).await?;
+    Ok(())
 }
 
 /// Carry out an approved `mcp_status` proposal.
