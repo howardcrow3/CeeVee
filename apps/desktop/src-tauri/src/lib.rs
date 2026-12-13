@@ -73,6 +73,7 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             feedback_cmd::send_feedback,
             feedback_cmd::feedback_email,
             updater::check_for_update,
+            updater::pending_update,
             updater::install_update,
             commands::import_linkedin_connections,
             commands::list_jobs,
@@ -276,6 +277,7 @@ pub fn run() {
             app.manage(db);
 
             tray::build(app)?;
+            updater::start(app);
             launch_at_login_default(app);
             if std::env::args().any(|a| a == "--minimized") {
                 if let Some(w) = app.get_webview_window("main") {
