@@ -379,5 +379,8 @@
  },
  "updater::install_update": {
   "exempt": "App updates are installed by the person."
+ },
+ "updater::pending_update": {
+  "exempt": "App updates are installed by the person."
  }
 }
