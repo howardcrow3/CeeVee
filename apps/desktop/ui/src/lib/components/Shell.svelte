@@ -3,6 +3,7 @@
   import { resolve } from '$app/paths';
   import { sections, isCurrent } from '$lib/nav';
   import CrashNotice from './CrashNotice.svelte';
+  import UpdateBanner from './UpdateBanner.svelte';
   import AnalyticsPanel from './AnalyticsPanel.svelte';
   import FeedbackDialog from './FeedbackDialog.svelte';
   import AccountMenu from './AccountMenu.svelte';
@@ -35,7 +36,7 @@
     </div>
     <div class="foot"><AccountMenu {canFeedback} onfeedback={() => (feedbackOpen = true)} /></div>
   </nav>
-  <main class="content"><CrashNotice /><AnalyticsPanel mode="ask" />{@render children()}</main>
+  <main class="content"><UpdateBanner /><CrashNotice /><AnalyticsPanel mode="ask" />{@render children()}</main>
 </div>
 <DownloadsPanel />
 <SettingsModal />
