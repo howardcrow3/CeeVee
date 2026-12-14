@@ -82,7 +82,7 @@ pub async fn list_job_type_matches(
 #[tauri::command]
 #[specta::specta]
 pub async fn list_jobs(db: tauri::State<'_, ceevee_db::Db>) -> Result<Vec<JobLine>, String> {
-    let rows = ceevee_search::postings::recent(&db, 200)
+    let rows = ceevee_search::postings::recent(&db, 5000)
         .await
         .map_err(|e| e.to_string())?;
     let explained = ceevee_search::categories::explanations(&db)
@@ -224,6 +224,13 @@ fn board_label(ats: &str) -> String {
         "lever" => "Lever",
         "ashby" => "Ashby",
         "workday" => "Workday",
+        "smartrecruiters" => "SmartRecruiters",
+        "workable" => "Workable",
+        "recruitee" => "Recruitee",
+        "bamboohr" => "BambooHR",
+        "breezy" => "Breezy",
+        "pinpoint" => "Pinpoint",
+        "rippling" => "Rippling",
         other => other,
     }
     .to_string()
@@ -294,6 +301,97 @@ pub async fn add_company(
         .await
         .map_err(|e| e.to_string())?;
     Ok(company_line(a.company, a.note))
+}
+
+/// What "Add a job board" did with a site, in plain words.
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct BoardResult {
+    /// A sentence for the person.
+    pub message: String,
+    /// `direct`, `feed`, `email_alert`, `extension` or `unsupported`.
+    pub method: String,
+    /// What to call the site.
+    pub name: String,
+    /// What the person does next (email alerts), one sentence each.
+    pub steps: Vec<String>,
+    /// A page to open to do those steps.
+    pub open_url: Option<String>,
+    /// Whether the browser extension can also capture this site while they browse.
+    pub extension_too: bool,
+    /// The watched company, when the site was a supported board system.
+    pub company: Option<CompanyLine>,
+}
+
+/// A site followed by email alert or browser capture.
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct FollowedBoard {
+    pub domain: String,
+    pub name: String,
+    pub method: String,
+}
+
+/// Follow any job site or saved search the best way available: read it directly, read its email
+/// alerts, or say plainly that it cannot be followed yet. The request is counted by site domain.
+#[tauri::command]
+#[specta::specta]
+pub async fn add_job_board(
+    lic: tauri::State<'_, std::sync::Arc<crate::license_cmd::Service>>,
+    db: tauri::State<'_, ceevee_db::Db>,
+    input: String,
+) -> Result<BoardResult, String> {
+    crate::license_cmd::require_write(&lic).await?;
+    let fetcher = ceevee_search::sources::HttpFetcher::new().map_err(|e| e.to_string())?;
+    let out = ceevee_search::boards::add(&db, &fetcher, &input, &ceevee_search::sources::now_iso())
+        .await
+        .map_err(|e| e.to_string())?;
+    let company = match out.company_id {
+        Some(id) => ceevee_search::companies::get(&db, id)
+            .await
+            .ok()
+            .map(|c| company_line(c, None)),
+        None => None,
+    };
+    Ok(BoardResult {
+        message: out.message,
+        method: out.plan.method.as_str().into(),
+        name: out.plan.name,
+        steps: out.plan.steps,
+        open_url: out.plan.open_url,
+        extension_too: out.plan.extension_too,
+        company,
+    })
+}
+
+/// Sites followed by email alert or browser capture.
+#[tauri::command]
+#[specta::specta]
+pub async fn list_job_boards(
+    db: tauri::State<'_, ceevee_db::Db>,
+) -> Result<Vec<FollowedBoard>, String> {
+    Ok(ceevee_search::boards::followed(&db)
+        .await
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .map(|f| FollowedBoard {
+            domain: f.domain,
+            name: f.name,
+            method: f.method.as_str().into(),
+        })
+        .collect())
+}
+
+/// Stop following a site. Jobs already found stay.
+#[tauri::command]
+#[specta::specta]
+pub async fn remove_job_board(
+    lic: tauri::State<'_, std::sync::Arc<crate::license_cmd::Service>>,
+    db: tauri::State<'_, ceevee_db::Db>,
+    domain: String,
+) -> Result<(), String> {
+    crate::license_cmd::require_write(&lic).await?;
+    ceevee_search::boards::stop_following(&db, &domain)
+        .await
+        .map_err(|e| e.to_string())
 }
 
 /// Stop watching a company. Jobs already found stay.

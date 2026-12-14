@@ -129,9 +129,9 @@ async fn confirm(
         token: token.to_string(),
         company: company.to_string(),
     };
-    let body = sources::fetch_page(fetcher, &board, 0).await.ok()?;
-    sources::parse_feed(&board, &body).ok()?;
-    Some(board)
+    sources::confirm_board(fetcher, &board)
+        .await
+        .then_some(board)
 }
 
 /// Read one page and any board it points at. Returns the board, and the careers links to follow.

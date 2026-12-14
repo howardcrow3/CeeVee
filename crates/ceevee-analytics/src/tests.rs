@@ -173,3 +173,64 @@ async fn counts_survive_a_restart() {
     b.load().await;
     assert_eq!(b.snapshot().unwrap().counts["ceevee.companies.add"].used, 1);
 }
+
+#[test]
+fn only_plain_site_domains_and_known_methods_are_kept() {
+    for ok in ["indeed.com", "jobs.example.co.uk", "a-b.io"] {
+        assert!(board_domain_ok(ok), "{ok}");
+    }
+    for bad in [
+        "https://indeed.com/jobs?q=x",
+        "indeed.com/jobs",
+        "Indeed.com",
+        "10.0.0.1",
+        "indeed.com:8080",
+        "me@indeed.com",
+        "localhost",
+        "a b.com",
+        "",
+    ] {
+        assert!(!board_domain_ok(bad), "{bad}");
+    }
+    let c = clean_boards(
+        r#"{"indeed.com":{"email_alert":2,"sneaky":5,"direct":0},"https://x.com/a":{"direct":1},"dice.com":{"unsupported":1}}"#,
+    );
+    assert_eq!(
+        serde_json::to_value(&c).unwrap(),
+        json!({"indeed.com":{"email_alert":2},"dice.com":{"unsupported":1}})
+    );
+    assert!(clean_boards("not json").is_empty());
+}
+
+#[tokio::test]
+async fn board_requests_go_out_with_the_summary_and_are_cleared() {
+    let (url, h) = capture("202 Accepted").await;
+    let a = make(&url).await;
+    a.notice_seen().await.unwrap();
+    a.db.set_setting(
+        BOARDS_KEY,
+        r#"{"indeed.com":{"email_alert":2},"evil path/x":{"direct":1}}"#,
+    )
+    .await
+    .unwrap();
+    a.send_if_due(&facts()).await;
+    let req = h.await.unwrap();
+    let body: Value = serde_json::from_str(req.split("\r\n\r\n").nth(1).unwrap()).unwrap();
+    assert_eq!(body["boards"], json!({"indeed.com": {"email_alert": 2}}));
+    assert_eq!(
+        a.db.get_setting(BOARDS_KEY).await.unwrap().as_deref(),
+        Some("")
+    );
+}
+
+#[test]
+fn board_commands_are_counted_features() {
+    assert_eq!(
+        command_feature("add_job_board"),
+        Some(("ceevee.boards.add", Signal::Used))
+    );
+    assert_eq!(
+        command_feature("list_job_boards"),
+        Some(("ceevee.boards.view", Signal::Opened))
+    );
+}

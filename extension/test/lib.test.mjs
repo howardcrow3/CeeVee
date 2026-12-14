@@ -77,3 +77,21 @@ test('a field with no visible label still gets words, never a blank', () => {
   assert.equal(L.displayLabel('  ', 'file'), 'File upload');
   assert.equal(L.displayLabel('City *', 'text'), 'City');
 });
+
+test('job cards become listings with a plain address, or nothing', () => {
+  const li = L.buildListing('linkedin', { id: '3912345678', title: 'Data Analyst Data Analyst', company: ' Acme ', location: 'Austin, TX' });
+  assert.deepEqual(li, { title: 'Data Analyst', company: 'Acme', location: 'Austin, TX', url: 'https://www.linkedin.com/jobs/view/3912345678' });
+  const ind = L.buildListing('indeed', { id: 'A1B2C3D4E5F60718', title: 'Nurse', company: 'Mercy', location: '' });
+  assert.equal(ind.url, 'https://www.indeed.com/viewjob?jk=a1b2c3d4e5f60718');
+  assert.equal(ind.location, null);
+  assert.equal(L.buildListing('linkedin', { id: 'abc', title: 'x', company: 'y' }), null);
+  assert.equal(L.buildListing('indeed', { id: 'a1b2c3d4', title: '', company: 'y' }), null);
+  assert.equal(L.buildListing('dice', { id: '3912345678', title: 'x', company: 'y' }), null);
+});
+
+test('only Indeed and LinkedIn pages are captured', () => {
+  assert.equal(L.siteOf('www.indeed.com'), 'indeed');
+  assert.equal(L.siteOf('www.linkedin.com'), 'linkedin');
+  assert.equal(L.siteOf('indeed.com.evil.example'), null);
+  assert.equal(L.siteOf('notlinkedin.com'), null);
+});

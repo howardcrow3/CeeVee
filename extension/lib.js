@@ -78,7 +78,42 @@
     return Array.from({ length: PORT_COUNT }, (_, i) => FIRST_PORT + i);
   }
 
-  const lib = { cleanLabel, pickLabel, humanize, displayLabel, controlKind, summarize, summaryText, candidatePorts };
+  /** Text from a job card, with the "Title Title" doubling some sites add for screen readers undone. */
+  function cleanText(s) {
+    const t = String(s || '').replace(/\s+/g, ' ').trim();
+    const half = Math.floor(t.length / 2);
+    if (t.length > 4 && t.length % 2 === 1 && t[half] === ' ' && t.slice(0, half) === t.slice(half + 1)) {
+      return t.slice(0, half);
+    }
+    return t;
+  }
+
+  /**
+   * One listing from a job search page, or null when it is not a job CeeVee can use. `site` is
+   * 'indeed' or 'linkedin'; `id` is the site's job id. The app checks everything again.
+   */
+  function buildListing(site, parts) {
+    const id = String(parts.id || '').trim();
+    const title = cleanText(parts.title);
+    const company = cleanText(parts.company);
+    if (!title || !company) return null;
+    let url;
+    if (site === 'linkedin' && /^\d{6,}$/.test(id)) url = `https://www.linkedin.com/jobs/view/${id}`;
+    else if (site === 'indeed' && /^[0-9a-f]{8,}$/i.test(id)) url = `https://www.indeed.com/viewjob?jk=${id.toLowerCase()}`;
+    else return null;
+    const location = cleanText(parts.location);
+    return { title: title.slice(0, 140), company: company.slice(0, 120), location: location ? location.slice(0, 120) : null, url };
+  }
+
+  /** Which site a page is on: 'indeed', 'linkedin' or null. */
+  function siteOf(hostname) {
+    const h = String(hostname || '').toLowerCase();
+    if (h === 'indeed.com' || h.endsWith('.indeed.com')) return 'indeed';
+    if (h === 'linkedin.com' || h.endsWith('.linkedin.com')) return 'linkedin';
+    return null;
+  }
+
+  const lib = { cleanLabel, pickLabel, humanize, displayLabel, controlKind, summarize, summaryText, candidatePorts, cleanText, buildListing, siteOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = lib;
   else root.CeeVeeLib = lib;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
