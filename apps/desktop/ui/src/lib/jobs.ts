@@ -72,6 +72,85 @@ export function placeText(j: Pick<JobLine, 'location'>): string {
   return j.location ?? 'Location not listed';
 }
 
+/** What a table cell shows when it has nothing to say. Rendered muted. */
+export const EMPTY_CELL = '–';
+
+/** The place for a table cell: the place, or a dash when the posting did not list one. */
+export function placeCell(j: Pick<JobLine, 'location'>): string {
+  const v = (j.location ?? '').trim();
+  return v === '' ? EMPTY_CELL : v;
+}
+
+/** The fit for a table cell: the word, or a dash when the job has not been scored. */
+export function fitCell(fit: string): string {
+  return fit === 'strong' || fit === 'possible' || fit === 'skip' ? fitWord(fit) : EMPTY_CELL;
+}
+
+/** Where a job came from, in words the person knows: Gmail, a link they added, or a search. */
+export function sourceText(source: string): string {
+  switch (source) {
+    case 'email':
+      return 'Gmail';
+    case 'manual':
+      return 'Link you added';
+    case '':
+      return EMPTY_CELL;
+    default:
+      return source.endsWith('job board') ? source : `Search: ${source}`;
+  }
+}
+
+/** "Found in your Gmail" / "Found in your Gmail and from a link you added": where the listed jobs came from. */
+export function sourcesSummary(jobs: { source: string }[]): string {
+  const names: string[] = [];
+  for (const j of jobs) {
+    const t = j.source === 'email' ? 'your Gmail' : j.source === 'manual' ? 'links you added' : 'a search';
+    if (!names.includes(t)) names.push(t);
+  }
+  if (names.length === 0) return '';
+  return `Found in ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`}`;
+}
+
+/** Whether a title looks wrong and the person should check it: empty, "Role not stated in
+ * email", or only the company's name with a word or two after it ("Toptal Network"). */
+export function titleNeedsCheck(title: string, company?: string | null): boolean {
+  const t = title.trim().toLowerCase();
+  if (t === '' || t.startsWith('role not stated')) return true;
+  const c = (company ?? '').trim().toLowerCase();
+  return c !== '' && t.startsWith(c) && t.split(/\s+/).length <= c.split(/\s+/).length + 1;
+}
+
+/** What the status column shows: a job you have not opened is New; one you opened and CeeVee
+ * tracked for you is Saved; one you opened that was only found is Seen. */
+export function statusOf(state: string, seen: boolean): 'new' | 'saved' | 'seen' {
+  if (!seen) return 'new';
+  return state === 'saved' ? 'saved' : 'seen';
+}
+
+export function statusLabel(s: 'new' | 'saved' | 'seen'): string {
+  return s === 'new' ? 'New' : s === 'saved' ? 'Saved' : 'Seen';
+}
+
+const SEEN_KEY = 'ceevee.jobs.seen';
+
+/** The ids of jobs the person has opened, kept on this machine. */
+export function loadSeen(store: Pick<Storage, 'getItem'> = localStorage): Set<number> {
+  try {
+    const v = JSON.parse(store.getItem(SEEN_KEY) ?? '[]');
+    return new Set(Array.isArray(v) ? v.filter((n): n is number => typeof n === 'number') : []);
+  } catch {
+    return new Set();
+  }
+}
+
+export function saveSeen(ids: ReadonlySet<number>, store: Pick<Storage, 'setItem'> = localStorage): void {
+  try {
+    store.setItem(SEEN_KEY, JSON.stringify([...ids].slice(-2000)));
+  } catch {
+    /* storage full or blocked: the New dots simply come back */
+  }
+}
+
 /** What to tell the person after CeeVee filled in an application form. */
 export function prepareSummary(r: { filled: number; missing: string[]; resume?: string | null; cover_letter?: string | null }): string {
   const fields = r.filled === 1 ? '1 field' : `${r.filled} fields`;
@@ -99,14 +178,14 @@ export function draftLabel(kind: string): string {
   return kind === 'cover_letter' ? 'cover letter' : 'tailored resume';
 }
 
-export type JobFilter = { state: 'all' | 'new' | 'saved'; text: string; only?: ReadonlySet<number> | null };
+export type JobFilter = { state: 'all' | 'new' | 'saved'; text: string; only?: ReadonlySet<number> | null; seen?: ReadonlySet<number> };
 
 /** Jobs matching the status chip and the typed words (title, company or place). */
 export function filterJobs<T extends Pick<JobLine, 'id' | 'title' | 'company' | 'location' | 'state'>>(jobs: T[], f: JobFilter): T[] {
   const words = f.text.toLowerCase().split(/\s+/).filter((w) => w !== '');
   return jobs.filter((j) => {
     if (f.state === 'saved' && j.state !== 'saved') return false;
-    if (f.state === 'new' && j.state === 'saved') return false;
+    if (f.state === 'new' && (f.seen ? f.seen.has(j.id) : j.state === 'saved')) return false;
     if (f.only && !f.only.has(j.id)) return false;
     const hay = `${j.title} ${j.company ?? ''} ${j.location ?? ''}`.toLowerCase();
     return words.every((w) => hay.includes(w));
