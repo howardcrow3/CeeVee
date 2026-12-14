@@ -7,7 +7,7 @@
   import { handoff } from '$lib/formchat-handoff.svelte';
   import { actionNotes, buildPrompt, jobLinkIn, wantsAction, wantsNewApplication, wantsNewJobType, focusLine, loadChatContext, contextChip, contextSummary, friendlyError, stripThink, suggestions, type ChatContext, type Turn } from '$lib/chat';
   import { openSettings } from '$lib/settings-ui.svelte';
-  import ModelSetup from './ModelSetup.svelte';
+  import { modelDownload as md } from '$lib/downloads.svelte';
   import { ai, loadAi, loadLastAnswer } from '$lib/ai-ui.svelte';
   import { answerNote, engineLabel, usesCloud } from '$lib/ai';
 
@@ -125,7 +125,9 @@
     <button onclick={() => send(draft)} disabled={thinking || draft.trim() === ''} aria-busy={thinking}>Send</button>
   </div>
 </div>
-{#if !(cloudChat && ai.view?.licensed)}<ModelSetup />{/if}
+{#if !(cloudChat && ai.view?.licensed) && md.model && !md.model.installed}
+  <p class="note" role="status">CeeVee needs additional components to chat. <a href={resolve('/welcome')}>Finish setup</a></p>
+{/if}
 {/snippet}
 
 <div class="chat" class:compact class:top={atTop}>
@@ -138,7 +140,8 @@
         {#if context.waiting > 0}
           <p><span class="dot on"></span>{context.waiting} {context.waiting === 1 ? 'item is' : 'items are'} waiting for your approval. <a href={resolve('/applications')}>See them</a></p>
         {:else if context.jobTypes.length === 0}
-          <p class="note">Add your resume and a <a href={resolve('/job-types')}>job type</a>, and CeeVee starts searching. <a href={resolve('/welcome')}>Walk me through it</a>.</p>
+          <p class="note">Let's get you set up, step by step.</p>
+          <div><a class="button" href={resolve('/welcome')}>Continue setup</a></div>
         {/if}
         <div class="chips">
           {#each suggestions(context) as s (s)}

@@ -1,11 +1,85 @@
 //! In-app updates: check the signed manifest and install on request. The
 //! public key and endpoint live in `tauri.conf.json`; update files are signed
 //! at release time with the private updater key.
+//!
+//! CeeVee checks on its own shortly after it starts and then every few hours
+//! for as long as it runs, also while the window is hidden in the tray. The
+//! window shows a banner for what the last check found (`pending_update`), so a
+//! new release is seen without pressing "Check for updates" in About.
+
+use std::sync::Mutex;
+use std::time::{Duration, SystemTime};
 
 use serde::Serialize;
 use specta::Type;
 use tauri::AppHandle;
 use tauri_plugin_updater::UpdaterExt;
+
+/// First automatic check this long after start, once the network is likely up after a login.
+const FIRST: Duration = Duration::from_secs(30);
+/// How often to look at the clock. Wall-clock time is compared, so a computer that slept
+/// through a whole interval checks within this long of waking.
+const TICK: Duration = Duration::from_secs(5 * 60);
+/// After a check that worked.
+const EVERY: Duration = Duration::from_secs(4 * 3600);
+/// After a check that failed (offline, server unreachable).
+const RETRY: Duration = Duration::from_secs(15 * 60);
+
+/// What the last check that worked found.
+static PENDING: Mutex<Option<UpdateInfo>> = Mutex::new(None);
+
+#[derive(Debug, Default, Clone, Copy)]
+struct Schedule {
+    last_try: Option<SystemTime>,
+    last_failed: bool,
+}
+
+impl Schedule {
+    fn due(&self, now: SystemTime) -> bool {
+        let Some(last) = self.last_try else {
+            return true;
+        };
+        let wait = if self.last_failed { RETRY } else { EVERY };
+        // A clock set back since the last check reads as "due", so a wrong clock never stops checks.
+        now.duration_since(last).map(|d| d >= wait).unwrap_or(true)
+    }
+
+    fn record(&mut self, now: SystemTime, ok: bool) {
+        self.last_try = Some(now);
+        self.last_failed = !ok;
+    }
+}
+
+/// Start the automatic checks. Release builds only: a development build has
+/// no published feed to compare against.
+pub fn start(app: &tauri::App) {
+    if cfg!(debug_assertions) {
+        return;
+    }
+    let handle = app.handle().clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(FIRST);
+        let mut schedule = Schedule::default();
+        loop {
+            let now = SystemTime::now();
+            if schedule.due(now) {
+                let result = tauri::async_runtime::block_on(check_for_update(handle.clone()));
+                if let Err(e) = &result {
+                    tracing::info!("automatic update check: {e}");
+                }
+                schedule.record(now, result.is_ok());
+            }
+            std::thread::sleep(TICK);
+        }
+    });
+}
+
+/// The update the last check found, if any, for the banner. Needs no network.
+#[tauri::command]
+#[specta::specta]
+pub fn pending_update() -> Option<UpdateInfo> {
+    PENDING.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
 
 #[derive(Debug, Clone, Serialize, Type)]
 pub struct UpdateInfo {
@@ -34,10 +108,12 @@ pub async fn check_for_update(app: AppHandle) -> Result<Option<UpdateInfo>, Stri
         }
         Err(e) => return Err(e.to_string()),
     };
-    Ok(update.map(|u| UpdateInfo {
+    let info = update.map(|u| UpdateInfo {
         version: u.version.clone(),
         notes: u.body.clone(),
-    }))
+    });
+    *PENDING.lock().unwrap_or_else(|e| e.into_inner()) = info.clone();
+    Ok(info)
 }
 
 /// True when the main website answers, so a failed update check is not the user's connection.
@@ -73,4 +149,48 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
         .await
         .map_err(|e| e.to_string())?;
     app.restart()
+}
+
+#[cfg(test)]
+mod schedule_tests {
+    use super::*;
+    const H: u64 = 3600;
+    fn at(secs: u64) -> SystemTime {
+        SystemTime::UNIX_EPOCH + Duration::from_secs(1_800_000_000 + secs)
+    }
+
+    #[test]
+    fn first_check_is_due_at_once() {
+        assert!(Schedule::default().due(at(0)));
+    }
+
+    #[test]
+    fn good_check_waits_four_hours() {
+        let mut s = Schedule::default();
+        s.record(at(0), true);
+        assert!(!s.due(at(4 * H - 1)));
+        assert!(s.due(at(4 * H)));
+    }
+
+    #[test]
+    fn failed_check_is_retried_soon() {
+        let mut s = Schedule::default();
+        s.record(at(0), false);
+        assert!(!s.due(at(14 * 60)));
+        assert!(s.due(at(15 * 60)));
+    }
+
+    #[test]
+    fn computer_that_slept_checks_on_waking() {
+        let mut s = Schedule::default();
+        s.record(at(0), true);
+        assert!(s.due(at(3 * 24 * H)));
+    }
+
+    #[test]
+    fn clock_set_back_does_not_stop_checks() {
+        let mut s = Schedule::default();
+        s.record(at(10 * H), true);
+        assert!(s.due(at(0)));
+    }
 }

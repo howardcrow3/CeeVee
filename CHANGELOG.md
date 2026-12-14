@@ -5,11 +5,14 @@ User-facing notes, one section per release. The release workflow copies the sect
 ## Unreleased
 
 - AI apps can now ask CeeVee to set an application's deadline, follow-up date or stars. Nothing changes until you approve it in the approvals list.
-- Applications: give each application a deadline, a follow-up date and 1 to 5 stars for how excited you are. In the list view they are fields on each row; a follow-up that has come is highlighted, and the board card shows them. They are also in the CSV export. AI apps can read them, and ask which applications are due.
-- Applications: press Export CSV to save every application as a spreadsheet file (company, job title, status, applied and interview dates, place, link). The file imports back into CeeVee, and into other trackers, without losing a row. AI apps can ask for the same list through the local connection.
+- New setup wizard: the first time you open CeeVee it shows the license terms (accept to continue), then walks you through AI setup, Gmail, a job type and your resume. The additional components CeeVee needs start installing in the background as soon as you accept, so you can keep going; progress is under the download button at the top right. The home screen's Continue setup button brings you back. The download button is now a glowing pill with a progress ring and percentage while something downloads, and an arrow flies to it when a download starts.
+- CeeVee no longer names the AI model; it says additional components are needed, with the size.
+- Turtlebox apps now share the same components folder, so they are installed once. Components CeeVee already downloaded are moved there automatically.
 
 ## 0.2.1
 
+- CeeVee now checks for updates on its own, also while it sits in the tray, and shows a banner with Install and restart when a new version is ready. Before, it only looked when you pressed Check for updates in Settings, About.
+- Applications: press Export CSV to save every application as a spreadsheet file (company, job title, status, applied and interview dates, place, link). The file imports back into CeeVee, and into other trackers, without losing a row. AI apps can ask for the same list through the local connection.
 - When CeeVee finds an update, Settings, About now shows what is new in that version before you install it.
 
 ## 0.2.0

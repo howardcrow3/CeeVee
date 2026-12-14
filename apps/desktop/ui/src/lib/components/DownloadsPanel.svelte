@@ -8,6 +8,14 @@
   let query = $state('');
   let root: HTMLElement | undefined = $state();
 
+  // Overall progress of the running downloads, so the button itself shows how far along they are.
+  let pct = $derived.by(() => {
+    const run = view.items.filter((i) => i.state === 'running' || i.state === 'queued');
+    const total = run.reduce((n, i) => n + i.total, 0);
+    if (total <= 0) return 0;
+    return Math.min(100, Math.floor((run.reduce((n, i) => n + i.done, 0) / total) * 100));
+  });
+
   let ongoing = $derived(view.items.filter((i) => ['queued', 'running', 'paused'].includes(i.state) && matches(i, query)));
   let completed = $derived(
     view.items.filter((i) => !['queued', 'running', 'paused'].includes(i.state) && matches(i, query)).sort((a, b) => b.finishedAt - a.finishedAt)
@@ -29,9 +37,14 @@
 
 {#if view.items.length > 0}
   <div class="tb-dl-anchor" bind:this={root}>
-    <button type="button" class="tb-dl-btn" aria-expanded={open} aria-haspopup="dialog" aria-label="Downloads, {view.active} active" title="Downloads" onclick={() => (open = !open)}>
-      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10" /></svg>
-      {#if view.active > 0}<span class="tb-dl-badge">{view.active}</span>{/if}
+    <button type="button" class="tb-dl-btn" data-active={view.active > 0} aria-expanded={open} aria-haspopup="dialog" aria-label="Downloads, {view.active} active" title="Downloads" onclick={() => (open = !open)}>
+      {#if view.active > 0}
+        <svg class="tb-dl-ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="tb-dl-track" cx="18" cy="18" r="15" /><circle class="tb-dl-fill" cx="18" cy="18" r="15" pathLength="100" stroke-dasharray="{pct} 100" /></svg>
+        <svg class="tb-dl-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10" /></svg>
+        <span class="tb-dl-pct">{pct}%</span>
+      {:else}
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10" /></svg>
+      {/if}
     </button>
     {#if open}
       <div class="tb-dl" role="dialog" aria-label="Downloads">

@@ -5,16 +5,21 @@
   import { googleAccount, foundTitle, foundStatusWord } from '$lib/inbox';
   import { stepStates, progressWord, companiesOf, foundCelebration, markOnboardingFinished, type StepId } from '$lib/onboarding';
   import { chatPane, toggleChatPane } from '$lib/chat-ui.svelte';
-  import ModelSetup from '$lib/components/ModelSetup.svelte';
+  import { modelDownload as md } from '$lib/downloads.svelte';
+  import { sizeText } from '$lib/models';
   import AiChoice from '$lib/components/AiChoice.svelte';
   import { ai, loadAi } from '$lib/ai-ui.svelte';
   import { aiStepDone, cloudReady } from '$lib/ai';
+  import { acceptTerms, termsAccepted, termsPoints } from '$lib/terms';
   import GoogleSignIn from '$lib/components/GoogleSignIn.svelte';
   import ResumeImport from '$lib/components/ResumeImport.svelte';
 
   let accounts = $state<MailAccountLine[]>([]);
-  let modelInstalled = $state(false);
+  let hasJobType = $state(false);
   let resumeSaved = $state(false);
+  let termsDone = $state(termsAccepted());
+  let agreed = $state(false);
+  let started = false;
 
   // Step 1 payoff
   let found = $state<FoundJob[]>([]);
@@ -25,16 +30,30 @@
   // Step 2 payoff
   let chatOn = $state(false);
 
+  // The components download in the background, so the step counts as done once they are installing.
+  const componentsOnTheWay = $derived(!!md.model?.installed || !!md.progress?.running);
+  const componentsDone = $derived(!!md.model?.installed);
+
   const done = $derived<Record<StepId, boolean>>({
+    terms: termsDone,
     gmail: googleAccount(accounts) !== undefined,
-    model: aiStepDone(ai.view?.settings ?? null, ai.view?.licensed ?? false, modelInstalled),
+    model: aiStepDone(ai.view?.settings ?? null, ai.view?.licensed ?? false, componentsOnTheWay),
+    jobtype: hasJobType,
     resume: resumeSaved
   });
   const steps = $derived(stepStates(done));
   const stateOf = (id: StepId) => steps.find((s) => s.id === id)?.state ?? 'todo';
   // Without an activated license the cloud can't answer, so the local download stays on offer.
   const cloud = $derived(cloudReady(ai.view?.settings ?? null, ai.view?.licensed ?? false));
-  const allDone = $derived(done.gmail && done.model && done.resume);
+  const allDone = $derived(done.gmail && done.model && done.jobtype && done.resume);
+
+  // Choosing the cloud in this wizard makes a download we started unnecessary.
+  $effect(() => {
+    if (started && cloud && md.progress?.running) {
+      started = false;
+      void md.cancel();
+    }
+  });
 
   async function loadAccounts() {
     const r = await commands.listMailAccounts();
@@ -73,8 +92,28 @@
     else scanError = r.error;
   }
 
-  function modelReady() {
-    modelInstalled = true;
+  async function accept(e: MouseEvent) {
+    const from = e.currentTarget as HTMLElement;
+    acceptTerms();
+    termsDone = true;
+    await startComponents(from);
+  }
+
+  /** Start installing the components right away, in the background, unless the cloud already covers the AI. */
+  async function startComponents(from?: HTMLElement | null) {
+    await Promise.all([loadAi(), md.load()]);
+    if (cloud || !md.model || md.model.installed || md.progress?.running) return;
+    await md.start(from);
+    started = true;
+  }
+
+  async function loadJobTypes() {
+    const r = await commands.listCategories();
+    if (r.status === 'ok') hasJobType = r.data.length > 0;
+  }
+
+  function readTerms() {
+    void commands.openInfoPage('terms');
   }
 
   function turnOnChat() {
@@ -88,6 +127,8 @@
 
   onMount(async () => {
     loadAi();
+    void loadJobTypes();
+    if (termsDone) void startComponents();
     await loadAccounts();
     if (done.gmail) await loadFound();
   });
@@ -95,14 +136,57 @@
 
 <span class="label">Welcome</span>
 <h1>Get CeeVee working for you</h1>
-<p class="note">Three quick steps. Each one gives you something back right away. {progressWord(done)}.</p>
+<p class="note">A few quick steps. Each one gives you something back right away. {progressWord(done)}.</p>
 
 <ol class="steps">
-  <li class="step" data-state={stateOf('gmail')}>
-    <header><span class="num">{done.gmail ? '✓' : '1'}</span><h2>Sign in with Gmail</h2></header>
+  <li class="step" data-state={stateOf('terms')}>
+    <header><span class="num">{done.terms ? '✓' : '1'}</span><h2>Review the license terms</h2></header>
+    {#if done.terms}
+      <p class="note">You accepted the terms. You can read them any time from About in Settings.</p>
+    {:else}
+      <ul class="plain terms">
+        {#each termsPoints as t (t.title)}<li><span><b>{t.title}.</b> {t.text}</span></li>{/each}
+      </ul>
+      <p class="note"><button type="button" class="ghost" onclick={readTerms}>Read the full terms</button></p>
+      <label class="agree"><input type="checkbox" bind:checked={agreed} /> I have read and accept the license terms</label>
+      <div class="row"><button onclick={accept} disabled={!agreed}>Accept and continue</button></div>
+    {/if}
+  </li>
+
+  <li class="step" data-state={stateOf('model')} inert={!termsDone}>
+    <header><span class="num">{done.model ? '✓' : '2'}</span><h2>Choose where CeeVee writes and scores</h2></header>
+    <p>CeeVee tailors your resume to each job, drafts cover letters and scores how well a listing fits you. Choose where that happens.</p>
+    <AiChoice setup />
+    {#if !cloud}
+      {#if componentsDone}
+        <p class="note" role="status">The additional components are installed.</p>
+      {:else if md.progress?.error || md.loadError}
+        <p role="alert">{md.progress?.error || md.loadError}</p>
+        <div class="row"><button onclick={(e) => md.start(e.currentTarget)}>Try the install again</button></div>
+      {:else if md.progress?.running}
+        <p class="note" role="status">Installing additional components in the background. Carry on with the next steps; progress is under the download button at the top right.</p>
+      {:else if md.model}
+        <div class="row"><button onclick={(e) => md.start(e.currentTarget)}>Install components ({sizeText(md.model.size_mb)})</button></div>
+      {/if}
+    {/if}
+    {#if done.model}
+      <div class="payoff" role="status">
+        <strong>🎉 {cloud ? 'Turtle AI cloud is on.' : componentsDone ? 'The local AI is ready.' : 'The local AI is on its way.'}</strong>
+        {#if chatOn || chatPane.open}
+          <p>Chat is on. Open any page and ask CeeVee about your jobs and applications.</p>
+        {:else}
+          <p>Switch on the chat window to talk to it from any page.</p>
+          <div class="row"><button onclick={turnOnChat}>Turn on chat</button></div>
+        {/if}
+      </div>
+    {/if}
+  </li>
+
+  <li class="step" data-state={stateOf('gmail')} inert={!termsDone}>
+    <header><span class="num">{done.gmail ? '✓' : '3'}</span><h2>Sign in with Gmail</h2></header>
     <p>CeeVee reads your recent mail for recruiter and employer messages, and fills in the jobs you are already working on. Read-only: it never sends, changes or deletes anything.</p>
     <GoogleSignIn onchange={onSignedIn} />
-    <p class="note">Google may say CeeVee is not verified yet while its review finishes. Choose Advanced, then Continue to CeeVee. You can also add any email account in Settings.</p>
+    <p class="note">You can also add any email account in Settings.</p>
     {#if scanning}<p role="status">Looking through your mail for jobs…</p>{/if}
     {#if scanned || found.length}
       <div class="payoff" role="status">
@@ -129,34 +213,24 @@
     {#if scanError}<p role="alert">{scanError}</p>{/if}
   </li>
 
-  <li class="step" data-state={stateOf('model')}>
-    <header><span class="num">{done.model ? '✓' : '2'}</span><h2>Choose where CeeVee writes and scores</h2></header>
-    <p>CeeVee tailors your resume to each job, drafts cover letters and scores how well a listing fits you. Choose where that happens.</p>
-    <AiChoice setup />
-    {#if !cloud}<ModelSetup onready={modelReady} />{/if}
-    {#if done.model}
-      <div class="payoff" role="status">
-        <strong>🎉 {cloud ? 'Turtle AI cloud is on.' : 'The local AI is ready.'}</strong>
-        {#if chatOn || chatPane.open}
-          <p>Chat is on. Open any page and ask CeeVee about your jobs and applications.</p>
-        {:else}
-          <p>Switch on the chat window to talk to it from any page.</p>
-          <div class="row"><button onclick={turnOnChat}>Turn on chat</button></div>
-        {/if}
-      </div>
-    {/if}
+  <li class="step" data-state={stateOf('jobtype')} inert={!termsDone}>
+    <header><span class="num">{done.jobtype ? '✓' : '4'}</span><h2>Add a job type</h2></header>
+    <p>A job type says what you are looking for, such as a role and level. CeeVee searches for it and alerts you to new jobs.</p>
+    <div class="row"><a class="button" href={resolve('/job-types')}>{done.jobtype ? 'Review job types' : 'Add a job type'}</a></div>
+    <p class="note">Your setup stays here; come back to <a href={resolve('/welcome')}>setup</a> any time.</p>
   </li>
 
-  <li class="step" data-state={stateOf('resume')}>
-    <header><span class="num">{done.resume ? '✓' : '3'}</span><h2>Add your resume</h2></header>
+  <li class="step" data-state={stateOf('resume')} inert={!termsDone}>
+    <header><span class="num">{done.resume ? '✓' : '5'}</span><h2>Add your resume</h2></header>
     <p>Upload it and CeeVee shows what it found, you pick what goes into your profile, then the AI gives you feedback on it.</p>
-    {#if !done.model}<p class="note">Reading your resume needs the AI from step 2.</p>{/if}
-    <ResumeImport onsaved={() => (resumeSaved = true)} />
+    {#if !cloud && !componentsDone}<p class="note" role="status">Reading your resume needs the additional components from step 2. They are still installing; watch the download button at the top right, then come back here.</p>{/if}
+    {#if cloud || componentsDone}<ResumeImport onsaved={() => (resumeSaved = true)} />{/if}
   </li>
 </ol>
 
 <div class="row foot">
-  {#if allDone}<a class="button" href={resolve('/')} onclick={finish}>You are set. Start in chat</a>
+  {#if !termsDone}<span class="note">Accept the terms to continue.</span>
+  {:else if allDone}<a class="button" href={resolve('/')} onclick={finish}>You are set. Start in chat</a>
   {:else}<a href={resolve('/')} onclick={finish}>Skip for now</a>{/if}
   <span class="note">Next: add a <a href={resolve('/job-types')}>job type</a>, and your LinkedIn <a href={resolve('/network')}>connections</a>.</span>
 </div>
@@ -176,6 +250,8 @@
   ul.plain li { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
   .payoff { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px 16px; background: var(--selected); }
   .payoff p { margin: 0; }
+  ul.terms { gap: 6px; }
+  .agree { display: flex; gap: 8px; align-items: center; font-size: 13px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip { height: 22px; line-height: 22px; padding: 0 10px; border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--line); font-size: 12px; }
 </style>

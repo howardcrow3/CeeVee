@@ -76,6 +76,8 @@ export const commands = {
 	feedbackEmail: () => typedError<string | null, string>(__TAURI_INVOKE("feedback_email")),
 	/**  Ask the update server whether a newer version exists. */
 	checkForUpdate: () => typedError<UpdateInfo_Serialize | null, string>(__TAURI_INVOKE("check_for_update")),
+	/**  The update the last check found, if any, for the banner. Needs no network. */
+	pendingUpdate: () => __TAURI_INVOKE<UpdateInfo_Serialize | null>("pending_update"),
 	/**  Download, verify (signature) and install the newest version, then restart. */
 	installUpdate: () => typedError<null, string>(__TAURI_INVOKE("install_update")),
 	/**  Import the text of LinkedIn's Connections.csv. */

@@ -3,6 +3,7 @@ import type { DownloadProgress, ModelStatus } from '$lib/bindings';
 import { createDownloads } from '$lib/turtlebox/tb-downloads.js';
 import type { DownloadItem } from '$lib/turtlebox/tb-downloads.js';
 import { modelItem, type Intent } from '$lib/models';
+import { flyToDownloads } from '$lib/turtlebox/tb-fly.js';
 
 /** The one download state for this window. The toolbar panel, the setup card and Settings all read it. */
 export const downloads = createDownloads();
@@ -76,7 +77,8 @@ class ModelDownload {
     });
   }
 
-  async start() {
+  /** `from` is the button or step the person pressed; an arrow flies from it to the Downloads button. */
+  async start(from?: HTMLElement | null) {
     if (!this.model) return;
     this.loadError = '';
     this.intent = 'none';
@@ -89,6 +91,7 @@ class ModelDownload {
     this.poll();
     this.progress = await commands.modelProgress();
     this.publish();
+    flyToDownloads(from);
   }
 
   /** The backend keeps what it fetched, so pausing is a cancel that remembers you meant to come back. */

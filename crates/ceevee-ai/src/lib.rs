@@ -13,6 +13,7 @@ pub mod grammar;
 pub mod hardware;
 #[cfg(feature = "llama")]
 pub mod llama;
+pub mod shared;
 pub mod task;
 pub mod think;
 pub mod validate;

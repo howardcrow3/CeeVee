@@ -36,11 +36,11 @@
   <h2>Local AI</h2>
   {#if model}
     <p class="note">
-      This computer has {model.ram_gb} GB of memory. CeeVee recommends {model.name}
-      ({sizeText(model.size_mb)}). It runs on your computer and nothing you write leaves it.
+      This computer has {model.ram_gb} GB of memory. CeeVee needs additional components
+      ({sizeText(model.size_mb)}) for the AI on this computer. They run here and nothing you write leaves it. Other Turtlebox apps share them.
     </p>
     {#if model.installed}
-      <p><span class="dot on"></span>{model.name} is installed.</p>
+      <p><span class="dot on"></span>The additional components are installed.</p>
       <div class="row">
         <input aria-label="Ask the model" placeholder="Ask it something to try it out" bind:value={ask} />
         <button onclick={tryModel} disabled={asking || ask.trim() === ''} aria-busy={asking}>{asking ? 'Thinking…' : 'Ask'}</button>
@@ -49,7 +49,7 @@
     {:else if item && item.state !== 'done'}
       <div class="tb-dl-card"><DownloadRow {item} /></div>
     {:else}
-      <div class="row"><button onclick={() => md.start()}>Download {model.name}</button></div>
+      <div class="row"><button onclick={(e) => md.start(e.currentTarget)}>Install components ({sizeText(model.size_mb)})</button></div>
       {#if progress?.error || md.loadError}<p role="alert">{progress?.error || md.loadError}</p>{/if}
     {/if}
   {/if}
