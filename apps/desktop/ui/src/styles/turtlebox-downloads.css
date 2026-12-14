@@ -32,3 +32,11 @@
 /* Inline card: the same row in a screen (onboarding, settings) instead of the popover. Same state, same words. */
 .tb-dl-card{border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);padding:0 12px}
 .tb-dl-card .tb-dl-item{border-top:0}
+
+/* Active downloads: the arrow bobs and a ring turns around the button, so a running download is noticed. */
+.tb-dl-btn[data-active="true"]{color:var(--ink)}
+.tb-dl-btn[data-active="true"]::before{content:"";position:absolute;inset:1px;border-radius:50%;border:1.5px solid transparent;border-top-color:var(--accent);animation:tb-dl-spin 1s linear infinite;pointer-events:none}
+.tb-dl-btn[data-active="true"] svg{animation:tb-dl-bob 1.2s ease-in-out infinite}
+@keyframes tb-dl-spin{to{transform:rotate(360deg)}}
+@keyframes tb-dl-bob{0%,100%{transform:translateY(-1px)}50%{transform:translateY(1.5px)}}
+@media (prefers-reduced-motion:reduce){.tb-dl-btn[data-active="true"]::before,.tb-dl-btn[data-active="true"] svg{animation:none}.tb-dl-btn[data-active="true"]::before{border-color:var(--accent)}}

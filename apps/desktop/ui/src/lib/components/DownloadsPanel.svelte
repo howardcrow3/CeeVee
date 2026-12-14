@@ -29,7 +29,7 @@
 
 {#if view.items.length > 0}
   <div class="tb-dl-anchor" bind:this={root}>
-    <button type="button" class="tb-dl-btn" aria-expanded={open} aria-haspopup="dialog" aria-label="Downloads, {view.active} active" title="Downloads" onclick={() => (open = !open)}>
+    <button type="button" class="tb-dl-btn" data-active={view.active > 0} aria-expanded={open} aria-haspopup="dialog" aria-label="Downloads, {view.active} active" title="Downloads" onclick={() => (open = !open)}>
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10" /></svg>
       {#if view.active > 0}<span class="tb-dl-badge">{view.active}</span>{/if}
     </button>
