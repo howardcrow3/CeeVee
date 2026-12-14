@@ -149,7 +149,9 @@ pub fn extension_status(state: tauri::State<'_, ExtensionState>) -> ExtensionVie
                 connected: u32::try_from(b.connected()).unwrap_or(u32::MAX),
                 pending_id: p.as_ref().map(|p| p.id.clone()).unwrap_or_default(),
                 pending_browser: p.map(|p| p.browser).unwrap_or_default(),
-                last_seen_secs: b.last_seen_secs().map(|s| u32::try_from(s).unwrap_or(u32::MAX)),
+                last_seen_secs: b
+                    .last_seen_secs()
+                    .map(|s| u32::try_from(s).unwrap_or(u32::MAX)),
                 store_url: STORE_URL.into(),
             }
         }
