@@ -2,6 +2,7 @@
   import { onDestroy, onMount } from 'svelte';
   import { commands, type MailAccountLine } from '$lib/bindings';
   import { googleAccount } from '$lib/inbox';
+  import { unverifiedHeadsUp } from '$lib/google';
 
   let { onchange, compact = false, onsettings }: { onchange?: () => void; compact?: boolean; onsettings?: () => void } = $props();
 
@@ -12,6 +13,7 @@
   let timer: number | undefined;
 
   const signedIn = $derived(googleAccount(accounts));
+  const headsUp = unverifiedHeadsUp();
 
   async function load() {
     const r = await commands.listMailAccounts();
@@ -69,6 +71,16 @@
       <p class="who"><b>Signed in with Google</b><br />{signedIn.address}</p>
       {#if onsettings}<button class="ghost" onclick={onsettings}>Sign out in Settings</button>{/if}
     {:else if signedIn}<p><b>Signed in with Google</b> as {signedIn.address}.</p>{/if}
+    {#if headsUp && !(signedIn && compact)}
+      <div class="heads-up" role="note">
+        {#if compact}
+          <p>{headsUp.short}</p>
+        {:else}
+          <p><b>{headsUp.title}.</b> {headsUp.body}</p>
+          <p>{headsUp.steps}</p>
+        {/if}
+      </div>
+    {/if}
     <div class="row">
       {#if signedIn && compact}
         <!-- Signed in: the menu shows the account and a way to sign out. -->
@@ -94,6 +106,9 @@
 <style>
   .box { display: flex; flex-direction: column; gap: 8px; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .heads-up { border: 1px solid var(--line, #c9cdd2); border-radius: var(--r-md, 8px); padding: 8px 10px; font-size: 12px; color: var(--body); }
+  .heads-up p { margin: 0; }
+  .heads-up p + p { margin-top: 4px; }
   .who { margin: 0; font-size: 12px; color: var(--body); overflow-wrap: anywhere; }
   b { color: var(--ink); font-weight: 500; }
   /* Google's sign-in button: white with a grey outline in light, near black in dark. */
