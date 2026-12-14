@@ -82,7 +82,7 @@
     <section class="card">
       <h3>Add Turtle AI for CeeVee</h3>
       <p class="note">{status.plan === 'trial' ? 'You are on the free trial credits.' : 'Your free cloud credits are used.'} Keep the cloud with Turtle AI for CeeVee: 1,000 credits a month for {CEEVEE_PLAN.monthly} a month or {CEEVEE_PLAN.yearly} a year. Cancel any time and AI keeps working on this computer.</p>
-      <p class="note">Already have Golden with Turtle AI? It covers CeeVee too. Buy with the same email and it shows up here.</p>
+      <p class="note">Buy with the email you bought CeeVee with and it shows up here. It is for CeeVee only; Golden has its own Turtle AI add-on.</p>
       <div><button onclick={() => commands.openTurtleAiPage()}>See Turtle AI plans</button></div>
     </section>
   {/if}

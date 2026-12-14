@@ -3,7 +3,7 @@ import type { AiSettings_Serialize as AiSettings, CloudStatus_Serialize as Cloud
 /** Requests above this many credits show their cost before anything is sent. */
 export const COST_NOTE_FROM = 10;
 
-/** Turtle AI for CeeVee, offered to accounts without Golden. Golden's Turtle AI covers CeeVee too. */
+/** Turtle AI for CeeVee, CeeVee's own add-on. Each app has its own; Golden's does not cover CeeVee. */
 export const CEEVEE_PLAN = { monthly: '$4.97', yearly: '$49.97' } as const;
 
 const number = new Intl.NumberFormat('en-US');
