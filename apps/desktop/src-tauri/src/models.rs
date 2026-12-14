@@ -42,7 +42,8 @@ const APP_ID: &str = "ceevee";
 /// The model folder shared by every Turtlebox app (`studio.turtlebox/models` under the platform
 /// data directory). Models CeeVee kept in its own folder are moved there the first time.
 fn models_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    let shared = ceevee_ai::shared::shared_models_dir(&app.path().data_dir().map_err(|e| e.to_string())?);
+    let shared =
+        ceevee_ai::shared::shared_models_dir(&app.path().data_dir().map_err(|e| e.to_string())?);
     let old = app
         .path()
         .app_data_dir()
@@ -111,7 +112,8 @@ pub async fn start_model_download(
         })
         .await;
         if result.is_ok() {
-            let _ = ceevee_ai::shared::register_use(&dir, APP_ID, std::slice::from_ref(&entry.file));
+            let _ =
+                ceevee_ai::shared::register_use(&dir, APP_ID, std::slice::from_ref(&entry.file));
         }
         if let Err(e) = result {
             if !st.cancel.load(Ordering::SeqCst) {
