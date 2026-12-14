@@ -2,6 +2,7 @@
   import { onMount, onDestroy } from 'svelte';
   import { listen, type UnlistenFn } from '@tauri-apps/api/event';
   import { commands } from '$lib/bindings';
+  import { licenseUi } from '$lib/license-ui.svelte';
   import { canActivate, keyFromInput, statusText, type LicenseView } from '$lib/license';
 
   let view = $state<LicenseView | null>(null);
@@ -12,17 +13,27 @@
 
   async function refresh() {
     const r = await commands.licenseStatus();
-    if (r.status === 'ok') view = r.data;
-    else error = r.error;
+    if (r.status === 'ok') {
+      view = r.data;
+      licenseUi.view = r.data;
+    } else error = r.error;
   }
 
   async function activate() {
     busy = true;
     message = '';
     error = '';
-    const r = await commands.activateLicense(keyFromInput(input));
+    let r;
+    try {
+      r = await commands.activateLicense(keyFromInput(input));
+    } catch (e) {
+      error = `Could not activate: ${String(e)}`;
+      busy = false;
+      return;
+    }
     if (r.status === 'ok') {
       view = r.data;
+      licenseUi.view = r.data; // the Account pill follows right away
       input = '';
       message = 'Activated. Thank you!';
     } else error = r.error;
@@ -36,6 +47,7 @@
     const r = await commands.deactivateLicense();
     if (r.status === 'ok') {
       view = r.data;
+      licenseUi.view = r.data;
       message = 'This computer was removed from your license. You can use the seat on another computer.';
     } else error = r.error;
     busy = false;
