@@ -12,8 +12,8 @@ use serde::Serialize;
 use specta::Type;
 use tauri::Manager;
 
-/// Where "Add Turtle AI" goes. The storefront shows Turtle AI for CeeVee ($4.97 a month or
-/// $49.97 a year) to accounts without Golden, and says Golden's Turtle AI already covers CeeVee.
+/// Where "Add Turtle AI" goes: the storefront page for Turtle AI for CeeVee ($4.97 a month or
+/// $49.97 a year), CeeVee's own add-on (Golden's Turtle AI add-on does not cover CeeVee).
 pub const TURTLE_AI_URL: &str = "https://turtlebox.studio/ceevee/turtle-ai?from=app";
 
 /// Signs with the same per-install keychain key "Send feedback" uses.

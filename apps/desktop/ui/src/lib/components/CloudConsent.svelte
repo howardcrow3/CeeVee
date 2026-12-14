@@ -62,7 +62,7 @@
     </div>
   </div>
   {#if hideContact}<p class="note">CeeVee also hides other phone numbers and street addresses it recognises in your resume, but it can't catch every format, so check your resume if that matters to you.</p>{/if}
-  <p class="note">Turtle AI cloud starts with 50 free credits. After that it comes with Turtle AI for CeeVee ($4.97 a month), or with Golden's Turtle AI if you have it. When credits run out, CeeVee uses this computer until the month resets.</p>
+  <p class="note">Turtle AI cloud starts with 50 free credits. After that it comes with Turtle AI for CeeVee ($4.97 a month), CeeVee's own add-on. When credits run out, CeeVee uses this computer until the month resets.</p>
   <div class="actions">
     <button class="ghost" onclick={decline}>Keep it on this computer</button>
     <button onclick={accept}>Turn on cloud AI</button>
