@@ -224,6 +224,13 @@ fn board_label(ats: &str) -> String {
         "lever" => "Lever",
         "ashby" => "Ashby",
         "workday" => "Workday",
+        "smartrecruiters" => "SmartRecruiters",
+        "workable" => "Workable",
+        "recruitee" => "Recruitee",
+        "bamboohr" => "BambooHR",
+        "breezy" => "Breezy",
+        "pinpoint" => "Pinpoint",
+        "rippling" => "Rippling",
         other => other,
     }
     .to_string()

@@ -22,6 +22,38 @@ pub enum BoardKind {
     Ashby,
     /// Token is `tenant:N:site`, as in `tenant.wdN.myworkdayjobs.com/site`.
     Workday,
+    /// Token is the company id in `jobs.smartrecruiters.com/<id>`.
+    #[serde(rename = "smartrecruiters")]
+    SmartRecruiters,
+    /// Token is the account name in `apply.workable.com/<name>`.
+    Workable,
+    /// Token is the subdomain in `<name>.recruitee.com`.
+    Recruitee,
+    /// Token is the subdomain in `<name>.bamboohr.com`.
+    Bamboohr,
+    /// Token is the subdomain in `<name>.breezy.hr`.
+    Breezy,
+    /// Token is the subdomain in `<name>.pinpointhq.com`.
+    Pinpoint,
+    /// Token is the company name in `ats.rippling.com/<name>/jobs`.
+    Rippling,
+}
+
+impl BoardKind {
+    /// Every board system CeeVee reads.
+    pub const ALL: [BoardKind; 11] = [
+        Self::Greenhouse,
+        Self::Lever,
+        Self::Ashby,
+        Self::Workday,
+        Self::SmartRecruiters,
+        Self::Workable,
+        Self::Recruitee,
+        Self::Bamboohr,
+        Self::Breezy,
+        Self::Pinpoint,
+        Self::Rippling,
+    ];
 }
 
 /// One company's public board.
@@ -41,16 +73,17 @@ impl BoardKind {
             Self::Lever => "lever",
             Self::Ashby => "ashby",
             Self::Workday => "workday",
+            Self::SmartRecruiters => "smartrecruiters",
+            Self::Workable => "workable",
+            Self::Recruitee => "recruitee",
+            Self::Bamboohr => "bamboohr",
+            Self::Breezy => "breezy",
+            Self::Pinpoint => "pinpoint",
+            Self::Rippling => "rippling",
         }
     }
     pub fn parse(s: &str) -> Option<Self> {
-        match s {
-            "greenhouse" => Some(Self::Greenhouse),
-            "lever" => Some(Self::Lever),
-            "ashby" => Some(Self::Ashby),
-            "workday" => Some(Self::Workday),
-            _ => None,
-        }
+        Self::ALL.into_iter().find(|k| k.as_str() == s)
     }
 }
 
@@ -69,15 +102,23 @@ impl Board {
                 ),
                 None => String::new(),
             },
+            BoardKind::SmartRecruiters => {
+                format!("https://api.smartrecruiters.com/v1/companies/{t}/postings?limit=100")
+            }
+            BoardKind::Workable => {
+                format!("https://apply.workable.com/api/v1/widget/accounts/{t}?details=true")
+            }
+            BoardKind::Recruitee => format!("https://{t}.recruitee.com/api/offers/"),
+            BoardKind::Bamboohr => format!("https://{t}.bamboohr.com/careers/list"),
+            BoardKind::Breezy => format!("https://{t}.breezy.hr/json"),
+            BoardKind::Pinpoint => format!("https://{t}.pinpointhq.com/postings.json"),
+            BoardKind::Rippling => {
+                format!("https://api.rippling.com/platform/api/ats/v1/board/{t}/jobs")
+            }
         }
     }
     fn source(&self) -> &'static str {
-        match self.kind {
-            BoardKind::Greenhouse => "greenhouse",
-            BoardKind::Lever => "lever",
-            BoardKind::Ashby => "ashby",
-            BoardKind::Workday => "workday",
-        }
+        self.kind.as_str()
     }
 
     /// The JSON body to send for one page of a Workday list. Other boards are read with a plain GET.
@@ -229,8 +270,195 @@ pub fn parse_feed(board: &Board, json: &str) -> Result<Vec<NewPosting>> {
                 });
             }
         }
+        BoardKind::SmartRecruiters => {
+            let jobs = v
+                .get("content")
+                .and_then(Value::as_array)
+                .ok_or_else(|| Error::Invalid("SmartRecruiters feed has no jobs list".into()))?;
+            for j in jobs {
+                let (Some(title), Some(id)) = (text(j, "name"), text(j, "id")) else {
+                    continue;
+                };
+                let loc = j.get("location");
+                let place: Vec<String> = ["city", "region", "country"]
+                    .iter()
+                    .filter_map(|k| loc.and_then(|l| text(l, k)))
+                    .collect();
+                out.push(NewPosting {
+                    source: board.source().into(),
+                    url: format!("https://jobs.smartrecruiters.com/{}/{id}", board.token),
+                    company: board.company.clone(),
+                    title,
+                    location: (!place.is_empty()).then(|| place.join(", ")),
+                    ..NewPosting::default()
+                });
+            }
+        }
+        BoardKind::Workable => {
+            let jobs = v
+                .get("jobs")
+                .and_then(Value::as_array)
+                .ok_or_else(|| Error::Invalid("Workable feed has no jobs list".into()))?;
+            for j in jobs {
+                let (Some(title), Some(url)) = (
+                    text(j, "title"),
+                    text(j, "url").or_else(|| text(j, "shortlink")),
+                ) else {
+                    continue;
+                };
+                let place: Vec<String> = ["city", "state", "country"]
+                    .iter()
+                    .filter_map(|k| text(j, k))
+                    .collect();
+                out.push(NewPosting {
+                    source: board.source().into(),
+                    url,
+                    company: board.company.clone(),
+                    title,
+                    location: (!place.is_empty()).then(|| place.join(", ")),
+                    body: text(j, "description").map(|d| html_to_text(&d)),
+                    ..NewPosting::default()
+                });
+            }
+        }
+        BoardKind::Recruitee => {
+            let jobs = v
+                .get("offers")
+                .and_then(Value::as_array)
+                .ok_or_else(|| Error::Invalid("Recruitee feed has no jobs list".into()))?;
+            for j in jobs {
+                let (Some(title), Some(url)) = (text(j, "title"), text(j, "careers_url")) else {
+                    continue;
+                };
+                out.push(NewPosting {
+                    source: board.source().into(),
+                    url,
+                    company: board.company.clone(),
+                    title,
+                    location: text(j, "location"),
+                    body: text(j, "description").map(|d| html_to_text(&d)),
+                    ..NewPosting::default()
+                });
+            }
+        }
+        BoardKind::Bamboohr => {
+            let jobs = v
+                .get("result")
+                .and_then(Value::as_array)
+                .ok_or_else(|| Error::Invalid("BambooHR feed has no jobs list".into()))?;
+            for j in jobs {
+                let Some(title) = text(j, "jobOpeningName") else {
+                    continue;
+                };
+                let id = match j.get("id") {
+                    Some(Value::String(s)) => s.clone(),
+                    Some(Value::Number(n)) => n.to_string(),
+                    _ => continue,
+                };
+                let loc = j.get("location");
+                let place: Vec<String> = ["city", "state"]
+                    .iter()
+                    .filter_map(|k| loc.and_then(|l| text(l, k)))
+                    .collect();
+                out.push(NewPosting {
+                    source: board.source().into(),
+                    url: format!("https://{}.bamboohr.com/careers/{id}", board.token),
+                    company: board.company.clone(),
+                    title,
+                    location: (!place.is_empty()).then(|| place.join(", ")),
+                    ..NewPosting::default()
+                });
+            }
+        }
+        BoardKind::Breezy => {
+            let jobs = v
+                .as_array()
+                .ok_or_else(|| Error::Invalid("Breezy feed is not a list".into()))?;
+            for j in jobs {
+                let (Some(title), Some(url)) = (text(j, "name"), text(j, "url")) else {
+                    continue;
+                };
+                out.push(NewPosting {
+                    source: board.source().into(),
+                    url,
+                    company: board.company.clone(),
+                    title,
+                    location: j.get("location").and_then(|l| text(l, "name")),
+                    ..NewPosting::default()
+                });
+            }
+        }
+        BoardKind::Pinpoint => {
+            let jobs = v
+                .get("data")
+                .and_then(Value::as_array)
+                .ok_or_else(|| Error::Invalid("Pinpoint feed has no jobs list".into()))?;
+            for j in jobs {
+                let (Some(title), Some(url)) = (text(j, "title"), text(j, "url")) else {
+                    continue;
+                };
+                out.push(NewPosting {
+                    source: board.source().into(),
+                    url,
+                    company: board.company.clone(),
+                    title,
+                    location: j.get("location").and_then(|l| text(l, "name")),
+                    body: text(j, "description").map(|d| html_to_text(&d)),
+                    ..NewPosting::default()
+                });
+            }
+        }
+        BoardKind::Rippling => {
+            let jobs = v
+                .as_array()
+                .ok_or_else(|| Error::Invalid("Rippling feed is not a list".into()))?;
+            // One entry per place for the same job: keep one posting and join the places.
+            for j in jobs {
+                let (Some(title), Some(url)) = (text(j, "name"), text(j, "url")) else {
+                    continue;
+                };
+                let place = j.get("workLocation").and_then(|l| text(l, "label"));
+                if let Some(prev) = out.iter_mut().find(|p: &&mut NewPosting| p.url == url) {
+                    if let (Some(more), Some(have)) = (place, prev.location.as_mut()) {
+                        if !have.split("; ").any(|h| h == more) {
+                            have.push_str("; ");
+                            have.push_str(&more);
+                        }
+                    }
+                    continue;
+                }
+                out.push(NewPosting {
+                    source: board.source().into(),
+                    url,
+                    company: board.company.clone(),
+                    title,
+                    location: place,
+                    ..NewPosting::default()
+                });
+            }
+        }
     }
     Ok(out)
+}
+
+/// Whether a feed that parsed is really that company's board. SmartRecruiters answers an empty
+/// list for any name, so an empty answer proves nothing there.
+pub fn looks_real(board: &Board, json: &str) -> bool {
+    if board.kind != BoardKind::SmartRecruiters {
+        return true;
+    }
+    serde_json::from_str::<Value>(json)
+        .ok()
+        .and_then(|v| v.get("totalFound").and_then(Value::as_u64))
+        .is_some_and(|n| n > 0)
+}
+
+/// Read the first page of a board and say whether it is a real, readable job board.
+pub async fn confirm_board(fetcher: &dyn Fetcher, board: &Board) -> bool {
+    match fetch_page(fetcher, board, 0).await {
+        Ok(body) => parse_feed(board, &body).is_ok() && looks_real(board, &body),
+        Err(_) => false,
+    }
 }
 
 pub type FetchFuture = Pin<Box<dyn Future<Output = Result<String>> + Send>>;
@@ -316,6 +544,12 @@ impl HttpFetcher {
         let client = reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(30))
             .user_agent("CeeVee job search")
+            .default_headers(reqwest::header::HeaderMap::from_iter([(
+                reqwest::header::ACCEPT,
+                reqwest::header::HeaderValue::from_static(
+                    "application/json, text/html;q=0.9, */*;q=0.8",
+                ),
+            )]))
             .build()
             .map_err(|e| Error::Other(e.to_string()))?;
         Ok(Self { client })
