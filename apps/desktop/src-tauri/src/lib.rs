@@ -86,6 +86,7 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::dismiss_job,
             commands::open_posting,
             commands::list_companies,
+            commands::find_company_boards,
             commands::add_company,
             commands::unwatch_company,
             commands::get_starter_feed,
