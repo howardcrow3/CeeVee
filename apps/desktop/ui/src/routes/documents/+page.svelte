@@ -7,6 +7,7 @@
   import ResumeForm from '$lib/components/ResumeForm.svelte';
   import { resolve } from '$app/paths';
   import ResumeImport from '$lib/components/ResumeImport.svelte';
+  import { takeOpen } from '$lib/first-steps-open.svelte';
 
   let docs = $state<DocLine[]>([]);
   let open = $state<DocView | null>(null);
@@ -50,6 +51,11 @@
     }
   }
   onMount(async () => {
+    // The home page's "Upload resume" step lands straight on the upload form.
+    if (takeOpen('resume_upload')) {
+      tab = 'resume';
+      mode = 'upload';
+    }
     await loadList();
     const r = await commands.listJobs().catch(() => null);
     if (r && r.status === 'ok') jobs = r.data;

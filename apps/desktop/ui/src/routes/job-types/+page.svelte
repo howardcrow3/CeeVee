@@ -6,6 +6,7 @@
   import Toggle from '$lib/components/Toggle.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
   import { handoff, takeHandoff } from '$lib/formchat-handoff.svelte';
+  import { takeOpen } from '$lib/first-steps-open.svelte';
   import FormChat from '$lib/components/FormChat.svelte';
 
   let items = $state<CategoryLine[]>([]);
@@ -25,7 +26,11 @@
   }
   /** Said in the main chat before coming here: opens a new form and fills it from that message. */
   let start = $state('');
-  onMount(load);
+  onMount(() => {
+    // The home page's "Add job type" step lands straight on a new, empty form.
+    if (takeOpen('new_job_type') && open === null) startNew();
+    load();
+  });
   $effect(() => {
     if (handoff.form !== 'job_type') return;
     const m = takeHandoff('job_type');

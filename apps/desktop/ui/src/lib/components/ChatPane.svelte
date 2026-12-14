@@ -10,6 +10,8 @@
   import ModelSetup from './ModelSetup.svelte';
   import { ai, loadAi, loadLastAnswer } from '$lib/ai-ui.svelte';
   import { answerNote, engineLabel, usesCloud } from '$lib/ai';
+  import { firstSteps, hasOwnResume, needsFirstSteps } from '$lib/first-steps';
+  import { opening } from '$lib/first-steps-open.svelte';
 
   let { focus = '', compact = false }: { focus?: string; compact?: boolean } = $props();
   let context = $state<ChatContext>({ jobs: [], applications: [], jobTypes: [], waiting: 0 });
@@ -23,10 +25,20 @@
   let list: HTMLDivElement | undefined = $state();
   /** On the empty home page the box sits at the top; once the talk starts it moves to the bottom. */
   let atTop = $derived(!compact && turns.length === 0 && !thinking);
+  let hasResume = $state(false);
+  /** Until the facts load, show nothing rather than flash the steps at someone who is set up. */
+  let loaded = $state(false);
+  let facts = $derived({ hasResume, jobTypes: context.jobTypes.length, jobs: context.jobs.length });
+  /** A new person sees the steps first, as buttons, with the chat box below them. */
+  let showSteps = $derived(atTop && loaded && needsFirstSteps(facts));
+  let steps = $derived(firstSteps(facts));
 
   onMount(async () => {
     if (!ai.view) loadAi();
-    context = await loadChatContext();
+    const [c, d] = await Promise.all([loadChatContext(), commands.listDocuments().catch(() => null)]);
+    context = c;
+    hasResume = d?.status === 'ok' ? hasOwnResume(d.data) : false;
+    loaded = true;
   });
 
   /** Where the last answer came from: a receipt for the cloud, or why it fell back. */
@@ -130,15 +142,41 @@
 
 <div class="chat" class:compact class:top={atTop}>
   {#if !compact}<span class="label">Chat</span>{/if}
+  {#if showSteps}
+    <section class="start" aria-labelledby="start-title">
+      <h1 id="start-title">Start your job search</h1>
+      <p class="lede">Two steps, then CeeVee finds and scores jobs for you.</p>
+      {#if context.waiting > 0}
+        <p><span class="dot on"></span>{context.waiting} {context.waiting === 1 ? 'item is' : 'items are'} waiting for your approval. <a href={resolve('/applications')}>See them</a></p>
+      {/if}
+      <ol class="steps">
+        {#each steps as s, i (s.id)}
+          <li class="step" data-state={s.state}>
+            <span class="num" aria-hidden="true">{s.state === 'done' ? '✓' : i + 1}</span>
+            <div class="text">
+              <h2>{s.title}{#if s.state === 'done'}<span class="sr-only"> (done)</span>{/if}</h2>
+              <p class="note">{s.why}</p>
+            </div>
+            {#if s.action}
+              {@const a = s.action}
+              <a class="button" class:ghost={s.state !== 'current'} href={resolve(a.path)} onclick={() => (opening.form = a.opens ?? '')}>{a.label}</a>
+            {/if}
+          </li>
+        {/each}
+      </ol>
+      <p class="note">Prefer a guided setup? <a href={resolve('/welcome')}>Walk me through it</a>.</p>
+    </section>
+    <span class="label or">Or ask CeeVee anything</span>
+  {/if}
   {#if atTop}{@render composerBox()}{/if}
   <div class="scroll" bind:this={list}>
     {#if turns.length === 0}
       <div class="hello">
-        <h1>What would you like to do?</h1>
-        {#if context.waiting > 0}
-          <p><span class="dot on"></span>{context.waiting} {context.waiting === 1 ? 'item is' : 'items are'} waiting for your approval. <a href={resolve('/applications')}>See them</a></p>
-        {:else if context.jobTypes.length === 0}
-          <p class="note">Add your resume and a <a href={resolve('/job-types')}>job type</a>, and CeeVee starts searching. <a href={resolve('/welcome')}>Walk me through it</a>.</p>
+        {#if !showSteps}
+          <h1>What would you like to do?</h1>
+          {#if context.waiting > 0}
+            <p><span class="dot on"></span>{context.waiting} {context.waiting === 1 ? 'item is' : 'items are'} waiting for your approval. <a href={resolve('/applications')}>See them</a></p>
+          {/if}
         {/if}
         <div class="chips">
           {#each suggestions(context) as s (s)}
@@ -200,4 +238,18 @@
   .engine .dot { margin-right: 6px; }
   .engine:hover:not(:disabled) { background: var(--hover); border-color: var(--line); color: var(--ink); }
   .source { font-size: 11.5px; padding: 0 4px; }
+  .start { max-width: 720px; width: 100%; margin: 8px auto 4px; display: flex; flex-direction: column; gap: 12px; }
+  .start h1, .start p { margin: 0; }
+  .lede { color: var(--body); font-size: 15px; }
+  .steps { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .step { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+  .step[data-state='current'] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .step[data-state='todo'] { opacity: 0.65; }
+  .step .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .step h2 { margin: 0; font-size: 15px; }
+  .num { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border-control); font-size: 13px; font-weight: 600; color: var(--ink); }
+  .step[data-state='current'] .num { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .step[data-state='done'] .num { background: var(--selected); }
+  .step .button { flex: none; white-space: nowrap; text-decoration: none; }
+  .or { max-width: 720px; width: 100%; margin: 12px auto 0; }
 </style>

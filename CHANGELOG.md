@@ -4,6 +4,8 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- A new home page shows the way in: three numbered steps (add your resume, choose a job type, CeeVee searches) with a button on each, and the one to do now highlighted. Upload resume and Add job type open their forms directly. Once your resume and a job type are in, the home page goes back to the chat.
+
 ## 0.2.1
 
 - CeeVee now checks for updates on its own, also while it sits in the tray, and shows a banner with Install and restart when a new version is ready. Before, it only looked when you pressed Check for updates in Settings, About.
