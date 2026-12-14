@@ -19,6 +19,7 @@ mod mcp_cmd;
 mod models;
 #[allow(dead_code)] // called by feature crates as they land
 mod notifications;
+mod profile_cmd;
 mod scheduler;
 mod search_task;
 mod tray;
@@ -92,6 +93,9 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::read_resume_file,
             commands::save_base_resume,
             commands::apply_profile_changes,
+            profile_cmd::get_profile_view,
+            profile_cmd::save_profile_view,
+            profile_cmd::profile_usage,
             commands::list_categories,
             commands::create_category,
             commands::update_category,

@@ -225,6 +225,7 @@
     <p>Upload it and CeeVee shows what it found, you pick what goes into your profile, then the AI gives you feedback on it.</p>
     {#if !cloud && !componentsDone}<p class="note" role="status">Reading your resume needs the additional components from step 2. They are still installing; watch the download button at the top right, then come back here.</p>{/if}
     {#if cloud || componentsDone}<ResumeImport onsaved={() => (resumeSaved = true)} />{/if}
+    {#if done.resume}<div class="row"><a class="button" href={resolve('/profile')}>Review your profile</a><span class="note">Everything CeeVee read is on your Profile page. Check it and fix anything that is off.</span></div>{/if}
   </li>
 </ol>
 

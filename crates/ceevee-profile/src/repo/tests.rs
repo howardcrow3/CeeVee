@@ -239,3 +239,57 @@ async fn entries_of_different_kinds_are_listed_apart_and_keep_their_bullets() {
         .unwrap()
         .is_empty());
 }
+
+#[tokio::test]
+async fn the_profile_page_can_replace_entries_links_and_skills() {
+    let db = Db::open_in_memory().await.unwrap();
+    let job = |t: &str| Entry {
+        id: None,
+        kind: EntryKind::Education,
+        title: t.into(),
+        organization: None,
+        location: None,
+        start_date: None,
+        end_date: None,
+        bullets: vec!["".into(), "kept".into()],
+    };
+    add_entry(&db, &job("old")).await.unwrap();
+    replace_entries(&db, EntryKind::Experience, &[job("A"), job("  ")])
+        .await
+        .unwrap();
+    replace_entries(&db, EntryKind::Education, &[job("New")])
+        .await
+        .unwrap();
+    let ex = list_entries(&db, EntryKind::Experience).await.unwrap();
+    assert_eq!(
+        (ex.len(), ex[0].kind, ex[0].bullets.clone()),
+        (1, EntryKind::Experience, vec!["kept".to_string()])
+    );
+    let ed = list_entries(&db, EntryKind::Education).await.unwrap();
+    assert_eq!(ed.len(), 1);
+    assert_eq!(ed[0].title, "New");
+    set_links(&db, &["https://a.example".into(), " ".into()])
+        .await
+        .unwrap();
+    assert_eq!(get_links(&db).await.unwrap(), ["https://a.example"]);
+    set_skills(&db, &["SQL".into(), "sql".into(), "Go".into()])
+        .await
+        .unwrap();
+    assert_eq!(list_skills(&db).await.unwrap(), ["SQL", "Go"]);
+    // Saving links does not wipe the name.
+    set_basics(
+        &db,
+        &Basics {
+            full_name: "Ana".into(),
+            headline: Some("Analyst".into()),
+            ..Basics::default()
+        },
+    )
+    .await
+    .unwrap();
+    set_links(&db, &[]).await.unwrap();
+    assert_eq!(
+        get_basics(&db).await.unwrap().headline.as_deref(),
+        Some("Analyst")
+    );
+}

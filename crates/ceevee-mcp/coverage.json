@@ -380,6 +380,15 @@
  "models::start_model_download": {
   "exempt": "Local model download and chat plumbing; not job-search data."
  },
+ "profile_cmd::get_profile_view": {
+  "tool": "get_profile"
+ },
+ "profile_cmd::profile_usage": {
+  "tool": "get_profile"
+ },
+ "profile_cmd::save_profile_view": {
+  "exempt": "TODO tool: propose_profile_change, a proposal in the approvals queue; the profile is edited by the person only."
+ },
  "updater::check_for_update": {
   "exempt": "App updates are installed by the person."
  },
