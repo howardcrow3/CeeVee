@@ -12,6 +12,8 @@ fn db_err(e: sqlx::Error) -> Error {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Basics {
     pub full_name: String,
+    /// One line under the name, such as "Senior data analyst".
+    pub headline: Option<String>,
     pub email: Option<String>,
     pub phone: Option<String>,
     pub location: Option<String>,
@@ -108,13 +110,15 @@ pub enum Change {
 }
 
 pub async fn get_basics(db: &Db) -> Result<Basics> {
-    let row =
-        sqlx::query("SELECT full_name, email, phone, location, summary FROM profile WHERE id = 1")
-            .fetch_optional(db.pool())
-            .await
-            .map_err(db_err)?;
+    let row = sqlx::query(
+        "SELECT full_name, headline, email, phone, location, summary FROM profile WHERE id = 1",
+    )
+    .fetch_optional(db.pool())
+    .await
+    .map_err(db_err)?;
     Ok(row.map_or_else(Basics::default, |r| Basics {
         full_name: r.get("full_name"),
+        headline: r.get("headline"),
         email: r.get("email"),
         phone: r.get("phone"),
         location: r.get("location"),
@@ -135,12 +139,13 @@ pub async fn get_links(db: &Db) -> Result<Vec<String>> {
 
 pub async fn set_basics(db: &Db, b: &Basics) -> Result<()> {
     sqlx::query(
-        "INSERT INTO profile(id, full_name, email, phone, location, summary) VALUES (1, ?, ?, ?, ?, ?) \
-         ON CONFLICT(id) DO UPDATE SET full_name = excluded.full_name, email = excluded.email, \
+        "INSERT INTO profile(id, full_name, headline, email, phone, location, summary) VALUES (1, ?, ?, ?, ?, ?, ?) \
+         ON CONFLICT(id) DO UPDATE SET full_name = excluded.full_name, headline = excluded.headline, email = excluded.email, \
          phone = excluded.phone, location = excluded.location, summary = excluded.summary, \
          updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')",
     )
     .bind(&b.full_name)
+    .bind(&b.headline)
     .bind(&b.email)
     .bind(&b.phone)
     .bind(&b.location)
@@ -202,6 +207,54 @@ pub async fn add_entry(db: &Db, e: &Entry) -> Result<i64> {
     .fetch_one(db.pool())
     .await
     .map_err(db_err)
+}
+
+/// Replace every entry of one kind with `entries`, in the order given. Used by the Profile page,
+/// which saves what the person sees. Entries with no title are dropped.
+pub async fn replace_entries(db: &Db, kind: EntryKind, entries: &[Entry]) -> Result<()> {
+    sqlx::query("DELETE FROM profile_entry WHERE kind = ?")
+        .bind(kind.as_str())
+        .execute(db.pool())
+        .await
+        .map_err(db_err)?;
+    for e in entries.iter().filter(|e| !e.title.trim().is_empty()) {
+        let mut e = e.clone();
+        e.kind = kind;
+        e.bullets.retain(|b| !b.trim().is_empty());
+        add_entry(db, &e).await?;
+    }
+    Ok(())
+}
+
+/// Replace the saved web addresses (LinkedIn, a portfolio, GitHub). Blanks are dropped.
+pub async fn set_links(db: &Db, links: &[String]) -> Result<()> {
+    let clean: Vec<&str> = links
+        .iter()
+        .map(|l| l.trim())
+        .filter(|l| !l.is_empty())
+        .collect();
+    sqlx::query(
+        "INSERT INTO profile(id, links) VALUES (1, ?) \
+         ON CONFLICT(id) DO UPDATE SET links = excluded.links, \
+         updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')",
+    )
+    .bind(serde_json::to_string(&clean).unwrap_or_else(|_| "[]".into()))
+    .execute(db.pool())
+    .await
+    .map_err(db_err)?;
+    Ok(())
+}
+
+/// Replace the skills with `names`, in order. Blanks and repeats (ignoring case) are dropped.
+pub async fn set_skills(db: &Db, names: &[String]) -> Result<()> {
+    sqlx::query("DELETE FROM skill")
+        .execute(db.pool())
+        .await
+        .map_err(db_err)?;
+    for n in names.iter().filter(|n| !n.trim().is_empty()) {
+        add_skill(db, n).await?;
+    }
+    Ok(())
 }
 
 pub async fn delete_entry(db: &Db, id: i64) -> Result<()> {
@@ -298,6 +351,7 @@ pub fn describe(change: &Change) -> String {
         Change::SetBasic { field, old, new } => {
             let label = match field.as_str() {
                 "full_name" => "Name",
+                "headline" => "Headline",
                 "email" => "Email",
                 "phone" => "Phone",
                 "location" => "Location",
@@ -330,6 +384,7 @@ pub async fn apply(db: &Db, change: &Change) -> Result<()> {
             let v = Some(new.clone());
             match field.as_str() {
                 "full_name" => b.full_name = new.clone(),
+                "headline" => b.headline = v,
                 "email" => b.email = v,
                 "phone" => b.phone = v,
                 "location" => b.location = v,

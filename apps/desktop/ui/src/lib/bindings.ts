@@ -120,6 +120,12 @@ export const commands = {
 	saveBaseResume: () => typedError<number, string>(__TAURI_INVOKE("save_base_resume")),
 	/**  Save the changes you accepted. Returns how many were applied. */
 	applyProfileChanges: (changes: string[]) => typedError<number, string>(__TAURI_INVOKE("apply_profile_changes", { changes })),
+	/**  The profile for the Profile page. */
+	getProfileView: () => typedError<ProfileView, string>(__TAURI_INVOKE("get_profile_view")),
+	/**  Save the Profile page. Replaces what is stored with what the page shows. */
+	saveProfileView: (profile: ProfileView) => typedError<ProfileView, string>(__TAURI_INVOKE("save_profile_view", { profile })),
+	/**  Which resumes and letters use each part of the profile. */
+	profileUsage: () => typedError<ProfileUse[], string>(__TAURI_INVOKE("profile_usage")),
 	/**  The kinds of job you are looking for, highest priority first. */
 	listCategories: () => typedError<CategoryLine[], string>(__TAURI_INVOKE("list_categories")),
 	/**  Add a kind of job to look for. The id in `line` is ignored. */
@@ -1227,6 +1233,45 @@ export type ProfileChange = {
 	change: string,
 	/**  What it does, in one sentence. */
 	text: string,
+};
+
+/**  One job or school on the Profile page. Empty text means "not given". */
+export type ProfileEntryView = {
+	title: string,
+	organization: string,
+	location: string,
+	start_date: string,
+	end_date: string,
+	bullets: string[],
+};
+
+/**  One part of the profile and the documents that use it. */
+export type ProfileUse = {
+	/**  `contact`, `headline`, `summary`, `links`, `experience`, `education` or `skills`. */
+	section: string,
+	documents: ProfileUsedBy[],
+};
+
+/**  A document that is built from part of the profile. */
+export type ProfileUsedBy = {
+	id: number,
+	title: string,
+	/**  `base_resume`, `resume_variant`, `tailored_resume` or `cover_letter`. */
+	kind: string,
+};
+
+/**  Everything on the Profile page. */
+export type ProfileView = {
+	full_name: string,
+	headline: string,
+	email: string,
+	phone: string,
+	location: string,
+	summary: string,
+	links: string[],
+	experience: ProfileEntryView[],
+	education: ProfileEntryView[],
+	skills: string[],
 };
 
 /**  How networking is going. */

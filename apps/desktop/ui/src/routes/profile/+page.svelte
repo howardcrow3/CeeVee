@@ -1,0 +1,225 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { resolve } from '$app/paths';
+  import { commands, type ProfileEntryView, type ProfileUse, type ProfileView } from '$lib/bindings';
+  import { blankEntry, blankProfile, isEmpty, joinNames, profileFrom, profileValues, sectionInfo, splitNames, usedBy, type SectionId } from '$lib/profile';
+  import type { FormUpdate } from '$lib/formchat';
+  import { handoff, takeHandoff } from '$lib/formchat-handoff.svelte';
+  import FormChat from '$lib/components/FormChat.svelte';
+  import ResumeImport from '$lib/components/ResumeImport.svelte';
+
+  let p = $state<ProfileView>(blankProfile());
+  let saved = $state('');
+  let usage = $state<ProfileUse[]>([]);
+  let loaded = $state(false);
+  let error = $state('');
+  let message = $state('');
+  let saving = $state(false);
+  let filled = $state<string[]>([]);
+  let start = $state('');
+  let showImport = $state(false);
+  // The text boxes for lists, kept as text while typing.
+  let skillsText = $state('');
+  let linksText = $state('');
+
+  const dirty = $derived(loaded && JSON.stringify(p) !== saved);
+  const use = (s: SectionId) => usedBy(usage.find((u) => u.section === s));
+
+  function show(v: ProfileView) {
+    p = v;
+    saved = JSON.stringify(v);
+    skillsText = joinNames(v.skills);
+    linksText = v.links.join('\n');
+  }
+
+  async function load() {
+    try {
+      const r = await commands.getProfileView();
+      if (r.status === 'ok') {
+        show(r.data);
+        showImport = isEmpty(r.data);
+      } else error = r.error;
+      const u = await commands.profileUsage();
+      if (u.status === 'ok') usage = u.data;
+    } catch (e) {
+      error = `Running outside the desktop app: ${String(e)}`;
+    } finally {
+      loaded = true;
+    }
+  }
+  onMount(load);
+
+  /** Said in the main chat before coming here: it is filled in on this page. */
+  $effect(() => {
+    if (handoff.form !== 'profile') return;
+    const m = takeHandoff('profile');
+    if (m !== '') start = m;
+  });
+
+  function fromChat(u: FormUpdate) {
+    p = profileFrom(u.values, p);
+    skillsText = joinNames(p.skills);
+    linksText = p.links.join('\n');
+    filled = u.changed;
+    message = '';
+  }
+
+  function touched(key: string) {
+    filled = filled.filter((k) => k !== key);
+  }
+
+  async function save() {
+    error = message = '';
+    saving = true;
+    try {
+      const r = await commands.saveProfileView({ ...p, skills: splitNames(skillsText), links: splitNames(linksText.replace(/\n/g, ',')) });
+      if (r.status === 'ok') {
+        show(r.data);
+        filled = [];
+        message = 'Saved. New resumes and letters use this. Resumes you already made keep their own text until you rebuild them from your profile.';
+        const u = await commands.profileUsage();
+        if (u.status === 'ok') usage = u.data;
+      } else error = r.error;
+    } finally {
+      saving = false;
+    }
+  }
+
+  async function rebuild() {
+    error = message = '';
+    const r = await commands.saveBaseResume();
+    if (r.status === 'ok') {
+      message = 'Your base resume in Documents now matches this profile.';
+      const u = await commands.profileUsage();
+      if (u.status === 'ok') usage = u.data;
+    } else error = r.error;
+  }
+
+  function addEntry(list: ProfileEntryView[]) {
+    list.push(blankEntry());
+  }
+  function removeEntry(list: ProfileEntryView[], i: number) {
+    list.splice(i, 1);
+  }
+</script>
+
+{#snippet head(id: SectionId)}
+  <header class="sec">
+    <h2>{sectionInfo[id].title}</h2>
+    <p class="note">{sectionInfo[id].blurb} <span class="used">{use(id)}</span></p>
+  </header>
+{/snippet}
+
+{#snippet entries(list: ProfileEntryView[], kind: 'job' | 'school')}
+  {#each list as e, i (i)}
+    <div class="entry">
+      <div class="two">
+        <label>{kind === 'job' ? 'Job title' : 'Degree'}<input bind:value={e.title} /></label>
+        <label>{kind === 'job' ? 'Company' : 'School'}<input bind:value={e.organization} /></label>
+      </div>
+      <div class="two">
+        <label>Started<input placeholder="2021-03" bind:value={e.start_date} /></label>
+        <label>Ended <span class="hint">(blank if current)</span><input placeholder="2024-06" bind:value={e.end_date} /></label>
+      </div>
+      {#if kind === 'job'}
+        <label>Place<input bind:value={e.location} /></label>
+        <label>What you did <span class="hint">(one line each)</span>
+          <textarea rows="3" value={e.bullets.join('\n')} oninput={(ev) => (e.bullets = ev.currentTarget.value.split('\n'))}></textarea>
+        </label>
+      {/if}
+      <div class="row"><button class="ghost" onclick={() => removeEntry(list, i)}>Remove this {kind === 'job' ? 'job' : 'school'}</button></div>
+    </div>
+  {/each}
+  <div class="row"><button class="ghost" onclick={() => addEntry(list)}>{kind === 'job' ? 'Add a job' : 'Add a school'}</button></div>
+{/snippet}
+
+<header class="top">
+  <span class="label">Profile</span>
+  <div class="row">
+    {#if dirty}<span class="note" role="status">Unsaved changes</span>{/if}
+    <button onclick={save} disabled={!dirty || saving} aria-busy={saving}>{saving ? 'Saving…' : 'Save profile'}</button>
+  </div>
+</header>
+<p class="note lede">This is the one place your details live. Every resume and cover letter is written from it, so a change here reaches your documents. Fill it in below, tell the chat, or start from a resume you already have.</p>
+{#if error}<p role="alert">{error}</p>{/if}
+{#if message}<p role="status">{message} {#if message.startsWith('Saved')}<button class="link" onclick={rebuild}>Rebuild my base resume now</button>{/if}</p>{/if}
+
+{#if loaded}
+  <details class="import" bind:open={showImport}>
+    <summary>Fill it in from a resume</summary>
+    <ResumeImport onsaved={load} />
+  </details>
+{/if}
+
+<div class="pair">
+  <div class="form">
+    <section aria-label="Contact">
+      {@render head('contact')}
+      <div class="two">
+        <label class:filled={filled.includes('full_name')}>Name<input bind:value={p.full_name} oninput={() => touched('full_name')} /></label>
+        <label class:filled={filled.includes('email')}>Email<input type="email" bind:value={p.email} oninput={() => touched('email')} /></label>
+      </div>
+      <div class="two">
+        <label class:filled={filled.includes('phone')}>Phone<input bind:value={p.phone} oninput={() => touched('phone')} /></label>
+        <label class:filled={filled.includes('location')}>Place<input placeholder="Dayton, OH" bind:value={p.location} oninput={() => touched('location')} /></label>
+      </div>
+    </section>
+    <section aria-label="Headline">
+      {@render head('headline')}
+      <label class:filled={filled.includes('headline')}>Headline<input placeholder="Senior data analyst" bind:value={p.headline} oninput={() => touched('headline')} /></label>
+    </section>
+    <section aria-label="Summary">
+      {@render head('summary')}
+      <label class:filled={filled.includes('summary')}>Summary<textarea rows="4" bind:value={p.summary} oninput={() => touched('summary')}></textarea></label>
+    </section>
+    <section aria-label="Work history">
+      {@render head('experience')}
+      {@render entries(p.experience, 'job')}
+    </section>
+    <section aria-label="Education">
+      {@render head('education')}
+      {@render entries(p.education, 'school')}
+    </section>
+    <section aria-label="Skills">
+      {@render head('skills')}
+      <label class:filled={filled.includes('skills')}>Skills <span class="hint">(separate with commas)</span><input bind:value={skillsText} oninput={() => touched('skills')} /></label>
+    </section>
+    <section aria-label="Links">
+      {@render head('links')}
+      <label class:filled={filled.includes('links')}>Links <span class="hint">(one on each line)</span><textarea rows="3" bind:value={linksText} oninput={() => touched('links')}></textarea></label>
+    </section>
+    <p class="note">Job preferences, such as roles, places and pay, live on <a href={resolve('/job-types')}>Job types</a>, one set for each kind of job you want.</p>
+  </div>
+  <div class="chat">
+    <FormChat
+      form="profile"
+      values={() => profileValues({ ...p, skills: splitNames(skillsText), links: splitNames(linksText.replace(/\n/g, ',')) })}
+      onfill={fromChat}
+      intro="Tell me about yourself, such as: my phone is 614-555-0100, I am a senior data analyst in Dayton, and I know SQL and Python. I fill in the form. Nothing is saved until you choose Save profile."
+      placeholder="Tell me what to add or change"
+      {start} />
+  </div>
+</div>
+
+<style>
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .lede { max-width: 64ch; margin: 4px 0 12px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+  .chat { position: sticky; top: 8px; }
+  .form { display: flex; flex-direction: column; gap: 12px; }
+  .form section { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+  .sec h2 { margin: 0; font-size: 14px; font-weight: 600; }
+  .sec p { margin: 2px 0 0; }
+  .used { color: var(--muted); }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+  .hint { font-weight: 400; }
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .entry { display: flex; flex-direction: column; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+  textarea { font: inherit; background: var(--paper); color: var(--ink); border: 1px solid var(--border-control); padding: 8px; resize: vertical; }
+  .import { margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+  .import summary { cursor: pointer; }
+  .import :global(.import) { margin-top: 8px; }
+  .filled { border-radius: var(--r-sm, 4px); box-shadow: -3px 0 0 var(--accent); padding-left: 6px; }
+</style>

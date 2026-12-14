@@ -136,6 +136,16 @@ export function wantsNewJobType(message: string): boolean {
   return /\b(add|create|make|new|start)\b/.test(m);
 }
 
+/** True when the message tells CeeVee something about the person for their profile: contact details,
+ * headline, skills or links. It is filled in on the Profile page so the person can check it. */
+export function wantsProfileUpdate(message: string): boolean {
+  const m = message.toLowerCase();
+  if (/\b(update|change|edit|fix|set)\b.{0,20}\b(my )?(profile|headline|summary|phone( number)?|email( address)?|location|name)\b/.test(m)) return true;
+  if (/\bmy (phone( number)?|email( address)?|headline|linkedin|github|portfolio|website|current location) (is|are)\b/.test(m)) return true;
+  if (/\b(add|include)\b.{0,40}\b(to|in) my (skills|profile)\b/.test(m)) return true;
+  return /\bi (now )?(live in|am based in|moved to)\b/.test(m);
+}
+
 /** True when the person says they applied somewhere or asks to track an application; it is filled in on the Add application form. */
 export function wantsNewApplication(message: string): boolean {
   const m = message.toLowerCase();

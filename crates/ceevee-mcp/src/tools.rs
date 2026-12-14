@@ -53,7 +53,7 @@ pub fn list() -> Vec<Value> {
         }),
         json!({
             "name": "get_profile",
-            "description": "The user's contact details, summary and skills.",
+            "description": "The user's profile, the source every resume and letter is built from: contact details, headline, summary, work history, education, skills and links, plus which saved documents use each part.",
             "inputSchema": none,
             "annotations": { "readOnlyHint": true }
         }),
@@ -163,9 +163,21 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
         }
         "list_companies" => to_json(&companies::list(db).await.map_err(e)?),
         "get_profile" => {
-            let basics = ceevee_profile::repo::get_basics(db).await.map_err(e)?;
-            let skills = ceevee_profile::repo::list_skills(db).await.map_err(e)?;
-            Ok(json!({ "basics": basics, "skills": skills }))
+            // The same profile the Profile page shows, plus which saved documents use each part.
+            let profile = ceevee_profile::view::load(db).await?;
+            let used_by = ceevee_profile::view::usage(db).await?;
+            let used_by: Vec<Value> = used_by
+                .into_iter()
+                .map(|u| {
+                    let docs: Vec<Value> = u
+                        .documents
+                        .iter()
+                        .map(|d| json!({ "id": d.id, "title": d.title, "kind": d.kind }))
+                        .collect();
+                    json!({ "section": u.section, "documents": docs })
+                })
+                .collect();
+            Ok(json!({ "profile": profile, "used_by": used_by }))
         }
         "list_documents" => {
             let app_id = args["application_id"].as_i64();
