@@ -50,7 +50,7 @@ Fill in job application forms in the user's browser with data from the CeeVee de
 ## Assets
 - Icon 128x128: extension/icons/128.png
 - Small promo tile 440x280: extension/store/promo-440x280.png
-- Screenshots 1280x800 (1 to 5): capture from the real app and browser, see "Screenshots" below.
+- Screenshots 1280x800 (1 to 5): ready in this folder (`screenshot-1` to `screenshot-4`), captured from the real app and extension with a sample profile.
 
 ## Screenshots to capture (1280x800)
 1. A Greenhouse or Lever application page with the "Fill with CeeVee" button visible.
