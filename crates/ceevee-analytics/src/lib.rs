@@ -28,6 +28,12 @@ const NOTICE_KEY: &str = "usage_notice_seen";
 const STATE_KEY: &str = "usage_state";
 /// The random id of the earlier Google Analytics opt-in. Cleared at start; nothing reads it any more.
 const OLD_ID_KEY: &str = "analytics_client_id";
+/// Sites people asked "Add a job board" for since the last summary, kept by `ceevee-search`'s `boards`
+/// module as `{ "indeed.com": { "email_alert": 2 } }`: only the bare domain and the method chosen.
+const BOARDS_KEY: &str = "usage.boards";
+/// How a requested site was handled; the only values the service accepts.
+const BOARD_METHODS: &[&str] = &["direct", "feed", "email_alert", "extension", "unsupported"];
+const MAX_BOARDS: usize = 60;
 pub const USAGE_URL: &str = "https://feedback.turtlebox.studio/v1/usage";
 
 /// Whether the person has accepted the terms at first run (they cover the usage statistics). Nothing is
@@ -47,6 +53,9 @@ pub const CATALOG: &[&str] = &[
     "ceevee.jobs.open_posting",
     "ceevee.jobs.people",
     "ceevee.jobs.starter_feed",
+    "ceevee.boards.view",
+    "ceevee.boards.add",
+    "ceevee.boards.remove",
     "ceevee.companies.view",
     "ceevee.companies.add",
     "ceevee.companies.unwatch",
@@ -141,6 +150,9 @@ pub fn command_feature(command: &str) -> Option<(&'static str, Signal)> {
         "open_posting" => ("ceevee.jobs.open_posting", Used),
         "people_at_job" => ("ceevee.jobs.people", Opened),
         "set_starter_feed" => ("ceevee.jobs.starter_feed", Used),
+        "list_job_boards" => ("ceevee.boards.view", Opened),
+        "add_job_board" => ("ceevee.boards.add", Used),
+        "remove_job_board" => ("ceevee.boards.remove", Used),
         "list_companies" => ("ceevee.companies.view", Opened),
         "add_company" => ("ceevee.companies.add", Used),
         "unwatch_company" => ("ceevee.companies.unwatch", Used),
@@ -376,6 +388,45 @@ pub fn summary(state: &State, facts: &Facts, today: &str) -> Value {
     v
 }
 
+/// A site domain the service will accept: lowercase labels and a letters-only ending, 4 to 60 characters,
+/// no address, path, port or login. Anything else is dropped before it can be sent.
+pub fn board_domain_ok(d: &str) -> bool {
+    let labels: Vec<&str> = d.split('.').collect();
+    (4..=60).contains(&d.len())
+        && (2..=5).contains(&labels.len())
+        && labels.iter().all(|l| {
+            !l.is_empty()
+                && l.len() <= 42
+                && !l.starts_with('-')
+                && !l.ends_with('-')
+                && l.chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+        })
+        && labels.last().is_some_and(|t| {
+            (2..=24).contains(&t.len()) && t.chars().all(|c| c.is_ascii_lowercase())
+        })
+}
+
+/// The saved board requests, checked: only valid domains and known methods survive.
+pub fn clean_boards(raw: &str) -> BTreeMap<String, BTreeMap<String, u32>> {
+    let parsed: BTreeMap<String, BTreeMap<String, u32>> =
+        serde_json::from_str(raw).unwrap_or_default();
+    parsed
+        .into_iter()
+        .filter(|(d, _)| board_domain_ok(d))
+        .map(|(d, m)| {
+            let m: BTreeMap<_, _> = m
+                .into_iter()
+                .filter(|(k, n)| BOARD_METHODS.contains(&k.as_str()) && *n > 0)
+                .map(|(k, n)| (k, n.min(100_000)))
+                .collect();
+            (d, m)
+        })
+        .filter(|(_, m)| !m.is_empty())
+        .take(MAX_BOARDS)
+        .collect()
+}
+
 /// The service: counts in memory, saved to the database by [`Analytics::flush`], sent by [`Analytics::send_if_due`].
 pub struct Analytics {
     db: Db,
@@ -491,7 +542,20 @@ impl Analytics {
         if self.notice().await != Notice::Seen {
             return;
         }
-        let body = summary(&st, facts, &today).to_string();
+        let mut body = summary(&st, facts, &today);
+        let boards = clean_boards(
+            &self
+                .db
+                .get_setting(BOARDS_KEY)
+                .await
+                .ok()
+                .flatten()
+                .unwrap_or_default(),
+        );
+        if !boards.is_empty() {
+            body["boards"] = json!(boards);
+        }
+        let body = body.to_string();
         let res = self
             .http
             .post(&self.endpoint)
@@ -516,6 +580,8 @@ impl Analytics {
             {
                 st.sent(&today);
             }
+            // What was sent is cleared.
+            let _ = self.db.set_setting(BOARDS_KEY, "").await;
             self.flush().await;
         }
     }

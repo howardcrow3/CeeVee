@@ -84,3 +84,25 @@ pub struct Document {
     pub file_name: String,
     pub data_base64: String,
 }
+
+/// One listing the extension read on a job search page the person opened.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct CapturedJob {
+    pub title: String,
+    pub company: String,
+    #[serde(default)]
+    pub location: Option<String>,
+    pub url: String,
+}
+
+/// Listings the person chose to send to CeeVee.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct CaptureRequest {
+    pub jobs: Vec<CapturedJob>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct CaptureReply {
+    pub new: u32,
+    pub duplicates: u32,
+}

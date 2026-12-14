@@ -35,6 +35,14 @@ pub struct Backend {
     #[allow(clippy::type_complexity)]
     pub document:
         Box<dyn Fn(String) -> BoxFuture<Result<Option<(String, Vec<u8>)>, String>> + Send + Sync>,
+    /// Stores listings the person sent from a job search page; returns how many were new and how many
+    /// were already known.
+    #[allow(clippy::type_complexity)]
+    pub capture: Box<
+        dyn Fn(Vec<crate::protocol::CapturedJob>) -> BoxFuture<Result<(u32, u32), String>>
+            + Send
+            + Sync,
+    >,
     /// Called with the full list of approved tokens whenever it changes, so the app can keep it.
     pub tokens_changed: Box<dyn Fn(Vec<String>) + Send + Sync>,
 }
@@ -401,22 +409,34 @@ async fn route(req: &Request, shared: &Arc<Shared>) -> Response {
                 }
             }
         }
-        (_, "/ping" | "/pair" | "/plan") | (_, "/document/resume" | "/document/cover_letter") => {
+        (_, "/ping" | "/pair" | "/plan" | "/capture")
+        | (_, "/document/resume" | "/document/cover_letter") => {
             if matches!(
                 path,
-                "/plan" | "/document/resume" | "/document/cover_letter"
+                "/plan" | "/capture" | "/document/resume" | "/document/cover_letter"
             ) && !token_ok(req, shared)
             {
                 return error(401, "not connected");
             }
             match (req.method.as_str(), path) {
                 ("POST", "/plan") => plan(req, shared).await,
+                ("POST", "/capture") => capture(req, shared).await,
                 ("GET", "/document/resume") => document(shared, "resume").await,
                 ("GET", "/document/cover_letter") => document(shared, "cover_letter").await,
                 _ => error(405, "wrong method"),
             }
         }
         _ => error(404, "not found"),
+    }
+}
+
+async fn capture(req: &Request, shared: &Arc<Shared>) -> Response {
+    let Ok(r) = serde_json::from_slice::<crate::protocol::CaptureRequest>(&req.body) else {
+        return error(400, "expected a list of jobs");
+    };
+    match (shared.backend.capture)(r.jobs).await {
+        Ok((new, duplicates)) => json(200, &crate::protocol::CaptureReply { new, duplicates }),
+        Err(e) => error(400, &e),
     }
 }
 

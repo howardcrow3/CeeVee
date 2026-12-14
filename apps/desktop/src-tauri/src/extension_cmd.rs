@@ -43,7 +43,8 @@ pub fn setup(app: &tauri::App, db: Db) {
             .flatten()
             .and_then(|s| serde_json::from_str(&s).ok())
             .unwrap_or_default();
-        let (answers_db, doc_db, save_db) = (db.clone(), db.clone(), db.clone());
+        let (answers_db, doc_db, save_db, capture_db) =
+            (db.clone(), db.clone(), db.clone(), db.clone());
         let (answers_handle, doc_handle) = (handle.clone(), handle.clone());
         let (doc_dir, answers_dir) = (dir.clone(), dir);
         let backend = Backend {
@@ -71,6 +72,29 @@ pub fn setup(app: &tauri::App, db: Db) {
                         .map(|n| n.to_string_lossy().into_owned())
                         .unwrap_or_else(|| "resume.pdf".into());
                     Ok(Some((name, bytes)))
+                })
+            }),
+            capture: Box::new(move |jobs| {
+                let db = capture_db.clone();
+                Box::pin(async move {
+                    let jobs: Vec<_> = jobs
+                        .into_iter()
+                        .map(|j| ceevee_search::captured::BrowserJob {
+                            title: j.title,
+                            company: j.company,
+                            location: j.location,
+                            url: j.url,
+                        })
+                        .collect();
+                    let postings = ceevee_search::captured::from_browser(&jobs);
+                    let s = ceevee_search::captured::store(
+                        &db,
+                        &postings,
+                        &ceevee_search::sources::now_iso(),
+                    )
+                    .await
+                    .map_err(|e| e.to_string())?;
+                    Ok((s.new, s.duplicates))
                 })
             }),
             tokens_changed: Box::new(move |list| {

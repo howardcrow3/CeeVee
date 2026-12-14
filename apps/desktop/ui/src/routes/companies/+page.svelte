@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { commands, type CompanyLine } from '$lib/bindings';
   import { addedMessage, boardLine, boardSystems, isLink } from '$lib/companies';
+  import AddBoard from '$lib/components/AddBoard.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
   import StarterToggle from '$lib/components/StarterToggle.svelte';
 
@@ -81,7 +82,8 @@
 {/if}
 
 <header class="head"><span class="label">Job boards</span></header>
-<p class="note lede">These are the kinds of job boards CeeVee can read. You do not add a board by hand: add a company by name or paste its careers link, and CeeVee works out which board it uses.</p>
+<p class="note lede">These are the kinds of job boards CeeVee can read. Add a company by name or paste its careers link and CeeVee works out which board it uses. For any other job site, such as Indeed or LinkedIn, use Add a job board below.</p>
+<AddBoard onchange={load} />
 <ul class="list" aria-label="Job boards">
   {#each boardSystems as b (b.name)}
     <li class:off={!b.ready}>

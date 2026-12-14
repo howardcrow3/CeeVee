@@ -56,6 +56,9 @@
  "commands::add_company": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
  },
+ "commands::add_job_board": {
+  "exempt": "TODO tool: propose_add_job_board (a proposal in the approvals queue). Outside apps can already ask how a site would be followed with plan_job_board."
+ },
  "commands::apply_profile_changes": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
  },
@@ -121,6 +124,9 @@
  },
  "commands::list_categories": {
   "tool": "list_job_types"
+ },
+ "commands::list_job_boards": {
+  "tool": "list_job_boards"
  },
  "commands::list_companies": {
   "tool": "list_companies"
@@ -247,6 +253,9 @@
  },
  "commands::undo_document": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::remove_job_board": {
+  "exempt": "Stops following a site; changes settings, so it stays in the app."
  },
  "commands::unwatch_company": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."

@@ -32,6 +32,9 @@ async fn start_with(tokens: Vec<String>) -> Started {
                 Ok((kind == "resume").then(|| ("resume.pdf".to_string(), b"%PDF-1".to_vec())))
             })
         }),
+        capture: Box::new(|jobs| {
+            Box::pin(async move { Ok((u32::try_from(jobs.len()).unwrap(), 0)) })
+        }),
         tokens_changed: Box::new(move |t| s.lock().unwrap().push(t)),
     };
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -132,7 +135,11 @@ async fn ping_answers_only_this_computer_and_only_extensions() {
 async fn nothing_works_without_an_approved_token() {
     let st = start().await;
     let port = st.bridge.port();
-    for (m, p) in [("POST", "/plan"), ("GET", "/document/resume")] {
+    for (m, p) in [
+        ("POST", "/plan"),
+        ("POST", "/capture"),
+        ("GET", "/document/resume"),
+    ] {
         let (code, _) = call(port, m, p, None, &[EXT], "{}").await;
         assert_eq!(code, 401, "{p}");
         let (code, _) = call(
@@ -309,4 +316,33 @@ async fn disconnecting_revokes_every_token_and_big_bodies_are_refused() {
     let mut out = String::new();
     s.read_to_string(&mut out).await.unwrap();
     assert!(out.starts_with("HTTP/1.1 413"));
+}
+
+#[tokio::test]
+async fn a_paired_extension_can_send_job_listings() {
+    let st = start().await;
+    let token = pair(&st).await;
+    let auth = format!("Bearer {token}");
+    let body = r#"{"jobs":[{"title":"Nurse","company":"Mercy","url":"https://www.indeed.com/viewjob?jk=a1b2c3d4e5f60718"}]}"#;
+    let (code, v) = call(
+        st.bridge.port(),
+        "POST",
+        "/capture",
+        None,
+        &[EXT, ("Authorization", &auth)],
+        body,
+    )
+    .await;
+    assert_eq!(code, 200);
+    assert_eq!(v, json!({"new": 1, "duplicates": 0}));
+    let (code, _) = call(
+        st.bridge.port(),
+        "POST",
+        "/capture",
+        None,
+        &[EXT, ("Authorization", &auth)],
+        "nope",
+    )
+    .await;
+    assert_eq!(code, 400);
 }

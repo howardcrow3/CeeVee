@@ -52,6 +52,18 @@ pub fn list() -> Vec<Value> {
             "annotations": { "readOnlyHint": true }
         }),
         json!({
+            "name": "list_job_boards",
+            "description": "Job sites the user follows by email alert or browser capture (for example Indeed or LinkedIn), in addition to the companies they watch.",
+            "inputSchema": none,
+            "annotations": { "readOnlyHint": true }
+        }),
+        json!({
+            "name": "plan_job_board",
+            "description": "How CeeVee would follow a job site or saved search: read it directly, read its job alert emails, or not at all. Changes nothing and is not counted.",
+            "inputSchema": { "type": "object", "properties": { "site": { "type": "string" } }, "required": ["site"] },
+            "annotations": { "readOnlyHint": true }
+        }),
+        json!({
             "name": "get_profile",
             "description": "The user's contact details, summary and skills.",
             "inputSchema": none,
@@ -162,6 +174,17 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
             Ok(json!({ "application": app, "history": history }))
         }
         "list_companies" => to_json(&companies::list(db).await.map_err(e)?),
+        "list_job_boards" => to_json(&ceevee_search::boards::followed(db).await.map_err(e)?),
+        "plan_job_board" => {
+            let site = args["site"].as_str().ok_or("site must be text")?;
+            let p = ceevee_search::boards::plan(site);
+            Ok(json!({
+                "method": p.method.as_str(),
+                "name": p.name,
+                "steps": p.steps,
+                "extension_too": p.extension_too,
+            }))
+        }
         "get_profile" => {
             let basics = ceevee_profile::repo::get_basics(db).await.map_err(e)?;
             let skills = ceevee_profile::repo::list_skills(db).await.map_err(e)?;
