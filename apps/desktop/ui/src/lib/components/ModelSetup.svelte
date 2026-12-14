@@ -19,14 +19,14 @@
 {#if v !== 'ready' && v !== 'checking'}
   <section class="card" aria-label="Set up the local AI">
     {#if v === 'downloading' && item}
-      <strong>Downloading the local AI</strong>
+      <strong>Installing additional components</strong>
       <div class="tb-dl-card"><DownloadRow {item} /></div>
       <span class="note">You can keep using CeeVee meanwhile. Progress is also under the download button at the top right.</span>
     {:else}
-      <strong>CeeVee needs its local AI to chat</strong>
+      <strong>CeeVee needs additional components to chat</strong>
       {#if md.model}
-        <span class="note">{md.model.name} ({sizeText(md.model.size_mb)}) runs on this computer, and nothing you write leaves it. Download it once and chat works.</span>
-        <div><button onclick={() => md.start()}>{v === 'failed' ? 'Try the download again' : `Download ${md.model.name}`}</button></div>
+        <span class="note">They are {sizeText(md.model.size_mb)}, run on this computer, and nothing you write leaves it. Other Turtlebox apps on this computer share them, so they are only installed once.</span>
+        <div><button onclick={() => md.start()}>{v === 'failed' ? 'Try the install again' : `Install components (${sizeText(md.model.size_mb)})`}</button></div>
       {/if}
       {#if md.loadError || md.progress?.error}<span role="alert">{md.loadError || md.progress?.error}</span>{/if}
     {/if}

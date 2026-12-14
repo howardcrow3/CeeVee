@@ -37,7 +37,7 @@ export function modelItem(
   seen: boolean
 ): { id: string; name: string; note: string; total: number; done: number; state: 'running' | 'paused' | 'failed' | 'canceled' | 'done'; error: string } | null {
   if (!model || !progress) return null;
-  const base = { id: `model:${model.id}`, name: model.name, note: 'local AI', total: progress.total_mb * 1e6, done: progress.downloaded_mb * 1e6, error: '' };
+  const base = { id: `model:${model.id}`, name: 'Additional components', note: 'local AI', total: progress.total_mb * 1e6, done: progress.downloaded_mb * 1e6, error: '' };
   if (progress.running) return { ...base, state: 'running' };
   if (model.installed) return seen ? { ...base, done: base.total, state: 'done' } : null;
   if (intent === 'pause') return { ...base, state: 'paused' };
