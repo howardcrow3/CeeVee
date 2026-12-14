@@ -94,6 +94,11 @@ export const commands = {
 	openPosting: (url: string) => typedError<null, string>(__TAURI_INVOKE("open_posting", { url })),
 	/**  The companies being watched, which includes ones kept from email. */
 	listCompanies: () => typedError<CompanyLine_Serialize[], string>(__TAURI_INVOKE("list_companies")),
+	/**
+	 *  Look up the job board of every watched company that has none, now, and give the updated list.
+	 *  The same lookup runs before every search; this lets the Companies page show the result at once.
+	 */
+	findCompanyBoards: () => typedError<CompanyLine_Serialize[], string>(__TAURI_INVOKE("find_company_boards")),
 	/**  Watch a company by name or careers link, and find its job board. */
 	addCompany: (name: string, link: string | null) => typedError<CompanyLine_Serialize, string>(__TAURI_INVOKE("add_company", { name, link })),
 	/**  Stop watching a company. Jobs already found stay. */

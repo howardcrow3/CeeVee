@@ -470,3 +470,36 @@ async fn a_bad_plan_proposal_is_refused_up_front() {
         .unwrap();
     assert_eq!(n, 0);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn watching_a_company_is_only_a_proposal() {
+    let (mcp, db) = start().await;
+    let r = call(
+        mcp.port(),
+        "propose_watch_company",
+        json!({"name": "Salesforce", "careers_link": "https://www.salesforce.com/company/careers/"}),
+    )
+    .await;
+    assert_ne!(r["isError"], true);
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM proposal WHERE kind = ?")
+        .bind(crate::KIND_WATCH_COMPANY)
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    assert_eq!(n, 1);
+    // Nothing is watched until the person approves.
+    let w: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM company")
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    assert_eq!(w, 0);
+    let bad = call(mcp.port(), "propose_watch_company", json!({"name": " "})).await;
+    assert_eq!(bad["isError"], true);
+    let bad = call(
+        mcp.port(),
+        "propose_watch_company",
+        json!({"name": "X", "careers_link": "file:///etc/passwd"}),
+    )
+    .await;
+    assert_eq!(bad["isError"], true);
+}

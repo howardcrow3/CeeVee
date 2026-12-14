@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addedMessage, boardLine, boardSystems, isLink } from './companies';
+import { addedMessage, boardLine, boardSystems, isLink, needsLookup } from './companies';
 
 describe('companies', () => {
   it('tells links from names', () => {
@@ -16,6 +16,11 @@ describe('companies', () => {
   it('says what happened after adding', () => {
     expect(addedMessage({ name: 'Ramp', board: 'Ashby', note: null })).toBe('Watching Ramp. Found its Ashby job board.');
     expect(addedMessage({ name: 'Acme', board: null, note: 'No luck.' })).toBe('Watching Acme. No luck.');
+  });
+  it('looks up boards only when one is missing', () => {
+    expect(needsLookup([])).toBe(false);
+    expect(needsLookup([{ board: 'Lever' }])).toBe(false);
+    expect(needsLookup([{ board: 'Lever' }, { board: null }])).toBe(true);
   });
   it('lists the four supported systems', () => {
     expect(boardSystems.map((b) => b.name)).toEqual(['Greenhouse', 'Lever', 'Ashby', 'Workday']);
