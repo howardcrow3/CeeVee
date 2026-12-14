@@ -300,7 +300,7 @@
       <label class:filled={addFilled.includes('title')}>Job title <input bind:value={addForm.title} required oninput={() => (addFilled = addFilled.filter((k) => k !== 'title'))} /></label>
       <label class:filled={addFilled.includes('location')}>Place <input bind:value={addForm.location} oninput={() => (addFilled = addFilled.filter((k) => k !== 'location'))} /></label>
       <label class:filled={addFilled.includes('pay')}>Pay <input bind:value={addForm.pay} oninput={() => (addFilled = addFilled.filter((k) => k !== 'pay'))} /></label>
-      <label class="check"><input type="checkbox" bind:checked={addStart} /> Start the application: write a cover letter and tailored resume, then fill in the form for you to check</label>
+      <label class="startcheck"><input type="checkbox" bind:checked={addStart} /> Start the application: write a cover letter and tailored resume, then fill in the form for you to check</label>
       <div class="row"><button type="submit" disabled={savingJob || reading} aria-busy={savingJob}>{savingJob ? 'Adding…' : addStart ? 'Add job and apply' : 'Add job'}</button></div>
     </form>
     <FormChat
@@ -428,20 +428,20 @@
   .dot.new { background: var(--accent); border-color: var(--accent); }
   .dot.saved { background: var(--ok); border-color: var(--ok); }
   .dot.seen { background: transparent; }
-  .bar { display: flex; align-items: center; gap: 8px; }
+  .bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .find { flex: 1; max-width: 320px; }
-  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
+  .seg { flex: none; display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
   .seg button { height: 26px; padding: 0 10px; border: 0; border-radius: 0; background: transparent; color: var(--body); font-size: 12.5px; }
   .seg button.on { background: var(--selected); color: var(--ink); }
   .seg button:hover:not(:disabled):not(.on) { background: var(--hover); }
-  .count { margin-left: auto; }
+  .count { margin-left: auto; white-space: nowrap; }
   .split { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
   .split.with-detail { grid-template-columns: minmax(0, 1fr) 300px; }
   .plate { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); overflow-x: auto; }
   .plate td, .plate th { padding: 0 12px; height: 30px; vertical-align: middle; }
   .plate th { height: 26px; }
   .plate tr:last-child td { border-bottom: 0; }
-  .t { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .t { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .jr { cursor: pointer; }
   .jr:hover { background: var(--hover); }
   .jr.sel { background: var(--selected); }
@@ -460,7 +460,7 @@
   .add { display: flex; flex-direction: column; gap: 8px; }
   .add label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
   .add label.filled { box-shadow: -3px 0 0 var(--accent); padding-left: 6px; }
-  .add .check { flex-direction: row; align-items: flex-start; gap: 8px; color: var(--body); }
+  .add .startcheck { flex-direction: row; align-items: flex-start; gap: 8px; color: var(--body); }
   .add .row input { flex: 1; }
   .notes { margin: 0; padding-left: 18px; }
 </style>

@@ -280,6 +280,48 @@ pub fn register_all(registry: &mut Registry, db: &Db) -> Result<()> {
             }
         },
     ))?;
+
+    registry.register(FnTool::new(
+        ToolSpec {
+            name: "boards.add",
+            description: "Follow a job site or a saved search the person names, such as Indeed, LinkedIn, Dice or a careers page. CeeVee picks the best way: it reads supported board systems directly, reads the job alert emails of Indeed and LinkedIn, or says it cannot follow the site yet. Pass the site name or the link exactly as the person gave it, and tell the person the result's message and steps.",
+            risk: Risk::Act,
+            input_schema: json!({
+                "type": "object",
+                "required": ["site"],
+                "properties": {"site": {"type": "string"}}
+            }),
+            action: Some("boards.add"),
+            untrusted_output: false,
+        },
+        {
+            let d = db.clone();
+            move |v| {
+                let d = d.clone();
+                Box::pin(async move {
+                    let site = v
+                        .get("site")
+                        .and_then(Value::as_str)
+                        .ok_or_else(|| Error::Invalid("site must be text".into()))?
+                        .to_string();
+                    let fetcher = ceevee_search::sources::HttpFetcher::new()?;
+                    let out = ceevee_search::boards::add(
+                        &d,
+                        &fetcher,
+                        &site,
+                        &ceevee_search::sources::now_iso(),
+                    )
+                    .await?;
+                    Ok(json!({
+                        "method": out.plan.method.as_str(),
+                        "name": out.plan.name,
+                        "message": out.message,
+                        "steps": out.plan.steps,
+                    }))
+                })
+            }
+        },
+    ))?;
     Ok(())
 }
 

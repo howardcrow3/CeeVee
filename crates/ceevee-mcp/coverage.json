@@ -71,6 +71,9 @@
  "commands::add_company": {
   "tool": "propose_watch_company"
  },
+ "commands::add_job_board": {
+  "exempt": "TODO tool: propose_add_job_board (a proposal in the approvals queue). Outside apps can already ask how a site would be followed with plan_job_board."
+ },
  "commands::apply_profile_changes": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
  },
@@ -137,6 +140,9 @@
  "commands::list_categories": {
   "tool": "list_job_types"
  },
+ "commands::list_job_boards": {
+  "tool": "list_job_boards"
+ },
  "commands::list_companies": {
   "tool": "list_companies"
  },
@@ -145,9 +151,6 @@
  },
  "commands::list_job_type_matches": {
   "exempt": "TODO tool: matches per job type."
- },
- "commands::refresh_found_jobs": {
-  "exempt": "Housekeeping that runs on its own when the Jobs page opens: fixes weak titles from the job link and scores unscored jobs. Nothing for an outside app to propose."
  },
  "commands::list_jobs": {
   "tool": "list_jobs"
@@ -218,6 +221,9 @@
  "commands::redo_document": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
  },
+ "commands::refresh_found_jobs": {
+  "exempt": "Housekeeping that runs on its own when the Jobs page opens: fixes weak titles from the job link and scores unscored jobs. Nothing for an outside app to propose."
+ },
  "commands::resume_gap": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
  },
@@ -233,14 +239,14 @@
  "commands::save_job_draft": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
  },
- "commands::set_application_title": {
-  "exempt": "TODO tool: a write, so it must be a proposal (propose_application_title); not exposed yet. Outside apps can read titles through get_application and list_applications."
- },
  "commands::set_application_plan": {
   "tool": "propose_application_plan"
  },
  "commands::set_application_status": {
   "tool": "propose_application_status"
+ },
+ "commands::set_application_title": {
+  "exempt": "TODO tool: a write, so it must be a proposal (propose_application_title); not exposed yet. Outside apps can read titles through get_application and list_applications."
  },
  "commands::set_category_active": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
@@ -265,6 +271,9 @@
  },
  "commands::undo_document": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::remove_job_board": {
+  "exempt": "Stops following a site; changes settings, so it stays in the app."
  },
  "commands::unwatch_company": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
@@ -408,7 +417,7 @@
   "tool": "get_profile"
  },
  "profile_cmd::save_profile_view": {
-  "exempt": "TODO tool: propose_profile_change, a proposal in the approvals queue; the profile is edited by the person only."
+  "tool": "propose_profile_change"
  },
  "updater::check_for_update": {
   "exempt": "App updates are installed by the person."

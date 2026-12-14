@@ -99,6 +99,7 @@ const handlers = {
   status,
   pair,
   plan: (m) => call('POST', '/plan', m.request, true),
+  capture: (m) => call('POST', '/capture', { jobs: m.jobs }, true),
   document: (m) => call('GET', `/document/${m.kind}`, undefined, true)
 };
 

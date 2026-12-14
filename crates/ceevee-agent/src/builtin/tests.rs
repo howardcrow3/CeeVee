@@ -147,3 +147,20 @@ async fn watched_companies_can_be_listed_and_dropped() {
         .await
         .is_err());
 }
+
+#[tokio::test]
+async fn a_job_site_can_be_followed_from_chat() {
+    let (db, r, _id) = setup().await;
+    assert!(r.call("boards.add", json!({})).await.is_err());
+    let out = r
+        .call(
+            "boards.add",
+            json!({"site": "https://www.indeed.com/jobs?q=nurse"}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(out["method"], "email_alert");
+    assert_eq!(out["steps"].as_array().unwrap().len(), 3);
+    let followed = ceevee_search::boards::followed(&db).await.unwrap();
+    assert_eq!(followed[0].domain, "indeed.com");
+}

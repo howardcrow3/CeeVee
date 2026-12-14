@@ -40,9 +40,8 @@
     </div>
     <div class="foot"><AccountMenu {canFeedback} onfeedback={() => (feedbackOpen = true)} /></div>
   </nav>
-  <main class="content"><UpdateBanner /><CrashNotice /><AnalyticsPanel mode="ask" />{@render children()}</main>
+  <main class="content"><DownloadsPanel /><UpdateBanner /><CrashNotice /><AnalyticsPanel mode="ask" />{@render children()}</main>
 </div>
-<DownloadsPanel />
 <SettingsModal />
 {#if canFeedback}<FeedbackDialog bind:open={feedbackOpen} />{/if}
 

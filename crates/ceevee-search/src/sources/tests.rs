@@ -214,3 +214,114 @@ async fn a_workday_board_is_read_page_by_page() {
     let all = fetch_board(&Pages, &b).await.unwrap();
     assert_eq!(all.len(), 25);
 }
+
+fn board(kind: BoardKind, token: &str) -> Board {
+    Board {
+        kind,
+        token: token.into(),
+        company: "Acme".into(),
+    }
+}
+
+#[test]
+fn smartrecruiters_feed_parses_and_an_empty_answer_is_not_a_real_board() {
+    let b = board(BoardKind::SmartRecruiters, "Acme");
+    let body = r#"{"totalFound":1,"content":[{"id":"743999","name":"Data Analyst",
+        "location":{"city":"Chicago","region":"IL","country":"us"}}]}"#;
+    let v = parse_feed(&b, body).unwrap();
+    assert_eq!(v[0].url, "https://jobs.smartrecruiters.com/Acme/743999");
+    assert_eq!(v[0].location.as_deref(), Some("Chicago, IL, us"));
+    assert!(looks_real(&b, body));
+    let empty = r#"{"totalFound":0,"content":[]}"#;
+    assert!(parse_feed(&b, empty).unwrap().is_empty());
+    assert!(!looks_real(&b, empty));
+    assert!(b.feed_url().ends_with("/companies/Acme/postings?limit=100"));
+}
+
+#[test]
+fn workable_feed_parses() {
+    let b = board(BoardKind::Workable, "acme");
+    let v = parse_feed(
+        &b,
+        r#"{"name":"Acme","jobs":[{"title":"Nurse","url":"https://apply.workable.com/j/ABC","city":"Reno","state":"Nevada","country":"United States","description":"<p>Care &amp; heal</p>"}]}"#,
+    )
+    .unwrap();
+    assert_eq!(v[0].title, "Nurse");
+    assert_eq!(
+        v[0].location.as_deref(),
+        Some("Reno, Nevada, United States")
+    );
+    assert_eq!(v[0].body.as_deref(), Some("Care & heal"));
+    assert_eq!(
+        b.feed_url(),
+        "https://apply.workable.com/api/v1/widget/accounts/acme?details=true"
+    );
+}
+
+#[test]
+fn recruitee_feed_parses() {
+    let b = board(BoardKind::Recruitee, "acme");
+    let v = parse_feed(
+        &b,
+        r#"{"offers":[{"title":"Chef","careers_url":"https://acme.recruitee.com/o/chef","location":"Denver, CO"}]}"#,
+    )
+    .unwrap();
+    assert_eq!(v[0].url, "https://acme.recruitee.com/o/chef");
+    assert_eq!(b.feed_url(), "https://acme.recruitee.com/api/offers/");
+}
+
+#[test]
+fn bamboohr_feed_parses_numeric_and_text_ids() {
+    let b = board(BoardKind::Bamboohr, "acme");
+    let v = parse_feed(
+        &b,
+        r#"{"result":[{"id":"12","jobOpeningName":"Driver","location":{"city":"Boise","state":"ID"}},{"id":7,"jobOpeningName":"Clerk","location":{}}]}"#,
+    )
+    .unwrap();
+    assert_eq!(v[0].url, "https://acme.bamboohr.com/careers/12");
+    assert_eq!(v[0].location.as_deref(), Some("Boise, ID"));
+    assert_eq!(v[1].url, "https://acme.bamboohr.com/careers/7");
+    assert_eq!(v[1].location, None);
+}
+
+#[test]
+fn breezy_and_pinpoint_feeds_parse() {
+    let v = parse_feed(
+        &board(BoardKind::Breezy, "acme"),
+        r#"[{"name":"Barista","url":"https://acme.breezy.hr/p/1-barista","location":{"name":"Dothan, AL"}}]"#,
+    )
+    .unwrap();
+    assert_eq!(
+        (v[0].title.as_str(), v[0].location.as_deref()),
+        ("Barista", Some("Dothan, AL"))
+    );
+    let v = parse_feed(
+        &board(BoardKind::Pinpoint, "acme"),
+        r#"{"data":[{"title":"Planner","url":"https://acme.pinpointhq.com/en/postings/x","location":{"name":"Remote"}}]}"#,
+    )
+    .unwrap();
+    assert_eq!(v[0].title, "Planner");
+    assert!(parse_feed(&board(BoardKind::Pinpoint, "acme"), "[]").is_err());
+}
+
+#[test]
+fn rippling_joins_the_places_of_one_job() {
+    let v = parse_feed(
+        &board(BoardKind::Rippling, "acme"),
+        r#"[{"name":"AE","url":"https://ats.rippling.com/acme/jobs/1","workLocation":{"label":"RI"}},
+            {"name":"AE","url":"https://ats.rippling.com/acme/jobs/1","workLocation":{"label":"AL"}},
+            {"name":"AE","url":"https://ats.rippling.com/acme/jobs/1","workLocation":{"label":"AL"}},
+            {"name":"CFO","url":"https://ats.rippling.com/acme/jobs/2","workLocation":{"label":"NY"}}]"#,
+    )
+    .unwrap();
+    assert_eq!(v.len(), 2);
+    assert_eq!(v[0].location.as_deref(), Some("RI; AL"));
+}
+
+#[test]
+fn every_board_system_round_trips_its_name() {
+    for k in BoardKind::ALL {
+        assert_eq!(BoardKind::parse(k.as_str()), Some(k));
+    }
+    assert_eq!(BoardKind::parse("taleo"), None);
+}

@@ -112,6 +112,15 @@ export const commands = {
 	addCompany: (name: string, link: string | null) => typedError<CompanyLine_Serialize, string>(__TAURI_INVOKE("add_company", { name, link })),
 	/**  Stop watching a company. Jobs already found stay. */
 	unwatchCompany: (id: number) => typedError<null, string>(__TAURI_INVOKE("unwatch_company", { id })),
+	/**
+	 *  Follow any job site or saved search the best way available: read it directly, read its email
+	 *  alerts, or say plainly that it cannot be followed yet. The request is counted by site domain.
+	 */
+	addJobBoard: (input: string) => typedError<BoardResult_Serialize, string>(__TAURI_INVOKE("add_job_board", { input })),
+	/**  Sites followed by email alert or browser capture. */
+	listJobBoards: () => typedError<FollowedBoard[], string>(__TAURI_INVOKE("list_job_boards")),
+	/**  Stop following a site. Jobs already found stay. */
+	removeJobBoard: (domain: string) => typedError<null, string>(__TAURI_INVOKE("remove_job_board", { domain })),
 	/**  Whether the built-in list of well-known company boards is searched too. Off by default. */
 	getStarterFeed: () => typedError<boolean, string>(__TAURI_INVOKE("get_starter_feed")),
 	setStarterFeed: (on: boolean) => typedError<null, string>(__TAURI_INVOKE("set_starter_feed", { on })),
@@ -595,6 +604,45 @@ export type BackupView_Serialize = {
 	backups: BackupFileView[],
 };
 
+/**  What "Add a job board" did with a site, in plain words. */
+export type BoardResult = BoardResult_Serialize | BoardResult_Deserialize;
+
+/**  What "Add a job board" did with a site, in plain words. */
+export type BoardResult_Deserialize = {
+	/**  A sentence for the person. */
+	message: string,
+	/**  `direct`, `feed`, `email_alert`, `extension` or `unsupported`. */
+	method: string,
+	/**  What to call the site. */
+	name: string,
+	/**  What the person does next (email alerts), one sentence each. */
+	steps: string[],
+	/**  A page to open to do those steps. */
+	open_url?: string | null,
+	/**  Whether the browser extension can also capture this site while they browse. */
+	extension_too: boolean,
+	/**  The watched company, when the site was a supported board system. */
+	company?: CompanyLine_Deserialize | null,
+};
+
+/**  What "Add a job board" did with a site, in plain words. */
+export type BoardResult_Serialize = {
+	/**  A sentence for the person. */
+	message: string,
+	/**  `direct`, `feed`, `email_alert`, `extension` or `unsupported`. */
+	method: string,
+	/**  What to call the site. */
+	name: string,
+	/**  What the person does next (email alerts), one sentence each. */
+	steps: string[],
+	/**  A page to open to do those steps. */
+	open_url: string | null,
+	/**  Whether the browser extension can also capture this site while they browse. */
+	extension_too: boolean,
+	/**  The watched company, when the site was a supported board system. */
+	company: CompanyLine_Serialize | null,
+};
+
 export type CategoryLine = {
 	id: number,
 	name: string,
@@ -879,6 +927,13 @@ export type FeedbackInput_Serialize = {
 	email: string | null,
 	/**  "Send anonymously": no email is sent, and the service keeps none. */
 	anonymous: boolean,
+};
+
+/**  A site followed by email alert or browser capture. */
+export type FollowedBoard = {
+	domain: string,
+	name: string,
+	method: string,
 };
 
 export type FormChatResult = {

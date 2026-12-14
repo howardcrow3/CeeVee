@@ -138,21 +138,21 @@
         </li>
         <li>
           <strong>Connect it to CeeVee.</strong>
-          Click the CeeVee icon in your browser's toolbar (the puzzle piece menu lists it) and press
-          <em>Connect to CeeVee</em>. Then press <em>Connect</em> here to approve that browser.
-          Keep this window open.
+          <span>
+            Click the CeeVee icon in your browser's toolbar (the puzzle piece menu lists it) and press
+            <em>Connect to CeeVee</em>. Then press <em>Connect</em> here to approve that browser.
+            Keep this window open.
+          </span>
         </li>
       </ol>
-    {:else}
-      <h3>Using it</h3>
     {/if}
 
     <h3>How it works</h3>
     <ol class="steps">
-      <li><strong>Apply as usual.</strong> Open a job's application page in your browser. It works on Greenhouse, Lever, Ashby, Workday, SmartRecruiters, Workable, BambooHR and Recruitee.</li>
-      <li><strong>Press “Fill with CeeVee”</strong> at the bottom right of the page. It fills the form from your profile and attaches your tailored resume and cover letter.</li>
-      <li><strong>Check it, then press Submit yourself.</strong> CeeVee never submits for you.</li>
-      <li><strong>CeeVee keeps track.</strong> The application shows up in Applications.</li>
+      <li><strong>Apply as usual.</strong> <span>Open a job's application page in your browser. It works on Greenhouse, Lever, Ashby, Workday, SmartRecruiters, Workable, BambooHR and Recruitee.</span></li>
+      <li><strong>Press “Fill with CeeVee”</strong> <span>at the bottom right of the page. It fills the form from your profile and attaches your tailored resume and cover letter.</span></li>
+      <li><strong>Check it, then press Submit yourself.</strong> <span>CeeVee never submits for you.</span></li>
+      <li><strong>CeeVee keeps track.</strong> <span>The application shows up in Applications.</span></li>
     </ol>
 
     {#if view.running && view.connected > 0}

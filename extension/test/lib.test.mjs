@@ -13,7 +13,7 @@ test('labels are tidied', () => {
 test('the best label wins', () => {
   assert.equal(L.pickLabel({ labelText: 'Phone', placeholder: 'x' }), 'Phone');
   assert.equal(L.pickLabel({ labelText: ' ', ariaLabel: 'Your name', name: 'n' }), 'Your name');
-  assert.equal(L.pickLabel({ name: 'first_name' }), 'first_name');
+  assert.equal(L.pickLabel({ name: 'first_name' }), 'First name'); // a field name is turned into words
   assert.equal(L.pickLabel({}), '');
 });
 
@@ -66,4 +66,32 @@ test('the manifest asks only for the job sites and this computer', async () => {
   assert.deepEqual(m.permissions, ['storage']);
   assert.deepEqual(m.host_permissions, ['http://127.0.0.1/*', 'http://localhost/*']);
   for (const pattern of m.content_scripts[0].matches) assert.match(pattern, /^https:\/\//);
+});
+
+test('a field with no visible label still gets words, never a blank', () => {
+  assert.equal(L.pickLabel({ name: 'first_name' }), 'First name');
+  assert.equal(L.pickLabel({ id: 'authorizedToWork' }), 'Authorized to work');
+  assert.equal(L.pickLabel({ name: 'a1b2c3', id: '123' }), '');
+  assert.equal(L.pickLabel({ nearby: 'Are you legally authorized to work?', name: 'q_9' }), 'Are you legally authorized to work?');
+  assert.equal(L.displayLabel('', 'text'), 'Unlabeled field');
+  assert.equal(L.displayLabel('  ', 'file'), 'File upload');
+  assert.equal(L.displayLabel('City *', 'text'), 'City');
+});
+
+test('job cards become listings with a plain address, or nothing', () => {
+  const li = L.buildListing('linkedin', { id: '3912345678', title: 'Data Analyst Data Analyst', company: ' Acme ', location: 'Austin, TX' });
+  assert.deepEqual(li, { title: 'Data Analyst', company: 'Acme', location: 'Austin, TX', url: 'https://www.linkedin.com/jobs/view/3912345678' });
+  const ind = L.buildListing('indeed', { id: 'A1B2C3D4E5F60718', title: 'Nurse', company: 'Mercy', location: '' });
+  assert.equal(ind.url, 'https://www.indeed.com/viewjob?jk=a1b2c3d4e5f60718');
+  assert.equal(ind.location, null);
+  assert.equal(L.buildListing('linkedin', { id: 'abc', title: 'x', company: 'y' }), null);
+  assert.equal(L.buildListing('indeed', { id: 'a1b2c3d4', title: '', company: 'y' }), null);
+  assert.equal(L.buildListing('dice', { id: '3912345678', title: 'x', company: 'y' }), null);
+});
+
+test('only Indeed and LinkedIn pages are captured', () => {
+  assert.equal(L.siteOf('www.indeed.com'), 'indeed');
+  assert.equal(L.siteOf('www.linkedin.com'), 'linkedin');
+  assert.equal(L.siteOf('indeed.com.evil.example'), null);
+  assert.equal(L.siteOf('notlinkedin.com'), null);
 });

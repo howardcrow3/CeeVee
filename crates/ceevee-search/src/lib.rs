@@ -3,6 +3,7 @@
 //! (see docs/TECHNICAL_PLAN.md).
 
 pub mod alerts;
+pub mod boards;
 pub mod captured;
 pub mod categories;
 pub mod companies;
