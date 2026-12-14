@@ -190,6 +190,12 @@ pub async fn find_for_company(
     company: &crate::companies::Company,
 ) -> Option<Board> {
     use sqlx::Row;
+    // The built-in directory first: its entries are checked against the live board.
+    for b in crate::directory::lookup(&company.name, &company.aliases) {
+        if sources::confirm_board(fetcher, &b).await {
+            return Some(b);
+        }
+    }
     let row = sqlx::query("SELECT website, careers_url, email_domains FROM company WHERE id = ?")
         .bind(company.id)
         .fetch_optional(db.pool())
