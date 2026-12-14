@@ -69,7 +69,7 @@ async fn enabled(db: &Db) -> bool {
         .await
         .ok()
         .flatten()
-        .is_some_and(|v| v == "1")
+        .is_none_or(|v| v != "0")
 }
 
 async fn start(state: &McpState, db: &Db) -> Result<(), String> {
@@ -79,7 +79,8 @@ async fn start(state: &McpState, db: &Db) -> Result<(), String> {
     Ok(())
 }
 
-/// Start the server in the background if the person turned it on earlier. It is off by default.
+/// Start the server in the background unless the person turned it off. It is on by default, which
+/// is safe because it listens only on this computer, needs the secret and refuses browsers.
 pub fn setup(app: &tauri::App, db: Db) {
     use tauri::Manager;
     let state = McpState::default();

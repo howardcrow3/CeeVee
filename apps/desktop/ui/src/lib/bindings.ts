@@ -84,6 +84,8 @@ export const commands = {
 	importLinkedinConnections: (csvText: string) => typedError<LinkedInImport, string>(__TAURI_INVOKE("import_linkedin_connections", { csvText })),
 	/**  Jobs found by searches that you have not dismissed, newest first. */
 	listJobs: () => typedError<JobLine_Serialize[], string>(__TAURI_INVOKE("list_jobs")),
+	/**  Fix weak titles on email-found jobs from the job link, and score jobs not yet scored. */
+	refreshFoundJobs: () => typedError<number, string>(__TAURI_INVOKE("refresh_found_jobs")),
 	/**  Which jobs fit which job types (a stored score of 50 or more). */
 	listJobTypeMatches: () => typedError<JobTypeMatch[], string>(__TAURI_INVOKE("list_job_type_matches")),
 	/**  People you know at the company that posted a job. */

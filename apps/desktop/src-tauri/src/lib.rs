@@ -78,6 +78,7 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             updater::install_update,
             commands::import_linkedin_connections,
             commands::list_jobs,
+            commands::refresh_found_jobs,
             commands::list_job_type_matches,
             commands::people_at_job,
             commands::dismiss_job,

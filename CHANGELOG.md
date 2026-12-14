@@ -5,6 +5,8 @@ User-facing notes, one section per release. The release workflow copies the sect
 ## Unreleased
 
 - New Profile page, right under Chat in the sidebar: the one place your contact details, headline, summary, work history, education, skills and links live. Every resume and cover letter is written from it, and each part says which documents use it. Fill it in as a form or by chatting (say "my phone is ..." in the main chat and it opens on the Profile page), or start from a resume you already have. The setup wizard's resume step now points you to it. AI apps can read the same profile.
+- Connecting Claude and ChatGPT to CeeVee is now on by default (it only works on this computer, needs a secret and refuses web pages; turn it off in Settings, Claude & ChatGPT). The tab, formerly AI apps, now says Claude & ChatGPT, and explains what ChatGPT can and cannot reach.
+
 - AI apps can now ask CeeVee to set an application's deadline, follow-up date or stars. Nothing changes until you approve it in the approvals list.
 - New setup wizard: the first time you open CeeVee it shows the license terms (accept to continue), then walks you through AI setup, Gmail, a job type and your resume. The additional components CeeVee needs start installing in the background as soon as you accept, so you can keep going; progress is under the download button at the top right. The home screen's Continue setup button brings you back. The download button is now a glowing pill with a progress ring and percentage while something downloads, and an arrow flies to it when a download starts.
 - CeeVee no longer names the AI model; it says additional components are needed, with the size.

@@ -131,6 +131,9 @@
  "commands::list_job_type_matches": {
   "exempt": "TODO tool: matches per job type."
  },
+ "commands::refresh_found_jobs": {
+  "exempt": "Housekeeping that runs on its own when the Jobs page opens: fixes weak titles from the job link and scores unscored jobs. Nothing for an outside app to propose."
+ },
  "commands::list_jobs": {
   "tool": "list_jobs"
  },

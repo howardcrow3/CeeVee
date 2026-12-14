@@ -238,9 +238,18 @@
       loaded = true;
     }
   }
+  /** Quietly fix weak titles from the job links and score fit; reload when something changed. */
+  async function refreshFound() {
+    try {
+      const r = await commands.refreshFoundJobs();
+      if (r.status === 'ok' && r.data > 0) await load();
+    } catch {
+      /* outside the desktop app, or offline: the list stays as it is */
+    }
+  }
   onMount(() => {
     seen = loadSeen();
-    load();
+    load().then(refreshFound);
     loadAi();
   });
 

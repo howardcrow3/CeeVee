@@ -5,6 +5,7 @@
 pub mod alerts;
 pub mod categories;
 pub mod companies;
+pub mod discover;
 pub mod fit;
 pub mod interview;
 pub mod link;

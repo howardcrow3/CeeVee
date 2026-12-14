@@ -138,3 +138,91 @@ async fn a_workday_link_is_read_and_saved() {
     assert_eq!(a.company.board_token.as_deref(), Some("initech:5:External"));
     assert!(a.note.is_none());
 }
+
+#[tokio::test]
+async fn watched_companies_without_a_board_are_looked_up_later_from_any_source() {
+    let db = ceevee_db::Db::open_in_memory().await.unwrap();
+    // As the Gmail scan does it: watched, no board lookup.
+    let c = crate::companies::watch(&db, "Acme Corp").await.unwrap();
+    sqlx::query(
+        "UPDATE company SET email_domains = '[\"gmail.com\",\"mail.acme.com\"]' WHERE id = ?",
+    )
+    .bind(c.id)
+    .execute(db.pool())
+    .await
+    .unwrap();
+    let mut m = HashMap::new();
+    m.insert(
+        "https://mail.acme.com".to_string(),
+        r#"<a href="https://acme.wd5.myworkdayjobs.com/External">Careers</a>"#.to_string(),
+    );
+    m.insert(
+        "https://acme.wd5.myworkdayjobs.com/wday/cxs/acme/External/jobs".to_string(),
+        r#"{"total":0,"jobPostings":[]}"#.to_string(),
+    );
+    let f = Fake(m);
+    let now = "2026-12-14T06:00:00Z";
+    let found = resolve_pending(&db, &f, now, false).await.unwrap();
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].ats.as_deref(), Some("workday"));
+}
+
+#[tokio::test]
+async fn a_failed_lookup_is_retried_after_a_few_hours_not_every_time() {
+    let db = ceevee_db::Db::open_in_memory().await.unwrap();
+    crate::companies::watch(&db, "Nowhere Ltd").await.unwrap();
+    let nothing = Fake(HashMap::new());
+    let t0 = "2026-12-14T06:00:00Z";
+    resolve_pending(&db, &nothing, t0, false).await.unwrap();
+
+    // Its board appears; an hour later nothing is tried, six hours later it is.
+    let mut m = HashMap::new();
+    m.insert(
+        "https://api.lever.co/v0/postings/nowhere?mode=json".to_string(),
+        "[]".to_string(),
+    );
+    let later = Fake(m);
+    let soon = resolve_pending(&db, &later, "2026-12-14T07:00:00Z", false)
+        .await
+        .unwrap();
+    assert!(soon.is_empty());
+    let retry = resolve_pending(&db, &later, "2026-12-14T12:30:00Z", false)
+        .await
+        .unwrap();
+    assert_eq!(retry.len(), 1);
+    assert_eq!(retry[0].ats.as_deref(), Some("lever"));
+}
+
+#[tokio::test]
+async fn unwatched_and_already_found_companies_are_left_alone() {
+    let db = ceevee_db::Db::open_in_memory().await.unwrap();
+    crate::companies::find_or_create(&db, "Quiet Co")
+        .await
+        .unwrap();
+    let done = crate::companies::watch(&db, "Done Co").await.unwrap();
+    crate::companies::set_board(&db, done.id, Some((BoardKind::Lever, "done")))
+        .await
+        .unwrap();
+    let found = resolve_pending(&db, &Fake(HashMap::new()), "2026-12-14T06:00:00Z", true)
+        .await
+        .unwrap();
+    assert!(found.is_empty());
+}
+
+#[tokio::test]
+async fn a_pasted_careers_page_is_followed_to_its_board() {
+    let db = ceevee_db::Db::open_in_memory().await.unwrap();
+    let mut m = HashMap::new();
+    m.insert(
+        "https://careers.acme.com/".to_string(),
+        r#"<a href="https://jobs.ashbyhq.com/acme">Open roles</a>"#.to_string(),
+    );
+    m.insert(
+        "https://api.ashbyhq.com/posting-api/job-board/acme".to_string(),
+        r#"{"jobs":[]}"#.to_string(),
+    );
+    let a = add_watched(&db, &Fake(m), "Acme", Some("https://careers.acme.com/"))
+        .await
+        .unwrap();
+    assert_eq!(a.company.ats.as_deref(), Some("ashby"));
+}
