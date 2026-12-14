@@ -7,7 +7,7 @@
   import { handoff } from '$lib/formchat-handoff.svelte';
   import { actionNotes, buildPrompt, jobLinkIn, wantsAction, wantsNewApplication, wantsNewJobType, focusLine, loadChatContext, contextChip, contextSummary, friendlyError, stripThink, suggestions, type ChatContext, type Turn } from '$lib/chat';
   import { openSettings } from '$lib/settings-ui.svelte';
-  import ModelSetup from './ModelSetup.svelte';
+  import { modelDownload as md } from '$lib/downloads.svelte';
   import { ai, loadAi, loadLastAnswer } from '$lib/ai-ui.svelte';
   import { answerNote, engineLabel, usesCloud } from '$lib/ai';
 
@@ -125,7 +125,9 @@
     <button onclick={() => send(draft)} disabled={thinking || draft.trim() === ''} aria-busy={thinking}>Send</button>
   </div>
 </div>
-{#if !(cloudChat && ai.view?.licensed)}<ModelSetup />{/if}
+{#if !(cloudChat && ai.view?.licensed) && md.model && !md.model.installed}
+  <p class="note" role="status">CeeVee needs additional components to chat. <a href={resolve('/welcome')}>Finish setup</a></p>
+{/if}
 {/snippet}
 
 <div class="chat" class:compact class:top={atTop}>

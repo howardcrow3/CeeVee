@@ -9,12 +9,15 @@
   import AiChoice from '$lib/components/AiChoice.svelte';
   import { ai, loadAi } from '$lib/ai-ui.svelte';
   import { aiStepDone, cloudReady } from '$lib/ai';
+  import { acceptTerms, termsAccepted, termsPoints } from '$lib/terms';
   import GoogleSignIn from '$lib/components/GoogleSignIn.svelte';
   import ResumeImport from '$lib/components/ResumeImport.svelte';
 
   let accounts = $state<MailAccountLine[]>([]);
   let modelInstalled = $state(false);
   let resumeSaved = $state(false);
+  let termsDone = $state(termsAccepted());
+  let agreed = $state(false);
 
   // Step 1 payoff
   let found = $state<FoundJob[]>([]);
@@ -26,6 +29,7 @@
   let chatOn = $state(false);
 
   const done = $derived<Record<StepId, boolean>>({
+    terms: termsDone,
     gmail: googleAccount(accounts) !== undefined,
     model: aiStepDone(ai.view?.settings ?? null, ai.view?.licensed ?? false, modelInstalled),
     resume: resumeSaved
@@ -73,6 +77,15 @@
     else scanError = r.error;
   }
 
+  function accept() {
+    acceptTerms();
+    termsDone = true;
+  }
+
+  function readTerms() {
+    void commands.openInfoPage('terms');
+  }
+
   function modelReady() {
     modelInstalled = true;
   }
@@ -95,11 +108,25 @@
 
 <span class="label">Welcome</span>
 <h1>Get CeeVee working for you</h1>
-<p class="note">Three quick steps. Each one gives you something back right away. {progressWord(done)}.</p>
+<p class="note">A few quick steps. Each one gives you something back right away. {progressWord(done)}.</p>
 
 <ol class="steps">
-  <li class="step" data-state={stateOf('gmail')}>
-    <header><span class="num">{done.gmail ? '✓' : '1'}</span><h2>Sign in with Gmail</h2></header>
+  <li class="step" data-state={stateOf('terms')}>
+    <header><span class="num">{done.terms ? '✓' : '1'}</span><h2>Review the license terms</h2></header>
+    {#if done.terms}
+      <p class="note">You accepted the terms. You can read them any time from About in Settings.</p>
+    {:else}
+      <ul class="plain terms">
+        {#each termsPoints as t (t.title)}<li><span><b>{t.title}.</b> {t.text}</span></li>{/each}
+      </ul>
+      <p class="note"><button type="button" class="ghost" onclick={readTerms}>Read the full terms</button></p>
+      <label class="agree"><input type="checkbox" bind:checked={agreed} /> I have read and accept the license terms</label>
+      <div class="row"><button onclick={accept} disabled={!agreed}>Accept and continue</button></div>
+    {/if}
+  </li>
+
+  <li class="step" data-state={stateOf('gmail')} inert={!termsDone}>
+    <header><span class="num">{done.gmail ? '✓' : '2'}</span><h2>Sign in with Gmail</h2></header>
     <p>CeeVee reads your recent mail for recruiter and employer messages, and fills in the jobs you are already working on. Read-only: it never sends, changes or deletes anything.</p>
     <GoogleSignIn onchange={onSignedIn} />
     <p class="note">Google may say CeeVee is not verified yet while its review finishes. Choose Advanced, then Continue to CeeVee. You can also add any email account in Settings.</p>
@@ -129,9 +156,9 @@
     {#if scanError}<p role="alert">{scanError}</p>{/if}
   </li>
 
-  <li class="step" data-state={stateOf('model')}>
-    <header><span class="num">{done.model ? '✓' : '2'}</span><h2>Choose where CeeVee writes and scores</h2></header>
-    <p>CeeVee tailors your resume to each job, drafts cover letters and scores how well a listing fits you. Choose where that happens.</p>
+  <li class="step" data-state={stateOf('model')} inert={!termsDone}>
+    <header><span class="num">{done.model ? '✓' : '3'}</span><h2>Choose where CeeVee writes and scores</h2></header>
+    <p>CeeVee tailors your resume to each job, drafts cover letters and scores how well a listing fits you. Choose where that happens. Running it on this computer needs additional components, installed here as part of setup.</p>
     <AiChoice setup />
     {#if !cloud}<ModelSetup onready={modelReady} />{/if}
     {#if done.model}
@@ -147,16 +174,17 @@
     {/if}
   </li>
 
-  <li class="step" data-state={stateOf('resume')}>
-    <header><span class="num">{done.resume ? '✓' : '3'}</span><h2>Add your resume</h2></header>
+  <li class="step" data-state={stateOf('resume')} inert={!termsDone}>
+    <header><span class="num">{done.resume ? '✓' : '4'}</span><h2>Add your resume</h2></header>
     <p>Upload it and CeeVee shows what it found, you pick what goes into your profile, then the AI gives you feedback on it.</p>
-    {#if !done.model}<p class="note">Reading your resume needs the AI from step 2.</p>{/if}
+    {#if !done.model}<p class="note">Reading your resume needs the AI from step 3.</p>{/if}
     <ResumeImport onsaved={() => (resumeSaved = true)} />
   </li>
 </ol>
 
 <div class="row foot">
-  {#if allDone}<a class="button" href={resolve('/')} onclick={finish}>You are set. Start in chat</a>
+  {#if !termsDone}<span class="note">Accept the terms to continue.</span>
+  {:else if allDone}<a class="button" href={resolve('/')} onclick={finish}>You are set. Start in chat</a>
   {:else}<a href={resolve('/')} onclick={finish}>Skip for now</a>{/if}
   <span class="note">Next: add a <a href={resolve('/job-types')}>job type</a>, and your LinkedIn <a href={resolve('/network')}>connections</a>.</span>
 </div>
@@ -176,6 +204,8 @@
   ul.plain li { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
   .payoff { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px 16px; background: var(--selected); }
   .payoff p { margin: 0; }
+  ul.terms { gap: 6px; }
+  .agree { display: flex; gap: 8px; align-items: center; font-size: 13px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip { height: 22px; line-height: 22px; padding: 0 10px; border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--line); font-size: 12px; }
 </style>

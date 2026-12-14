@@ -19,14 +19,14 @@ describe('onboarding', () => {
   });
 });
 
-describe('three steps', () => {
+describe('setup steps', () => {
   it('marks the first open step as current', () => {
-    expect(stepStates({ gmail: true, model: false, resume: false }).map((s) => s.state)).toEqual(['done', 'current', 'todo']);
-    expect(stepStates({ gmail: false, model: true, resume: true }).map((s) => s.state)).toEqual(['current', 'done', 'done']);
-    expect(stepStates({ gmail: true, model: true, resume: true }).every((s) => s.state === 'done')).toBe(true);
+    expect(stepStates({ terms: true, gmail: true, model: false, resume: false }).map((s) => s.state)).toEqual(['done', 'done', 'current', 'todo']);
+    expect(stepStates({ terms: false, gmail: false, model: true, resume: true }).map((s) => s.state)).toEqual(['current', 'todo', 'done', 'done']);
+    expect(stepStates({ terms: true, gmail: true, model: true, resume: true }).every((s) => s.state === 'done')).toBe(true);
   });
   it('counts finished steps', () => {
-    expect(progressWord({ gmail: true, model: false, resume: true })).toBe('2 of 3 done');
+    expect(progressWord({ terms: true, gmail: true, model: false, resume: true })).toBe('3 of 4 done');
   });
   it('lists each company once', () => {
     expect(companiesOf([{ company: 'Acme' }, { company: 'acme ' }, { company: 'Beta' }, { company: '' }])).toEqual(['Acme', 'Beta']);

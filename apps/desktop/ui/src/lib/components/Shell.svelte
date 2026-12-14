@@ -12,10 +12,14 @@
   import { modelDownload } from '$lib/downloads.svelte';
   import { onMount } from 'svelte';
   import { commands } from '$lib/bindings';
+  import { goto } from '$app/navigation';
+  import { termsAccepted } from '$lib/terms';
   let { children } = $props();
   let canFeedback = $state(false);
   let feedbackOpen = $state(false);
   onMount(async () => {
+    // First run: the setup wizard opens first, and everything else waits for the license terms.
+    if (!termsAccepted() && page.url.pathname !== resolve('/welcome')) void goto(resolve('/welcome'));
     // Pick up a model download already running (started before this window opened).
     void modelDownload.load();
     try {

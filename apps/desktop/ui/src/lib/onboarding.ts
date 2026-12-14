@@ -11,20 +11,20 @@ export function savedSummary(n: number): string {
   return n === 1 ? 'Saved 1 change to your profile.' : `Saved ${n} changes to your profile.`;
 }
 
-export type StepId = 'gmail' | 'model' | 'resume';
+export type StepId = 'terms' | 'gmail' | 'model' | 'resume';
 export type StepState = 'done' | 'current' | 'todo';
 
-/** The three setup steps in order. The first one not done is the current step. */
+/** The setup steps in order. The first one not done is the current step. */
 export function stepStates(done: Record<StepId, boolean>): { id: StepId; state: StepState }[] {
-  const order: StepId[] = ['gmail', 'model', 'resume'];
+  const order: StepId[] = ['terms', 'gmail', 'model', 'resume'];
   const firstOpen = order.find((id) => !done[id]);
   return order.map((id) => ({ id, state: done[id] ? 'done' : id === firstOpen ? 'current' : 'todo' }));
 }
 
-/** How many of the three steps are finished, as "2 of 3". */
+/** How many of the setup steps are finished, as "2 of 4". */
 export function progressWord(done: Record<StepId, boolean>): string {
   const n = Object.values(done).filter(Boolean).length;
-  return `${n} of 3 done`;
+  return `${n} of ${Object.keys(done).length} done`;
 }
 
 /** Company names from found jobs, each once, in the order first seen. */

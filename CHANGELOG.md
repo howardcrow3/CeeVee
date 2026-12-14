@@ -4,6 +4,10 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- New setup wizard: the first time you open CeeVee it shows the license terms (accept to continue), then sign-in, then the AI setup, which now installs the additional components CeeVee needs as part of setup instead of in the chat.
+- CeeVee no longer names the AI model; it says additional components are needed, with the size.
+- Turtlebox apps now share the same components folder, so they are installed once. Components CeeVee already downloaded are moved there automatically.
+
 ## 0.2.1
 
 - CeeVee now checks for updates on its own, also while it sits in the tray, and shows a banner with Install and restart when a new version is ready. Before, it only looked when you pressed Check for updates in Settings, About.
