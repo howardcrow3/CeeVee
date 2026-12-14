@@ -20,6 +20,7 @@ pub mod starter;
 pub mod tracker_export;
 pub mod tracker_import;
 pub mod tracking;
+pub mod xml;
 
 fn db_err(e: sqlx::Error) -> ceevee_core::Error {
     ceevee_core::Error::Database(e.to_string())

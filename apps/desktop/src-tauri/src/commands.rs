@@ -236,6 +236,8 @@ fn board_label(ats: &str) -> String {
         "breezy" => "Breezy",
         "pinpoint" => "Pinpoint",
         "rippling" => "Rippling",
+        "teamtailor" => "Teamtailor",
+        "personio" => "Personio",
         other => other,
     }
     .to_string()
