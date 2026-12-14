@@ -158,6 +158,8 @@ export const commands = {
 	 *  the form and presses Submit.
 	 */
 	startApplication: (id: number) => typedError<StartResult_Serialize, string>(__TAURI_INVOKE("start_application", { id })),
+	/**  Run one chat message through the agent and return what it said and did. */
+	chatAct: (message: string) => typedError<ChatActResult, string>(__TAURI_INVOKE("chat_act", { message })),
 	/**  The latest conversation, so the chat picks up where it left off. */
 	chatHistoryLoad: () => typedError<ChatConversation, string>(__TAURI_INVOKE("chat_history_load")),
 	/**  Save one turn of a conversation. */
@@ -166,8 +168,6 @@ export const commands = {
 	chatHistoryNew: () => typedError<number, string>(__TAURI_INVOKE("chat_history_new")),
 	/**  Forget every saved conversation. */
 	chatHistoryClear: () => typedError<null, string>(__TAURI_INVOKE("chat_history_clear")),
-	/**  Run one chat message through the agent and return what it said and did. */
-	chatAct: (message: string) => typedError<ChatActResult, string>(__TAURI_INVOKE("chat_act", { message })),
 	/**
 	 *  Fill a form from what the person said. The form as it stands goes in, so edits made by hand
 	 *  are kept. Saves nothing.
@@ -605,7 +605,6 @@ export type ChatEdit = {
 	doc: DocView,
 };
 
-/**  What is known about the account, from the last session or answer. */
 /**  One turn of a conversation. */
 export type ChatTurn = {
 	/**  `user` or `assistant`. */
@@ -617,6 +616,7 @@ export type ChatTurn = {
 	source: string,
 };
 
+/**  What is known about the account, from the last session or answer. */
 export type CloudStatus = CloudStatus_Serialize | CloudStatus_Deserialize;
 
 /**  What is known about the account, from the last session or answer. */
@@ -1352,4 +1352,3 @@ async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; dat
         return { status: "error", error: e as any };
     }
 }
-
