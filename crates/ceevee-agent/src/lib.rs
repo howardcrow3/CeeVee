@@ -7,6 +7,7 @@
 pub mod apply_prep;
 pub mod approvals;
 pub mod builtin;
+pub mod chat_history;
 pub mod notifications;
 pub mod policy;
 pub mod power;
