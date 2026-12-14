@@ -169,3 +169,20 @@ test('the update manifest carries the release notes (notes are written before th
   assert.ok(notes > 0 && manifest > notes, 'Release notes step must come before Update manifest');
   assert.match(r.slice(manifest), /make-manifest\.mjs[^\n]*--notes notes\.md/);
 });
+
+import { chromeManifest, storeVersion } from './package-extension.mjs';
+
+test('chrome manifest drops Firefox-only keys and takes the app version', () => {
+  const m = chromeManifest(
+    { version: '0.1.0', browser_specific_settings: { gecko: {} }, background: { service_worker: 'b.js', scripts: ['b.js'] } },
+    '1.2.3'
+  );
+  assert.equal(m.version, '1.2.3');
+  assert.equal(m.browser_specific_settings, undefined);
+  assert.deepEqual(m.background, { service_worker: 'b.js' });
+});
+
+test('store versions are plain dotted numbers', () => {
+  assert.equal(storeVersion('1.2.3-beta.1'), '1.2.3');
+  assert.throws(() => storeVersion('abc'));
+});
