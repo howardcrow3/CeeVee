@@ -1,8 +1,9 @@
 //! Find a company's job board from its name or from a careers link it was given.
 //!
-//! A pasted link is read directly. A bare name is tried as a board name on each supported board
-//! system, and the first one that answers with a real job list wins. Workday names cannot be
-//! guessed, so a Workday board needs its careers link.
+//! A pasted link is read directly. For a bare name, the company's website is read and its careers
+//! page followed to the real board (Workday included); if that finds nothing the name is tried as
+//! a board name on each supported board system. Every watched company without a board is looked up
+//! again on later searches, wherever it came from (email, chat, the app, an outside AI app).
 
 use crate::sources::{self, Board, BoardKind, Fetcher};
 use crate::words;
@@ -97,7 +98,192 @@ pub async fn resolve(fetcher: &dyn Fetcher, name: &str, input: &str) -> Option<B
             }
         }
     }
+    // A careers page of the company's own: follow it to the board it uses.
+    if looks_like_link(input) && board_from_url(input).is_none() {
+        let url = if input.trim().starts_with("http") {
+            input.trim().to_string()
+        } else {
+            format!("https://{}", input.trim())
+        };
+        return crate::discover::find_board(fetcher, &url, name, None).await;
+    }
     None
+}
+
+/// Domains that say nothing about who a company is: free mail and the mail of board systems.
+const NOT_A_SITE: &[&str] = &[
+    "gmail.com",
+    "googlemail.com",
+    "yahoo.com",
+    "outlook.com",
+    "hotmail.com",
+    "icloud.com",
+    "aol.com",
+    "linkedin.com",
+    "indeed.com",
+    "glassdoor.com",
+    "ziprecruiter.com",
+    "greenhouse.io",
+    "greenhouse-mail.io",
+    "lever.co",
+    "ashbyhq.com",
+    "myworkday.com",
+    "myworkdayjobs.com",
+    "smartrecruiters.com",
+    "workable.com",
+    "icims.com",
+    "jobvite.com",
+];
+
+fn site_of(domain: &str) -> Option<String> {
+    let d = domain
+        .trim()
+        .trim_start_matches("http://")
+        .trim_start_matches("https://");
+    let d = d
+        .trim_start_matches("www.")
+        .split('/')
+        .next()?
+        .to_lowercase();
+    let bare = !d.is_empty()
+        && d.contains('.')
+        && d.chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.');
+    (bare
+        && !NOT_A_SITE
+            .iter()
+            .any(|n| d == *n || d.ends_with(&format!(".{n}"))))
+    .then(|| format!("https://{d}"))
+}
+
+/// Find the board for a company already in the database, by every route there is: its stored
+/// careers page and website, the domains it has emailed from, a guessed website, and last of all
+/// its name as a board name.
+pub async fn find_for_company(
+    db: &ceevee_db::Db,
+    fetcher: &dyn Fetcher,
+    company: &crate::companies::Company,
+) -> Option<Board> {
+    use sqlx::Row;
+    let row = sqlx::query("SELECT website, careers_url, email_domains FROM company WHERE id = ?")
+        .bind(company.id)
+        .fetch_optional(db.pool())
+        .await
+        .ok()
+        .flatten();
+    let mut sites: Vec<String> = Vec::new();
+    if let Some(r) = &row {
+        let careers: Option<String> = r.get("careers_url");
+        if let Some(c) = careers.filter(|c| looks_like_link(c)) {
+            if let Some(b) = resolve(fetcher, &company.name, &c).await {
+                return Some(b);
+            }
+            sites.push(c);
+        }
+        let site: Option<String> = r.get("website");
+        sites.extend(site.as_deref().and_then(site_of));
+        let doms: Vec<String> =
+            serde_json::from_str(&r.get::<String, _>("email_domains")).unwrap_or_default();
+        sites.extend(doms.iter().filter_map(|d| site_of(d)));
+    }
+    for s in sites {
+        if let Some(b) = crate::discover::find_board(fetcher, &s, &company.name, None).await {
+            return Some(b);
+        }
+    }
+    // A guessed website must mention the company, so another company's site is not trusted.
+    let norm = crate::companies::normalize_name(&company.name);
+    let joined: String = norm.split(' ').collect();
+    if joined.len() >= 3 && joined.chars().all(|c| c.is_ascii_alphanumeric()) {
+        for host in [
+            format!("https://www.{joined}.com"),
+            format!("https://{joined}.com"),
+        ] {
+            if let Some(b) =
+                crate::discover::find_board(fetcher, &host, &company.name, Some(&norm)).await
+            {
+                return Some(b);
+            }
+        }
+    }
+    resolve(fetcher, &company.name, &company.name).await
+}
+
+const CHECKED_KEY: &str = "search.board_checks";
+/// A company whose board was not found is looked up again after this long.
+const RETRY_HOURS: i64 = 6;
+/// Companies looked up in one go, so a long list cannot stall a search.
+const BATCH: usize = 24;
+/// Lookups running at once.
+const PARALLEL: usize = 4;
+
+async fn load_checks(db: &ceevee_db::Db) -> std::collections::HashMap<i64, String> {
+    sqlx::query_scalar::<_, String>("SELECT value FROM setting WHERE key = ?")
+        .bind(CHECKED_KEY)
+        .fetch_optional(db.pool())
+        .await
+        .ok()
+        .flatten()
+        .and_then(|v| serde_json::from_str(&v).ok())
+        .unwrap_or_default()
+}
+
+fn due(checked: Option<&String>, now: &str) -> bool {
+    let (Some(then), Ok(now)) = (checked, chrono::DateTime::parse_from_rfc3339(now)) else {
+        return true;
+    };
+    match chrono::DateTime::parse_from_rfc3339(then) {
+        Ok(t) => now.signed_duration_since(t).num_hours() >= RETRY_HOURS,
+        Err(_) => true,
+    }
+}
+
+/// Look up the board of every watched company that has none, skipping ones tried in the last few
+/// hours. Returns the companies that now have a board.
+pub async fn resolve_pending(
+    db: &ceevee_db::Db,
+    fetcher: &dyn Fetcher,
+    now: &str,
+    force: bool,
+) -> ceevee_core::Result<Vec<crate::companies::Company>> {
+    use futures_util::StreamExt;
+    let mut checks = load_checks(db).await;
+    let todo: Vec<_> = crate::companies::list(db)
+        .await?
+        .into_iter()
+        .filter(|c| c.status == crate::companies::Status::Watchlist && c.board_token.is_none())
+        .filter(|c| force || due(checks.get(&c.id), now))
+        .take(BATCH)
+        .collect();
+    let results: Vec<_> = futures_util::stream::iter(todo)
+        .map(|c| async move {
+            let b = find_for_company(db, fetcher, &c).await;
+            (c, b)
+        })
+        .buffer_unordered(PARALLEL)
+        .collect()
+        .await;
+    let mut found = Vec::new();
+    for (c, board) in results {
+        checks.insert(c.id, now.to_string());
+        if let Some(b) = board {
+            crate::companies::set_board(db, c.id, Some((b.kind, &b.token))).await?;
+            checks.remove(&c.id);
+            found.push(crate::companies::get(db, c.id).await?);
+        }
+    }
+    if let Ok(json) = serde_json::to_string(&checks) {
+        sqlx::query(
+            "INSERT INTO setting (key, value) VALUES (?, ?) \
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        )
+        .bind(CHECKED_KEY)
+        .bind(json)
+        .execute(db.pool())
+        .await
+        .map_err(crate::db_err)?;
+    }
+    Ok(found)
 }
 
 /// Whether a link is a Workday careers page.
@@ -151,8 +337,10 @@ pub async fn add_watched(
     };
     let company = crate::companies::watch(db, &name).await?;
     let mut note = None;
-    let input = link.as_deref().unwrap_or(&company.name);
-    let board = resolve(fetcher, &company.name, input).await;
+    let board = match link.as_deref() {
+        Some(l) => resolve(fetcher, &company.name, l).await,
+        None => find_for_company(db, fetcher, &company).await,
+    };
     match &board {
         Some(b) => crate::companies::set_board(db, company.id, Some((b.kind, &b.token))).await?,
         None if link.as_deref().is_some_and(is_workday) => {
