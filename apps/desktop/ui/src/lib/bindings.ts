@@ -748,6 +748,13 @@ export type CompanyLine_Deserialize = {
 	board?: string | null,
 	/**  Something to tell the person, such as "could not find a job board". */
 	note?: string | null,
+	/**
+	 *  For a company with no readable board: its careers page, to open in the browser so the CeeVee
+	 *  extension can capture the jobs shown there.
+	 */
+	capture_url?: string | null,
+	/**  The job system that careers page uses when it is one CeeVee cannot read, such as `iCIMS`. */
+	capture_system?: string | null,
 };
 
 /**  A company the person watches. */
@@ -758,6 +765,13 @@ export type CompanyLine_Serialize = {
 	board: string | null,
 	/**  Something to tell the person, such as "could not find a job board". */
 	note: string | null,
+	/**
+	 *  For a company with no readable board: its careers page, to open in the browser so the CeeVee
+	 *  extension can capture the jobs shown there.
+	 */
+	capture_url: string | null,
+	/**  The job system that careers page uses when it is one CeeVee cannot read, such as `iCIMS`. */
+	capture_system: string | null,
 };
 
 /**  Credits this month, as the service reports them. */

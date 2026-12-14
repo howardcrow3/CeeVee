@@ -98,11 +98,38 @@
     const company = cleanText(parts.company);
     if (!title || !company) return null;
     let url;
-    if (site === 'linkedin' && /^\d{6,}$/.test(id)) url = `https://www.linkedin.com/jobs/view/${id}`;
+    if (site === 'careers') {
+      // A careers page on a job system without a public feed: the link itself says it is one job.
+      const href = String(parts.url || '').split('#')[0];
+      if (!JOB_LINKS.some((re) => re.test(href)) || NOT_A_TITLE.test(title)) return null;
+      url = href;
+    } else if (site === 'linkedin' && /^\d{6,}$/.test(id)) url = `https://www.linkedin.com/jobs/view/${id}`;
     else if (site === 'indeed' && /^[0-9a-f]{8,}$/i.test(id)) url = `https://www.indeed.com/viewjob?jk=${id.toLowerCase()}`;
     else return null;
     const location = cleanText(parts.location);
     return { title: title.slice(0, 140), company: company.slice(0, 120), location: location ? location.slice(0, 120) : null, url };
+  }
+
+  /** Links to a single job on the job systems that have no public feed. The app checks them again. */
+  const JOB_LINKS = [
+    /^https:\/\/[^/]*\.icims\.com\/jobs\/\d{3,}\//i,
+    /^https:\/\/jobs\.jobvite\.com\/[^/]+\/job\/[\w-]+/i,
+    /^https:\/\/[^/]*\.taleo\.net\/.*jobdetail\.ftl\?.*\bjob=/i,
+    /^https:\/\/[^/]*\.successfactors\.(com|eu)\/.*career_job_req_id=/i,
+    /^https:\/\/recruiting2?\.ultipro\.com\/.*opportunitydetail.*opportunityid=/i,
+    /^https:\/\/[^/]*\.applytojob\.com\/apply\/[\w-]+/i,
+    /^https:\/\/recruiting\.paylocity\.com\/recruiting\/jobs\/details\/\d+/i,
+    /^https:\/\/(workforcenow|myjobs)\.adp\.com\/.*(jobid|reqid)=/i,
+    /^https:\/\/[^/]*\.oraclecloud\.com\/hcmUI\/CandidateExperience\/.*\/job\/\d+/i
+  ];
+  const NOT_A_TITLE = /^(apply( now)?|view( job)?|learn more|details|read more|share|save|email|print)$/i;
+
+  /** A company name from a careers page address such as careers-acme.icims.com, or ''. */
+  function companyFromHost(hostname) {
+    const first = String(hostname || '').toLowerCase().split('.')[0] || '';
+    const name = first.replace(/^(careers|jobs|career|recruiting|apply)[-_]/, '').replace(/[-_]?(careers|jobs)$/, '');
+    if (!name || ['careers', 'jobs', 'recruiting', 'apply', 'www', 'workforcenow', 'myjobs'].includes(name)) return '';
+    return name.charAt(0).toUpperCase() + name.slice(1);
   }
 
   /** Which site a page is on: 'indeed', 'linkedin' or null. */
@@ -110,10 +137,12 @@
     const h = String(hostname || '').toLowerCase();
     if (h === 'indeed.com' || h.endsWith('.indeed.com')) return 'indeed';
     if (h === 'linkedin.com' || h.endsWith('.linkedin.com')) return 'linkedin';
+    const careers = ['icims.com', 'jobvite.com', 'taleo.net', 'successfactors.com', 'successfactors.eu', 'ultipro.com', 'applytojob.com', 'paylocity.com', 'adp.com', 'oraclecloud.com'];
+    if (careers.some((d) => h === d || h.endsWith('.' + d))) return 'careers';
     return null;
   }
 
-  const lib = { cleanLabel, pickLabel, humanize, displayLabel, controlKind, summarize, summaryText, candidatePorts, cleanText, buildListing, siteOf };
+  const lib = { cleanLabel, pickLabel, humanize, displayLabel, controlKind, summarize, summaryText, candidatePorts, cleanText, buildListing, siteOf, companyFromHost };
   if (typeof module !== 'undefined' && module.exports) module.exports = lib;
   else root.CeeVeeLib = lib;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

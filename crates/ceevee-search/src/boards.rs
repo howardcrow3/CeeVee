@@ -194,6 +194,21 @@ pub fn plan(input: &str) -> Plan {
             extension_too: false,
         };
     }
+    if let Some(sys) = crate::captured::no_feed_system(t) {
+        return Plan {
+            domain: domain.clone(),
+            name: sys.name().into(),
+            method: Method::Extension,
+            steps: vec![
+                format!("Open the careers page ({} has no public job feed, so CeeVee cannot read it itself).", sys.name()),
+                "Install the CeeVee browser extension if you have not, and connect it in Settings.".into(),
+                "On the jobs list, press the CeeVee button at the bottom right to send the jobs shown to CeeVee.".into(),
+            ],
+            open_url: t.starts_with("http").then(|| t.to_string()),
+            board: None,
+            extension_too: true,
+        };
+    }
     if let Some(k) = domain
         .as_deref()
         .and_then(|d| KNOWN.iter().find(|k| is_site(d, k.domain)))
@@ -345,7 +360,24 @@ pub async fn add(db: &Db, fetcher: &dyn Fetcher, input: &str, now: &str) -> Resu
                 plan.name
             );
         }
-        Method::Feed | Method::Extension => {
+        Method::Extension => {
+            let domain = plan.domain.clone().unwrap_or_default();
+            follow(
+                db,
+                Followed {
+                    domain,
+                    name: plan.name.clone(),
+                    method: Method::Extension,
+                    added: now.into(),
+                },
+            )
+            .await?;
+            message = format!(
+                "{} has no public job feed, so CeeVee takes the jobs you see while you browse its careers page with the browser extension.",
+                plan.name
+            );
+        }
+        Method::Feed => {
             message = format!("CeeVee follows {}.", plan.name);
         }
         Method::Unsupported => {

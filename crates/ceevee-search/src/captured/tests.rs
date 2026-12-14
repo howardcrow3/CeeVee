@@ -101,3 +101,82 @@ async fn stored_jobs_are_scored_and_not_repeated() {
     let b = store(&db, &p, "2026-12-14T11:00:00Z").await.unwrap();
     assert_eq!((b.new, b.duplicates), (0, 1));
 }
+
+#[test]
+fn careers_pages_on_systems_without_a_feed_give_plain_job_links() {
+    let ok = |href: &str| no_feed_job_url(href).map(|(s, u)| (s.name(), u));
+    assert_eq!(
+        ok("https://careers-acme.icims.com/jobs/1234/staff-nurse/job?mobile=false&utm_source=x"),
+        Some((
+            "iCIMS",
+            "https://careers-acme.icims.com/jobs/1234/staff-nurse/job".into()
+        ))
+    );
+    assert_eq!(
+        ok("https://jobs.jobvite.com/acme/job/oAbC123?nl=1").map(|x| x.0),
+        Some("Jobvite")
+    );
+    assert_eq!(
+        ok("https://acme.taleo.net/careersection/ex/jobdetail.ftl?job=2100123&lang=en&src=x"),
+        Some((
+            "Taleo",
+            "https://acme.taleo.net/careersection/ex/jobdetail.ftl?job=2100123".into()
+        ))
+    );
+    assert_eq!(
+        ok("https://career5.successfactors.com/career?career_company=acme&career_job_req_id=1234&utm=x").map(|x| x.0),
+        Some("SuccessFactors")
+    );
+    assert_eq!(
+        ok("https://recruiting.ultipro.com/ACM1000/JobBoard/abc/OpportunityDetail?opportunityId=1b2c").map(|x| x.0),
+        Some("UKG")
+    );
+    assert_eq!(
+        ok("https://acme.applytojob.com/apply/AbC123/Nurse?source=x").map(|x| x.0),
+        Some("JazzHR")
+    );
+    assert_eq!(
+        ok("https://recruiting.paylocity.com/Recruiting/Jobs/Details/987654").map(|x| x.0),
+        Some("Paylocity")
+    );
+    assert_eq!(
+        ok("https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html?cid=abc&ccId=1&jobId=5&lang=en_US&source=x").map(|x| x.0),
+        Some("ADP")
+    );
+    assert_eq!(
+        ok("https://acme.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX/job/4521")
+            .map(|x| x.0),
+        Some("Oracle Recruiting")
+    );
+}
+
+#[test]
+fn look_alike_hosts_and_non_job_pages_are_refused() {
+    for bad in [
+        "https://icims.com.evil.example/jobs/1234/x/job",
+        "https://evil.example/jobs/1234/x/job?host=icims.com",
+        "https://careers-acme.icims.com/jobs/search?ss=1",
+        "https://acme.taleo.net/careersection/ex/jobsearch.ftl",
+        "javascript:alert(1)",
+        "https://acme.applytojob.com/",
+    ] {
+        assert_eq!(no_feed_job_url(bad), None, "{bad}");
+    }
+    assert!(no_feed_system("https://careers-acme.icims.com/jobs/search").is_some());
+    assert!(no_feed_system("https://example.com/careers").is_none());
+}
+
+#[test]
+fn browser_listings_from_these_systems_are_stored_with_their_system() {
+    let out = from_browser(&[job(
+        "Staff Nurse",
+        "Acme",
+        "https://careers-acme.icims.com/jobs/1234/staff-nurse/job?x=1",
+    )]);
+    assert_eq!(out.len(), 1);
+    assert_eq!(out[0].source, "browser:icims");
+    assert_eq!(
+        out[0].url,
+        "https://careers-acme.icims.com/jobs/1234/staff-nurse/job"
+    );
+}

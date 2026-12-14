@@ -211,3 +211,24 @@ pub async fn watched_count(db: &Db) -> Result<usize> {
         .filter(|c| c.status == Status::Watchlist)
         .count())
 }
+
+/// Remember a company's careers page, for companies whose board cannot be read directly.
+pub async fn set_careers_url(db: &Db, id: i64, url: &str) -> Result<()> {
+    sqlx::query("UPDATE company SET careers_url = ? WHERE id = ?")
+        .bind(url)
+        .bind(id)
+        .execute(db.pool())
+        .await
+        .map_err(db_err)?;
+    Ok(())
+}
+
+/// The careers page saved for a company, if any.
+pub async fn careers_url(db: &Db, id: i64) -> Result<Option<String>> {
+    sqlx::query_scalar("SELECT careers_url FROM company WHERE id = ?")
+        .bind(id)
+        .fetch_optional(db.pool())
+        .await
+        .map(Option::flatten)
+        .map_err(db_err)
+}
