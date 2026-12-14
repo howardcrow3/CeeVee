@@ -149,6 +149,9 @@ pub async fn from_mail(
     if let Some(c) = company_id {
         remember_domain(db, c, company, mail).await?;
     }
+    // Score the fit against the person's job types at once, so the Fit column is not empty.
+    // With no job types there is nothing to score against, and that is fine.
+    let _ = ceevee_search::categories::score_posting(db, posting_id).await;
     Ok(Some(Created {
         application_id: app.id,
         new: true,
