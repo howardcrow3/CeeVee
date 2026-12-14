@@ -513,6 +513,25 @@ async fn a_bad_plan_proposal_is_refused_up_front() {
     assert_eq!(n, 0);
 }
 
+#[tokio::test]
+async fn outside_apps_can_ask_how_a_job_site_would_be_followed_and_nothing_changes() {
+    let (mcp, db) = start().await;
+    let r = call(
+        mcp.port(),
+        "plan_job_board",
+        json!({"site": "https://www.indeed.com/jobs?q=nurse"}),
+    )
+    .await;
+    let text = r["content"][0]["text"].as_str().unwrap();
+    let v: Value = serde_json::from_str(text).unwrap();
+    assert_eq!(v["method"], "email_alert");
+    assert_eq!(v["name"], "Indeed");
+    // Asking is read-only: nothing is followed and nothing is counted.
+    let l = call(mcp.port(), "list_job_boards", json!({})).await;
+    assert_eq!(l["content"][0]["text"].as_str().unwrap().trim(), "[]");
+    assert_eq!(db.get_setting("usage.boards").await.unwrap(), None);
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn watching_a_company_is_only_a_proposal() {
     let (mcp, db) = start().await;
