@@ -9,14 +9,32 @@
       .trim();
   }
 
+  /** "first_name", "questions[12]" and "firstName" read as words; ids that are only digits or hashes give nothing. */
+  function humanize(s) {
+    const t = String(s || '')
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
+      .replace(/[_\-.[\]]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!/[a-z]{3,}/i.test(t)) return '';
+    return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
+  }
+
   /** The first usable label out of the places a form puts it, best first. */
   function pickLabel(parts) {
-    const order = ['labelText', 'ariaLabelledBy', 'ariaLabel', 'legend', 'placeholder', 'name'];
+    const order = ['labelText', 'ariaLabelledBy', 'ariaLabel', 'legend', 'nearby', 'placeholder', 'title'];
     for (const k of order) {
       const v = cleanLabel(parts[k]);
       if (v) return v;
     }
-    return '';
+    return humanize(parts.name) || humanize(parts.id) || '';
+  }
+
+  /** What to show for a field that has no label at all, so a row is never blank. */
+  function displayLabel(label, kind) {
+    const l = cleanLabel(label);
+    if (l) return l;
+    return kind === 'file' ? 'File upload' : kind === 'checkbox' ? 'Checkbox' : 'Unlabeled field';
   }
 
   /**
@@ -124,7 +142,7 @@
     return null;
   }
 
-  const lib = { cleanLabel, pickLabel, controlKind, summarize, summaryText, candidatePorts, cleanText, buildListing, siteOf, companyFromHost };
+  const lib = { cleanLabel, pickLabel, humanize, displayLabel, controlKind, summarize, summaryText, candidatePorts, cleanText, buildListing, siteOf, companyFromHost };
   if (typeof module !== 'undefined' && module.exports) module.exports = lib;
   else root.CeeVeeLib = lib;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

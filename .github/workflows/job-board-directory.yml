@@ -1,0 +1,57 @@
+name: job board directory
+
+# Re-checks the built-in directory of employers and their job boards
+# (crates/ceevee-search/src/directory.json), drops entries that stopped answering, looks for the
+# boards of S&P 500 companies it does not know yet, and opens a pull request with the changes.
+# Runs weekly and on demand. Needs "Allow GitHub Actions to create pull requests" in the
+# repository's Actions settings.
+on:
+  schedule:
+    - cron: "41 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - name: Drop entries that no longer answer
+        run: cargo run --release -p ceevee-search --example directory_tool -- check --prune | tee check.txt
+      - name: Look for boards of companies not listed yet
+        continue-on-error: true
+        run: |
+          python3 scripts/sp500-names.py > names.txt
+          test -s names.txt
+          wc -l names.txt
+          cargo run --release -p ceevee-search --example directory_tool -- discover names.txt | tee discover.txt
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- crates/ceevee-search/src/directory.json; then
+            echo "Directory is up to date."
+            exit 0
+          fi
+          branch="bot/job-board-directory-$(date +%Y%m%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add crates/ceevee-search/src/directory.json
+          git commit -m "Refresh the job board directory"
+          git push origin "$branch"
+          {
+            echo "Weekly refresh of the built-in job board directory."
+            echo
+            echo '```'
+            head -1 check.txt
+            grep '^dead:' check.txt || true
+            grep -E '^(found|added)' discover.txt 2>/dev/null || true
+            echo '```'
+          } > body.md
+          gh pr create --title "Refresh the job board directory" --body-file body.md --base main --head "$branch"

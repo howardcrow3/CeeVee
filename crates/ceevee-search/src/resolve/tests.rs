@@ -305,3 +305,33 @@ async fn a_careers_link_nothing_can_read_is_kept_for_browser_capture() {
         Some(link)
     );
 }
+
+#[tokio::test]
+async fn a_company_in_the_directory_is_found_without_its_website() {
+    let db = ceevee_db::Db::open_in_memory().await.unwrap();
+    let mut m = HashMap::new();
+    m.insert(
+        "https://nvidia.wd5.myworkdayjobs.com/wday/cxs/nvidia/NVIDIAExternalCareerSite/jobs"
+            .to_string(),
+        r#"{"total":0,"jobPostings":[]}"#.to_string(),
+    );
+    let a = add_watched(&db, &Fake(m), "NVIDIA", None).await.unwrap();
+    assert_eq!(a.company.ats.as_deref(), Some("workday"));
+    assert_eq!(
+        a.company.board_token.as_deref(),
+        Some("nvidia:5:NVIDIAExternalCareerSite")
+    );
+}
+
+#[tokio::test]
+async fn a_stale_directory_entry_falls_through_to_the_other_routes() {
+    let db = ceevee_db::Db::open_in_memory().await.unwrap();
+    // The directory lists NVIDIA's Workday board, which no longer answers; its Greenhouse name does.
+    let mut m = HashMap::new();
+    m.insert(
+        "https://boards-api.greenhouse.io/v1/boards/nvidia/jobs?content=true".to_string(),
+        r#"{"jobs":[]}"#.to_string(),
+    );
+    let a = add_watched(&db, &Fake(m), "NVIDIA", None).await.unwrap();
+    assert_eq!(a.company.ats.as_deref(), Some("greenhouse"));
+}
