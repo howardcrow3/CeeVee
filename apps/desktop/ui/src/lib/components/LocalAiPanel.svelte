@@ -49,7 +49,7 @@
     {:else if item && item.state !== 'done'}
       <div class="tb-dl-card"><DownloadRow {item} /></div>
     {:else}
-      <div class="row"><button onclick={() => md.start()}>Install components ({sizeText(model.size_mb)})</button></div>
+      <div class="row"><button onclick={(e) => md.start(e.currentTarget)}>Install components ({sizeText(model.size_mb)})</button></div>
       {#if progress?.error || md.loadError}<p role="alert">{progress?.error || md.loadError}</p>{/if}
     {/if}
   {/if}

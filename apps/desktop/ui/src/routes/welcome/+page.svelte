@@ -92,17 +92,18 @@
     else scanError = r.error;
   }
 
-  async function accept() {
+  async function accept(e: MouseEvent) {
+    const from = e.currentTarget as HTMLElement;
     acceptTerms();
     termsDone = true;
-    await startComponents();
+    await startComponents(from);
   }
 
   /** Start installing the components right away, in the background, unless the cloud already covers the AI. */
-  async function startComponents() {
+  async function startComponents(from?: HTMLElement | null) {
     await Promise.all([loadAi(), md.load()]);
     if (cloud || !md.model || md.model.installed || md.progress?.running) return;
-    await md.start();
+    await md.start(from);
     started = true;
   }
 
@@ -161,11 +162,11 @@
         <p class="note" role="status">The additional components are installed.</p>
       {:else if md.progress?.error || md.loadError}
         <p role="alert">{md.progress?.error || md.loadError}</p>
-        <div class="row"><button onclick={() => md.start()}>Try the install again</button></div>
+        <div class="row"><button onclick={(e) => md.start(e.currentTarget)}>Try the install again</button></div>
       {:else if md.progress?.running}
         <p class="note" role="status">Installing additional components in the background. Carry on with the next steps; progress is under the download button at the top right.</p>
       {:else if md.model}
-        <div class="row"><button onclick={() => md.start()}>Install components ({sizeText(md.model.size_mb)})</button></div>
+        <div class="row"><button onclick={(e) => md.start(e.currentTarget)}>Install components ({sizeText(md.model.size_mb)})</button></div>
       {/if}
     {/if}
     {#if done.model}
