@@ -136,6 +136,25 @@ export function wantsNewJobType(message: string): boolean {
   return /\b(add|create|make|new|start)\b/.test(m);
 }
 
+/** True when the message tells CeeVee something about the person for their profile: contact details,
+ * headline, skills or links. It is filled in on the Profile page so the person can check it. */
+export function wantsProfileUpdate(message: string): boolean {
+  const m = message.toLowerCase();
+  if (/\b(update|change|edit|fix|set)\b.{0,20}\b(my )?(profile|headline|summary|phone( number)?|email( address)?|location|name)\b/.test(m)) return true;
+  if (/\bmy (phone( number)?|email( address)?|headline|linkedin|github|portfolio|website|current location) (is|are)\b/.test(m)) return true;
+  if (/\b(add|include)\b.{0,40}\b(to|in) my (skills|profile)\b/.test(m)) return true;
+  return /\bi (now )?(live in|am based in|moved to)\b/.test(m);
+}
+
+/** `job` or `school` when the message tells CeeVee about a job held or a school attended, which is
+ * filled in on the Profile page's job or school form so the person can check it. */
+export function profileEntryKind(message: string): 'job' | 'school' | null {
+  const m = message.toLowerCase();
+  if (/\bi (studied|graduated|earned|got) (a |an |my |from |at |with )?|\bmy (degree|bachelor'?s|master'?s|phd) (is|was)\b/.test(m) && /\b(degree|bachelor|master|phd|mba|university|college|studied|graduated|school)\b/.test(m)) return 'school';
+  if (/\bi (have )?(worked|work|was employed|was a|was an|am a|am an) (as|at|for|a|an)\b/.test(m) || /\bi (just )?(started|joined|left|quit) (a |an |my )?(new )?(job|role|position|work)\b/.test(m)) return 'job';
+  return null;
+}
+
 /** True when the person says they applied somewhere or asks to track an application; it is filled in on the Add application form. */
 export function wantsNewApplication(message: string): boolean {
   const m = message.toLowerCase();

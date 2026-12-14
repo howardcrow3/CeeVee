@@ -53,8 +53,11 @@
  "commands::add_application": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
  },
+ "commands::find_company_boards": {
+  "exempt": "Runs before every search anyway; an outside app can propose a search (propose_run_search) and read the result with list_companies."
+ },
  "commands::add_company": {
-  "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+  "tool": "propose_watch_company"
  },
  "commands::apply_profile_changes": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
@@ -281,6 +284,12 @@
  "extension_cmd::extension_status": {
   "exempt": "Pairing the browser extension is a security approval only the person can give."
  },
+ "extension_cmd::extension_open_folder": {
+  "exempt": "Opens a folder on the person's own computer so they can install the browser extension."
+ },
+ "extension_cmd::extension_open_store": {
+  "exempt": "Opens the browser extension's store page on the person's own computer."
+ },
  "feedback_cmd::feedback_available": {
   "exempt": "Sends feedback as the person; not for outside apps."
  },
@@ -382,6 +391,15 @@
  },
  "models::start_model_download": {
   "exempt": "Local model download and chat plumbing; not job-search data."
+ },
+ "profile_cmd::get_profile_view": {
+  "tool": "get_profile"
+ },
+ "profile_cmd::profile_usage": {
+  "tool": "get_profile"
+ },
+ "profile_cmd::save_profile_view": {
+  "exempt": "TODO tool: propose_profile_change, a proposal in the approvals queue; the profile is edited by the person only."
  },
  "updater::check_for_update": {
   "exempt": "App updates are installed by the person."

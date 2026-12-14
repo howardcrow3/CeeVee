@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { commands, type CompanyLine } from '$lib/bindings';
-  import { addedMessage, boardLine, boardSystems, isLink } from '$lib/companies';
+  import { addedMessage, boardLine, boardSystems, isLink, needsLookup } from '$lib/companies';
   import EmptyState from '$lib/components/EmptyState.svelte';
   import StarterToggle from '$lib/components/StarterToggle.svelte';
 
@@ -12,6 +12,10 @@
   let name = $state('');
   let link = $state('');
   let busy = $state(false);
+  let looking = $state(false);
+  let pasteFor = $state<number | null>(null);
+  let pasted = $state('');
+  let fixing = $state<number | null>(null);
 
   async function load() {
     try {
@@ -24,7 +28,39 @@
       loaded = true;
     }
   }
-  onMount(load);
+
+  /** Look for the job boards of companies that have none, such as ones kept from email. */
+  async function lookUp() {
+    if (looking || !needsLookup(items)) return;
+    looking = true;
+    try {
+      const r = await commands.findCompanyBoards();
+      if (r.status === 'ok') items = r.data;
+    } finally {
+      looking = false;
+    }
+  }
+  onMount(async () => {
+    await load();
+    await lookUp();
+  });
+
+  async function useLink(c: CompanyLine) {
+    const l = pasted.trim();
+    if (!l) return;
+    error = message = '';
+    fixing = c.id;
+    const r = await commands.addCompany(c.name, l);
+    fixing = null;
+    if (r.status !== 'ok') {
+      error = r.error;
+      return;
+    }
+    message = addedMessage(r.data);
+    if (r.data.board) pasteFor = null;
+    pasted = '';
+    await load();
+  }
 
   async function add() {
     error = message = '';
@@ -72,9 +108,21 @@
       <li>
         <div class="text">
           <b>{c.name}</b>
-          <span class="note">{boardLine(c)}</span>
+          <span class="note">{looking && !c.board ? 'Looking for its job board…' : boardLine(c)}</span>
+          {#if !c.board && pasteFor === c.id}
+            <form class="paste" onsubmit={(e) => { e.preventDefault(); useLink(c); }}>
+              <input aria-label="Careers link for {c.name}" placeholder="Careers page, such as https://acme.com/careers" bind:value={pasted} />
+              <button disabled={fixing === c.id || pasted.trim() === ''}>{fixing === c.id ? 'Checking…' : 'Use link'}</button>
+              <button type="button" class="ghost" onclick={() => (pasteFor = null)}>Cancel</button>
+            </form>
+          {/if}
         </div>
-        <button class="ghost" onclick={() => stop(c)}>Stop watching</button>
+        <div class="actions">
+          {#if !c.board && pasteFor !== c.id}
+            <button class="ghost" onclick={() => { pasteFor = c.id; pasted = ''; }}>Paste careers link</button>
+          {/if}
+          <button class="ghost" onclick={() => stop(c)}>Stop watching</button>
+        </div>
       </li>
     {/each}
   </ul>
@@ -104,4 +152,7 @@
   .form { display: flex; flex-direction: column; gap: 8px; max-width: 520px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
   .form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
   .row { display: flex; gap: 8px; }
+  .actions { display: flex; gap: 4px; flex-shrink: 0; }
+  .paste { display: flex; gap: 6px; margin-top: 4px; }
+  .paste input { flex: 1; min-width: 200px; }
 </style>

@@ -956,10 +956,12 @@ version = "0.2.1"
 dependencies = [
  "ceevee-core",
  "ceevee-db",
+ "ceevee-docs",
  "pdf-extract",
  "roxmltree 0.21.2",
  "serde",
  "serde_json",
+ "specta",
  "sqlx",
  "tokio",
  "zip",

@@ -59,7 +59,7 @@ pub fn list() -> Vec<Value> {
         }),
         json!({
             "name": "get_profile",
-            "description": "The user's contact details, summary and skills.",
+            "description": "The user's profile, the source every resume and letter is built from: contact details, headline, summary, work history, education, skills and links, plus which saved documents use each part.",
             "inputSchema": none,
             "annotations": { "readOnlyHint": true }
         }),
@@ -87,6 +87,15 @@ pub fn list() -> Vec<Value> {
             "inputSchema": { "type": "object", "properties": {
                 "url": { "type": "string" },
                 "reason": { "type": "string" } }, "required": ["url"] },
+            "annotations": { "readOnlyHint": false, "destructiveHint": false }
+        }),
+        json!({
+            "name": "propose_watch_company",
+            "description": "Ask CeeVee to watch a company and find its job board. Nothing happens yet: the user approves it in CeeVee, which then looks for the board. Give a careers link when the company's board is hard to guess.",
+            "inputSchema": { "type": "object", "properties": {
+                "name": { "type": "string" },
+                "careers_link": { "type": "string", "description": "Optional web address of the company's careers page." },
+                "reason": { "type": "string" } }, "required": ["name"] },
             "annotations": { "readOnlyHint": false, "destructiveHint": false }
         }),
         json!({
@@ -170,9 +179,21 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
         }
         "list_companies" => to_json(&companies::list(db).await.map_err(e)?),
         "get_profile" => {
-            let basics = ceevee_profile::repo::get_basics(db).await.map_err(e)?;
-            let skills = ceevee_profile::repo::list_skills(db).await.map_err(e)?;
-            Ok(json!({ "basics": basics, "skills": skills }))
+            // The same profile the Profile page shows, plus which saved documents use each part.
+            let profile = ceevee_profile::view::load(db).await?;
+            let used_by = ceevee_profile::view::usage(db).await?;
+            let used_by: Vec<Value> = used_by
+                .into_iter()
+                .map(|u| {
+                    let docs: Vec<Value> = u
+                        .documents
+                        .iter()
+                        .map(|d| json!({ "id": d.id, "title": d.title, "kind": d.kind }))
+                        .collect();
+                    json!({ "section": u.section, "documents": docs })
+                })
+                .collect();
+            Ok(json!({ "profile": profile, "used_by": used_by }))
         }
         "list_documents" => {
             let app_id = args["application_id"].as_i64();
@@ -199,6 +220,25 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
             let url = ceevee_search::link::validate_url(args["url"].as_str().unwrap_or_default())
                 .map_err(e)?;
             queue(db, crate::KIND_ADD_JOB, json!({ "url": url.as_str(), "reason": args["reason"].as_str().unwrap_or_default() })).await
+        }
+        "propose_watch_company" => {
+            let name = args["name"].as_str().unwrap_or_default().trim();
+            if name.is_empty() || name.len() > 200 {
+                return Err("name must be a company name or careers link".into());
+            }
+            let link = args["careers_link"]
+                .as_str()
+                .map(str::trim)
+                .filter(|l| !l.is_empty());
+            if let Some(l) = link {
+                ceevee_search::link::validate_url(l).map_err(e)?;
+            }
+            queue(
+                db,
+                crate::KIND_WATCH_COMPANY,
+                json!({ "name": name, "link": link, "reason": args["reason"].as_str().unwrap_or_default() }),
+            )
+            .await
         }
         "propose_run_search" => {
             queue(
