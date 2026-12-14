@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { commands, type JobMatch } from '$lib/bindings';
+  import { commands, type JobMatch_Serialize } from '$lib/bindings';
   import { overallText, partName, scoreText } from '$lib/match';
 
   let { job }: { job: number } = $props();
 
-  let match = $state<JobMatch | null>(null);
+  let match = $state<JobMatch_Serialize | null>(null);
   let error = $state('');
 
   // Worked out here from the posting and your profile, so it loads as soon as a job opens.

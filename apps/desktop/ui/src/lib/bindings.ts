@@ -188,8 +188,9 @@ export const commands = {
 	 */
 	draftForJob: (id: number, kind: string, instructions: string) => typedError<JobDraft, string>(__TAURI_INVOKE("draft_for_job", { id, kind, instructions })),
 	/**  Which skills a posting asks for, and whether the resume that would be sent already shows each. */
-	jobMatch: (id: number) => typedError<JobMatch, string>(__TAURI_INVOKE("job_match", { id })),
 	resumeGap: (id: number) => typedError<ResumeGap, string>(__TAURI_INVOKE("resume_gap", { id })),
+	/**  How a job matches you in four parts, worked out here from the posting and your profile. */
+	jobMatch: (id: number) => typedError<JobMatch_Serialize, string>(__TAURI_INVOKE("job_match", { id })),
 	/**  Save a draft you reviewed as a new document. Returns the document id. */
 	saveJobDraft: (id: number, kind: string, content: string) => typedError<number, string>(__TAURI_INVOKE("save_job_draft", { id, kind, content })),
 	/**  Open a posting in your browser and fill in its application form. You review and submit. */
@@ -975,6 +976,18 @@ export type JobLine_Serialize = {
 	watching: boolean,
 };
 
+export type JobMatch = JobMatch_Serialize | JobMatch_Deserialize;
+
+export type JobMatch_Deserialize = {
+	parts: MatchPart_Deserialize[],
+	overall?: number | null,
+};
+
+export type JobMatch_Serialize = {
+	parts: MatchPart_Serialize[],
+	overall: number | null,
+};
+
 /**  A job that fits a job type well enough to be listed under it. */
 export type JobTypeMatch = {
 	job: number,
@@ -1096,6 +1109,27 @@ export type MailAccountLine_Serialize = {
 	provider: string,
 	address: string,
 	last_synced_at: string | null,
+};
+
+/**  One part of the four-part match. */
+export type MatchPart = MatchPart_Serialize | MatchPart_Deserialize;
+
+/**  One part of the four-part match. */
+export type MatchPart_Deserialize = {
+	/**  `keywords`, `title`, `qualifications` or `responsibilities`. */
+	name: string,
+	/**  0 to 100, or nothing when there is not enough data. */
+	score?: number | null,
+	note: string,
+};
+
+/**  One part of the four-part match. */
+export type MatchPart_Serialize = {
+	/**  `keywords`, `title`, `qualifications` or `responsibilities`. */
+	name: string,
+	/**  0 to 100, or nothing when there is not enough data. */
+	score: number | null,
+	note: string,
 };
 
 /**  What the AI apps tab shows. */
@@ -1259,19 +1293,6 @@ export type ReplyResult = {
 	unverified: string[],
 };
 
-export type MatchPart = {
-	/**  `keywords`, `title`, `qualifications` or `responsibilities`. */
-	name: string,
-	/**  0 to 100, or nothing when there is not enough data. */
-	score: number | null,
-	note: string,
-};
-
-export type JobMatch = {
-	parts: MatchPart[],
-	overall: number | null,
-};
-
 /**  What the resume check found for one job. */
 export type ResumeGap = {
 	/**  The resume that was checked; empty when there is none yet. */
@@ -1341,4 +1362,3 @@ async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; dat
         return { status: "error", error: e as any };
     }
 }
-
