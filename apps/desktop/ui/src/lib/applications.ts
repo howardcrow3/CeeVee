@@ -102,3 +102,104 @@ export function starsText(n: number): string {
 export function isDue(day: string, today: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(day) && day <= today;
 }
+
+/** The title CeeVee uses when an email named the company but not the job. */
+export function hasNoRole(a: { title: string }): boolean {
+  return a.title.trim() === '' || a.title.startsWith('Role not stated');
+}
+
+/** What to show as the card title: the job title, or a plain prompt when the role was never found. */
+export function cardTitle(a: ApplicationLine): string {
+  return hasNoRole(a) ? 'Role not known yet' : a.title;
+}
+
+/** True for a job CeeVee found in email that the person has not yet kept or removed. */
+export function needsConfirm(a: ApplicationLine): boolean {
+  return a.review === 'pending';
+}
+
+/** Where an application came from, in the person's words. */
+export function sourceText(a: ApplicationLine): string {
+  return a.origin === 'email' ? 'Found in your email' : 'Added by you';
+}
+
+const DAY = 86_400_000;
+
+/** Whole days from an ISO date or timestamp to `now`; 0 for today, null when it is not a date. */
+export function daysSince(iso: string | null | undefined, now: Date): number | null {
+  if (!iso) return null;
+  const t = Date.parse(iso.length === 10 ? `${iso}T00:00:00` : iso);
+  if (Number.isNaN(t)) return null;
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const then = new Date(t);
+  const day = new Date(then.getFullYear(), then.getMonth(), then.getDate()).getTime();
+  return Math.max(0, Math.round((start - day) / DAY));
+}
+
+/** "today", "yesterday" or "3 days ago"; weeks and months once it is old enough. */
+export function agoText(iso: string | null | undefined, now: Date): string {
+  const d = daysSince(iso, now);
+  if (d === null) return '';
+  if (d === 0) return 'today';
+  if (d === 1) return 'yesterday';
+  if (d < 14) return `${d} days ago`;
+  if (d < 60) return `${Math.floor(d / 7)} weeks ago`;
+  return `${Math.floor(d / 30)} months ago`;
+}
+
+/** "Applied 3 days ago", or nothing for an application not sent yet. */
+export function appliedText(a: ApplicationLine, now: Date): string {
+  const ago = a.status === 'draft' ? '' : agoText(a.applied_at, now);
+  return ago ? `Applied ${ago}` : '';
+}
+
+/** The next thing to do or wait for on an application, in one short line. */
+export function nextStep(a: ApplicationLine, today: string): string {
+  if (a.interview_at && a.interview_at.slice(0, 10) >= today) return interviewText(a.interview_at);
+  if (dayText(a.follow_up_on)) return isDue(a.follow_up_on, today) ? `Follow up now (due ${dayText(a.follow_up_on)})` : `Follow up ${dayText(a.follow_up_on)}`;
+  if (dayText(a.deadline)) return `Answer by ${dayText(a.deadline)}`;
+  switch (a.status) {
+    case 'draft': return 'Not sent yet';
+    case 'sent': return 'Waiting to hear back';
+    case 'screening': return 'In screening';
+    case 'interview': return 'Interviewing';
+    case 'offer': return 'Decide on the offer';
+    default: return '';
+  }
+}
+
+export type Attention = { key: string; label: string; count: number };
+
+/** What needs the person today: follow-ups due, interviews in the next week, jobs to confirm. */
+export function needsYou(items: ApplicationLine[], today: string): Attention[] {
+  const open = items.filter((a) => (openStages as readonly string[]).includes(a.status));
+  const weekOut = new Date(Date.parse(`${today}T00:00:00Z`) + 7 * DAY).toISOString().slice(0, 10);
+  const out: Attention[] = [
+    { key: 'confirm', label: 'found in your email, to check', count: items.filter(needsConfirm).length },
+    { key: 'followup', label: 'to follow up on', count: open.filter((a) => isDue(a.follow_up_on, today)).length },
+    { key: 'interview', label: 'interviews this week', count: open.filter((a) => a.interview_at !== '' && a.interview_at.slice(0, 10) >= today && a.interview_at.slice(0, 10) <= weekOut).length },
+    { key: 'deadline', label: 'answers due soon', count: open.filter((a) => /^\d{4}-\d{2}-\d{2}$/.test(a.deadline) && a.deadline <= weekOut).length }
+  ];
+  return out.filter((x) => x.count > 0);
+}
+
+/** One line telling an empty board column what belongs in it. */
+export function columnHint(key: string): string {
+  const hints: Record<string, string> = {
+    draft: 'Jobs you plan to apply to',
+    sent: 'Applied, waiting to hear back',
+    screening: 'A recruiter or assessment is next',
+    interview: 'Interviews booked or done',
+    offer: 'Offers to weigh',
+    closed: 'Rejected, withdrawn or accepted'
+  };
+  return hints[key] ?? '';
+}
+
+/** Short name for the colour of a status, used to tint badges and columns. */
+export function statusTone(status: string): 'open' | 'active' | 'good' | 'ended' {
+  if (status === 'offer' || status === 'accepted') return 'good';
+  if (status === 'screening' || status === 'interview') return 'active';
+  if (status === 'draft' || status === 'sent') return 'open';
+  return 'ended';
+}

@@ -19,6 +19,7 @@ mod mcp_cmd;
 mod models;
 #[allow(dead_code)] // called by feature crates as they land
 mod notifications;
+mod profile_cmd;
 mod scheduler;
 mod search_task;
 mod tray;
@@ -66,6 +67,8 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             extension_cmd::extension_approve,
             extension_cmd::extension_deny,
             extension_cmd::extension_disconnect_all,
+            extension_cmd::extension_open_folder,
+            extension_cmd::extension_open_store,
             mcp_cmd::mcp_status,
             mcp_cmd::set_mcp_enabled,
             mcp_cmd::reset_mcp_token,
@@ -83,6 +86,7 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::dismiss_job,
             commands::open_posting,
             commands::list_companies,
+            commands::find_company_boards,
             commands::add_company,
             commands::unwatch_company,
             commands::add_job_board,
@@ -95,6 +99,9 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::read_resume_file,
             commands::save_base_resume,
             commands::apply_profile_changes,
+            profile_cmd::get_profile_view,
+            profile_cmd::save_profile_view,
+            profile_cmd::profile_usage,
             commands::list_categories,
             commands::create_category,
             commands::update_category,
@@ -131,6 +138,7 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::import_applications,
             commands::export_applications_csv,
             commands::set_application_plan,
+            commands::set_application_title,
             commands::practice_questions,
             commands::practice_feedback,
             commands::practice_save,

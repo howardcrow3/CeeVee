@@ -95,6 +95,48 @@ async fn reads_work_and_a_bad_call_is_a_readable_error() {
 }
 
 #[tokio::test]
+async fn get_profile_returns_the_whole_profile_and_which_documents_use_it() {
+    let (mcp, db) = start().await;
+    ceevee_profile::repo::set_basics(
+        &db,
+        &ceevee_profile::Basics {
+            full_name: "Maria Lopez".into(),
+            headline: Some("Analyst".into()),
+            ..Default::default()
+        },
+    )
+    .await
+    .unwrap();
+    ceevee_profile::repo::add_skill(&db, "SQL").await.unwrap();
+    let resume = ceevee_profile::resume_json::profile_resume(&db)
+        .await
+        .unwrap();
+    ceevee_docs::store::create(
+        &db,
+        ceevee_docs::store::DocKind::BaseResume,
+        "Base resume",
+        None,
+        None,
+        &resume.to_string(),
+        "test",
+    )
+    .await
+    .unwrap();
+    let r = call(mcp.port(), "get_profile", json!({})).await;
+    assert_eq!(r["isError"], false, "{r}");
+    let v: Value = serde_json::from_str(r["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(v["profile"]["full_name"], "Maria Lopez");
+    assert_eq!(v["profile"]["skills"][0], "SQL");
+    let skills = v["used_by"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|u| u["section"] == "skills")
+        .unwrap();
+    assert_eq!(skills["documents"][0]["title"], "Base resume");
+}
+
+#[tokio::test]
 async fn exports_the_applications_as_csv_and_changes_nothing() {
     use ceevee_search::tracking::{self, Status};
     let (mcp, db) = start().await;
@@ -488,4 +530,37 @@ async fn outside_apps_can_ask_how_a_job_site_would_be_followed_and_nothing_chang
     let l = call(mcp.port(), "list_job_boards", json!({})).await;
     assert_eq!(l["content"][0]["text"].as_str().unwrap().trim(), "[]");
     assert_eq!(db.get_setting("usage.boards").await.unwrap(), None);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn watching_a_company_is_only_a_proposal() {
+    let (mcp, db) = start().await;
+    let r = call(
+        mcp.port(),
+        "propose_watch_company",
+        json!({"name": "Salesforce", "careers_link": "https://www.salesforce.com/company/careers/"}),
+    )
+    .await;
+    assert_ne!(r["isError"], true);
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM proposal WHERE kind = ?")
+        .bind(crate::KIND_WATCH_COMPANY)
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    assert_eq!(n, 1);
+    // Nothing is watched until the person approves.
+    let w: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM company")
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    assert_eq!(w, 0);
+    let bad = call(mcp.port(), "propose_watch_company", json!({"name": " "})).await;
+    assert_eq!(bad["isError"], true);
+    let bad = call(
+        mcp.port(),
+        "propose_watch_company",
+        json!({"name": "X", "careers_link": "file:///etc/passwd"}),
+    )
+    .await;
+    assert_eq!(bad["isError"], true);
 }

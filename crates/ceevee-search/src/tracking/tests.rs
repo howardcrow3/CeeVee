@@ -346,3 +346,27 @@ async fn due_lists_follow_ups_and_near_deadlines_soonest_first() {
         vec![(a.id, DueKind::FollowUp, -1), (b.id, DueKind::Deadline, 2)]
     );
 }
+
+#[tokio::test]
+async fn provenance_and_renaming() {
+    let db = Db::open_in_memory().await.unwrap();
+    let a = add_manual(
+        &db,
+        "Acme",
+        "Role not stated",
+        Status::Sent,
+        "2026-11-23T10:00:00Z",
+    )
+    .await
+    .unwrap();
+    let (origin, review, last) = provenance(&db, a.id, &a.created_at).await;
+    assert_eq!((origin.as_str(), review.as_str()), ("manual", "confirmed"));
+    assert!(!last.is_empty());
+    set_title(&db, a.id, "Product Manager").await.unwrap();
+    let id = get(&db, a.id).await.unwrap().posting_id.unwrap();
+    assert_eq!(
+        crate::postings::get(&db, id).await.unwrap().title,
+        "Product Manager"
+    );
+    assert!(set_title(&db, 9999, "X").await.is_err());
+}

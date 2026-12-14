@@ -8,7 +8,7 @@ export function isLink(text: string): boolean {
 
 /** The board systems CeeVee reads, and the one still to come. */
 export const boardSystems = [
-  { name: 'Greenhouse', note: 'Read now. Found from the company name or a boards.greenhouse.io link.', ready: true },
+  { name: 'Greenhouse', note: 'Read now. Found from the company website, its name or a boards.greenhouse.io link.', ready: true },
   { name: 'Lever', note: 'Read now. Found from the company name or a jobs.lever.co link.', ready: true },
   { name: 'Ashby', note: 'Read now. Found from the company name or a jobs.ashbyhq.com link.', ready: true },
   { name: 'Workday', note: 'Read now. Needs the careers link, such as acme.wd5.myworkdayjobs.com/External, because its name cannot be guessed.', ready: true }
@@ -25,4 +25,9 @@ export function addedMessage(c: { name: string; board?: string | null; note?: st
   return c.board
     ? `Watching ${c.name}. Found its ${c.board} job board.`
     : `Watching ${c.name}. ${c.note ?? ''}`.trim();
+}
+
+/** Whether any watched company still has no job board, so a lookup is worth running. */
+export function needsLookup(items: { board?: string | null }[]): boolean {
+  return items.some((c) => !c.board);
 }

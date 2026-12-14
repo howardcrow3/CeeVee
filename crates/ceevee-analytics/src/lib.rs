@@ -178,6 +178,7 @@ pub fn command_feature(command: &str) -> Option<(&'static str, Signal)> {
         "import_applications" => ("ceevee.applications.import", Used),
         "prepare_application" => ("ceevee.applications.prepare", Used),
         "set_application_status" => ("ceevee.applications.status", Used),
+        "set_application_title" => ("ceevee.applications.title", Used),
         "save_job_draft" => ("ceevee.applications.save_draft", Used),
         "practice_questions" | "practice_notes" => ("ceevee.practice.questions", Opened),
         "practice_feedback" => ("ceevee.practice.feedback", Used),

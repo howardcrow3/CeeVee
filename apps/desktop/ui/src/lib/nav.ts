@@ -1,6 +1,7 @@
 /** The sections in the left navigation, in order. Settings is in the account menu. */
 export const sections = [
   { href: '/', label: 'Chat' },
+  { href: '/profile', label: 'Profile' },
   { href: '/job-types', label: 'Job types' },
   { href: '/companies', label: 'Companies' },
   { href: '/jobs', label: 'Jobs' },
