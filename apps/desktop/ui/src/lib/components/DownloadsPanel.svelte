@@ -36,7 +36,7 @@
 <svelte:window onkeydown={onkey} onmousedown={onpoint} />
 
 {#if view.items.length > 0}
-  <div class="tb-dl-anchor" bind:this={root}>
+  <div class="dlbar"><div class="tb-dl-anchor" bind:this={root}>
     <button type="button" class="tb-dl-btn" data-active={view.active > 0} aria-expanded={open} aria-haspopup="dialog" aria-label="Downloads, {view.active} active" title="Downloads" onclick={() => (open = !open)}>
       {#if view.active > 0}
         <svg class="tb-dl-ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="tb-dl-track" cx="18" cy="18" r="15" /><circle class="tb-dl-fill" cx="18" cy="18" r="15" pathLength="100" stroke-dasharray="{pct} 100" /></svg>
@@ -68,9 +68,11 @@
         {#if ongoing.length === 0 && completed.length === 0}<div class="tb-dl-empty">Nothing matches.</div>{/if}
       </div>
     {/if}
-  </div>
+  </div></div>
 {/if}
 
 <style>
-  .tb-dl-anchor { position: fixed; top: 10px; right: 16px; z-index: 30; }
+  /* In the page flow (a right-aligned row above the page), so it never covers a page's own buttons. */
+  .dlbar { display: flex; justify-content: flex-end; margin: -10px 0 -6px; position: relative; z-index: 30; }
+  .tb-dl-anchor { position: relative; }
 </style>

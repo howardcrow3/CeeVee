@@ -234,7 +234,7 @@
           <p class="note">From {open.line.from} ({open.from_address}) · {labelWord(open.line.label)}</p>
           {#if open.line.summary}<p>{open.line.summary}</p>{/if}
           {#if open.interview_at}<p><b>Interview time:</b> {open.interview_at}</p>{/if}
-          <label class="link">
+          <label class="linkpick">
             <span class="label">Application</span>
             <select value={open.line.application_id ?? ''} onchange={link}>
               <option value="">Not linked</option>
@@ -292,7 +292,7 @@
   .empty { padding: 16px; }
   .detail { border: 1px solid var(--line); background: var(--surface); padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
   .body { white-space: pre-wrap; font: inherit; max-width: 34em; margin: 0; border-top: 1px solid var(--line); padding-top: 16px; }
-  .link { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .linkpick { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
   select, textarea { font: inherit; background: var(--paper); color: var(--ink); border: 1px solid var(--border-control); padding: 12px 16px; max-width: 100%; }
   textarea { width: 100%; box-sizing: border-box; }
   .row2 { display: flex; gap: 8px; flex-wrap: wrap; }
