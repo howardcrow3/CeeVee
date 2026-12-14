@@ -67,6 +67,8 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             extension_cmd::extension_approve,
             extension_cmd::extension_deny,
             extension_cmd::extension_disconnect_all,
+            extension_cmd::extension_open_folder,
+            extension_cmd::extension_open_store,
             mcp_cmd::mcp_status,
             mcp_cmd::set_mcp_enabled,
             mcp_cmd::reset_mcp_token,

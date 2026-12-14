@@ -13,6 +13,7 @@
   import { acceptTerms, termsAccepted, termsPoints } from '$lib/terms';
   import GoogleSignIn from '$lib/components/GoogleSignIn.svelte';
   import ResumeImport from '$lib/components/ResumeImport.svelte';
+  import ExtensionPanel from '$lib/components/ExtensionPanel.svelte';
 
   let accounts = $state<MailAccountLine[]>([]);
   let hasJobType = $state(false);
@@ -20,6 +21,9 @@
   let termsDone = $state(termsAccepted());
   let agreed = $state(false);
   let started = false;
+  // The browser extension step is optional, so it is not one of the counted steps.
+  let extConnected = $state(false);
+  let extSkipped = $state(false);
 
   // Step 1 payoff
   let found = $state<FoundJob[]>([]);
@@ -226,6 +230,20 @@
     {#if !cloud && !componentsDone}<p class="note" role="status">Reading your resume needs the additional components from step 2. They are still installing; watch the download button at the top right, then come back here.</p>{/if}
     {#if cloud || componentsDone}<ResumeImport onsaved={() => (resumeSaved = true)} />{/if}
     {#if done.resume}<div class="row"><a class="button" href={resolve('/profile')}>Review your profile</a><span class="note">Everything CeeVee read is on your Profile page. Check it and fix anything that is off.</span></div>{/if}
+  </li>
+
+  <li class="step" data-state={extConnected ? 'done' : 'todo'} inert={!termsDone}>
+    <header><span class="num">{extConnected ? '✓' : '6'}</span><h2>Add the Chrome extension <span class="note">(optional)</span></h2></header>
+    <p>Fill in job applications in your own browser with one click. Works in Chrome, Edge and Brave.</p>
+    {#if extSkipped && !extConnected}
+      <p class="note">Skipped. You can add it any time in Settings, Browser.</p>
+      <div class="row"><button class="ghost" onclick={() => (extSkipped = false)}>Set it up now</button></div>
+    {:else}
+      <ExtensionPanel embedded onstate={(c) => (extConnected = c)} />
+      {#if !extConnected}
+        <div class="row"><button class="ghost" onclick={() => (extSkipped = true)}>Skip, I don't use Chrome</button></div>
+      {/if}
+    {/if}
   </li>
 </ol>
 

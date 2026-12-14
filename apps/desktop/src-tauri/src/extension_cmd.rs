@@ -120,7 +120,15 @@ pub struct ExtensionView {
     /// A browser asking to connect, waiting for approval: its id and name. Empty when none.
     pub pending_id: String,
     pub pending_browser: String,
+    /// Seconds since a connected browser last checked in. `None` if none has since CeeVee started.
+    pub last_seen_secs: Option<u32>,
+    /// Where to install from, once the extension is listed in the Chrome Web Store. Empty until then.
+    pub store_url: String,
 }
+
+/// Set this to the extension's Chrome Web Store page once it is published. While it is empty the
+/// Browser tab shows the "load it yourself" steps instead of an Install button.
+pub const STORE_URL: &str = "";
 
 #[tauri::command]
 #[specta::specta]
@@ -131,6 +139,8 @@ pub fn extension_status(state: tauri::State<'_, ExtensionState>) -> ExtensionVie
             connected: 0,
             pending_id: String::new(),
             pending_browser: String::new(),
+            last_seen_secs: None,
+            store_url: STORE_URL.into(),
         },
         Some(b) => {
             let p = b.pending();
@@ -139,6 +149,10 @@ pub fn extension_status(state: tauri::State<'_, ExtensionState>) -> ExtensionVie
                 connected: u32::try_from(b.connected()).unwrap_or(u32::MAX),
                 pending_id: p.as_ref().map(|p| p.id.clone()).unwrap_or_default(),
                 pending_browser: p.map(|p| p.browser).unwrap_or_default(),
+                last_seen_secs: b
+                    .last_seen_secs()
+                    .map(|s| u32::try_from(s).unwrap_or(u32::MAX)),
+                store_url: STORE_URL.into(),
             }
         }
     }
@@ -174,5 +188,99 @@ pub fn extension_deny(state: tauri::State<'_, ExtensionState>, id: String) {
 pub fn extension_disconnect_all(state: tauri::State<'_, ExtensionState>) {
     if let Some(b) = state.bridge() {
         b.disconnect_all();
+    }
+}
+
+/// Where the extension's files are kept on this computer, so "Load unpacked" keeps working.
+fn extension_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
+    Ok(app
+        .path()
+        .app_data_dir()
+        .map_err(|e| e.to_string())?
+        .join("browser-extension"))
+}
+
+/// The extension files that ship inside the app (or, when running from source, the repo folder).
+fn bundled_extension(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
+    let shipped = app
+        .path()
+        .resolve("extension", tauri::path::BaseDirectory::Resource)
+        .map_err(|e| e.to_string())?;
+    if shipped.join("manifest.json").is_file() {
+        return Ok(shipped);
+    }
+    let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../extension");
+    if source.join("manifest.json").is_file() {
+        return Ok(source);
+    }
+    Err("The extension files are missing from this copy of CeeVee.".into())
+}
+
+/// Copy `from` into `to`, skipping tests. Replaces what was there so an update brings new files.
+fn copy_extension(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
+    if to.exists() {
+        std::fs::remove_dir_all(to)?;
+    }
+    std::fs::create_dir_all(to)?;
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        let name = entry.file_name();
+        if name == "test" {
+            continue;
+        }
+        let dest = to.join(&name);
+        if entry.file_type()?.is_dir() {
+            copy_extension(&entry.path(), &dest)?;
+        } else {
+            std::fs::copy(entry.path(), dest)?;
+        }
+    }
+    Ok(())
+}
+
+/// Put the extension's files in a folder the person can load into their browser, and show it in
+/// Explorer or Finder. Returns the folder's path.
+#[tauri::command]
+#[specta::specta]
+pub fn extension_open_folder(app: tauri::AppHandle) -> Result<String, String> {
+    let dest = extension_dir(&app)?;
+    copy_extension(&bundled_extension(&app)?, &dest)
+        .map_err(|e| format!("Couldn't prepare the extension folder: {e}"))?;
+    tauri_plugin_opener::open_path(dest.to_string_lossy().to_string(), None::<&str>)
+        .map_err(|e| e.to_string())?;
+    Ok(dest.to_string_lossy().into_owned())
+}
+
+/// Open the extension's Chrome Web Store page. Only the fixed address can be opened.
+#[tauri::command]
+#[specta::specta]
+pub fn extension_open_store() -> Result<(), String> {
+    if STORE_URL.is_empty() {
+        return Err("The extension is not in the Chrome Web Store yet.".into());
+    }
+    tauri_plugin_opener::open_url(STORE_URL, None::<&str>).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn copy_skips_tests_and_replaces_old_files() {
+        let tmp = std::env::temp_dir().join(format!("ceevee-ext-test-{}", std::process::id()));
+        let (from, to) = (tmp.join("from"), tmp.join("to"));
+        std::fs::create_dir_all(from.join("icons")).unwrap();
+        std::fs::create_dir_all(from.join("test")).unwrap();
+        std::fs::write(from.join("manifest.json"), "{}").unwrap();
+        std::fs::write(from.join("icons/16.png"), "x").unwrap();
+        std::fs::write(from.join("test/a.mjs"), "x").unwrap();
+        std::fs::create_dir_all(&to).unwrap();
+        std::fs::write(to.join("stale.js"), "old").unwrap();
+        copy_extension(&from, &to).unwrap();
+        assert!(to.join("manifest.json").is_file());
+        assert!(to.join("icons/16.png").is_file());
+        assert!(!to.join("test").exists());
+        assert!(!to.join("stale.js").exists());
+        std::fs::remove_dir_all(&tmp).ok();
     }
 }
