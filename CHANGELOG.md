@@ -7,6 +7,7 @@ User-facing notes, one section per release. The release workflow copies the sect
 - The Downloads button now sits in its own row above the page, so it no longer covers buttons such as New job type or Ask CeeVee while something downloads.
 - Jobs lists every job it found (it stopped at 200 before), the "Start the application" option on Add job no longer spills out of its box, and the count no longer wraps.
 - Inbox: the stray dot after "Add it in Settings" is gone.
+- Chat no longer runs the words of a streaming answer together: list items and line breaks now show while the answer is being written, not only after it finishes.
 - Connecting Claude and ChatGPT to CeeVee is now on by default (it only works on this computer, needs a secret and refuses web pages; turn it off in Settings, Claude & ChatGPT). The tab, formerly AI apps, now says Claude & ChatGPT, and explains what ChatGPT can and cannot reach.
 
 - AI apps can now ask CeeVee to set an application's deadline, follow-up date or stars. Nothing changes until you approve it in the approvals list.

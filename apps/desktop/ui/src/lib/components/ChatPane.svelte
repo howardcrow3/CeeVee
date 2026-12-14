@@ -44,12 +44,15 @@
     await tick();
     list?.scrollTo({ top: list.scrollHeight });
     streaming = '';
+    let rawStream = '';
     const id = `chat-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     let unlisten: UnlistenFn | undefined;
     try {
       unlisten = await listen<{ id: string; text: string }>('chat-token', (e) => {
         if (e.payload.id === id) {
-          streaming = stripThink(streaming + e.payload.text);
+          // Keep the raw text: trimming the running answer would drop a newline that arrives alone.
+          rawStream += e.payload.text;
+          streaming = stripThink(rawStream);
           list?.scrollTo({ top: list.scrollHeight });
         }
       });
