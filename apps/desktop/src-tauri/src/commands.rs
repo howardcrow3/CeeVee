@@ -615,6 +615,8 @@ pub async fn list_proposals(
                 format!("Add the job at {}", text("url").unwrap_or_default())
             } else if p.kind == ceevee_mcp::KIND_RUN_SEARCH {
                 "Search for new jobs".to_owned()
+            } else if p.kind == ceevee_mcp::KIND_APPLICATION_PLAN {
+                "Update an application's dates or stars".to_owned()
             } else {
                 text("tool").unwrap_or(p.kind.clone())
             };
@@ -671,6 +673,14 @@ pub async fn approve_proposal(
             return crate::add_job::add_from_link(&app, &db, &url).await;
         }
         return run_search(lic, db).await.map(|_| ());
+    }
+    if p.kind == ceevee_mcp::KIND_APPLICATION_PLAN {
+        let p = ceevee_agent::approvals::approve_only(&db, i64::from(id))
+            .await
+            .map_err(|e| e.to_string())?;
+        return ceevee_mcp::apply_plan_proposal(&db, &p.payload)
+            .await
+            .map_err(|e| e.to_string());
     }
     if p.kind == ceevee_mcp::PROPOSAL_KIND {
         let p = ceevee_agent::approvals::approve_only(&db, i64::from(id))
