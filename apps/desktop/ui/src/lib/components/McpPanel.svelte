@@ -38,15 +38,15 @@
 
 {#if view}
   <section>
-    <h2>Use CeeVee from Claude</h2>
+    <h2>Use CeeVee from Claude and ChatGPT</h2>
     <p>
-      Let Claude, or another AI app that supports MCP, read your jobs, applications, companies and
+      Let Claude, ChatGPT or another AI app that supports MCP read your jobs, applications, companies and
       profile. It can ask for a status change, but nothing changes until you approve it in CeeVee.
       The connection stays on this computer and needs the secret below.
     </p>
     <div class="line">
-      <Toggle checked={view.enabled} label="Let Claude and other AI apps on this computer use CeeVee" onchange={toggle} />
-      <span>Let Claude and other AI apps on this computer use CeeVee</span>
+      <Toggle checked={view.enabled} label="Let Claude, ChatGPT and other AI apps on this computer use CeeVee" onchange={toggle} />
+      <span>Let Claude, ChatGPT and other AI apps on this computer use CeeVee</span>
     </div>
     {#if error}<p role="alert">{error}</p>{/if}
     {#if view.running}
@@ -65,6 +65,15 @@
         <button class="ghost" onclick={() => copy(view!.token, 'secret')}>Copy secret</button>
         <button class="ghost" onclick={reset}>Make a new secret</button>
       </div>
+      <h3>ChatGPT</h3>
+      <p>
+        ChatGPT on the web only connects to public https addresses, so it cannot reach CeeVee on this
+        computer. ChatGPT's desktop app can add a local MCP server in its settings (MCP servers, Add
+        server, Streamable HTTP): use the address above and send the header
+        <code>Authorization: Bearer</code> followed by your secret. OpenAI says that setting belongs to
+        its Codex tool, and does not say whether ordinary ChatGPT chats use it, so we have not
+        confirmed it works there.
+      </p>
       {#if copied}<p>Copied the {copied}.</p>{/if}
       <p>Making a new secret disconnects every AI app until you set it up again.</p>
     {/if}

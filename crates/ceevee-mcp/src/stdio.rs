@@ -54,7 +54,7 @@ fn read_connection(path: &Path) -> Option<Connection> {
     })
 }
 
-const NOT_RUNNING: &str = "CeeVee is not running, or the Claude (MCP) setting is off. Open CeeVee, go to Settings, Claude (MCP), and turn it on.";
+const NOT_RUNNING: &str = "CeeVee is not running, or the Claude & ChatGPT setting is off. Open CeeVee, go to Settings, Claude & ChatGPT, and turn it on.";
 
 /// Post one message. `Ok(None)` is an accepted notification; `Err` is unreachable or refused.
 fn forward(c: &Connection, line: &str) -> Result<Option<String>, String> {
