@@ -53,13 +53,20 @@ export const commands = {
 	 *  fixed addresses can be opened.
 	 */
 	openInfoPage: (which: string) => typedError<null, string>(__TAURI_INVOKE("open_info_page", { which })),
-	extensionStatus: () => __TAURI_INVOKE<ExtensionView>("extension_status"),
+	extensionStatus: () => __TAURI_INVOKE<ExtensionView_Serialize>("extension_status"),
 	/**  Let the browser that is asking connect. */
 	extensionApprove: (id: string) => typedError<null, string>(__TAURI_INVOKE("extension_approve", { id })),
 	/**  Turn the browser that is asking away. */
 	extensionDeny: (id: string) => __TAURI_INVOKE<void>("extension_deny", { id }),
 	/**  Disconnect every browser; each must be approved again. */
 	extensionDisconnectAll: () => __TAURI_INVOKE<void>("extension_disconnect_all"),
+	/**
+	 *  Put the extension's files in a folder the person can load into their browser, and show it in
+	 *  Explorer or Finder. Returns the folder's path.
+	 */
+	extensionOpenFolder: () => typedError<string, string>(__TAURI_INVOKE("extension_open_folder")),
+	/**  Open the extension's Chrome Web Store page. Only the fixed address can be opened. */
+	extensionOpenStore: () => typedError<null, string>(__TAURI_INVOKE("extension_open_store")),
 	mcpStatus: () => typedError<McpView, string>(__TAURI_INVOKE("mcp_status")),
 	/**  Turn the local MCP server on or off. */
 	setMcpEnabled: (enabled: boolean) => typedError<McpView, string>(__TAURI_INVOKE("set_mcp_enabled", { enabled })),
@@ -96,6 +103,11 @@ export const commands = {
 	openPosting: (url: string) => typedError<null, string>(__TAURI_INVOKE("open_posting", { url })),
 	/**  The companies being watched, which includes ones kept from email. */
 	listCompanies: () => typedError<CompanyLine_Serialize[], string>(__TAURI_INVOKE("list_companies")),
+	/**
+	 *  Look up the job board of every watched company that has none, now, and give the updated list.
+	 *  The same lookup runs before every search; this lets the Companies page show the result at once.
+	 */
+	findCompanyBoards: () => typedError<CompanyLine_Serialize[], string>(__TAURI_INVOKE("find_company_boards")),
 	/**  Watch a company by name or careers link, and find its job board. */
 	addCompany: (name: string, link: string | null) => typedError<CompanyLine_Serialize, string>(__TAURI_INVOKE("add_company", { name, link })),
 	/**  Stop watching a company. Jobs already found stay. */
@@ -751,7 +763,10 @@ export type Event =
 { type: "setting_changed"; key: string };
 
 /**  What the Browser tab shows. */
-export type ExtensionView = {
+export type ExtensionView = ExtensionView_Serialize | ExtensionView_Deserialize;
+
+/**  What the Browser tab shows. */
+export type ExtensionView_Deserialize = {
 	/**  True once the local connection is up. */
 	running: boolean,
 	/**  How many browsers are connected. */
@@ -759,6 +774,25 @@ export type ExtensionView = {
 	/**  A browser asking to connect, waiting for approval: its id and name. Empty when none. */
 	pending_id: string,
 	pending_browser: string,
+	/**  Seconds since a connected browser last checked in. `None` if none has since CeeVee started. */
+	last_seen_secs?: number | null,
+	/**  Where to install from, once the extension is listed in the Chrome Web Store. Empty until then. */
+	store_url: string,
+};
+
+/**  What the Browser tab shows. */
+export type ExtensionView_Serialize = {
+	/**  True once the local connection is up. */
+	running: boolean,
+	/**  How many browsers are connected. */
+	connected: number,
+	/**  A browser asking to connect, waiting for approval: its id and name. Empty when none. */
+	pending_id: string,
+	pending_browser: string,
+	/**  Seconds since a connected browser last checked in. `None` if none has since CeeVee started. */
+	last_seen_secs: number | null,
+	/**  Where to install from, once the extension is listed in the Chrome Web Store. Empty until then. */
+	store_url: string,
 };
 
 /**  Why an answer came from this computer although the cloud was chosen. */

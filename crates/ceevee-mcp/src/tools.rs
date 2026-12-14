@@ -84,6 +84,15 @@ pub fn list() -> Vec<Value> {
             "annotations": { "readOnlyHint": false, "destructiveHint": false }
         }),
         json!({
+            "name": "propose_watch_company",
+            "description": "Ask CeeVee to watch a company and find its job board. Nothing happens yet: the user approves it in CeeVee, which then looks for the board. Give a careers link when the company's board is hard to guess.",
+            "inputSchema": { "type": "object", "properties": {
+                "name": { "type": "string" },
+                "careers_link": { "type": "string", "description": "Optional web address of the company's careers page." },
+                "reason": { "type": "string" } }, "required": ["name"] },
+            "annotations": { "readOnlyHint": false, "destructiveHint": false }
+        }),
+        json!({
             "name": "propose_run_search",
             "description": "Ask CeeVee to search for new jobs across the user's job types and watched companies. It runs only after the user approves it in CeeVee.",
             "inputSchema": { "type": "object", "properties": { "reason": { "type": "string" } } },
@@ -221,6 +230,25 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
             let url = ceevee_search::link::validate_url(args["url"].as_str().unwrap_or_default())
                 .map_err(e)?;
             queue(db, crate::KIND_ADD_JOB, json!({ "url": url.as_str(), "reason": args["reason"].as_str().unwrap_or_default() })).await
+        }
+        "propose_watch_company" => {
+            let name = args["name"].as_str().unwrap_or_default().trim();
+            if name.is_empty() || name.len() > 200 {
+                return Err("name must be a company name or careers link".into());
+            }
+            let link = args["careers_link"]
+                .as_str()
+                .map(str::trim)
+                .filter(|l| !l.is_empty());
+            if let Some(l) = link {
+                ceevee_search::link::validate_url(l).map_err(e)?;
+            }
+            queue(
+                db,
+                crate::KIND_WATCH_COMPANY,
+                json!({ "name": name, "link": link, "reason": args["reason"].as_str().unwrap_or_default() }),
+            )
+            .await
         }
         "propose_run_search" => {
             queue(

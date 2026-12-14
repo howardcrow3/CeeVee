@@ -10,7 +10,7 @@ computer (Claude Code, Claude Desktop, others) can use the person's job search.
 - **Read tools:** `list_jobs`, `get_job`, `list_applications`, `get_application`,
   `list_companies`, `get_profile` (profile, plus which documents use each part), `list_documents`, `get_document`, `list_job_types`,
   `export_applications_csv`, `list_due_applications`.
-- **Write tools are proposals:** `propose_add_job` (a link), `propose_run_search`, `propose_application_status` `propose_application_plan` (deadline, follow-up date, stars; only the fields sent change) and `propose_profile_change` (contact details, skills, jobs and schools to add).
+- **Write tools are proposals:** `propose_add_job` (a link), `propose_watch_company`, `propose_run_search`, `propose_application_status`, `propose_application_plan` (deadline, follow-up date, stars; only the fields sent change) and `propose_profile_change` (contact details, skills, jobs and schools to add).
 - **Every write tool is a proposal.** `propose_application_status` adds an `mcp_status` item to the
   approvals queue. The person approves it in CeeVee; only then does it run (as cause `agent`). The
   `application.status` policy set to Off blocks it.

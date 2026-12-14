@@ -52,6 +52,8 @@ struct Pairing {
     pending: Option<PendingPair>,
     /// The outcome of the last request, kept until the extension has read it.
     outcome: Option<(String, Outcome)>,
+    /// When a paired browser last made a request with its token.
+    last_seen: Option<std::time::Instant>,
 }
 
 enum Outcome {
@@ -135,6 +137,12 @@ impl Bridge {
     /// The browser waiting for approval, if any.
     pub fn pending(&self) -> Option<PendingPair> {
         self.shared.pairing.lock().ok()?.pending.clone()
+    }
+
+    /// Seconds since a paired browser last checked in, or `None` if none has since the app started.
+    pub fn last_seen_secs(&self) -> Option<u64> {
+        let p = self.shared.pairing.lock().ok()?;
+        p.last_seen.map(|t| t.elapsed().as_secs())
     }
 
     /// How many browsers are connected.
@@ -324,10 +332,13 @@ fn token_ok(req: &Request, shared: &Shared) -> bool {
     else {
         return false;
     };
-    shared
-        .pairing
-        .lock()
-        .is_ok_and(|p| p.tokens.contains(t.trim()))
+    shared.pairing.lock().is_ok_and(|mut p| {
+        let ok = p.tokens.contains(t.trim());
+        if ok {
+            p.last_seen = Some(std::time::Instant::now());
+        }
+        ok
+    })
 }
 
 async fn route(req: &Request, shared: &Arc<Shared>) -> Response {
