@@ -4,6 +4,12 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+## 0.2.2
+
+- The Downloads button now sits in its own row above the page, so it no longer covers buttons such as New job type or Ask CeeVee while something downloads.
+- Jobs lists every job it found (it stopped at 200 before), the filter bar wraps instead of cutting off Saved, and the "Start the application" option on Add job fits its box.
+- Chat keeps line breaks and list items while an answer is being written, not only after it finishes.
+- Settings, Browser: the connect steps read on single lines again.
 - AI apps can now suggest changes to your profile: contact details, skills, jobs and schools. Nothing changes until you approve it in the approvals list.
 - Profile page: add a job or school by chatting, or change an existing one by chatting, and check it before it goes on the list. Telling the main chat about a job you held or a school you attended opens the same form on the Profile page.
 - New Profile page, right under Chat in the sidebar: the one place your contact details, headline, summary, work history, education, skills and links live. Every resume and cover letter is written from it, and each part says which documents use it. Fill it in as a form or by chatting (say "my phone is ..." in the main chat and it opens on the Profile page), or start from a resume you already have. The setup wizard's resume step now points you to it. AI apps can read the same profile.
