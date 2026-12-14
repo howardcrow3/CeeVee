@@ -630,6 +630,12 @@ pub async fn list_proposals(
                 "Search for new jobs".to_owned()
             } else if p.kind == ceevee_mcp::KIND_APPLICATION_PLAN {
                 "Update an application's dates or stars".to_owned()
+            } else if p.kind == ceevee_mcp::KIND_PROFILE_CHANGE {
+                let n = p.payload["changes"].as_array().map_or(0, Vec::len);
+                format!(
+                    "Change your profile ({n} {})",
+                    if n == 1 { "change" } else { "changes" }
+                )
             } else {
                 text("tool").unwrap_or(p.kind.clone())
             };
@@ -692,6 +698,14 @@ pub async fn approve_proposal(
             .await
             .map_err(|e| e.to_string())?;
         return ceevee_mcp::apply_plan_proposal(&db, &p.payload)
+            .await
+            .map_err(|e| e.to_string());
+    }
+    if p.kind == ceevee_mcp::KIND_PROFILE_CHANGE {
+        let p = ceevee_agent::approvals::approve_only(&db, i64::from(id))
+            .await
+            .map_err(|e| e.to_string())?;
+        return ceevee_mcp::apply_profile_proposal(&db, &p.payload)
             .await
             .map_err(|e| e.to_string());
     }

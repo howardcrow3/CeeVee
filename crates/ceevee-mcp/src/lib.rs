@@ -12,7 +12,7 @@ pub mod stdio;
 mod tools;
 
 pub use server::{generate_token, Mcp, FIRST_PORT, PORT_COUNT};
-pub use tools::{apply_plan_proposal, apply_proposal};
+pub use tools::{apply_plan_proposal, apply_profile_proposal, apply_proposal};
 
 /// The setting that holds whether the server is on (`"1"`), and the one that holds the token.
 pub const SETTING_ENABLED: &str = "mcp.enabled";
@@ -24,6 +24,8 @@ pub const KIND_ADD_JOB: &str = "mcp_add_job";
 pub const KIND_RUN_SEARCH: &str = "mcp_run_search";
 /// A change to an application's deadline, follow-up date or excitement.
 pub const KIND_APPLICATION_PLAN: &str = "mcp_plan";
+/// Additions and edits to the profile: contact details, skills, jobs and schools.
+pub const KIND_PROFILE_CHANGE: &str = "mcp_profile";
 
 #[cfg(test)]
 mod tests;

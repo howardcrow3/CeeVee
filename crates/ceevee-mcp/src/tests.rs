@@ -512,3 +512,75 @@ async fn a_bad_plan_proposal_is_refused_up_front() {
         .unwrap();
     assert_eq!(n, 0);
 }
+
+#[tokio::test]
+async fn a_profile_change_is_only_a_proposal_until_approved() {
+    let (mcp, db) = start().await;
+    let r = call(
+        mcp.port(),
+        "propose_profile_change",
+        json!({
+            "phone": "614-555-0100",
+            "add_skills": ["SQL", "Python"],
+            "add_experience": [{"title": "Senior Analyst", "organization": "Northfield", "start_date": "2021-03", "bullets": ["Built dashboards"]}],
+            "reason": "From the resume you shared"
+        }),
+    )
+    .await;
+    assert_eq!(r["isError"], false, "{r}");
+    // Nothing changed yet.
+    assert_eq!(
+        ceevee_profile::repo::get_basics(&db).await.unwrap().phone,
+        None
+    );
+    assert!(ceevee_profile::repo::list_skills(&db)
+        .await
+        .unwrap()
+        .is_empty());
+    let (kind, payload): (String, String) =
+        sqlx::query_as("SELECT kind, payload FROM proposal WHERE state = 'pending'")
+            .fetch_one(db.pool())
+            .await
+            .unwrap();
+    assert_eq!(kind, crate::KIND_PROFILE_CHANGE);
+    let payload: Value = serde_json::from_str(&payload).unwrap();
+    crate::apply_profile_proposal(&db, &payload).await.unwrap();
+    // Approving twice adds nothing twice.
+    crate::apply_profile_proposal(&db, &payload).await.unwrap();
+    assert_eq!(
+        ceevee_profile::repo::get_basics(&db)
+            .await
+            .unwrap()
+            .phone
+            .as_deref(),
+        Some("614-555-0100")
+    );
+    assert_eq!(
+        ceevee_profile::repo::list_skills(&db).await.unwrap(),
+        ["SQL", "Python"]
+    );
+    let jobs = ceevee_profile::repo::list_entries(&db, ceevee_profile::repo::EntryKind::Experience)
+        .await
+        .unwrap();
+    assert_eq!(jobs.len(), 1);
+    assert_eq!(jobs[0].bullets, ["Built dashboards"]);
+}
+
+#[tokio::test]
+async fn an_empty_or_bad_profile_proposal_is_refused() {
+    let (mcp, db) = start().await;
+    for args in [
+        json!({}),
+        json!({"phone": ""}),
+        json!({"add_experience": [{"organization": "X"}]}),
+        json!({"add_skills": "SQL"}),
+    ] {
+        let r = call(mcp.port(), "propose_profile_change", args.clone()).await;
+        assert_eq!(r["isError"], true, "{args}: {r}");
+    }
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM proposal")
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    assert_eq!(n, 0);
+}
