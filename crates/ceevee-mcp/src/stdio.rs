@@ -1,7 +1,7 @@
 //! Stdio mode, for apps such as Claude Desktop that start a program and talk to it over
 //! standard input and output. It is only a go-between: each line it reads is passed to the
 //! running app's local server, so the off switch, the secret and the approval queue all stay
-//! exactly as they are. If CeeVee is closed, or AI apps are off, it says so.
+//! exactly as they are. If CeeVee is closed, or the setting is off, it says so.
 
 use std::io::{BufRead, Read, Write};
 use std::net::TcpStream;
@@ -54,7 +54,7 @@ fn read_connection(path: &Path) -> Option<Connection> {
     })
 }
 
-const NOT_RUNNING: &str = "CeeVee is not running, or AI apps are turned off. Open CeeVee, go to Settings, AI apps, and turn it on.";
+const NOT_RUNNING: &str = "CeeVee is not running, or the Claude (MCP) setting is off. Open CeeVee, go to Settings, Claude (MCP), and turn it on.";
 
 /// Post one message. `Ok(None)` is an accepted notification; `Err` is unreachable or refused.
 fn forward(c: &Connection, line: &str) -> Result<Option<String>, String> {

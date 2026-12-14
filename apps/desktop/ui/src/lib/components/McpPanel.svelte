@@ -38,15 +38,15 @@
 
 {#if view}
   <section>
-    <h2>AI apps on this computer</h2>
+    <h2>Use CeeVee from Claude</h2>
     <p>
-      Let an AI app such as Claude Code or Claude Desktop read your jobs, applications, companies
-      and profile. It can ask for a status change, but nothing changes until you approve it in CeeVee.
+      Let Claude, or another AI app that supports MCP, read your jobs, applications, companies and
+      profile. It can ask for a status change, but nothing changes until you approve it in CeeVee.
       The connection stays on this computer and needs the secret below.
     </p>
     <div class="line">
-      <Toggle checked={view.enabled} label="Allow AI apps on this computer" onchange={toggle} />
-      <span>Allow AI apps on this computer</span>
+      <Toggle checked={view.enabled} label="Let Claude and other AI apps on this computer use CeeVee" onchange={toggle} />
+      <span>Let Claude and other AI apps on this computer use CeeVee</span>
     </div>
     {#if error}<p role="alert">{error}</p>{/if}
     {#if view.running}
