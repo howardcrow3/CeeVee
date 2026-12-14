@@ -8,6 +8,7 @@ User-facing notes, one section per release. The release workflow copies the sect
 - Jobs lists every job it found (it stopped at 200 before), the "Start the application" option on Add job no longer spills out of its box, and the count no longer wraps.
 - Inbox: the stray dot after "Add it in Settings" is gone.
 - Chat no longer runs the words of a streaming answer together: list items and line breaks now show while the answer is being written, not only after it finishes.
+- New Profile page, right under Chat in the sidebar: the one place your contact details, headline, summary, work history, education, skills and links live. Every resume and cover letter is written from it, and each part says which documents use it. Fill it in as a form or by chatting (say "my phone is ..." in the main chat and it opens on the Profile page), or start from a resume you already have. The setup wizard's resume step now points you to it. AI apps can read the same profile.
 - Connecting Claude and ChatGPT to CeeVee is now on by default (it only works on this computer, needs a secret and refuses web pages; turn it off in Settings, Claude & ChatGPT). The tab, formerly AI apps, now says Claude & ChatGPT, and explains what ChatGPT can and cannot reach.
 
 - AI apps can now ask CeeVee to set an application's deadline, follow-up date or stars. Nothing changes until you approve it in the approvals list.

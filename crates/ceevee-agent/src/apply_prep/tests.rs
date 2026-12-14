@@ -39,6 +39,7 @@ async fn gathers_answers_and_renders_the_resume() {
         &db,
         &Basics {
             full_name: "Ada Lovelace".into(),
+            headline: None,
             email: Some("ada@example.com".into()),
             phone: None,
             location: Some("London, UK".into()),

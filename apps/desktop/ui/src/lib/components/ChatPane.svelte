@@ -5,7 +5,7 @@
   import { commands } from '$lib/bindings';
   import { goto } from '$app/navigation';
   import { handoff } from '$lib/formchat-handoff.svelte';
-  import { actionNotes, buildPrompt, jobLinkIn, wantsAction, wantsNewApplication, wantsNewJobType, focusLine, loadChatContext, contextChip, contextSummary, friendlyError, stripThink, suggestions, type ChatContext, type Turn } from '$lib/chat';
+  import { actionNotes, buildPrompt, jobLinkIn, wantsAction, wantsNewApplication, wantsNewJobType, wantsProfileUpdate, focusLine, loadChatContext, contextChip, contextSummary, friendlyError, stripThink, suggestions, type ChatContext, type Turn } from '$lib/chat';
   import { openSettings } from '$lib/settings-ui.svelte';
   import { modelDownload as md } from '$lib/downloads.svelte';
   import { ai, loadAi, loadLastAnswer } from '$lib/ai-ui.svelte';
@@ -81,6 +81,14 @@
         handoff.message = message;
         turns = [...turns, { role: 'assistant', text: 'I will fill that in on the Job types page, where you can check it and change anything before it is saved.' }];
         await goto(resolve('/job-types'));
+        return;
+      }
+      if (wantsProfileUpdate(message)) {
+        // Profile details are filled in on the Profile page, so the person can check them before they are saved.
+        handoff.form = 'profile';
+        handoff.message = message;
+        turns = [...turns, { role: 'assistant', text: 'I will fill that in on your Profile page, where you can check it and change anything before it is saved.' }];
+        await goto(resolve('/profile'));
         return;
       }
       if (wantsAction(message)) {

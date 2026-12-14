@@ -5,6 +5,9 @@ describe('nav', () => {
   it('marks only the home section current on /', () => {
     expect(sections.filter((s) => isCurrent(s.href, '/')).map((s) => s.label)).toEqual(['Chat']);
   });
+  it('puts Profile at the top of the list, right under Chat', () => {
+    expect(sections.slice(0, 2).map((x) => x.label)).toEqual(['Chat', 'Profile']);
+  });
   it('lists Job types before Jobs', () => {
     const labels = sections.map((x) => x.label);
     expect(labels.indexOf('Job types')).toBeLessThan(labels.indexOf('Jobs'));
