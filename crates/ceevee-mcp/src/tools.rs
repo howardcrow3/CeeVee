@@ -132,6 +132,23 @@ pub fn list() -> Vec<Value> {
                 "required": ["application_id"] },
             "annotations": { "readOnlyHint": false, "destructiveHint": false }
         }),
+        json!({
+            "name": "propose_profile_change",
+            "description": "Ask to change the user's profile (the source of every resume and letter): set contact details, a headline or a summary, add skills, add jobs or schools. This does not change anything: it adds a request the user approves or skips inside CeeVee. Jobs and schools already on the profile are not duplicated.",
+            "inputSchema": { "type": "object", "properties": {
+                "full_name": { "type": "string" }, "headline": { "type": "string" }, "email": { "type": "string" },
+                "phone": { "type": "string" }, "location": { "type": "string" }, "summary": { "type": "string" },
+                "add_skills": { "type": "array", "items": { "type": "string" } },
+                "add_experience": { "type": "array", "items": { "type": "object", "properties": {
+                    "title": { "type": "string" }, "organization": { "type": "string" }, "location": { "type": "string" },
+                    "start_date": { "type": "string", "description": "Like 2021-03." }, "end_date": { "type": "string", "description": "Leave out if current." },
+                    "bullets": { "type": "array", "items": { "type": "string" } } }, "required": ["title"] } },
+                "add_education": { "type": "array", "items": { "type": "object", "properties": {
+                    "title": { "type": "string", "description": "The degree, such as B.S., Industrial Engineering." }, "organization": { "type": "string", "description": "The school." },
+                    "start_date": { "type": "string" }, "end_date": { "type": "string" } }, "required": ["title"] } },
+                "reason": { "type": "string", "description": "Why, in a sentence the user will read." } } },
+            "annotations": { "readOnlyHint": false, "destructiveHint": false }
+        }),
     ]
 }
 
@@ -355,8 +372,130 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
                 "note": "Nothing changed yet. The user will see this in CeeVee and can approve or skip it."
             }))
         }
+        "propose_profile_change" => {
+            use ceevee_profile::repo::{get_basics, Entry, EntryKind};
+            use ceevee_profile::Change;
+            let now = get_basics(db).await.map_err(e)?;
+            let mut changes: Vec<Change> = Vec::new();
+            for (field, old) in [
+                ("full_name", Some(now.full_name.clone())),
+                ("headline", now.headline.clone()),
+                ("email", now.email.clone()),
+                ("phone", now.phone.clone()),
+                ("location", now.location.clone()),
+                ("summary", now.summary.clone()),
+            ] {
+                if let Some(v) = args.get(field).filter(|v| !v.is_null()) {
+                    let v = v
+                        .as_str()
+                        .ok_or_else(|| format!("{field} must be text"))?
+                        .trim();
+                    if v.is_empty() {
+                        return Err(format!("{field} is empty; leave it out to keep it"));
+                    }
+                    changes.push(Change::SetBasic {
+                        field: field.into(),
+                        old,
+                        new: v.to_owned(),
+                    });
+                }
+            }
+            if let Some(list) = args.get("add_skills").filter(|v| !v.is_null()) {
+                let list = list
+                    .as_array()
+                    .ok_or("add_skills must be a list of names")?;
+                for n in list {
+                    let n = n
+                        .as_str()
+                        .ok_or("add_skills must be a list of names")?
+                        .trim();
+                    if !n.is_empty() {
+                        changes.push(Change::AddSkill { name: n.to_owned() });
+                    }
+                }
+            }
+            for (key, kind) in [
+                ("add_experience", EntryKind::Experience),
+                ("add_education", EntryKind::Education),
+            ] {
+                let Some(list) = args.get(key).filter(|v| !v.is_null()) else {
+                    continue;
+                };
+                let list = list
+                    .as_array()
+                    .ok_or_else(|| format!("{key} must be a list"))?;
+                for item in list {
+                    let text = |k: &str| {
+                        item[k]
+                            .as_str()
+                            .map(str::trim)
+                            .filter(|s| !s.is_empty())
+                            .map(str::to_owned)
+                    };
+                    let title =
+                        text("title").ok_or_else(|| format!("each item in {key} needs a title"))?;
+                    let bullets = item["bullets"]
+                        .as_array()
+                        .map(|b| {
+                            b.iter()
+                                .filter_map(|x| x.as_str())
+                                .map(str::to_owned)
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    changes.push(Change::AddEntry {
+                        entry: Entry {
+                            id: None,
+                            kind,
+                            title,
+                            organization: text("organization"),
+                            location: text("location"),
+                            start_date: text("start_date"),
+                            end_date: text("end_date"),
+                            bullets,
+                        },
+                    });
+                }
+            }
+            if changes.is_empty() {
+                return Err(
+                    "send at least one thing to change: contact details, skills, a job or a school"
+                        .into(),
+                );
+            }
+            let payload = json!({
+                "changes": changes, "reason": args["reason"].as_str().unwrap_or_default(), "source": "mcp",
+            });
+            let proposal: i64 = sqlx::query_scalar(
+                "INSERT INTO proposal(kind, payload) VALUES (?, ?) RETURNING id",
+            )
+            .bind(crate::KIND_PROFILE_CHANGE)
+            .bind(payload.to_string())
+            .fetch_one(db.pool())
+            .await
+            .map_err(|x| x.to_string())?;
+            Ok(json!({
+                "queued": true,
+                "proposal_id": proposal,
+                "changes": changes.iter().map(ceevee_profile::describe).collect::<Vec<_>>(),
+                "note": "Nothing changed yet. The user will see this in CeeVee and can approve or skip it."
+            }))
+        }
         _ => Err(format!("unknown tool {name}")),
     }
+}
+
+/// Carry out an approved `mcp_profile` proposal: each listed change is applied, and one that is
+/// already on the profile does nothing.
+pub async fn apply_profile_proposal(db: &Db, payload: &Value) -> ceevee_core::Result<()> {
+    let changes: Vec<ceevee_profile::Change> = serde_json::from_value(payload["changes"].clone())
+        .map_err(|e| {
+        ceevee_core::Error::Invalid(format!("proposal has no readable changes: {e}"))
+    })?;
+    for c in &changes {
+        ceevee_profile::repo::apply(db, c).await?;
+    }
+    Ok(())
 }
 
 fn plan_of(a: &tracking::Application) -> tracking::Plan {
