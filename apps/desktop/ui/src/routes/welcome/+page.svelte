@@ -186,7 +186,7 @@
     <header><span class="num">{done.gmail ? '✓' : '3'}</span><h2>Sign in with Gmail</h2></header>
     <p>CeeVee reads your recent mail for recruiter and employer messages, and fills in the jobs you are already working on. Read-only: it never sends, changes or deletes anything.</p>
     <GoogleSignIn onchange={onSignedIn} />
-    <p class="note">Google may say CeeVee is not verified yet while its review finishes. Choose Advanced, then Continue to CeeVee. You can also add any email account in Settings.</p>
+    <p class="note">You can also add any email account in Settings.</p>
     {#if scanning}<p role="status">Looking through your mail for jobs…</p>{/if}
     {#if scanned || found.length}
       <div class="payoff" role="status">
