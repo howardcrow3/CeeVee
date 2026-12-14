@@ -234,8 +234,7 @@
     <button type="button" class="ghost" onclick={() => (editing = null)}>Cancel</button>
   </form>
 {/snippet}
-<ChatLayout>
-
+{#snippet bar()}
 <header class="head">
   <div class="titles">
     <span class="label">Applications</span>
@@ -254,6 +253,9 @@
     <button onclick={() => (adding = !adding)}>{adding ? 'Cancel' : 'Add application'}</button>
   </div>
 </header>
+{/snippet}
+<ChatLayout {bar}>
+
 {#if error}<p role="alert">{error}</p>{/if}
 {#if importResult}<p role="status">{importResult}</p>{/if}
 {#if attention.length > 0}
@@ -401,13 +403,12 @@
 </ChatLayout>
 
 <style>
-  .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .head { flex: 1; min-width: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .titles { display: flex; flex-direction: column; gap: 2px; }
   .sub { margin: 0; color: var(--muted); font-size: 12.5px; }
   .tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
   .needs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border: 1px solid var(--accent); background: var(--accent-soft); border-radius: var(--r-md); padding: 8px 12px; font-size: 13px; }
   .chip { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 2px 10px; color: var(--ink); }
-  .button { display: inline-block; }
   .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   @media (max-width: 900px) { .pair { grid-template-columns: minmax(0, 1fr); } }
   .filled { box-shadow: -3px 0 0 var(--accent); padding-left: 6px; }
