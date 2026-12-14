@@ -310,3 +310,35 @@ async fn disconnecting_revokes_every_token_and_big_bodies_are_refused() {
     s.read_to_string(&mut out).await.unwrap();
     assert!(out.starts_with("HTTP/1.1 413"));
 }
+
+#[tokio::test]
+async fn last_seen_is_set_only_by_a_paired_browser() {
+    let st = start().await;
+    let port = st.bridge.port();
+    assert_eq!(st.bridge.last_seen_secs(), None);
+    // A bad token does not count as the browser checking in.
+    let (code, _) = call(
+        port,
+        "GET",
+        "/document/resume",
+        None,
+        &[EXT, ("Authorization", "Bearer nope")],
+        "",
+    )
+    .await;
+    assert_eq!(code, 401);
+    assert_eq!(st.bridge.last_seen_secs(), None);
+    let token = pair(&st).await;
+    assert_eq!(st.bridge.last_seen_secs(), None);
+    let auth = format!("Bearer {token}");
+    call(
+        port,
+        "GET",
+        "/document/resume",
+        None,
+        &[EXT, ("Authorization", auth.as_str())],
+        "",
+    )
+    .await;
+    assert!(st.bridge.last_seen_secs().is_some_and(|s| s < 5));
+}

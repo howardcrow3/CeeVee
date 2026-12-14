@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
+  import { resolve } from '$app/paths';
   import { settingsTabs, type SettingsTab } from '$lib/settings';
   import { settingsUi, closeSettings } from '$lib/settings-ui.svelte';
   import LicensePanel from './LicensePanel.svelte';
@@ -17,6 +19,10 @@
   });
   function pick(id: SettingsTab) {
     settingsUi.tab = id;
+  }
+  function runSetup() {
+    closeSettings();
+    void goto(resolve('/welcome'));
   }
   function onKey(e: KeyboardEvent) {
     if (settingsUi.open && e.key === 'Escape') closeSettings();
@@ -42,6 +48,11 @@
       <div class="body">
         {#if settingsUi.tab === 'general'}
           <LicensePanel />
+          <section>
+            <h2>Setup</h2>
+            <p>Go through the setup steps again: license terms, AI, Gmail, job type, resume and the browser extension. Finished steps show as done and can be redone.</p>
+            <button class="ghost" onclick={runSetup}>Run setup again</button>
+          </section>
         {:else if settingsUi.tab === 'ai'}
           <AiPanel />
         {:else if settingsUi.tab === 'search'}
