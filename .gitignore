@@ -6,3 +6,4 @@ apps/desktop/src-tauri/gen/
 *.db
 *.db-wal
 *.db-shm
+dist/
