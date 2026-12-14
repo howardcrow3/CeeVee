@@ -103,6 +103,7 @@ mod tests {
             subject: String::new(),
             sent_at: None,
             body: String::new(),
+            html: None,
         }
     }
 

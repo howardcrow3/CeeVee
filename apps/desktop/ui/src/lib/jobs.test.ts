@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byMatch, foundText, foundWithin, sortJobs, draftLabel, draftNote, fitWord, gapGroups, knownText, matchText, placeText, statusWord } from './jobs';
+import { byMatch, foundText, foundWithin, sortJobs, draftLabel, draftNote, fitWord, gapGroups, knownText, matchText, placeText, statusWord, placeCell, fitCell, sourceText, sourcesSummary, titleNeedsCheck, statusOf, statusLabel, loadSeen, saveSeen } from './jobs';
 
 describe('jobs helpers', () => {
   it('words the status', () => {
@@ -208,5 +208,62 @@ describe('startSummary', () => {
   });
   it('says why the form did not open', () => {
     expect(startSummary({ notes: [], prepared: null, prepare_error: 'Install Chrome' })).toEqual(['The form was not opened: Install Chrome']);
+  });
+});
+
+describe('empty cells', () => {
+  it('shows a dash instead of repeating "not listed"', () => {
+    expect(placeCell({ location: null })).toBe('–');
+    expect(placeCell({ location: '  ' })).toBe('–');
+    expect(placeCell({ location: 'Remote' })).toBe('Remote');
+    expect(fitCell('')).toBe('–');
+    expect(fitCell('strong')).toBe('Strong');
+  });
+});
+
+describe('sources', () => {
+  it('names where a job came from', () => {
+    expect(sourceText('email')).toBe('Gmail');
+    expect(sourceText('manual')).toBe('Link you added');
+    expect(sourceText('Greenhouse job board')).toBe('Greenhouse job board');
+    expect(sourceText('indeed')).toBe('Search: indeed');
+  });
+  it('summarises the sources of a list', () => {
+    expect(sourcesSummary([{ source: 'email' }, { source: 'email' }])).toBe('Found in your Gmail');
+    expect(sourcesSummary([{ source: 'email' }, { source: 'manual' }])).toBe('Found in your Gmail and links you added');
+    expect(sourcesSummary([])).toBe('');
+  });
+});
+
+describe('titleNeedsCheck', () => {
+  it('flags placeholder and company-only titles', () => {
+    expect(titleNeedsCheck('Role not stated in email', 'OpenAI')).toBe(true);
+    expect(titleNeedsCheck('Toptal Network', 'Toptal')).toBe(true);
+    expect(titleNeedsCheck('', 'Acme')).toBe(true);
+    expect(titleNeedsCheck('SVP, Product', 'Axios')).toBe(false);
+    expect(titleNeedsCheck('Acme Senior Product Manager, Payments', 'Acme')).toBe(false);
+  });
+});
+
+describe('status and seen', () => {
+  it('is New until opened, then Saved or Seen', () => {
+    expect(statusOf('saved', false)).toBe('new');
+    expect(statusOf('saved', true)).toBe('saved');
+    expect(statusOf('new', true)).toBe('seen');
+    expect(statusLabel('seen')).toBe('Seen');
+  });
+  it('filters New by what has not been opened', () => {
+    const jobs = [
+      { id: 1, title: 'A', company: 'X', location: null, state: 'saved' },
+      { id: 2, title: 'B', company: 'X', location: null, state: 'saved' }
+    ];
+    expect(filterJobs(jobs, { state: 'new', text: '', seen: new Set([1]) }).map((j) => j.id)).toEqual([2]);
+  });
+  it('keeps the seen ids', () => {
+    const mem: Record<string, string> = {};
+    const store = { getItem: (k: string) => mem[k] ?? null, setItem: (k: string, v: string) => void (mem[k] = v) };
+    saveSeen(new Set([3, 4]), store);
+    expect([...loadSeen(store)]).toEqual([3, 4]);
+    expect(loadSeen({ getItem: () => 'oops' }).size).toBe(0);
   });
 });

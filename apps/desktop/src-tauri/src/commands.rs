@@ -123,6 +123,19 @@ pub async fn list_jobs(db: tauri::State<'_, ceevee_db::Db>) -> Result<Vec<JobLin
     Ok(out)
 }
 
+/// Fix weak titles on email-found jobs from the job link, and score jobs not yet scored.
+#[tauri::command]
+#[specta::specta]
+pub async fn refresh_found_jobs(db: tauri::State<'_, ceevee_db::Db>) -> Result<u32, String> {
+    let fixed = ceevee_search::link::repair_email_titles(&db, 10)
+        .await
+        .map_err(|e| e.to_string())?;
+    let scored = ceevee_search::categories::score_unscored(&db)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(u32::try_from(fixed + scored).unwrap_or(u32::MAX))
+}
+
 #[derive(Debug, Clone, Serialize, Type)]
 pub struct KnownLine {
     pub name: String,
@@ -1327,6 +1340,12 @@ pub struct ApplicationLine {
     pub follow_up_on: String,
     /// How excited you are, 1 to 5 stars; 0 when not set.
     pub excitement: u32,
+    /// Where it came from: `email` when CeeVee found it in your mail, otherwise `manual`.
+    pub origin: String,
+    /// `pending` while a job found in email waits for you to keep or remove it, else `confirmed`.
+    pub review: String,
+    /// When anything last happened to it (a status change or an email), as an ISO-8601 time.
+    pub last_activity: String,
 }
 
 async fn application_line(
@@ -1344,6 +1363,8 @@ async fn application_line(
             .map(|c| c.name),
         None => None,
     };
+    let (origin, review, last_activity) =
+        ceevee_search::tracking::provenance(db, a.id, &a.created_at).await;
     ApplicationLine {
         id: a.id as u32,
         title: posting
@@ -1357,7 +1378,30 @@ async fn application_line(
         deadline: a.deadline.unwrap_or_default(),
         follow_up_on: a.follow_up_on.unwrap_or_default(),
         excitement: a.excitement.map_or(0, |n| n as u32),
+        origin,
+        review,
+        last_activity,
     }
+}
+
+/// Correct the job title of an application, for example one CeeVee read wrongly from an email.
+#[tauri::command]
+#[specta::specta]
+pub async fn set_application_title(
+    lic: tauri::State<'_, std::sync::Arc<crate::license_cmd::Service>>,
+    db: tauri::State<'_, ceevee_db::Db>,
+    id: u32,
+    title: String,
+) -> Result<(), String> {
+    crate::license_cmd::require_write(&lic).await?;
+    let title = title.trim();
+    if title.is_empty() {
+        return Err("A job title cannot be empty.".into());
+    }
+    ceevee_search::tracking::set_title(&db, i64::from(id), title)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 /// Every application you are tracking, in board order.

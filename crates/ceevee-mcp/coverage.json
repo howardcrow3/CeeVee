@@ -134,6 +134,9 @@
  "commands::list_job_type_matches": {
   "exempt": "TODO tool: matches per job type."
  },
+ "commands::refresh_found_jobs": {
+  "exempt": "Housekeeping that runs on its own when the Jobs page opens: fixes weak titles from the job link and scores unscored jobs. Nothing for an outside app to propose."
+ },
  "commands::list_jobs": {
   "tool": "list_jobs"
  },
@@ -217,6 +220,9 @@
  },
  "commands::save_job_draft": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::set_application_title": {
+  "exempt": "TODO tool: a write, so it must be a proposal (propose_application_title); not exposed yet. Outside apps can read titles through get_application and list_applications."
  },
  "commands::set_application_plan": {
   "tool": "propose_application_plan"

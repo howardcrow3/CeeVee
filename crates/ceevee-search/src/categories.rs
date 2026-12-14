@@ -320,5 +320,22 @@ pub async fn score_posting(db: &Db, posting_id: i64) -> Result<Vec<(i64, Score)>
     Ok(out)
 }
 
+/// Score every posting that has no score yet against the active job types. Returns how many got
+/// a score (none when there are no active job types).
+pub async fn score_unscored(db: &Db) -> Result<usize> {
+    let ids: Vec<i64> =
+        sqlx::query_scalar("SELECT id FROM posting WHERE score IS NULL AND state != 'dismissed'")
+            .fetch_all(db.pool())
+            .await
+            .map_err(db_err)?;
+    let mut n = 0;
+    for id in ids {
+        if !score_posting(db, id).await?.is_empty() {
+            n += 1;
+        }
+    }
+    Ok(n)
+}
+
 #[cfg(test)]
 mod tests;

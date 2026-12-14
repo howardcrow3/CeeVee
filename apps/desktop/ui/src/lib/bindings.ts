@@ -84,6 +84,8 @@ export const commands = {
 	importLinkedinConnections: (csvText: string) => typedError<LinkedInImport, string>(__TAURI_INVOKE("import_linkedin_connections", { csvText })),
 	/**  Jobs found by searches that you have not dismissed, newest first. */
 	listJobs: () => typedError<JobLine_Serialize[], string>(__TAURI_INVOKE("list_jobs")),
+	/**  Fix weak titles on email-found jobs from the job link, and score jobs not yet scored. */
+	refreshFoundJobs: () => typedError<number, string>(__TAURI_INVOKE("refresh_found_jobs")),
 	/**  Which jobs fit which job types (a stored score of 50 or more). */
 	listJobTypeMatches: () => typedError<JobTypeMatch[], string>(__TAURI_INVOKE("list_job_type_matches")),
 	/**  People you know at the company that posted a job. */
@@ -214,6 +216,8 @@ export const commands = {
 	 *  empty date or an excitement of 0 clears that field.
 	 */
 	setApplicationPlan: (id: number, deadline: string, followUpOn: string, excitement: number) => typedError<null, string>(__TAURI_INVOKE("set_application_plan", { id, deadline, followUpOn, excitement })),
+	/**  Correct the job title of an application, for example one CeeVee read wrongly from an email. */
+	setApplicationTitle: (id: number, title: string) => typedError<null, string>(__TAURI_INVOKE("set_application_title", { id, title })),
 	/**
 	 *  Five likely interview questions for a job, from the posting and your profile, using the local
 	 *  model.
@@ -453,6 +457,12 @@ export type ApplicationLine_Deserialize = {
 	follow_up_on: string,
 	/**  How excited you are, 1 to 5 stars; 0 when not set. */
 	excitement: number,
+	/**  Where it came from: `email` when CeeVee found it in your mail, otherwise `manual`. */
+	origin: string,
+	/**  `pending` while a job found in email waits for you to keep or remove it, else `confirmed`. */
+	review: string,
+	/**  When anything last happened to it (a status change or an email), as an ISO-8601 time. */
+	last_activity: string,
 };
 
 export type ApplicationLine_Serialize = {
@@ -470,6 +480,12 @@ export type ApplicationLine_Serialize = {
 	follow_up_on: string,
 	/**  How excited you are, 1 to 5 stars; 0 when not set. */
 	excitement: number,
+	/**  Where it came from: `email` when CeeVee found it in your mail, otherwise `manual`. */
+	origin: string,
+	/**  `pending` while a job found in email waits for you to keep or remove it, else `confirmed`. */
+	review: string,
+	/**  When anything last happened to it (a status change or an email), as an ISO-8601 time. */
+	last_activity: string,
 };
 
 /**  What an application import did. */

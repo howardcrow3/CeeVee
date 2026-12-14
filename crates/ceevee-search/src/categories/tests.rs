@@ -248,3 +248,32 @@ async fn hard_rules_rule_a_posting_out_and_the_reason_is_explained() {
     assert!(e[&ids[2]].1.contains("only want remote"));
     let _ = c;
 }
+
+#[tokio::test]
+async fn unscored_postings_are_scored_once_a_job_type_exists() {
+    let db = Db::open_in_memory().await.unwrap();
+    let Ingest::New(id) = postings::ingest(
+        &db,
+        &NewPosting {
+            source: "email".into(),
+            url: "email:acme:pm".into(),
+            company: "Acme".into(),
+            title: "Product Manager".into(),
+            location: Some("Columbus".into()),
+            body: Some("saas roadmap".into()),
+            ..NewPosting::default()
+        },
+        "2026-11-01T10:00:00Z",
+    )
+    .await
+    .unwrap() else {
+        panic!()
+    };
+    // No job types yet: nothing to score against.
+    assert_eq!(score_unscored(&db).await.unwrap(), 0);
+    assert_eq!(postings::get(&db, id).await.unwrap().score, None);
+    create(&db, "PM", &crit()).await.unwrap();
+    assert_eq!(score_unscored(&db).await.unwrap(), 1);
+    assert_eq!(postings::get(&db, id).await.unwrap().score, Some(100.0));
+    assert_eq!(score_unscored(&db).await.unwrap(), 0);
+}

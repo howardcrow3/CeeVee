@@ -2,7 +2,7 @@
   import { resolve } from '$app/paths';
   import { onMount } from 'svelte';
   import { commands, type CategoryLine, type JobDraft, type JobLine, type JobTypeMatch } from '$lib/bindings';
-  import { startSummary, filterJobs, foundText, foundWithin, sortJobs, type FoundWindow, type JobSort, jobsOfType, draftLabel, draftNote, fitWord, placeText, prepareSummary, selectedText, statusWord, stepId, toggleAllIds, toggleId } from '$lib/jobs';
+  import { startSummary, filterJobs, foundText, foundWithin, sortJobs, type FoundWindow, type JobSort, jobsOfType, draftLabel, draftNote, fitWord, placeCell, placeText, prepareSummary, selectedText, sourceText, sourcesSummary, statusLabel, statusOf, stepId, titleNeedsCheck, fitCell, loadSeen, saveSeen, toggleAllIds, toggleId } from '$lib/jobs';
   import { searchSummary } from '$lib/boards';
   import FormChat from '$lib/components/FormChat.svelte';
   import { addJobFormFrom, addJobValues, type AddJobForm, type FormUpdate } from '$lib/formchat';
@@ -29,9 +29,17 @@
   let typeId = $state<number | null>(null);
   let foundWin = $state<FoundWindow>('any');
   let sortBy = $state<JobSort>('fit');
+  // Jobs the person has opened; the rest show as New.
+  let seen = $state<Set<number>>(new Set());
+  function markSeen(id: number) {
+    if (seen.has(id)) return;
+    seen = new Set([...seen, id]);
+    saveSeen(seen);
+  }
+
   const shown = $derived(
     sortJobs(
-      filterJobs(jobs, { state: stateFilter, text, only: jobsOfType(matches, typeId) }).filter((j) => foundWithin(j.found, foundWin)),
+      filterJobs(jobs, { state: stateFilter, text, only: jobsOfType(matches, typeId), seen }).filter((j) => foundWithin(j.found, foundWin)),
       sortBy
     )
   );
@@ -42,6 +50,9 @@
     { value: 'saved', label: 'Saved' }
   ];
   let picked = $state<Set<number>>(new Set());
+  $effect(() => {
+    if (openId != null) markSeen(openId);
+  });
   const allPicked = $derived(shown.length > 0 && shown.every((j) => picked.has(j.id)));
 
   function onRowKey(e: KeyboardEvent, id: number) {
@@ -56,22 +67,6 @@
       e.preventDefault();
       picked = toggleId(picked, id);
     }
-  }
-
-  /** Jobs that came in with no job type to search for; saved ones are kept. */
-  const unrelated = $derived(types.length === 0 ? jobs.filter((j) => j.state !== 'saved') : []);
-
-  async function clearUnrelated() {
-    applyError = '';
-    for (const j of unrelated) {
-      const r = await commands.dismissJob(j.id);
-      if (r.status !== 'ok') {
-        applyError = r.error;
-        break;
-      }
-    }
-    openId = null;
-    await load();
   }
 
   async function dismissPicked() {
@@ -244,8 +239,18 @@
       loaded = true;
     }
   }
+  /** Quietly fix weak titles from the job links and score fit; reload when something changed. */
+  async function refreshFound() {
+    try {
+      const r = await commands.refreshFoundJobs();
+      if (r.status === 'ok' && r.data > 0) await load();
+    } catch {
+      /* outside the desktop app, or offline: the list stays as it is */
+    }
+  }
   onMount(() => {
-    load();
+    seen = loadSeen();
+    load().then(refreshFound);
     loadAi();
   });
 
@@ -269,16 +274,17 @@
   }
 </script>
 <ChatLayout focus={open ? jobFocus(open) : ''}>
-
-<header class="head">
+{#snippet bar()}
   <span class="label">Jobs</span>
-  <button class="ghost" onclick={() => (adding = !adding)}>{adding ? 'Cancel' : 'Add job'}</button>
+  <span class="spacer"></span>
   <button onclick={search} disabled={searching || (loaded && types.length === 0)} aria-busy={searching} title={loaded && types.length === 0 ? 'Add a job type first' : ''}>{searching ? 'Searching…' : 'Search now'}</button>
-</header>
+  <button class="ghost" onclick={() => (adding = !adding)}>{adding ? 'Cancel' : 'Add job'}</button>
+{/snippet}
+
 {#if loaded && types.length === 0 && jobs.length > 0}
-  <div class="bulk" role="region" aria-label="Jobs with no job type">
-    <span>You have no job types yet, so these {unrelated.length === 1 ? 'job was' : `${unrelated.length} jobs were`} not found for anything you asked for. Tell CeeVee in chat what job you want and it will search for that.</span>
-    <button class="ghost" onclick={clearUnrelated}>Clear them</button>
+  <div class="bulk" role="region" aria-label="Where these jobs came from">
+    <span>{sourcesSummary(jobs)}. CeeVee only searches for what you ask for, so add a job type to start finding more.</span>
+    <a class="btn" href={resolve('/job-types')}>Add a job type</a>
   </div>
 {/if}
 {#if adding}
@@ -367,18 +373,18 @@
     <div class="plate">
       <table>
         <thead>
-          <tr><th class="pick"><input type="checkbox" aria-label="Select all shown" checked={allPicked} onchange={() => (picked = toggleAllIds(picked, shown.map((j) => j.id)))} /></th><th>Role</th><th>Company</th><th>Place</th><th>Status</th><th>Fit</th><th>Found</th></tr>
+          <tr><th class="pick"><input type="checkbox" aria-label="Select all shown" checked={allPicked} onchange={() => (picked = toggleAllIds(picked, shown.map((j) => j.id)))} /></th><th>Role</th><th>Company</th><th>Place</th><th>Status</th><th>Fit</th><th>Source</th></tr>
         </thead>
         <tbody>
           {#each shown as j (j.id)}
             <tr class="jr" class:sel={openId === j.id} data-job={j.id} tabindex="0" onclick={() => (openId = j.id)} onkeydown={(e) => onRowKey(e, j.id)}>
               <td class="pick" onclick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${j.title}`} checked={picked.has(j.id)} onchange={() => (picked = toggleId(picked, j.id))} /></td>
-              <td class="t"><b>{j.title}</b></td>
-              <td class="t">{j.company ?? 'Company not listed'}{#if j.watching} <span class="watch">Watching</span>{/if}</td>
-              <td class="t">{placeText(j)}</td>
-              <td><span class="dot" class:on={j.state === 'saved'}></span>{statusWord(j.state)}</td>
-              <td title={j.why}>{fitWord(j.fit)}</td>
-              <td class="t" title={j.found}>{foundText(j.found)}</td>
+              <td class="t"><b>{j.title}</b>{#if titleNeedsCheck(j.title, j.company)} <span class="check" title="This title may be wrong. Open the posting to check it.">Check</span>{/if}</td>
+              <td class="t">{j.company ?? 'Company not listed'}{#if j.watching} <span class="eye" title="You are watching this company" aria-label="Watching this company">◉</span>{/if}</td>
+              <td class="t" class:dash={placeCell(j) === '–'}>{placeCell(j)}</td>
+              <td><span class="dot {statusOf(j.state, seen.has(j.id))}"></span>{statusLabel(statusOf(j.state, seen.has(j.id)))}</td>
+              <td title={j.why} class:dash={fitCell(j.fit) === '–'}>{fitCell(j.fit)}</td>
+              <td class="t" class:dash={sourceText(j.source) === '–'} title={`Found ${foundText(j.found)}`}>{sourceText(j.source)}</td>
             </tr>
           {:else}
             <tr><td colspan="7" class="none">No jobs match this filter.</td></tr>
@@ -393,9 +399,9 @@
           <button class="ghost" aria-label="Close detail" onclick={() => (openId = null)}>Close</button>
         </div>
         <div class="note">{open.company ?? 'Company not listed'} · {placeText(open)}</div>
-        <div class="note"><span class="dot" class:on={open.state === 'saved'}></span>{statusWord(open.state)} · {fitWord(open.fit)}</div>
+        <div class="note"><span class="dot {statusOf(open.state, true)}"></span>{statusLabel(statusOf(open.state, true))} · {fitWord(open.fit)}</div>
         {#if open.why}<div class="note">{open.why}</div>{/if}
-        <div class="note">Found on: {open.source} · {foundText(open.found)}</div>
+        <div class="note">Source: {sourceText(open.source)} · found {foundText(open.found)}</div>
         <MatchPanel job={open.id} />
         <ResumeGapPanel job={open.id} />
         <IntroPanel job={open.id} />
@@ -415,8 +421,15 @@
 </ChatLayout>
 
 <style>
-  .watch { font-size: 11px; color: var(--accent); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 0 6px; margin-left: 4px; white-space: nowrap; }
-  .head { display: flex; align-items: center; justify-content: space-between; }
+  .eye { font-size: 10px; color: var(--accent); margin-left: 4px; opacity: 0.55; }
+  .check { font-size: 11px; color: var(--accent); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 0 6px; margin-left: 4px; white-space: nowrap; }
+  .dash { color: var(--muted); }
+  .spacer { flex: 1; }
+  .btn { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border: 1px solid var(--border-control); border-radius: var(--r-sm); color: var(--ink); text-decoration: none; font-size: 12.5px; white-space: nowrap; }
+  .bulk span { flex: 1; }
+  .dot.new { background: var(--accent); border-color: var(--accent); }
+  .dot.saved { background: var(--ok); border-color: var(--ok); }
+  .dot.seen { background: transparent; }
   .bar { display: flex; align-items: center; gap: 8px; }
   .find { flex: 1; max-width: 320px; }
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }

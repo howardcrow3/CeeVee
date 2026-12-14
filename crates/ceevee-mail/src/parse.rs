@@ -16,6 +16,8 @@ pub struct ParsedMail {
     pub sent_at: Option<i64>,
     /// Plain text body; HTML-only mail is converted to text.
     pub body: String,
+    /// The HTML part, when the mail has one. Job alert emails keep their job links here.
+    pub html: Option<String>,
 }
 
 impl ParsedMail {
@@ -69,6 +71,10 @@ pub fn parse(raw: &[u8]) -> Result<ParsedMail> {
         .body_text(0)
         .map(|b| b.trim().to_string())
         .unwrap_or_default();
+    let html = msg
+        .body_html(0)
+        .map(|h| h.to_string())
+        .filter(|h| h.contains("<a ") || h.contains("<A "));
     Ok(ParsedMail {
         message_id: msg.message_id().map(str::to_string),
         references,
@@ -78,6 +84,7 @@ pub fn parse(raw: &[u8]) -> Result<ParsedMail> {
         subject: msg.subject().unwrap_or("").trim().to_string(),
         sent_at: msg.date().map(|d| d.to_timestamp()),
         body,
+        html,
     })
 }
 

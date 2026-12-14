@@ -551,5 +551,132 @@ pub async fn add(db: &ceevee_db::Db, url: &str, f: &Facts, now: &str) -> Result<
     Ok(Added { id, duplicate })
 }
 
+/// Whether a stored title looks wrong: empty, the "Role not stated in email" placeholder, or only
+/// the company's name with a word after it ("Toptal Network").
+pub fn weak_title(title: &str, company: &str) -> bool {
+    let t = title.trim().to_lowercase();
+    if t.is_empty() || t.starts_with("role not stated") {
+        return true;
+    }
+    let c = company.trim().to_lowercase();
+    !c.is_empty()
+        && t.starts_with(&c)
+        && t.split_whitespace().count() <= c.split_whitespace().count() + 1
+}
+
+/// Links in an email's text that could be the job, in order. Unsubscribe and preference links are
+/// left out.
+pub fn job_links(text: &str) -> Vec<Url> {
+    let mut out: Vec<Url> = Vec::new();
+    for w in text.split_whitespace() {
+        let Some(i) = w.find("http") else { continue };
+        let raw = w[i..].trim_end_matches(['.', ',', ')', '>', ']', '"', '\'', ';']);
+        let low = raw.to_lowercase();
+        if low.contains("unsubscribe") || low.contains("preferences") || low.contains("optout") {
+            continue;
+        }
+        if let Ok(u) = validate_url(raw) {
+            if !out.contains(&u) {
+                out.push(u);
+            }
+        }
+    }
+    out
+}
+
+/// Whether a page title is really a login or error page.
+fn junk_title(t: &str) -> bool {
+    let t = t.to_lowercase();
+    [
+        "sign in",
+        "log in",
+        "login",
+        "just a moment",
+        "access denied",
+        "404",
+        "not found",
+        "403",
+        "captcha",
+    ]
+    .iter()
+    .any(|j| t.contains(j))
+}
+
+/// Pick a better title from what a page said, or `None` when it says nothing better.
+pub fn better_title(f: &Facts, company: &str) -> Option<String> {
+    let t = f.title.as_deref()?.trim();
+    if t.is_empty() || weak_title(t, company) || junk_title(t) {
+        return None;
+    }
+    // A bare page title is only trusted when the page had structured job data.
+    (f.structured || t.split_whitespace().count() <= 12).then(|| t.to_string())
+}
+
+/// Try to replace a weak title on an email-found job with the title on the job link in the email.
+/// Returns whether the title changed. Marks the job as checked either way.
+pub async fn repair_title(db: &ceevee_db::Db, posting_id: i64) -> Result<bool> {
+    let p = crate::postings::get(db, posting_id).await?;
+    let company = match p.company_id {
+        Some(c) => sqlx::query_scalar::<_, String>("SELECT name FROM company WHERE id = ?")
+            .bind(c)
+            .fetch_optional(db.pool())
+            .await
+            .map_err(|e| Error::Database(e.to_string()))?
+            .unwrap_or_default(),
+        None => String::new(),
+    };
+    let mut changed = false;
+    if weak_title(&p.title, &company) {
+        for u in job_links(p.body.as_deref().unwrap_or(""))
+            .into_iter()
+            .take(3)
+        {
+            let Ok((_, f)) = read(&u).await else { continue };
+            if let Some(t) = better_title(&f, &company) {
+                sqlx::query(
+                    "UPDATE posting SET title = ?, location = COALESCE(location, ?), pay = COALESCE(pay, ?) WHERE id = ?",
+                )
+                .bind(&t)
+                .bind(f.location.as_deref().filter(|s| !s.trim().is_empty()))
+                .bind(f.pay.as_deref().filter(|s| !s.trim().is_empty()))
+                .bind(posting_id)
+                .execute(db.pool())
+                .await
+                .map_err(|e| Error::Database(e.to_string()))?;
+                changed = true;
+                break;
+            }
+        }
+    }
+    sqlx::query("UPDATE posting SET title_checked = 1 WHERE id = ?")
+        .bind(posting_id)
+        .execute(db.pool())
+        .await
+        .map_err(|e| Error::Database(e.to_string()))?;
+    if changed {
+        crate::categories::score_posting(db, posting_id).await?;
+    }
+    Ok(changed)
+}
+
+/// Check up to `limit` email-found jobs that have not been checked yet. Returns how many titles
+/// were fixed.
+pub async fn repair_email_titles(db: &ceevee_db::Db, limit: i64) -> Result<usize> {
+    let ids: Vec<i64> = sqlx::query_scalar(
+        "SELECT id FROM posting WHERE source = 'email' AND state != 'dismissed' AND title_checked = 0 ORDER BY id DESC LIMIT ?",
+    )
+    .bind(limit)
+    .fetch_all(db.pool())
+    .await
+    .map_err(|e| Error::Database(e.to_string()))?;
+    let mut fixed = 0;
+    for id in ids {
+        if repair_title(db, id).await.unwrap_or(false) {
+            fixed += 1;
+        }
+    }
+    Ok(fixed)
+}
+
 #[cfg(test)]
 mod tests;

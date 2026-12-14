@@ -170,3 +170,76 @@ async fn adding_needs_a_title_and_company() {
         .unwrap_err();
     assert!(e.to_string().contains("company"), "{e}");
 }
+
+#[test]
+fn weak_titles_are_spotted() {
+    assert!(weak_title("Role not stated in email", "OpenAI"));
+    assert!(weak_title("Toptal Network", "Toptal"));
+    assert!(weak_title("", "Acme"));
+    assert!(!weak_title("SVP, Product", "Axios"));
+    assert!(!weak_title("Acme Senior Product Manager, Payments", "Acme"));
+}
+
+#[test]
+fn finds_job_links_but_not_unsubscribe_ones() {
+    let text = "Hi,\nApply here: https://boards.greenhouse.io/openai/jobs/1234.\nhttps://mail.example.com/unsubscribe?x=1 (https://jobs.lever.co/acme/abc) http://localhost/x";
+    let links: Vec<String> = job_links(text).iter().map(|u| u.to_string()).collect();
+    assert_eq!(
+        links,
+        vec![
+            "https://boards.greenhouse.io/openai/jobs/1234",
+            "https://jobs.lever.co/acme/abc"
+        ]
+    );
+}
+
+#[test]
+fn better_title_ignores_login_pages_and_company_only_titles() {
+    let f = |t: &str, structured| Facts {
+        title: Some(t.into()),
+        structured,
+        ..Facts::default()
+    };
+    assert_eq!(
+        better_title(&f("Senior Product Manager", true), "Acme").as_deref(),
+        Some("Senior Product Manager")
+    );
+    assert_eq!(better_title(&f("Sign in to continue", false), "Acme"), None);
+    assert_eq!(better_title(&f("Acme Careers", false), "Acme"), None);
+    assert_eq!(better_title(&f("", true), "Acme"), None);
+}
+
+#[tokio::test]
+async fn an_unreachable_link_marks_the_job_checked_and_keeps_the_title() {
+    use crate::postings::{ingest, Ingest, NewPosting};
+    let db = ceevee_db::Db::open_in_memory().await.unwrap();
+    let Ingest::New(id) = ingest(
+        &db,
+        &NewPosting {
+            source: "email".into(),
+            url: "email:openai:rolenotstated".into(),
+            company: "OpenAI".into(),
+            title: "Role not stated in email".into(),
+            location: None,
+            level: None,
+            pay: None,
+            body: Some("See https://localhost/job/1".into()),
+        },
+        "2026-12-01T00:00:00Z",
+    )
+    .await
+    .unwrap() else {
+        panic!()
+    };
+    assert!(!repair_title(&db, id).await.unwrap());
+    assert_eq!(
+        crate::postings::get(&db, id).await.unwrap().title,
+        "Role not stated in email"
+    );
+    assert_eq!(repair_email_titles(&db, 10).await.unwrap(), 0);
+    let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM posting WHERE title_checked = 0")
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    assert_eq!(left, 0);
+}

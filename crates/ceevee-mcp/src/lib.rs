@@ -3,8 +3,8 @@
 //! changes. A proposal waits in the approvals queue; nothing an outside app asks for changes
 //! your data until you approve it in CeeVee.
 //!
-//! The server listens on the loopback address only, needs a secret token, and is off until the
-//! person turns it on in Settings.
+//! The server listens on the loopback address only, needs a secret token and refuses browsers.
+//! It is on by default; the person can turn it off in Settings.
 
 mod rpc;
 mod server;
