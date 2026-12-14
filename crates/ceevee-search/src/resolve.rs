@@ -8,6 +8,22 @@
 use crate::sources::{self, Board, BoardKind, Fetcher};
 use crate::words;
 
+/// The first part of a web address path, skipping a language such as `en-US`.
+fn first_segment<'a>(mut parts: impl Iterator<Item = &'a str>) -> Option<&'a str> {
+    let is_lang = |s: &str| s.len() == 5 && s.as_bytes()[2] == b'-';
+    let first = parts.find(|p| !p.is_empty())?;
+    if is_lang(first) {
+        return parts.find(|p| !p.is_empty());
+    }
+    Some(first)
+}
+
+fn safe_token(t: &str) -> bool {
+    !t.is_empty()
+        && t.chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+}
+
 /// The board a careers link points at, such as `https://boards.greenhouse.io/stripe/jobs/1`.
 pub fn board_from_url(url: &str) -> Option<(BoardKind, String)> {
     let u = url.trim();
@@ -22,29 +38,40 @@ pub fn board_from_url(url: &str) -> Option<(BoardKind, String)> {
         // tenant.wdN, then an optional language such as en-US, then the site name.
         let (tenant, wd) = prefix.split_once('.')?;
         let n = wd.strip_prefix("wd")?;
-        let mut rest = parts.filter(|p| !p.is_empty());
-        let mut site = rest.next()?;
-        let is_lang = |s: &str| s.len() == 5 && s.as_bytes()[2] == b'-';
-        if is_lang(site) {
-            site = rest.next()?;
-        }
+        let site = first_segment(parts)?;
         let token = format!("{tenant}:{n}:{site}");
         let ok = sources::workday_parts(&token).is_some();
         return ok.then_some((BoardKind::Workday, token));
     }
-    let first = parts.next().filter(|p| !p.is_empty())?;
+    // Boards that give each company its own subdomain: name.recruitee.com.
+    for (suffix, kind) in [
+        (".recruitee.com", BoardKind::Recruitee),
+        (".bamboohr.com", BoardKind::Bamboohr),
+        (".breezy.hr", BoardKind::Breezy),
+        (".pinpointhq.com", BoardKind::Pinpoint),
+    ] {
+        if let Some(name) = host.strip_suffix(suffix) {
+            let shared = ["www", "api", "app", "careers", "support", "help"];
+            return (safe_token(name) && !shared.contains(&name)).then(|| (kind, name.to_string()));
+        }
+    }
+    // Boards that keep the company name first in the path: boards.greenhouse.io/stripe.
     let kind = match host.as_str() {
         "boards.greenhouse.io" | "job-boards.greenhouse.io" | "boards.eu.greenhouse.io" => {
             BoardKind::Greenhouse
         }
         "jobs.lever.co" => BoardKind::Lever,
         "jobs.ashbyhq.com" => BoardKind::Ashby,
+        "jobs.smartrecruiters.com" | "careers.smartrecruiters.com" => BoardKind::SmartRecruiters,
+        "apply.workable.com" => BoardKind::Workable,
+        "ats.rippling.com" => BoardKind::Rippling,
         _ => return None,
     };
-    let ok = first
-        .chars()
-        .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
-    ok.then(|| (kind, first.to_string()))
+    let first = first_segment(parts)?;
+    if kind == BoardKind::Workable && first == "api" {
+        return None;
+    }
+    safe_token(first).then(|| (kind, first.to_string()))
 }
 
 /// Board names worth trying for a company name, most likely first.
@@ -92,10 +119,8 @@ pub async fn resolve(fetcher: &dyn Fetcher, name: &str, input: &str) -> Option<B
             token,
             company: name.to_string(),
         };
-        if let Ok(body) = sources::fetch_page(fetcher, &board, 0).await {
-            if sources::parse_feed(&board, &body).is_ok() {
-                return Some(board);
-            }
+        if sources::confirm_board(fetcher, &board).await {
+            return Some(board);
         }
     }
     // A careers page of the company's own: follow it to the board it uses.
@@ -165,6 +190,12 @@ pub async fn find_for_company(
     company: &crate::companies::Company,
 ) -> Option<Board> {
     use sqlx::Row;
+    // The built-in directory first: its entries are checked against the live board.
+    for b in crate::directory::lookup(&company.name, &company.aliases) {
+        if sources::confirm_board(fetcher, &b).await {
+            return Some(b);
+        }
+    }
     let row = sqlx::query("SELECT website, careers_url, email_domains FROM company WHERE id = ?")
         .bind(company.id)
         .fetch_optional(db.pool())

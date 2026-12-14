@@ -11,28 +11,8 @@ use ceevee_search::postings::NewPosting;
 
 use crate::parse::ParsedMail;
 
-/// A site whose alert emails are understood.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Site {
-    Indeed,
-    LinkedIn,
-}
-
-impl Site {
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::Indeed => "Indeed",
-            Self::LinkedIn => "LinkedIn",
-        }
-    }
-    /// The label stored as the posting's source.
-    pub fn source(self) -> &'static str {
-        match self {
-            Self::Indeed => "email:indeed",
-            Self::LinkedIn => "email:linkedin",
-        }
-    }
-}
+use ceevee_search::captured::job_url;
+pub use ceevee_search::captured::Site;
 
 /// Which site sent this alert, from the sender's address.
 pub fn site_of(mail: &ParsedMail) -> Option<Site> {
@@ -167,47 +147,6 @@ fn anchors(html: &str) -> Vec<Anchor> {
         from = close.max(tag_end);
     }
     out
-}
-
-/// The posting address for a link on `site`, in its plain form, or `None` when the link is not a job.
-fn job_url(site: Site, href: &str) -> Option<String> {
-    let lower = href.to_lowercase();
-    match site {
-        Site::LinkedIn => {
-            let i = lower.find("/jobs/view/")?;
-            let host_ok = lower.contains("linkedin.com");
-            let id: String = lower[i + "/jobs/view/".len()..]
-                .chars()
-                .skip_while(|c| !c.is_ascii_digit() && *c != '/')
-                .take_while(char::is_ascii_digit)
-                .collect();
-            // Some links read /jobs/view/title-at-company-3912345678.
-            let id = if id.is_empty() {
-                let slug: String = lower[i + "/jobs/view/".len()..]
-                    .chars()
-                    .take_while(|c| c.is_ascii_alphanumeric() || *c == '-')
-                    .collect();
-                slug.rsplit('-')
-                    .next()
-                    .filter(|s| s.len() >= 6 && s.chars().all(|c| c.is_ascii_digit()))?
-                    .to_string()
-            } else {
-                id
-            };
-            (host_ok && id.len() >= 6).then(|| format!("https://www.linkedin.com/jobs/view/{id}"))
-        }
-        Site::Indeed => {
-            if !lower.contains("indeed.com") {
-                return None;
-            }
-            let q = lower.split_once('?')?.1;
-            let jk = q
-                .split(['&', '#'])
-                .find_map(|kv| kv.strip_prefix("jk="))
-                .filter(|v| v.len() >= 8 && v.chars().all(|c| c.is_ascii_hexdigit()))?;
-            Some(format!("https://www.indeed.com/viewjob?jk={jk}"))
-        }
-    }
 }
 
 /// Split "Acme · Boston, MA" or "Acme - Boston, MA" into company and place.

@@ -15,6 +15,19 @@
     return (r.width > 0 || el.type === 'file') && s.visibility !== 'hidden' && s.display !== 'none';
   }
 
+  /** Question text near a field on pages that do not use <label>: the closest label-like element above it. */
+  function nearbyText(el) {
+    let node = el.parentElement;
+    for (let depth = 0; node && depth < 4; depth += 1, node = node.parentElement) {
+      for (const c of node.querySelectorAll('label, legend, [class*="label" i], [data-label], h3, h4')) {
+        if (c.contains(el) || c.querySelector('input, textarea, select')) continue;
+        const t = (c.textContent || '').replace(/\s+/g, ' ').trim();
+        if (t && t.length <= 200) return t;
+      }
+    }
+    return '';
+  }
+
   function labelFor(el) {
     const byFor = el.id ? document.querySelector(`label[for="${CSS.escape(el.id)}"]`) : null;
     const wrap = el.closest('label');
@@ -28,8 +41,11 @@
       ariaLabelledBy: labelledBy,
       ariaLabel: el.getAttribute('aria-label'),
       legend: group && group.querySelector('legend') ? group.querySelector('legend').textContent : '',
+      nearby: nearbyText(el),
       placeholder: el.getAttribute('placeholder'),
-      name: el.getAttribute('name')
+      title: el.getAttribute('title'),
+      name: el.getAttribute('name'),
+      id: el.id
     });
   }
 
@@ -172,7 +188,7 @@
           tag.className = `tag ${i.state}`;
           tag.textContent = TAG[i.state] || i.state;
           const label = document.createElement('span');
-          label.textContent = ` ${i.label}`;
+          label.textContent = ` ${L.displayLabel(i.label, i.kind)}`;
           const detail = document.createElement('span');
           detail.className = 'detail';
           detail.textContent = i.detail;

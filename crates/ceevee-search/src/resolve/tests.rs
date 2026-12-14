@@ -226,3 +226,95 @@ async fn a_pasted_careers_page_is_followed_to_its_board() {
         .unwrap();
     assert_eq!(a.company.ats.as_deref(), Some("ashby"));
 }
+
+#[test]
+fn reads_links_of_the_other_board_systems() {
+    let cases = [
+        (
+            "https://jobs.smartrecruiters.com/Bosch/74399-engineer",
+            BoardKind::SmartRecruiters,
+            "Bosch",
+        ),
+        (
+            "https://careers.smartrecruiters.com/Visa",
+            BoardKind::SmartRecruiters,
+            "Visa",
+        ),
+        (
+            "https://apply.workable.com/acme/j/ABC123/",
+            BoardKind::Workable,
+            "acme",
+        ),
+        (
+            "https://acme.recruitee.com/o/chef",
+            BoardKind::Recruitee,
+            "acme",
+        ),
+        (
+            "https://acme.bamboohr.com/careers/12",
+            BoardKind::Bamboohr,
+            "acme",
+        ),
+        (
+            "https://acme.breezy.hr/p/1-barista",
+            BoardKind::Breezy,
+            "acme",
+        ),
+        (
+            "https://acme.pinpointhq.com/en/postings/x",
+            BoardKind::Pinpoint,
+            "acme",
+        ),
+        (
+            "https://ats.rippling.com/acme/jobs",
+            BoardKind::Rippling,
+            "acme",
+        ),
+        (
+            "https://ats.rippling.com/en-GB/acme/jobs",
+            BoardKind::Rippling,
+            "acme",
+        ),
+    ];
+    for (url, kind, token) in cases {
+        assert_eq!(
+            board_from_url(url),
+            Some((kind, token.to_string())),
+            "{url}"
+        );
+    }
+    // Shared hosts and API addresses are not a company's board.
+    assert_eq!(board_from_url("https://www.bamboohr.com/careers"), None);
+    assert_eq!(board_from_url("https://apply.workable.com/api/v1/x"), None);
+    assert_eq!(board_from_url("https://api.recruitee.com/x"), None);
+}
+
+#[tokio::test]
+async fn a_company_in_the_directory_is_found_without_its_website() {
+    let db = ceevee_db::Db::open_in_memory().await.unwrap();
+    let mut m = HashMap::new();
+    m.insert(
+        "https://nvidia.wd5.myworkdayjobs.com/wday/cxs/nvidia/NVIDIAExternalCareerSite/jobs"
+            .to_string(),
+        r#"{"total":0,"jobPostings":[]}"#.to_string(),
+    );
+    let a = add_watched(&db, &Fake(m), "NVIDIA", None).await.unwrap();
+    assert_eq!(a.company.ats.as_deref(), Some("workday"));
+    assert_eq!(
+        a.company.board_token.as_deref(),
+        Some("nvidia:5:NVIDIAExternalCareerSite")
+    );
+}
+
+#[tokio::test]
+async fn a_stale_directory_entry_falls_through_to_the_other_routes() {
+    let db = ceevee_db::Db::open_in_memory().await.unwrap();
+    // The directory lists NVIDIA's Workday board, which no longer answers; its Greenhouse name does.
+    let mut m = HashMap::new();
+    m.insert(
+        "https://boards-api.greenhouse.io/v1/boards/nvidia/jobs?content=true".to_string(),
+        r#"{"jobs":[]}"#.to_string(),
+    );
+    let a = add_watched(&db, &Fake(m), "NVIDIA", None).await.unwrap();
+    assert_eq!(a.company.ats.as_deref(), Some("greenhouse"));
+}
