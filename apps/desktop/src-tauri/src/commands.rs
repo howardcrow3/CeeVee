@@ -1144,6 +1144,43 @@ pub async fn resume_gap(db: tauri::State<'_, ceevee_db::Db>, id: u32) -> Result<
     })
 }
 
+/// One part of the four-part match.
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct MatchPart {
+    /// `keywords`, `title`, `qualifications` or `responsibilities`.
+    pub name: String,
+    /// 0 to 100, or nothing when there is not enough data.
+    pub score: Option<u32>,
+    pub note: String,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct JobMatch {
+    pub parts: Vec<MatchPart>,
+    pub overall: Option<u32>,
+}
+
+/// How a job matches you in four parts, worked out here from the posting and your profile.
+#[tauri::command]
+#[specta::specta]
+pub async fn job_match(db: tauri::State<'_, ceevee_db::Db>, id: u32) -> Result<JobMatch, String> {
+    let b = ceevee_mcp::job_match(&db, i64::from(id))
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(JobMatch {
+        parts: b
+            .parts
+            .into_iter()
+            .map(|p| MatchPart {
+                name: p.name,
+                score: p.score.map(u32::from),
+                note: p.note,
+            })
+            .collect(),
+        overall: b.overall.map(u32::from),
+    })
+}
+
 /// A saved practice answer with its feedback.
 #[derive(Debug, Clone, Serialize, Type)]
 pub struct PracticeNote {

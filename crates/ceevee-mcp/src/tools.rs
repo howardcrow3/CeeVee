@@ -22,6 +22,12 @@ pub fn list() -> Vec<Value> {
             "annotations": { "readOnlyHint": true }
         }),
         json!({
+            "name": "get_job_match",
+            "description": "How a job matches the user, in four parts (keywords, title, qualifications, responsibilities), each 0 to 100 or null when there is not enough data, plus an overall figure that needs at least two parts. Computed on this computer from the posting and the user's profile.",
+            "inputSchema": { "type": "object", "properties": { "id": { "type": "integer" } }, "required": ["id"] },
+            "annotations": { "readOnlyHint": true }
+        }),
+        json!({
             "name": "list_applications",
             "description": "The user's applications, optionally only one status (draft, sent, screening, interview, offer, accepted, rejected, declined, withdrawn).",
             "inputSchema": { "type": "object", "properties": { "status": { "type": "string" } } },
@@ -145,6 +151,7 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
             to_json(&postings::recent(db, limit).await.map_err(e)?)
         }
         "get_job" => to_json(&postings::get(db, int(args, "id")?).await.map_err(e)?),
+        "get_job_match" => to_json(&job_match(db, int(args, "id")?).await.map_err(e)?),
         "list_applications" => {
             let status = match args["status"].as_str() {
                 Some(s) => Some(Status::parse(s).map_err(e)?),
@@ -398,4 +405,37 @@ async fn queue(db: &Db, kind: &str, payload: Value) -> Result<Value, String> {
     };
     Ok(json!({ "queued": true, "proposal_id": id,
         "note": "Nothing happened yet. The user will see this in CeeVee and can approve or skip it." }))
+}
+
+/// The four-part match for one saved posting, from the person's profile and job types.
+pub async fn job_match(
+    db: &Db,
+    posting_id: i64,
+) -> ceevee_core::Result<ceevee_docs::match_parts::Breakdown> {
+    use ceevee_profile::repo::{self, EntryKind};
+    use chrono::Datelike;
+    let posting = postings::get(db, posting_id).await?;
+    let jobs = repo::list_entries(db, EntryKind::Experience).await?;
+    let mut titles: Vec<String> = jobs.iter().map(|j| j.title.clone()).collect();
+    for c in ceevee_search::categories::list(db).await? {
+        if c.active {
+            titles.extend(c.criteria.titles);
+        }
+    }
+    let dates: Vec<_> = jobs
+        .iter()
+        .map(|j| (j.start_date.clone(), j.end_date.clone()))
+        .collect();
+    let today = chrono::Utc::now().date_naive();
+    let person = ceevee_docs::match_parts::Person {
+        skills: repo::list_skills(db).await?,
+        profile_text: ceevee_mail::reply::profile_text(db).await?,
+        titles,
+        years: ceevee_docs::match_parts::years_from_dates(&dates, (today.year(), today.month())),
+    };
+    Ok(ceevee_docs::match_parts::breakdown(
+        &posting.title,
+        posting.body.as_deref().unwrap_or_default(),
+        &person,
+    ))
 }
