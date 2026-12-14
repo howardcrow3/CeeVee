@@ -188,6 +188,7 @@ export const commands = {
 	 */
 	draftForJob: (id: number, kind: string, instructions: string) => typedError<JobDraft, string>(__TAURI_INVOKE("draft_for_job", { id, kind, instructions })),
 	/**  Which skills a posting asks for, and whether the resume that would be sent already shows each. */
+	jobMatch: (id: number) => typedError<JobMatch, string>(__TAURI_INVOKE("job_match", { id })),
 	resumeGap: (id: number) => typedError<ResumeGap, string>(__TAURI_INVOKE("resume_gap", { id })),
 	/**  Save a draft you reviewed as a new document. Returns the document id. */
 	saveJobDraft: (id: number, kind: string, content: string) => typedError<number, string>(__TAURI_INVOKE("save_job_draft", { id, kind, content })),
@@ -1256,6 +1257,19 @@ export type ReplyResult = {
 	document_id: number,
 	/**  Names, numbers or acronyms in the draft that the profile, posting and email do not contain. */
 	unverified: string[],
+};
+
+export type MatchPart = {
+	/**  `keywords`, `title`, `qualifications` or `responsibilities`. */
+	name: string,
+	/**  0 to 100, or nothing when there is not enough data. */
+	score: number | null,
+	note: string,
+};
+
+export type JobMatch = {
+	parts: MatchPart[],
+	overall: number | null,
 };
 
 /**  What the resume check found for one job. */

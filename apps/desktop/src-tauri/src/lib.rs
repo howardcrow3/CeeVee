@@ -120,6 +120,7 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::show_in_folder,
             commands::draft_for_job,
             commands::resume_gap,
+            commands::job_match,
             commands::save_job_draft,
             commands::prepare_application,
             commands::list_applications,

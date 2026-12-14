@@ -6,6 +6,7 @@ pub mod draft;
 pub mod export;
 pub mod fact_guard;
 pub mod gap;
+pub mod match_parts;
 pub mod practice;
 pub mod render;
 pub mod store;

@@ -470,3 +470,23 @@ async fn a_bad_plan_proposal_is_refused_up_front() {
         .unwrap();
     assert_eq!(n, 0);
 }
+
+#[tokio::test]
+async fn job_match_says_not_enough_data_instead_of_a_fake_score() {
+    let (mcp, db) = start().await;
+    let id: i64 = sqlx::query_scalar(
+        "INSERT INTO posting(source, url, title, body, first_seen) \
+         VALUES ('manual', 'manual:1', 'Data Analyst', 'We are hiring.', '2026-12-01T00:00:00Z') RETURNING id",
+    )
+    .fetch_one(db.pool())
+    .await
+    .unwrap();
+    let r = call(mcp.port(), "get_job_match", json!({"id": id})).await;
+    assert_eq!(r["isError"], false, "{r}");
+    let v: Value = serde_json::from_str(r["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(v["parts"].as_array().unwrap().len(), 4);
+    assert!(v["overall"].is_null(), "{v}");
+    assert!(v["parts"][0]["score"].is_null(), "{v}");
+    let r = call(mcp.port(), "get_job_match", json!({"id": 999})).await;
+    assert_eq!(r["isError"], true);
+}

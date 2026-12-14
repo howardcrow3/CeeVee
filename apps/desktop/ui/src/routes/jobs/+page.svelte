@@ -12,6 +12,7 @@
   import { jobFocus } from '$lib/chat';
   import ResumeReview from '$lib/components/ResumeReview.svelte';
   import ResumeGapPanel from '$lib/components/ResumeGapPanel.svelte';
+  import MatchPanel from '$lib/components/MatchPanel.svelte';
   import PracticePanel from '$lib/components/PracticePanel.svelte';
   import IntroPanel from '$lib/components/IntroPanel.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
@@ -395,6 +396,7 @@
         <div class="note"><span class="dot" class:on={open.state === 'saved'}></span>{statusWord(open.state)} · {fitWord(open.fit)}</div>
         {#if open.why}<div class="note">{open.why}</div>{/if}
         <div class="note">Found on: {open.source} · {foundText(open.found)}</div>
+        <MatchPanel job={open.id} />
         <ResumeGapPanel job={open.id} />
         <IntroPanel job={open.id} />
         <PracticePanel job={open.id} />
