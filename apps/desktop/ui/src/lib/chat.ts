@@ -146,6 +146,15 @@ export function wantsProfileUpdate(message: string): boolean {
   return /\bi (now )?(live in|am based in|moved to)\b/.test(m);
 }
 
+/** `job` or `school` when the message tells CeeVee about a job held or a school attended, which is
+ * filled in on the Profile page's job or school form so the person can check it. */
+export function profileEntryKind(message: string): 'job' | 'school' | null {
+  const m = message.toLowerCase();
+  if (/\bi (studied|graduated|earned|got) (a |an |my |from |at |with )?|\bmy (degree|bachelor'?s|master'?s|phd) (is|was)\b/.test(m) && /\b(degree|bachelor|master|phd|mba|university|college|studied|graduated|school)\b/.test(m)) return 'school';
+  if (/\bi (have )?(worked|work|was employed|was a|was an|am a|am an) (as|at|for|a|an)\b/.test(m) || /\bi (just )?(started|joined|left|quit) (a |an |my )?(new )?(job|role|position|work)\b/.test(m)) return 'job';
+  return null;
+}
+
 /** True when the person says they applied somewhere or asks to track an application; it is filled in on the Add application form. */
 export function wantsNewApplication(message: string): boolean {
   const m = message.toLowerCase();
