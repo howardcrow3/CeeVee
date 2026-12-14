@@ -9,6 +9,7 @@ pub mod extract;
 pub mod import;
 pub mod repo;
 pub mod resume_json;
+pub mod view;
 
 pub use import::{plan_import, ResumeDraft};
 pub use repo::{describe, Basics, Change, Entry, EntryKind, Fact};

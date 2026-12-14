@@ -6,6 +6,8 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 - Chat now remembers. Your conversation is saved on this computer, so it is still there when you change pages or restart CeeVee, and the assistant sees the last ten turns when it answers. Press New chat to start fresh; the old conversation stays saved.
 - Chat knows the app. Ask "where do I put my resume" and it points to the real place (Documents, Resume tab, Upload resume; PDF, DOCX, text or Markdown) instead of inventing a page.
+- Profile page: add a job or school by chatting, or change an existing one by chatting, and check it before it goes on the list. Telling the main chat about a job you held or a school you attended opens the same form on the Profile page.
+- New Profile page, right under Chat in the sidebar: the one place your contact details, headline, summary, work history, education, skills and links live. Every resume and cover letter is written from it, and each part says which documents use it. Fill it in as a form or by chatting (say "my phone is ..." in the main chat and it opens on the Profile page), or start from a resume you already have. The setup wizard's resume step now points you to it. AI apps can read the same profile.
 - Connecting Claude and ChatGPT to CeeVee is now on by default (it only works on this computer, needs a secret and refuses web pages; turn it off in Settings, Claude & ChatGPT). The tab, formerly AI apps, now says Claude & ChatGPT, and explains what ChatGPT can and cannot reach.
 
 - AI apps can now ask CeeVee to set an application's deadline, follow-up date or stars. Nothing changes until you approve it in the approvals list.

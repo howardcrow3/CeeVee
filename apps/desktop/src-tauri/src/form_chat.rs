@@ -148,12 +148,105 @@ pub fn add_job_form() -> FormSpec {
     }
 }
 
+/// The basics of the profile, its links and its skills. Work history and education are edited in
+/// the page's own lists, or filled from a resume.
+pub fn profile_form() -> FormSpec {
+    let text = |key, label, hint| FieldSpec {
+        key,
+        label,
+        hint,
+        kind: FieldKind::Text,
+    };
+    FormSpec {
+        id: "profile",
+        about: "the person's own profile, which every resume and cover letter is written from",
+        fields: vec![
+            text("full_name", "Name", "The person's full name."),
+            text("headline", "Headline", "One line under the name, such as \"Senior data analyst\"."),
+            text("email", "Email", "The email address to put on resumes."),
+            text("phone", "Phone", "The phone number to put on resumes."),
+            text("location", "Place", "City and state, such as \"Dayton, OH\"."),
+            text("summary", "Summary", "Two or three sentences about the person's work, in the first person and without the word I."),
+            FieldSpec {
+                key: "links",
+                label: "Links",
+                hint: "Web addresses to show on resumes, such as LinkedIn, GitHub or a portfolio, exactly as given.",
+                kind: FieldKind::List,
+            },
+            FieldSpec {
+                key: "skills",
+                label: "Skills",
+                hint: "Skills, tools and languages, one short name each.",
+                kind: FieldKind::List,
+            },
+        ],
+    }
+}
+
+/// One job on the profile's work history.
+pub fn profile_job_form() -> FormSpec {
+    let text = |key, label, hint| FieldSpec {
+        key,
+        label,
+        hint,
+        kind: FieldKind::Text,
+    };
+    FormSpec {
+        id: "profile_job",
+        about: "one job in the person's work history, for their resume",
+        fields: vec![
+            text("title", "Job title", "The title held, such as \"Senior data analyst\"."),
+            text("organization", "Company", "The employer's name."),
+            text("location", "Place", "Where the job was, or Remote."),
+            text("start_date", "Started", "When it started as YYYY-MM, or YYYY if only the year is known."),
+            text("end_date", "Ended", "When it ended as YYYY-MM, or empty if the person still works there."),
+            FieldSpec {
+                key: "bullets",
+                label: "What you did",
+                hint: "Achievements and duties, one short past-tense line each, starting with a verb. Use the person's own facts only.",
+                kind: FieldKind::List,
+            },
+        ],
+    }
+}
+
+/// One school or degree on the profile.
+pub fn profile_school_form() -> FormSpec {
+    let text = |key, label, hint| FieldSpec {
+        key,
+        label,
+        hint,
+        kind: FieldKind::Text,
+    };
+    FormSpec {
+        id: "profile_school",
+        about: "one school or degree in the person's education, for their resume",
+        fields: vec![
+            text(
+                "title",
+                "Degree",
+                "The degree and field, such as \"B.S., Industrial Engineering\".",
+            ),
+            text("organization", "School", "The school's name."),
+            text("start_date", "Started", "The year it started, if given."),
+            text(
+                "end_date",
+                "Finished",
+                "The year it finished or will finish.",
+            ),
+        ],
+    }
+}
+
 /// The form behind an id, or `None` for a form that cannot be filled by chat yet.
 pub fn form_spec(id: &str) -> Option<FormSpec> {
     match id {
         "job_type" => Some(job_type_form()),
         "application" => Some(application_form()),
         "add_job" => Some(add_job_form()),
+        "profile" => Some(profile_form()),
+        "profile_job" => Some(profile_job_form()),
+        "profile_school" => Some(profile_school_form()),
         _ => None,
     }
 }
@@ -256,6 +349,51 @@ mod tests {
         let keys: Vec<_> = f.fields.iter().map(|x| x.key).collect();
         assert_eq!(keys, ["url", "company", "title", "location", "pay"]);
         assert!(f.schema().is_object());
+    }
+
+    #[test]
+    fn the_profile_form_can_be_filled_by_chat() {
+        let f = form_spec("profile").expect("form is listed");
+        let keys: Vec<_> = f.fields.iter().map(|x| x.key).collect();
+        assert_eq!(
+            keys,
+            [
+                "full_name",
+                "headline",
+                "email",
+                "phone",
+                "location",
+                "summary",
+                "links",
+                "skills"
+            ]
+        );
+        assert!(ceevee_ai::grammar::json_schema_to_gbnf(&f.schema()).is_ok());
+    }
+
+    #[test]
+    fn jobs_and_schools_can_be_filled_by_chat() {
+        for (id, keys) in [
+            (
+                "profile_job",
+                vec![
+                    "title",
+                    "organization",
+                    "location",
+                    "start_date",
+                    "end_date",
+                    "bullets",
+                ],
+            ),
+            (
+                "profile_school",
+                vec!["title", "organization", "start_date", "end_date"],
+            ),
+        ] {
+            let f = form_spec(id).expect("form is listed");
+            assert_eq!(f.fields.iter().map(|x| x.key).collect::<Vec<_>>(), keys);
+            assert!(ceevee_ai::grammar::json_schema_to_gbnf(&f.schema()).is_ok());
+        }
     }
 
     #[test]

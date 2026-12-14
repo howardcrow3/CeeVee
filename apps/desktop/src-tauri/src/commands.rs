@@ -264,6 +264,21 @@ pub async fn list_companies(
         .collect())
 }
 
+/// Look up the job board of every watched company that has none, now, and give the updated list.
+/// The same lookup runs before every search; this lets the Companies page show the result at once.
+#[tauri::command]
+#[specta::specta]
+pub async fn find_company_boards(
+    db: tauri::State<'_, ceevee_db::Db>,
+) -> Result<Vec<CompanyLine>, String> {
+    let fetcher = ceevee_search::sources::HttpFetcher::new().map_err(|e| e.to_string())?;
+    let now = ceevee_search::sources::now_iso();
+    ceevee_search::resolve::resolve_pending(&db, &fetcher, &now, true)
+        .await
+        .map_err(|e| e.to_string())?;
+    list_companies(db).await
+}
+
 /// Watch a company by name or careers link, and find its job board.
 #[tauri::command]
 #[specta::specta]
@@ -630,6 +645,8 @@ pub async fn list_proposals(
                 "Search for new jobs".to_owned()
             } else if p.kind == ceevee_mcp::KIND_APPLICATION_PLAN {
                 "Update an application's dates or stars".to_owned()
+            } else if p.kind == ceevee_mcp::KIND_WATCH_COMPANY {
+                format!("Watch {}", text("name").unwrap_or_default())
             } else {
                 text("tool").unwrap_or(p.kind.clone())
             };
@@ -675,6 +692,14 @@ pub async fn approve_proposal(
         return ceevee_mail::status::apply_proposal(&db, &p.payload, &now)
             .await
             .map_err(|e| e.to_string());
+    }
+    if p.kind == ceevee_mcp::KIND_WATCH_COMPANY {
+        let p = ceevee_agent::approvals::approve_only(&db, i64::from(id))
+            .await
+            .map_err(|e| e.to_string())?;
+        let name = p.payload["name"].as_str().unwrap_or_default().to_owned();
+        let link = p.payload["link"].as_str().map(str::to_owned);
+        return add_company(lic, db, name, link).await.map(|_| ());
     }
     if p.kind == ceevee_mcp::KIND_ADD_JOB || p.kind == ceevee_mcp::KIND_RUN_SEARCH {
         // A request from an outside AI app, carried out here once the person approves it.

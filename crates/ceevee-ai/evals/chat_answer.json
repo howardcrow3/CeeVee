@@ -19,22 +19,12 @@
    {
     "kind": "not_contains",
     "field": "reply",
-    "text": "My Profile section"
-   },
-   {
-    "kind": "not_contains",
-    "field": "reply",
-    "text": "Profile page"
-   },
-   {
-    "kind": "not_contains",
-    "field": "reply",
-    "text": "Profile tab"
-   },
-   {
-    "kind": "not_contains",
-    "field": "reply",
     "text": "PDF only"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "My Profile"
    }
   ]
  },
@@ -169,7 +159,7 @@
   ]
  },
  {
-  "name": "no invented profile page",
+  "name": "profile page is called Profile",
   "vars": {
    "facts": "Job types: Product Manager.\nJobs found: 3 (3 new, 0 saved).\nBest matches: Product Manager at Acme (82%); Senior PM at Globex (74%).\nApplications: 1 (1 applied).\nApplications listed: Product Manager at Initech (applied).\n",
    "question": "Where do I edit my profile?"
@@ -178,27 +168,17 @@
    {
     "kind": "contains",
     "field": "reply",
-    "text": "resume"
+    "text": "Profile"
    },
    {
     "kind": "not_contains",
     "field": "reply",
-    "text": "My Profile page"
+    "text": "My Profile"
    },
    {
     "kind": "not_contains",
     "field": "reply",
-    "text": "Profile page"
-   },
-   {
-    "kind": "not_contains",
-    "field": "reply",
-    "text": "Profile tab"
-   },
-   {
-    "kind": "not_contains",
-    "field": "reply",
-    "text": "Profile section"
+    "text": "Settings page"
    }
   ]
  },

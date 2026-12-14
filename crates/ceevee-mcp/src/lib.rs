@@ -24,6 +24,7 @@ pub const KIND_ADD_JOB: &str = "mcp_add_job";
 pub const KIND_RUN_SEARCH: &str = "mcp_run_search";
 /// A change to an application's deadline, follow-up date or excitement.
 pub const KIND_APPLICATION_PLAN: &str = "mcp_plan";
+pub const KIND_WATCH_COMPANY: &str = "mcp_watch_company";
 
 #[cfg(test)]
 mod tests;
