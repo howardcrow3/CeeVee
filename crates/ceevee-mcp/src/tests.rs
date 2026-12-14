@@ -391,3 +391,82 @@ async fn stdio_passes_messages_through_and_explains_when_closed() {
     stdio::remove_connection(&file);
     assert!(!file.exists());
 }
+
+#[tokio::test]
+async fn a_plan_change_is_only_a_proposal_until_approved() {
+    use ceevee_search::tracking::{self, Plan, Status};
+    let (mcp, db) = start().await;
+    let app = tracking::add_manual(
+        &db,
+        "Acme",
+        "Analyst",
+        Status::Draft,
+        "2026-12-01T10:00:00Z",
+    )
+    .await
+    .unwrap();
+    tracking::set_plan(
+        &db,
+        app.id,
+        &Plan {
+            deadline: Some("2026-12-20".into()),
+            follow_up_on: None,
+            excitement: Some(2),
+        },
+    )
+    .await
+    .unwrap();
+    let r = call(
+        mcp.port(),
+        "propose_application_plan",
+        json!({"application_id": app.id, "follow_up_on": "2026-12-15", "excitement": 5}),
+    )
+    .await;
+    assert_eq!(r["isError"], false, "{r}");
+    // Nothing changed yet.
+    let now = tracking::get(&db, app.id).await.unwrap();
+    assert_eq!((now.follow_up_on, now.excitement), (None, Some(2)));
+    let (kind, payload): (String, String) =
+        sqlx::query_as("SELECT kind, payload FROM proposal WHERE state = 'pending'")
+            .fetch_one(db.pool())
+            .await
+            .unwrap();
+    assert_eq!(kind, crate::KIND_APPLICATION_PLAN);
+    crate::apply_plan_proposal(&db, &serde_json::from_str(&payload).unwrap())
+        .await
+        .unwrap();
+    let now = tracking::get(&db, app.id).await.unwrap();
+    // Sent fields changed; the deadline that was not sent stays.
+    assert_eq!(now.follow_up_on.as_deref(), Some("2026-12-15"));
+    assert_eq!(now.excitement, Some(5));
+    assert_eq!(now.deadline.as_deref(), Some("2026-12-20"));
+}
+
+#[tokio::test]
+async fn a_bad_plan_proposal_is_refused_up_front() {
+    use ceevee_search::tracking::{self, Status};
+    let (mcp, db) = start().await;
+    let app = tracking::add_manual(
+        &db,
+        "Acme",
+        "Analyst",
+        Status::Draft,
+        "2026-12-01T10:00:00Z",
+    )
+    .await
+    .unwrap();
+    for args in [
+        json!({"application_id": app.id}),
+        json!({"application_id": app.id, "deadline": "soon"}),
+        json!({"application_id": app.id, "excitement": 9}),
+        json!({"application_id": 999, "excitement": 3}),
+    ] {
+        let r = call(mcp.port(), "propose_application_plan", args).await;
+        assert_eq!(r["isError"], true, "{r}");
+    }
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM proposal")
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    assert_eq!(n, 0);
+}
