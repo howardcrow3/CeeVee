@@ -2,6 +2,7 @@
 //! status changes and reply drafts. Fetching (IMAP, Gmail) feeds [`pipeline::process`]
 //! (see docs/TECHNICAL_PLAN.md section 11).
 
+pub mod alert;
 pub mod create;
 pub mod detect;
 pub mod extract;
