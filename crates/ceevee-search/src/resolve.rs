@@ -49,6 +49,9 @@ pub fn board_from_url(url: &str) -> Option<(BoardKind, String)> {
         (".bamboohr.com", BoardKind::Bamboohr),
         (".breezy.hr", BoardKind::Breezy),
         (".pinpointhq.com", BoardKind::Pinpoint),
+        (".teamtailor.com", BoardKind::Teamtailor),
+        (".jobs.personio.de", BoardKind::Personio),
+        (".jobs.personio.com", BoardKind::Personio),
     ] {
         if let Some(name) = host.strip_suffix(suffix) {
             let shared = ["www", "api", "app", "careers", "support", "help"];

@@ -37,11 +37,15 @@ pub enum BoardKind {
     Pinpoint,
     /// Token is the company name in `ats.rippling.com/<name>/jobs`.
     Rippling,
+    /// Token is the subdomain in `<name>.teamtailor.com`; read from its public RSS feed.
+    Teamtailor,
+    /// Token is the subdomain in `<name>.jobs.personio.de`; read from its public XML feed.
+    Personio,
 }
 
 impl BoardKind {
     /// Every board system CeeVee reads.
-    pub const ALL: [BoardKind; 11] = [
+    pub const ALL: [BoardKind; 13] = [
         Self::Greenhouse,
         Self::Lever,
         Self::Ashby,
@@ -53,6 +57,8 @@ impl BoardKind {
         Self::Breezy,
         Self::Pinpoint,
         Self::Rippling,
+        Self::Teamtailor,
+        Self::Personio,
     ];
 }
 
@@ -80,6 +86,8 @@ impl BoardKind {
             Self::Breezy => "breezy",
             Self::Pinpoint => "pinpoint",
             Self::Rippling => "rippling",
+            Self::Teamtailor => "teamtailor",
+            Self::Personio => "personio",
         }
     }
     pub fn parse(s: &str) -> Option<Self> {
@@ -115,6 +123,8 @@ impl Board {
             BoardKind::Rippling => {
                 format!("https://api.rippling.com/platform/api/ats/v1/board/{t}/jobs")
             }
+            BoardKind::Teamtailor => format!("https://{t}.teamtailor.com/jobs.rss"),
+            BoardKind::Personio => format!("https://{t}.jobs.personio.de/xml"),
         }
     }
     fn source(&self) -> &'static str {
@@ -186,6 +196,9 @@ pub fn html_to_text(html: &str) -> String {
 
 /// Read a board's JSON feed into postings. Entries without a title or link are skipped.
 pub fn parse_feed(board: &Board, json: &str) -> Result<Vec<NewPosting>> {
+    if matches!(board.kind, BoardKind::Teamtailor | BoardKind::Personio) {
+        return parse_xml_feed(board, json);
+    }
     let v: Value =
         serde_json::from_str(json).map_err(|e| Error::Invalid(format!("job feed: {e}")))?;
     let mut out = Vec::new();
@@ -408,6 +421,8 @@ pub fn parse_feed(board: &Board, json: &str) -> Result<Vec<NewPosting>> {
                 });
             }
         }
+        // Read by `parse_xml_feed` before the JSON is looked at.
+        BoardKind::Teamtailor | BoardKind::Personio => {}
         BoardKind::Rippling => {
             let jobs = v
                 .as_array()
@@ -433,6 +448,73 @@ pub fn parse_feed(board: &Board, json: &str) -> Result<Vec<NewPosting>> {
                     company: board.company.clone(),
                     title,
                     location: place,
+                    ..NewPosting::default()
+                });
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Read the XML feeds: Teamtailor's RSS and Personio's position list.
+fn parse_xml_feed(board: &Board, xml: &str) -> Result<Vec<NewPosting>> {
+    use crate::xml;
+    let mut out = Vec::new();
+    match board.kind {
+        BoardKind::Teamtailor => {
+            if !xml.contains("<rss") {
+                return Err(Error::Invalid("Teamtailor feed is not a job feed".into()));
+            }
+            for item in xml::blocks(xml, "item") {
+                let (Some(title), Some(url)) = (xml::text(item, "title"), xml::text(item, "link"))
+                else {
+                    continue;
+                };
+                let place = xml::blocks(item, "tt:location")
+                    .into_iter()
+                    .next()
+                    .map(|l| {
+                        ["tt:city", "tt:country"]
+                            .iter()
+                            .filter_map(|t| xml::text(l, t))
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    });
+                out.push(NewPosting {
+                    source: board.source().into(),
+                    url,
+                    company: board.company.clone(),
+                    title,
+                    location: place.filter(|p| !p.is_empty()),
+                    body: xml::text(item, "description").map(|d| html_to_text(&d)),
+                    ..NewPosting::default()
+                });
+            }
+        }
+        _ => {
+            if !xml.contains("<workzag-jobs") {
+                return Err(Error::Invalid("Personio feed is not a job feed".into()));
+            }
+            for p in xml::blocks(xml, "position") {
+                let (Some(title), Some(id)) = (xml::text(p, "name"), xml::text(p, "id")) else {
+                    continue;
+                };
+                let desc: Vec<String> = xml::blocks(p, "jobDescription")
+                    .into_iter()
+                    .filter_map(|d| xml::text(d, "value"))
+                    .map(|v| html_to_text(&v))
+                    .collect();
+                out.push(NewPosting {
+                    source: board.source().into(),
+                    url: xml::text(p, "applyUrl")
+                        .map(|u| u.trim_end_matches('/').to_string())
+                        .unwrap_or_else(|| {
+                            format!("https://{}.jobs.personio.de/job/{id}", board.token)
+                        }),
+                    company: board.company.clone(),
+                    title,
+                    location: xml::text(p, "office"),
+                    body: (!desc.is_empty()).then(|| desc.join("\n\n")),
                     ..NewPosting::default()
                 });
             }

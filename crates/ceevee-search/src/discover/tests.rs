@@ -154,3 +154,31 @@ async fn careers_pages_that_link_to_the_other_systems_are_followed() {
         .unwrap();
     assert_eq!(b.kind, BoardKind::Workable);
 }
+
+#[test]
+fn spots_every_board_system_on_a_careers_page() {
+    let html = r#"
+        <a href="https://jobs.smartrecruiters.com/Acme">a</a>
+        <a href="https://apply.workable.com/acme/">b</a>
+        <a href="https://acme.recruitee.com/">c</a>
+        <a href="https://acme.breezy.hr/">d</a>
+        <a href="https://acme.pinpointhq.com/">e</a>
+        <a href="https://ats.rippling.com/acme/jobs">f</a>
+        <a href="https://acme.teamtailor.com/jobs">g</a>
+        <a href="https://acme.jobs.personio.de/">h</a>
+        <a href="https://www.bamboohr.com/">not a company board</a>"#;
+    let kinds: Vec<&str> = board_links(html).iter().map(|(k, _)| k.as_str()).collect();
+    assert_eq!(
+        kinds,
+        [
+            "smartrecruiters",
+            "workable",
+            "recruitee",
+            "breezy",
+            "pinpoint",
+            "rippling",
+            "teamtailor",
+            "personio"
+        ]
+    );
+}

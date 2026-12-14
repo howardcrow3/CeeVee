@@ -325,3 +325,38 @@ fn every_board_system_round_trips_its_name() {
     }
     assert_eq!(BoardKind::parse("taleo"), None);
 }
+
+#[test]
+fn teamtailor_rss_parses() {
+    let b = board(BoardKind::Teamtailor, "acme");
+    let rss = r#"<?xml version="1.0"?><rss version="2.0" xmlns:tt="https://teamtailor.com/locations"><channel><title>Acme</title>
+    <item><title>Sales Rep &amp; Closer</title><description>&lt;p&gt;Sell things&lt;/p&gt;</description>
+    <link>https://acme.teamtailor.com/jobs/1-sales</link>
+    <tt:locations><tt:location><tt:name>HQ</tt:name><tt:city>Chicago</tt:city><tt:country>United States</tt:country></tt:location></tt:locations></item>
+    <item><title></title><link>https://acme.teamtailor.com/jobs/2</link></item></channel></rss>"#;
+    let v = parse_feed(&b, rss).unwrap();
+    assert_eq!(v.len(), 1);
+    assert_eq!(v[0].title, "Sales Rep & Closer");
+    assert_eq!(v[0].url, "https://acme.teamtailor.com/jobs/1-sales");
+    assert_eq!(v[0].location.as_deref(), Some("Chicago, United States"));
+    assert_eq!(v[0].body.as_deref(), Some("Sell things"));
+    assert!(parse_feed(&b, "<html>404</html>").is_err());
+    assert_eq!(b.feed_url(), "https://acme.teamtailor.com/jobs.rss");
+}
+
+#[test]
+fn personio_xml_parses() {
+    let b = board(BoardKind::Personio, "acme");
+    let xml = r#"<?xml version="1.0"?><workzag-jobs><position><id>29</id><office>Berlin</office>
+    <name>Account Manager (d/f/m)</name><jobDescriptions><jobDescription><name>Tasks</name>
+    <value><![CDATA[<p>Talk to <b>customers</b></p>]]></value></jobDescription></jobDescriptions>
+    <applyUrl>https://acme.jobs.personio.de/job/29</applyUrl></position>
+    <position><id>30</id><name>Driver</name></position></workzag-jobs>"#;
+    let v = parse_feed(&b, xml).unwrap();
+    assert_eq!(v.len(), 2);
+    assert_eq!(v[0].url, "https://acme.jobs.personio.de/job/29");
+    assert_eq!(v[0].location.as_deref(), Some("Berlin"));
+    assert_eq!(v[0].body.as_deref(), Some("Talk to customers"));
+    assert_eq!(v[1].url, "https://acme.jobs.personio.de/job/30");
+    assert!(parse_feed(&b, "{}").is_err());
+}
