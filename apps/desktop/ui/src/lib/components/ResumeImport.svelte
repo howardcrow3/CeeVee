@@ -62,7 +62,7 @@
         }
       } else {
         const f = friendlyError(r.error);
-        error = f.needsModel ? 'Reading your resume needs the local AI. Download it first, then try again.' : r.error;
+        error = f.needsModel ? 'Reading your resume needs the additional components. Let them finish installing (see the download button at the top right), then try again.' : r.error;
       }
     } catch (e) {
       error = String(e);

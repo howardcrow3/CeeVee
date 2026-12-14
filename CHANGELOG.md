@@ -4,7 +4,7 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
-- New setup wizard: the first time you open CeeVee it shows the license terms (accept to continue), then sign-in, then the AI setup, which now installs the additional components CeeVee needs as part of setup instead of in the chat.
+- New setup wizard: the first time you open CeeVee it shows the license terms (accept to continue), then walks you through AI setup, Gmail, a job type and your resume. The additional components CeeVee needs start installing in the background as soon as you accept, so you can keep going; progress is under the download button at the top right. The home screen's Continue setup button brings you back.
 - CeeVee no longer names the AI model; it says additional components are needed, with the size.
 - Turtlebox apps now share the same components folder, so they are installed once. Components CeeVee already downloaded are moved there automatically.
 

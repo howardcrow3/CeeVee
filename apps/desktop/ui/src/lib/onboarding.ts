@@ -11,12 +11,12 @@ export function savedSummary(n: number): string {
   return n === 1 ? 'Saved 1 change to your profile.' : `Saved ${n} changes to your profile.`;
 }
 
-export type StepId = 'terms' | 'gmail' | 'model' | 'resume';
+export type StepId = 'terms' | 'model' | 'gmail' | 'jobtype' | 'resume';
 export type StepState = 'done' | 'current' | 'todo';
 
 /** The setup steps in order. The first one not done is the current step. */
 export function stepStates(done: Record<StepId, boolean>): { id: StepId; state: StepState }[] {
-  const order: StepId[] = ['terms', 'gmail', 'model', 'resume'];
+  const order: StepId[] = ['terms', 'model', 'gmail', 'jobtype', 'resume'];
   const firstOpen = order.find((id) => !done[id]);
   return order.map((id) => ({ id, state: done[id] ? 'done' : id === firstOpen ? 'current' : 'todo' }));
 }

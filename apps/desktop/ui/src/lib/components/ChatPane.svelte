@@ -140,7 +140,8 @@
         {#if context.waiting > 0}
           <p><span class="dot on"></span>{context.waiting} {context.waiting === 1 ? 'item is' : 'items are'} waiting for your approval. <a href={resolve('/applications')}>See them</a></p>
         {:else if context.jobTypes.length === 0}
-          <p class="note">Add your resume and a <a href={resolve('/job-types')}>job type</a>, and CeeVee starts searching. <a href={resolve('/welcome')}>Walk me through it</a>.</p>
+          <p class="note">Let's get you set up, step by step.</p>
+          <div><a class="button" href={resolve('/welcome')}>Continue setup</a></div>
         {/if}
         <div class="chips">
           {#each suggestions(context) as s (s)}
