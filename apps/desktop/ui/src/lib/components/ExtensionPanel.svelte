@@ -15,7 +15,8 @@
   let phase = $derived.by<State>(() => {
     if (!view || !view.running) return 'off';
     if (view.connected === 0) return 'none';
-    return view.last_seen_secs !== null && view.last_seen_secs < FRESH_SECS ? 'connected' : 'quiet';
+    const seen = view.last_seen_secs;
+    return seen != null && seen < FRESH_SECS ? 'connected' : 'quiet';
   });
   let headline = $derived(
     phase === 'off'
