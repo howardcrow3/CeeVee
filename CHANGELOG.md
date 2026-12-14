@@ -6,6 +6,9 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 - Chat now remembers. Your conversation is saved on this computer, so it is still there when you change pages or restart CeeVee, and the assistant sees the last ten turns when it answers. Press New chat to start fresh; the old conversation stays saved.
 - Chat knows the app. Ask "where do I put my resume" and it points to the real place (Documents, Resume tab, Upload resume; PDF, DOCX, text or Markdown) instead of inventing a page.
+- New setup wizard: the first time you open CeeVee it shows the license terms (accept to continue), then walks you through AI setup, Gmail, a job type and your resume. The additional components CeeVee needs start installing in the background as soon as you accept, so you can keep going; progress is under the download button at the top right. The home screen's Continue setup button brings you back. The download button is now a glowing pill with a progress ring and percentage while something downloads, and an arrow flies to it when a download starts.
+- CeeVee no longer names the AI model; it says additional components are needed, with the size.
+- Turtlebox apps now share the same components folder, so they are installed once. Components CeeVee already downloaded are moved there automatically.
 
 ## 0.2.1
 

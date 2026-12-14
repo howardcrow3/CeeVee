@@ -42,6 +42,10 @@ describe('modelItem', () => {
   const m = { id: 'q', name: 'Qwen', installed: false };
   const p = (o = {}) => ({ running: false, downloaded_mb: 0, total_mb: 0, error: '', ...o });
   it('shows nothing before a download', () => expect(modelItem(m, p(), 'none', false)).toBeNull());
+  it('never names the model', () => {
+    const i = modelItem(m, p({ running: true, downloaded_mb: 1, total_mb: 4 }), 'none', true);
+    expect(i?.name).toBe('Additional components');
+  });
   it('runs in bytes', () => {
     const i = modelItem(m, p({ running: true, downloaded_mb: 100, total_mb: 400 }), 'none', true);
     expect(i).toMatchObject({ state: 'running', done: 100e6, total: 400e6, id: 'model:q' });
