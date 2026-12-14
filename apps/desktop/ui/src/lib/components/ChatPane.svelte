@@ -5,7 +5,7 @@
   import { commands } from '$lib/bindings';
   import { goto } from '$app/navigation';
   import { handoff } from '$lib/formchat-handoff.svelte';
-  import { actionNotes, buildPrompt, jobLinkIn, wantsAction, wantsNewApplication, wantsNewJobType, wantsProfileUpdate, focusLine, loadChatContext, contextChip, contextSummary, friendlyError, stripThink, suggestions, type ChatContext, type Turn } from '$lib/chat';
+  import { actionNotes, buildPrompt, jobLinkIn, wantsAction, wantsNewApplication, wantsNewJobType, wantsProfileUpdate, profileEntryKind, focusLine, loadChatContext, contextChip, contextSummary, friendlyError, stripThink, suggestions, type ChatContext, type Turn } from '$lib/chat';
   import { openSettings } from '$lib/settings-ui.svelte';
   import { modelDownload as md } from '$lib/downloads.svelte';
   import { ai, loadAi, loadLastAnswer } from '$lib/ai-ui.svelte';
@@ -78,6 +78,15 @@
         handoff.message = message;
         turns = [...turns, { role: 'assistant', text: 'I will fill that in on the Job types page, where you can check it and change anything before it is saved.' }];
         await goto(resolve('/job-types'));
+        return;
+      }
+      const entryKind = profileEntryKind(message);
+      if (entryKind) {
+        // A job or school is filled in on its form on the Profile page, so the person can check it before it is added.
+        handoff.form = entryKind === 'job' ? 'profile_job' : 'profile_school';
+        handoff.message = message;
+        turns = [...turns, { role: 'assistant', text: `I will fill that in as a ${entryKind} on your Profile page, where you can check it and change anything before it is added.` }];
+        await goto(resolve('/profile'));
         return;
       }
       if (wantsProfileUpdate(message)) {

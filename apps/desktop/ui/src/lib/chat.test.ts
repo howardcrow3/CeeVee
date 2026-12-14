@@ -69,7 +69,7 @@ describe('focus', () => {
     expect(jobFocus({ title: 'PM', company: null, score: null, state: 'saved' })).toBe('the job PM (saved)'));
 });
 
-import { actionNotes, wantsAction, wantsNewApplication, wantsNewJobType, wantsProfileUpdate } from './chat';
+import { actionNotes, wantsAction, wantsNewApplication, wantsNewJobType, wantsProfileUpdate, profileEntryKind } from './chat';
 
 describe('actions', () => {
   it('sends change requests to the agent', () => {
@@ -152,6 +152,19 @@ describe('wantsProfileUpdate', () => {
   it('leaves other messages alone', () => {
     for (const m of ['What jobs fit me?', 'Add a job type for designers', 'How do I update the app?', 'hello']) {
       expect(wantsProfileUpdate(m), m).toBe(false);
+    }
+  });
+});
+
+describe('profileEntryKind', () => {
+  it('spots a job and a school', () => {
+    expect(profileEntryKind('I worked at Northfield as a senior analyst from 2021 to 2024')).toBe('job');
+    expect(profileEntryKind('I started a new job at Acme')).toBe('job');
+    expect(profileEntryKind('I graduated from Ohio State with a B.S. in engineering')).toBe('school');
+  });
+  it('ignores other messages', () => {
+    for (const m of ['What jobs fit me?', 'Add a job type for designers', 'hello', 'I applied to Acme']) {
+      expect(profileEntryKind(m), m).toBeNull();
     }
   });
 });

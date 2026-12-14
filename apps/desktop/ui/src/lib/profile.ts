@@ -83,3 +83,44 @@ export function usedBy(use: ProfileUse | undefined): string {
 export function isEmpty(p: ProfileView): boolean {
   return p.full_name.trim() === '' && p.experience.length === 0 && p.education.length === 0 && p.skills.length === 0 && p.summary.trim() === '';
 }
+
+/** Which list a draft entry belongs to. */
+export type EntryKind = 'job' | 'school';
+
+/** The chat's form for each kind of entry. */
+export const entryForm: Record<EntryKind, string> = { job: 'profile_job', school: 'profile_school' };
+
+/** One job or school as the plain values the chat reads and writes. */
+export function entryValues(e: ProfileEntryView): Record<string, unknown> {
+  return {
+    title: e.title.trim(),
+    organization: e.organization.trim(),
+    ...('location' in e ? { location: e.location.trim() } : {}),
+    start_date: e.start_date.trim(),
+    end_date: e.end_date.trim(),
+    bullets: e.bullets.map((b) => b.trim()).filter(Boolean)
+  };
+}
+
+/** The values the chat uses for a job or school: schools have no place or bullets. */
+export function chatEntryValues(kind: EntryKind, e: ProfileEntryView): Record<string, unknown> {
+  const v = entryValues(e);
+  if (kind === 'school') {
+    delete v.location;
+    delete v.bullets;
+  }
+  return v;
+}
+
+/** The chat's values put back into a job or school. Anything not mentioned stays as it is. */
+export function entryFrom(values: Record<string, unknown>, now: ProfileEntryView): ProfileEntryView {
+  const text = (k: 'title' | 'organization' | 'location' | 'start_date' | 'end_date') => (typeof values[k] === 'string' ? (values[k] as string) : now[k]);
+  return {
+    title: text('title'),
+    organization: text('organization'),
+    location: text('location'),
+    start_date: text('start_date'),
+    end_date: text('end_date'),
+    bullets: words(values.bullets) ?? now.bullets
+  };
+}
