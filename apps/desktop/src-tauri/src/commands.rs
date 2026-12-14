@@ -82,7 +82,7 @@ pub async fn list_job_type_matches(
 #[tauri::command]
 #[specta::specta]
 pub async fn list_jobs(db: tauri::State<'_, ceevee_db::Db>) -> Result<Vec<JobLine>, String> {
-    let rows = ceevee_search::postings::recent(&db, 200)
+    let rows = ceevee_search::postings::recent(&db, 5000)
         .await
         .map_err(|e| e.to_string())?;
     let explained = ceevee_search::categories::explanations(&db)
