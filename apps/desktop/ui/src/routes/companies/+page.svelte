@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { commands, type CompanyLine } from '$lib/bindings';
-  import { addedMessage, boardLine, captureNote, boardSystems, isLink, needsLookup } from '$lib/companies';
+  import { addedMessage, boardLine, captureNote, captureSupported, boardSystems, isLink, needsLookup } from '$lib/companies';
   import AddBoard from '$lib/components/AddBoard.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
   import StarterToggle from '$lib/components/StarterToggle.svelte';
@@ -119,7 +119,7 @@
           {/if}
         </div>
         <div class="actions">
-          {#if !c.board && c.capture_url}
+          {#if !c.board && c.capture_url && captureSupported(c)}
             <button onclick={() => commands.openPosting(c.capture_url!)}>Open careers page and capture with the extension</button>
           {/if}
           {#if !c.board && pasteFor !== c.id}

@@ -29,10 +29,18 @@ export function boardLine(c: { board?: string | null; note?: string | null }): s
   return c.note ?? 'No job board found yet';
 }
 
+/** ADP's job lists carry no job links in the page, so the extension cannot read them (not yet supported). */
+export function captureSupported(c: { capture_system?: string | null }): boolean {
+  return c.capture_system !== 'ADP';
+}
+
 /** The plain line for a company whose careers page only the browser extension can read. */
 export function captureNote(c: { board?: string | null; capture_url?: string | null; capture_system?: string | null }): string | null {
   if (c.board || !c.capture_url) return null;
   const who = c.capture_system ?? 'This careers site';
+  if (!captureSupported(c)) {
+    return `${who} does not show a link for each job on its list, so CeeVee cannot capture its list yet. Open a job and use Add a job from a link instead.`;
+  }
   return `${who} has no public job feed. Open its careers page with the CeeVee extension to capture the jobs.`;
 }
 

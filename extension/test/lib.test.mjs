@@ -113,3 +113,14 @@ test('careers hosts are recognised, and a company is read from the host when it 
   assert.equal(L.companyFromHost('acme.applytojob.com'), 'Acme');
   assert.equal(L.companyFromHost('recruiting.paylocity.com'), '');
 });
+
+test('an iCIMS link inside its iframe loses the iframe marker', () => {
+  const l = L.buildListing('careers', { url: 'https://careers-quest.icims.com/jobs/13894/principal-account-executive/job?in_iframe=1', title: 'Principal Account Executive', company: 'Quest' });
+  assert.equal(l.url, 'https://careers-quest.icims.com/jobs/13894/principal-account-executive/job');
+});
+
+test('a UKG job link is kept and an ADP list row (no link) is not', () => {
+  const u = L.buildListing('careers', { url: 'https://recruiting.ultipro.com/ABC1000XYZ/JobBoard/e3674ed3-2699-442b-aa28-c0b8436281b9/OpportunityDetail?opportunityId=11111111-2222-3333-4444-555555555555', title: 'Cashier', company: 'Acme' });
+  assert.ok(u && u.url.includes('OpportunityDetail'));
+  assert.equal(L.buildListing('careers', { url: 'https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html#', title: 'Cashier', company: 'Acme' }), null);
+});
