@@ -226,3 +226,65 @@ async fn a_pasted_careers_page_is_followed_to_its_board() {
         .unwrap();
     assert_eq!(a.company.ats.as_deref(), Some("ashby"));
 }
+
+#[test]
+fn reads_links_of_the_other_board_systems() {
+    let cases = [
+        (
+            "https://jobs.smartrecruiters.com/Bosch/74399-engineer",
+            BoardKind::SmartRecruiters,
+            "Bosch",
+        ),
+        (
+            "https://careers.smartrecruiters.com/Visa",
+            BoardKind::SmartRecruiters,
+            "Visa",
+        ),
+        (
+            "https://apply.workable.com/acme/j/ABC123/",
+            BoardKind::Workable,
+            "acme",
+        ),
+        (
+            "https://acme.recruitee.com/o/chef",
+            BoardKind::Recruitee,
+            "acme",
+        ),
+        (
+            "https://acme.bamboohr.com/careers/12",
+            BoardKind::Bamboohr,
+            "acme",
+        ),
+        (
+            "https://acme.breezy.hr/p/1-barista",
+            BoardKind::Breezy,
+            "acme",
+        ),
+        (
+            "https://acme.pinpointhq.com/en/postings/x",
+            BoardKind::Pinpoint,
+            "acme",
+        ),
+        (
+            "https://ats.rippling.com/acme/jobs",
+            BoardKind::Rippling,
+            "acme",
+        ),
+        (
+            "https://ats.rippling.com/en-GB/acme/jobs",
+            BoardKind::Rippling,
+            "acme",
+        ),
+    ];
+    for (url, kind, token) in cases {
+        assert_eq!(
+            board_from_url(url),
+            Some((kind, token.to_string())),
+            "{url}"
+        );
+    }
+    // Shared hosts and API addresses are not a company's board.
+    assert_eq!(board_from_url("https://www.bamboohr.com/careers"), None);
+    assert_eq!(board_from_url("https://apply.workable.com/api/v1/x"), None);
+    assert_eq!(board_from_url("https://api.recruitee.com/x"), None);
+}

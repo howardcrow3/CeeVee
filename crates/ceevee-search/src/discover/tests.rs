@@ -121,3 +121,36 @@ async fn a_guessed_site_must_mention_the_company() {
         .await
         .is_none());
 }
+
+#[tokio::test]
+async fn careers_pages_that_link_to_the_other_systems_are_followed() {
+    let f = Site::new()
+        .page("https://acme.com", r#"<a href="/careers">Careers</a>"#)
+        .page(
+            "https://acme.com/careers",
+            r#"<a href="https://acme.bamboohr.com/careers">Open roles</a>"#,
+        )
+        .page(
+            "https://acme.bamboohr.com/careers/list",
+            r#"{"result":[{"id":"1","jobOpeningName":"Driver"}]}"#,
+        );
+    let b = find_board(&f, "https://acme.com", "Acme", None)
+        .await
+        .unwrap();
+    assert_eq!((b.kind, b.token.as_str()), (BoardKind::Bamboohr, "acme"));
+
+    let f = Site::new()
+        .redirect(
+            "https://acme.com",
+            "https://apply.workable.com/acme/",
+            "<html></html>",
+        )
+        .page(
+            "https://apply.workable.com/api/v1/widget/accounts/acme?details=true",
+            r#"{"jobs":[]}"#,
+        );
+    let b = find_board(&f, "https://acme.com", "Acme", None)
+        .await
+        .unwrap();
+    assert_eq!(b.kind, BoardKind::Workable);
+}

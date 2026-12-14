@@ -22,8 +22,11 @@ describe('companies', () => {
     expect(needsLookup([{ board: 'Lever' }])).toBe(false);
     expect(needsLookup([{ board: 'Lever' }, { board: null }])).toBe(true);
   });
-  it('lists the four supported systems', () => {
-    expect(boardSystems.map((b) => b.name)).toEqual(['Greenhouse', 'Lever', 'Ashby', 'Workday']);
+  it('lists every supported system', () => {
+    expect(boardSystems.map((b) => b.name)).toEqual([
+      'Greenhouse', 'Lever', 'Ashby', 'Workday', 'SmartRecruiters', 'Workable',
+      'Recruitee', 'BambooHR', 'Breezy', 'Pinpoint', 'Rippling'
+    ]);
     expect(boardSystems.every((b) => b.ready)).toBe(true);
   });
 });
