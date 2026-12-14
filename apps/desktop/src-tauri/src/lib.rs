@@ -127,6 +127,7 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::import_applications,
             commands::export_applications_csv,
             commands::set_application_plan,
+            commands::set_application_title,
             commands::practice_questions,
             commands::practice_feedback,
             commands::practice_save,
