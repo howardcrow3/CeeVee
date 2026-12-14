@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blankProfile, isEmpty, joinNames, profileFrom, profileValues, splitNames, usedBy } from './profile';
+import { blankEntry, blankProfile, chatEntryValues, entryFrom, isEmpty, joinNames, profileFrom, profileValues, splitNames, usedBy } from './profile';
 
 describe('profile', () => {
   it('splits and joins names', () => {
@@ -27,5 +27,14 @@ describe('profile', () => {
   it('knows an empty profile', () => {
     expect(isEmpty(blankProfile())).toBe(true);
     expect(isEmpty({ ...blankProfile(), skills: ['SQL'] })).toBe(false);
+  });
+  it('reads a job from the chat and keeps what it did not mention', () => {
+    const now = { ...blankEntry(), title: 'Analyst', location: 'Dayton' };
+    const out = entryFrom({ organization: 'Northfield', start_date: '2021-03', bullets: ['Built dashboards'], title: 7 }, now);
+    expect(out).toMatchObject({ title: 'Analyst', organization: 'Northfield', location: 'Dayton', start_date: '2021-03', bullets: ['Built dashboards'] });
+  });
+  it('gives the chat only the fields a school has', () => {
+    expect(Object.keys(chatEntryValues('school', blankEntry()))).toEqual(['title', 'organization', 'start_date', 'end_date']);
+    expect(Object.keys(chatEntryValues('job', blankEntry()))).toEqual(['title', 'organization', 'location', 'start_date', 'end_date', 'bullets']);
   });
 });
