@@ -12,31 +12,31 @@
   /** What to tell the person, in the order a problem is most likely. */
   type State = 'off' | 'none' | 'quiet' | 'connected';
   const FRESH_SECS = 300;
-  let state = $derived.by<State>(() => {
+  let phase = $derived.by<State>(() => {
     if (!view || !view.running) return 'off';
     if (view.connected === 0) return 'none';
     return view.last_seen_secs !== null && view.last_seen_secs < FRESH_SECS ? 'connected' : 'quiet';
   });
   let headline = $derived(
-    state === 'off'
+    phase === 'off'
       ? 'Not available'
-      : state === 'none'
+      : phase === 'none'
         ? 'Not connected'
-        : state === 'quiet'
+        : phase === 'quiet'
           ? 'Paired, but your browser has not checked in'
           : 'Connected'
   );
   let detail = $derived(
-    state === 'off'
+    phase === 'off'
       ? 'CeeVee could not start its local connection. Restart CeeVee and try again.'
-      : state === 'none'
+      : phase === 'none'
         ? 'No browser is set up yet. Follow the steps below.'
-        : state === 'quiet'
+        : phase === 'quiet'
           ? 'Click the CeeVee icon in your browser to check in. If it says it is not connected, connect it again.'
           : `Your browser checked in ${ago(view?.last_seen_secs ?? 0)}. You are ready to apply.`
   );
 
-  $effect(() => onstate?.(state === 'connected'));
+  $effect(() => onstate?.(phase === 'connected'));
 
   function ago(s: number): string {
     if (s < 10) return 'just now';
@@ -97,7 +97,7 @@
       </p>
     {/if}
 
-    <div class="status" class:ok={state === 'connected'} role="status">
+    <div class="status" class:ok={phase === 'connected'} role="status">
       <strong>{headline}</strong>
       <span>{detail}</span>
     </div>
@@ -113,7 +113,7 @@
     {/if}
     {#if error}<p role="alert">{error}</p>{/if}
 
-    {#if state !== 'connected'}
+    {#if phase !== 'connected'}
       <h3>Set it up</h3>
       <ol class="steps">
         <li>
