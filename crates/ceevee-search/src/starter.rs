@@ -105,6 +105,14 @@ pub async fn run_all(db: &Db, fetcher: &dyn Fetcher, now: &str) -> Result<Search
         tracing::info!("search skipped: no active job types");
         return Ok(SearchSummary::default());
     }
+    // Watched companies that came from email, chat or an outside app have no board yet: find them.
+    match crate::resolve::resolve_pending(db, fetcher, now, false).await {
+        Ok(found) if !found.is_empty() => {
+            tracing::info!("found job boards for {} watched companies", found.len());
+        }
+        Ok(_) => {}
+        Err(e) => tracing::warn!("looking up job boards failed: {e}"),
+    }
     let mut own = sources::load_boards(db).await?;
     for b in crate::companies::watched_boards(db).await? {
         if !own.iter().any(|o| same(o, &b)) {

@@ -235,8 +235,17 @@ pub fn parse_feed(board: &Board, json: &str) -> Result<Vec<NewPosting>> {
 
 pub type FetchFuture = Pin<Box<dyn Future<Output = Result<String>> + Send>>;
 
+/// A page and the address it finally came from, after any redirects.
+pub type PageFuture = Pin<Box<dyn Future<Output = Result<(String, String)>> + Send>>;
+
 pub trait Fetcher: Send + Sync {
     fn get(&self, url: String) -> FetchFuture;
+    /// Read a web page and report where it ended up, since a careers link often redirects to the
+    /// real board. Fetchers that cannot follow redirects report the address they were given.
+    fn get_page(&self, url: String) -> PageFuture {
+        let body = self.get(url.clone());
+        Box::pin(async move { Ok((url, body.await?)) })
+    }
     /// Send a JSON body and return the answer. Only Workday boards need this.
     fn post_json(&self, url: String, _body: String) -> FetchFuture {
         Box::pin(async move { Err(Error::Other(format!("{url}: posting is not supported"))) })
@@ -276,6 +285,9 @@ pub async fn fetch_board(fetcher: &dyn Fetcher, board: &Board) -> Result<Vec<New
 /// The most a job feed may send. Real feeds are well under this; a runaway one is cut off.
 const MAX_BODY: usize = 20 * 1024 * 1024;
 
+/// The most a company web page may send. Home pages are far smaller than job feeds.
+const MAX_PAGE: usize = 3 * 1024 * 1024;
+
 /// The response text, failing instead of buffering more than `max` bytes.
 async fn read_capped(
     mut res: reqwest::Response,
@@ -311,6 +323,25 @@ impl HttpFetcher {
 }
 
 impl Fetcher for HttpFetcher {
+    fn get_page(&self, url: String) -> PageFuture {
+        let client = self.client.clone();
+        Box::pin(async move {
+            let res = client
+                .get(&url)
+                .send()
+                .await
+                .map_err(|e| Error::Other(format!("fetching {url}: {e}")))?;
+            if !res.status().is_success() {
+                return Err(Error::Other(format!("{url} answered {}", res.status())));
+            }
+            let end = res.url().to_string();
+            let body = read_capped(res, MAX_PAGE)
+                .await
+                .map_err(|e| Error::Other(format!("reading {url}: {e}")))?;
+            Ok((end, body))
+        })
+    }
+
     fn post_json(&self, url: String, body: String) -> FetchFuture {
         let client = self.client.clone();
         Box::pin(async move {
