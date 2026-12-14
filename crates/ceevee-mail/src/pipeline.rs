@@ -137,7 +137,19 @@ pub async fn process(
         return Ok(None);
     };
     if candidate == Candidate::Alert {
-        // Alert emails go to the job-alert parsers, which are a separate step.
+        // Alert emails from Indeed and LinkedIn list jobs; they join the job list like any other.
+        if let Some(site) = crate::alert::site_of(&mail) {
+            let jobs = crate::alert::parse_alert(site, &mail);
+            match ceevee_search::captured::store(db, &jobs, now).await {
+                Ok(s) => tracing::info!(
+                    "{} alert: {} jobs read, {} new",
+                    site.name(),
+                    jobs.len(),
+                    s.new
+                ),
+                Err(e) => tracing::warn!("{} alert could not be stored: {e}", site.name()),
+            }
+        }
         return Ok(Some(Processed {
             message_id: id,
             kind: None,

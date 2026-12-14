@@ -5,7 +5,7 @@ export const settingsTabs = [
   { id: 'search', label: 'Job search' },
   { id: 'accounts', label: 'Accounts' },
   { id: 'browser', label: 'Browser' },
-  { id: 'ai-apps', label: 'AI apps' },
+  { id: 'ai-apps', label: 'Claude & ChatGPT' },
   { id: 'backups', label: 'Backups' },
   { id: 'privacy', label: 'Privacy and about' }
 ] as const;

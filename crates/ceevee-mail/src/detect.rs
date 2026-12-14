@@ -170,6 +170,7 @@ mod tests {
             subject: subject.into(),
             sent_at: None,
             body: body.into(),
+            html: None,
         }
     }
 
