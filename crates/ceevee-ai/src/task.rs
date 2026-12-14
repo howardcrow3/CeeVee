@@ -279,3 +279,18 @@ pub const INTERVIEW_FEEDBACK: TaskSpec = TaskSpec {
 
 #[cfg(test)]
 mod tests;
+
+/// Answer a question in the app's chat. The prompt is the chat's own system prompt (the same file
+/// the desktop app reads), so the evals test what people really get. Free text in the app; the
+/// eval asks for it inside a `reply` field so it can be checked.
+pub const CHAT_ANSWER: TaskSpec = TaskSpec {
+    id: "chat_answer",
+    version: 1,
+    prompt: concat!(
+        include_str!("../prompts/chat_system.md"),
+        include_str!("../prompts/chat_answer.md")
+    ),
+    schema: include_str!("../prompts/chat_answer.schema.json"),
+    max_tokens: 400,
+    temperature: 0.0,
+};

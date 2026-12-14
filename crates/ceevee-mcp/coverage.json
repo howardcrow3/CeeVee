@@ -50,6 +50,18 @@
  "chat_act::chat_act": {
   "exempt": "CeeVee own chat; outside apps use the tools directly."
  },
+ "chat_history_cmd::chat_history_add": {
+  "exempt": "CeeVee own chat memory; private to the app. Outside AI apps keep their own conversations."
+ },
+ "chat_history_cmd::chat_history_clear": {
+  "exempt": "CeeVee own chat memory; private to the app. Outside AI apps keep their own conversations."
+ },
+ "chat_history_cmd::chat_history_load": {
+  "exempt": "CeeVee own chat memory; private to the app. Outside AI apps keep their own conversations."
+ },
+ "chat_history_cmd::chat_history_new": {
+  "exempt": "CeeVee own chat memory; private to the app. Outside AI apps keep their own conversations."
+ },
  "commands::add_application": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
  },

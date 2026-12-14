@@ -24,10 +24,51 @@
   /** On the empty home page the box sits at the top; once the talk starts it moves to the bottom. */
   let atTop = $derived(!compact && turns.length === 0 && !thinking);
 
+  /** The saved conversation this chat continues. */
+  let conversation = $state(1);
+  let restored = $state(false);
+
   onMount(async () => {
     if (!ai.view) loadAi();
-    context = await loadChatContext();
+    const [ctx, saved] = await Promise.all([loadChatContext(), loadSaved()]);
+    context = ctx;
+    if (saved && turns.length === 0) {
+      conversation = saved.id;
+      turns = saved.turns.map((t) => ({ role: t.role === 'user' ? 'user' : 'assistant', text: t.text, notes: t.notes.length ? t.notes : undefined, source: t.source || undefined }));
+      await tick();
+      list?.scrollTo({ top: list.scrollHeight });
+    }
+    restored = true;
   });
+
+  async function loadSaved() {
+    try {
+      const r = await commands.chatHistoryLoad();
+      return r.status === 'ok' ? r.data : null;
+    } catch {
+      return null; // outside the desktop app
+    }
+  }
+
+  type ShownTurn = Turn & { needsModel?: boolean; notes?: string[]; source?: string };
+
+  /** Show a turn and keep it, so the talk survives leaving the page and restarting the app. */
+  function push(turn: ShownTurn, keep = true) {
+    turns = [...turns, turn];
+    if (keep) void commands.chatHistoryAdd(conversation, turn.role, turn.text, turn.notes ?? [], turn.source ?? '').catch(() => {});
+  }
+
+  async function newChat() {
+    if (thinking) return;
+    try {
+      const r = await commands.chatHistoryNew();
+      if (r.status === 'ok') conversation = r.data;
+    } catch {
+      // Outside the desktop app there is nothing saved to start over.
+    }
+    turns = [];
+    draft = '';
+  }
 
   /** Where the last answer came from: a receipt for the cloud, or why it fell back. */
   async function source(): Promise<string | undefined> {
@@ -36,9 +77,10 @@
 
   async function send(text: string) {
     const message = text.trim();
-    if (message === '' || thinking) return;
-    const history = turns.map(({ role, text: t }) => ({ role, text: t }));
-    turns = [...turns, { role: 'user', text: message }];
+    if (message === '' || thinking || !restored) return;
+    // Error notices are not part of the talk, so the model never sees them.
+    const history = turns.filter((t) => !t.needsModel).map(({ role, text: t }) => ({ role, text: t }));
+    push({ role: 'user', text: message });
     draft = '';
     thinking = true;
     await tick();
@@ -64,14 +106,14 @@
       if (jobLink) {
         handoff.form = 'add_job';
         handoff.message = jobLink;
-        turns = [...turns, { role: 'assistant', text: 'I will read that link and fill in the job on the Jobs page, where you can check it and change anything before it is added.' }];
+        push({ role: 'assistant', text: 'I will read that link and fill in the job on the Jobs page, where you can check it and change anything before it is added.' });
         await goto(resolve('/jobs'));
         return;
       }
       if (wantsNewApplication(message)) {
         handoff.form = 'application';
         handoff.message = message;
-        turns = [...turns, { role: 'assistant', text: 'I will fill that in on the Applications page, where you can check it and change anything before it is added.' }];
+        push({ role: 'assistant', text: 'I will fill that in on the Applications page, where you can check it and change anything before it is added.' });
         await goto(resolve('/applications'));
         return;
       }
@@ -79,7 +121,7 @@
         // A new job type is filled in on its form, so the person can check it before it is saved.
         handoff.form = 'job_type';
         handoff.message = message;
-        turns = [...turns, { role: 'assistant', text: 'I will fill that in on the Job types page, where you can check it and change anything before it is saved.' }];
+        push({ role: 'assistant', text: 'I will fill that in on the Job types page, where you can check it and change anything before it is saved.' });
         await goto(resolve('/job-types'));
         return;
       }
@@ -103,22 +145,22 @@
       if (wantsAction(message)) {
         const a = await commands.chatAct(message);
         if (a.status === 'ok') {
-          turns = [...turns, { role: 'assistant', text: a.data.reply, notes: actionNotes(a.data.did, a.data.waiting), source: await source() }];
+          push({ role: 'assistant', text: a.data.reply, notes: actionNotes(a.data.did, a.data.waiting), source: await source() });
           context = await loadChatContext();
           return;
         }
         const f = friendlyError(a.error);
-        turns = [...turns, { role: 'assistant', text: f.text, needsModel: f.needsModel }];
+        push({ role: 'assistant', text: f.text, needsModel: f.needsModel }, false);
         return;
       }
       const r = await commands.askModel(buildPrompt(contextSummary(context) + focusLine(focus), history, message), id);
-      if (r.status === 'ok') turns = [...turns, { role: 'assistant', text: stripThink(r.data) || 'I have nothing to add.', source: await source() }];
+      if (r.status === 'ok') push({ role: 'assistant', text: stripThink(r.data) || 'I have nothing to add.', source: await source() });
       else {
         const f = friendlyError(r.error);
-        turns = [...turns, { role: 'assistant', text: f.text, needsModel: f.needsModel }];
+        push({ role: 'assistant', text: f.text, needsModel: f.needsModel }, false);
       }
     } catch (e) {
-      turns = [...turns, { role: 'assistant', text: `Running outside the desktop app: ${String(e)}` }];
+      push({ role: 'assistant', text: `Running outside the desktop app: ${String(e)}` }, false);
     } finally {
       unlisten?.();
       streaming = '';
@@ -140,7 +182,8 @@
 <div class="composer">
   <textarea aria-label="Message CeeVee" rows="2" placeholder={focus ? 'Ask about this' : 'Ask about your jobs and applications'} bind:value={draft} onkeydown={onKey}></textarea>
   <div class="bar">
-    <span class="note">{contextChip(context)}. Conversations are not saved yet.</span>
+    <span class="note">{contextChip(context)}. Conversations are saved on this computer.</span>
+    {#if turns.length > 0}<button type="button" class="engine" title="Start a new conversation. This one stays saved." onclick={newChat} disabled={thinking}>New chat</button>{/if}
     <button type="button" class="engine" title="Change where AI runs" onclick={() => openSettings('ai')}><span class="dot" class:on={cloudChat}></span>{engineLabel(settings)}</button>
     <button onclick={() => send(draft)} disabled={thinking || draft.trim() === ''} aria-busy={thinking}>Send</button>
   </div>
