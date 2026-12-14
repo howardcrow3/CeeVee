@@ -113,3 +113,8 @@ test('careers hosts are recognised, and a company is read from the host when it 
   assert.equal(L.companyFromHost('acme.applytojob.com'), 'Acme');
   assert.equal(L.companyFromHost('recruiting.paylocity.com'), '');
 });
+
+test('an iCIMS link inside its iframe loses the iframe marker', () => {
+  const l = L.buildListing('careers', { url: 'https://careers-quest.icims.com/jobs/13894/principal-account-executive/job?in_iframe=1', title: 'Principal Account Executive', company: 'Quest' });
+  assert.equal(l.url, 'https://careers-quest.icims.com/jobs/13894/principal-account-executive/job');
+});

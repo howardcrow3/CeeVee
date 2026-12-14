@@ -49,9 +49,11 @@
         L.companyFromHost(location.hostname) ||
         (document.title || '').split(/ [-|\u2013] /).pop();
       for (const a of document.querySelectorAll('a[href]')) {
-        const row = a.closest('tr, li, article, .job, [class*="job"]');
+        const row = (a.parentElement || a).closest('.job-tile, tr, li, article, .job, [class*="job"]');
         const place = row ? text(row, '[class*="location"], .location, [data-field="location"]') : '';
-        add(L.buildListing('careers', { url: a.href, title: a.textContent, company, location: place }));
+        // Oracle's link is an empty overlay on a card: the title is in a sibling element.
+        const title = a.textContent.trim() || (row ? text(row, '[class*="title"], h2, h3') : '');
+        add(L.buildListing('careers', { url: a.href, title, company, location: place }));
       }
     } else {
       for (const a of document.querySelectorAll('h2.jobTitle a[data-jk], a.jcs-JobTitle[data-jk]')) {

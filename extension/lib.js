@@ -100,7 +100,8 @@
     let url;
     if (site === 'careers') {
       // A careers page on a job system without a public feed: the link itself says it is one job.
-      const href = String(parts.url || '').split('#')[0];
+      // iCIMS shows its list in an iframe and tags every link with in_iframe=1; the plain address is the job.
+      const href = String(parts.url || '').split('#')[0].replace(/([?&])in_iframe=1&?/i, '$1').replace(/[?&]$/, '');
       if (!JOB_LINKS.some((re) => re.test(href)) || NOT_A_TITLE.test(title)) return null;
       url = href;
     } else if (site === 'linkedin' && /^\d{6,}$/.test(id)) url = `https://www.linkedin.com/jobs/view/${id}`;
