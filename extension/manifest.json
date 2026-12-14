@@ -25,7 +25,22 @@
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://www.indeed.com/*", "https://www.linkedin.com/jobs/*"],
+      "matches": [
+        "https://www.indeed.com/*",
+        "https://www.linkedin.com/jobs/*",
+        "https://*.icims.com/*",
+        "https://jobs.jobvite.com/*",
+        "https://*.taleo.net/*",
+        "https://*.successfactors.com/*",
+        "https://*.successfactors.eu/*",
+        "https://recruiting.ultipro.com/*",
+        "https://recruiting2.ultipro.com/*",
+        "https://*.applytojob.com/*",
+        "https://recruiting.paylocity.com/*",
+        "https://workforcenow.adp.com/*",
+        "https://myjobs.adp.com/*",
+        "https://*.oraclecloud.com/hcmUI/CandidateExperience/*"
+      ],
       "js": ["lib.js", "capture.js"],
       "run_at": "document_idle"
     }

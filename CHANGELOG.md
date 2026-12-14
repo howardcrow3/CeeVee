@@ -4,6 +4,7 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- Companies on hiring systems with no public job feed (iCIMS, Jobvite, Taleo, SuccessFactors, UKG, JazzHR, Paylocity, ADP, Oracle) now say so and offer "Open careers page and capture with the extension". Pasting such a careers link keeps it, the extension reads the jobs already shown on that page when you click its button, and adding the link as a job board follows the same route.
 ## 0.2.2
 
 - The Downloads button now sits in its own row above the page, so it no longer covers buttons such as New job type or Ask CeeVee while something downloads.

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { commands, type CompanyLine } from '$lib/bindings';
-  import { addedMessage, boardLine, boardSystems, isLink, needsLookup } from '$lib/companies';
+  import { addedMessage, boardLine, captureNote, boardSystems, isLink, needsLookup } from '$lib/companies';
   import AddBoard from '$lib/components/AddBoard.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
   import StarterToggle from '$lib/components/StarterToggle.svelte';
@@ -109,7 +109,7 @@
       <li>
         <div class="text">
           <b>{c.name}</b>
-          <span class="note">{looking && !c.board ? 'Looking for its job board…' : boardLine(c)}</span>
+          <span class="note">{looking && !c.board ? 'Looking for its job board…' : (captureNote(c) ?? boardLine(c))}</span>
           {#if !c.board && pasteFor === c.id}
             <form class="paste" onsubmit={(e) => { e.preventDefault(); useLink(c); }}>
               <input aria-label="Careers link for {c.name}" placeholder="Careers page, such as https://acme.com/careers" bind:value={pasted} />
@@ -119,6 +119,9 @@
           {/if}
         </div>
         <div class="actions">
+          {#if !c.board && c.capture_url}
+            <button onclick={() => commands.openPosting(c.capture_url!)}>Open careers page and capture with the extension</button>
+          {/if}
           {#if !c.board && pasteFor !== c.id}
             <button class="ghost" onclick={() => { pasteFor = c.id; pasted = ''; }}>Paste careers link</button>
           {/if}

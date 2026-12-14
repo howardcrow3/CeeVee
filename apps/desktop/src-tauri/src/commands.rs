@@ -216,6 +216,11 @@ pub struct CompanyLine {
     pub board: Option<String>,
     /// Something to tell the person, such as "could not find a job board".
     pub note: Option<String>,
+    /// For a company with no readable board: its careers page, to open in the browser so the CeeVee
+    /// extension can capture the jobs shown there.
+    pub capture_url: Option<String>,
+    /// The job system that careers page uses when it is one CeeVee cannot read, such as `iCIMS`.
+    pub capture_system: Option<String>,
 }
 
 fn board_label(ats: &str) -> String {
@@ -251,7 +256,22 @@ fn company_line(c: ceevee_search::companies::Company, note: Option<String>) -> C
             .filter(|_| c.board_token.is_some())
             .map(board_label),
         note,
+        capture_url: None,
+        capture_system: None,
     }
+}
+
+/// Add the careers page to a company with no readable board, so its row can offer browser capture.
+async fn with_capture(db: &ceevee_db::Db, mut line: CompanyLine) -> CompanyLine {
+    if line.board.is_some() {
+        return line;
+    }
+    if let Ok(Some(url)) = ceevee_search::companies::careers_url(db, i64::from(line.id)).await {
+        line.capture_system =
+            ceevee_search::captured::no_feed_system(&url).map(|s| s.name().to_string());
+        line.capture_url = Some(url);
+    }
+    line
 }
 
 /// The companies being watched, which includes ones kept from email.
@@ -264,11 +284,11 @@ pub async fn list_companies(
     let rows = ceevee_search::companies::list(&db)
         .await
         .map_err(|e| e.to_string())?;
-    Ok(rows
-        .into_iter()
-        .filter(|c| c.status == Status::Watchlist)
-        .map(|c| company_line(c, None))
-        .collect())
+    let mut out = Vec::new();
+    for c in rows.into_iter().filter(|c| c.status == Status::Watchlist) {
+        out.push(with_capture(&db, company_line(c, None)).await);
+    }
+    Ok(out)
 }
 
 /// Look up the job board of every watched company that has none, now, and give the updated list.
@@ -300,7 +320,7 @@ pub async fn add_company(
     let a = ceevee_search::resolve::add_watched(&db, &fetcher, &name, link.as_deref())
         .await
         .map_err(|e| e.to_string())?;
-    Ok(company_line(a.company, a.note))
+    Ok(with_capture(&db, company_line(a.company, a.note)).await)
 }
 
 /// What "Add a job board" did with a site, in plain words.
