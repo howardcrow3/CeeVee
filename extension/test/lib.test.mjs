@@ -85,3 +85,21 @@ test('only Indeed and LinkedIn pages are captured', () => {
   assert.equal(L.siteOf('indeed.com.evil.example'), null);
   assert.equal(L.siteOf('notlinkedin.com'), null);
 });
+
+test('careers pages on systems without a feed give listings only for single-job links', () => {
+  const ok = L.buildListing('careers', { url: 'https://careers-acme.icims.com/jobs/1234/staff-nurse/job?x=1#top', title: ' Staff Nurse ', company: 'Acme', location: 'Austin' });
+  assert.equal(ok.url, 'https://careers-acme.icims.com/jobs/1234/staff-nurse/job?x=1');
+  assert.equal(ok.title, 'Staff Nurse');
+  assert.equal(L.buildListing('careers', { url: 'https://careers-acme.icims.com/jobs/search', title: 'Search', company: 'Acme' }), null);
+  assert.equal(L.buildListing('careers', { url: 'https://evil.example/jobs/1234/x/job', title: 'Nurse', company: 'Acme' }), null);
+  assert.equal(L.buildListing('careers', { url: 'https://careers-acme.icims.com/jobs/1234/x/job', title: 'Apply now', company: 'Acme' }), null);
+});
+
+test('careers hosts are recognised, and a company is read from the host when it can be', () => {
+  assert.equal(L.siteOf('careers-acme.icims.com'), 'careers');
+  assert.equal(L.siteOf('recruiting.paylocity.com'), 'careers');
+  assert.equal(L.siteOf('icims.com.evil.example'), null);
+  assert.equal(L.companyFromHost('careers-acme.icims.com'), 'Acme');
+  assert.equal(L.companyFromHost('acme.applytojob.com'), 'Acme');
+  assert.equal(L.companyFromHost('recruiting.paylocity.com'), '');
+});

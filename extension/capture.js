@@ -1,4 +1,6 @@
-// Runs on Indeed and LinkedIn job search pages that the person opened themselves. It reads the
+// Runs on Indeed and LinkedIn job search pages, and on careers pages of job systems with no public
+// feed (iCIMS, Jobvite, Taleo, SuccessFactors, UKG, JazzHR, Paylocity, ADP, Oracle), that the person
+// opened themselves. It reads the
 // listings already shown on the page and, only when the person clicks, sends them to the CeeVee
 // app on this computer. It never loads other pages, scrolls, signs in or clicks for them: reading
 // the page in front of you is your own browsing, which these sites allow; crawling them is not.
@@ -39,6 +41,17 @@
             location: text(card, '.artdeco-entity-lockup__caption, .job-card-container__metadata-item')
           })
         );
+      }
+    } else if (site === 'careers') {
+      // Careers pages on systems with no public feed: every link that points at one job.
+      const company =
+        (document.querySelector('meta[property="og:site_name"]') || {}).content ||
+        L.companyFromHost(location.hostname) ||
+        (document.title || '').split(/ [-|\u2013] /).pop();
+      for (const a of document.querySelectorAll('a[href]')) {
+        const row = a.closest('tr, li, article, .job, [class*="job"]');
+        const place = row ? text(row, '[class*="location"], .location, [data-field="location"]') : '';
+        add(L.buildListing('careers', { url: a.href, title: a.textContent, company, location: place }));
       }
     } else {
       for (const a of document.querySelectorAll('h2.jobTitle a[data-jk], a.jcs-JobTitle[data-jk]')) {

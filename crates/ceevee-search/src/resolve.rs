@@ -366,6 +366,13 @@ pub async fn add_watched(
         Some(l) => resolve(fetcher, &company.name, l).await,
         None => find_for_company(db, fetcher, &company).await,
     };
+    // A careers link that no feed can read is kept, so the person can open it and let the browser
+    // extension capture its jobs.
+    if board.is_none() {
+        if let Some(l) = link.as_deref().filter(|l| l.starts_with("http")) {
+            crate::companies::set_careers_url(db, company.id, l).await?;
+        }
+    }
     match &board {
         Some(b) => crate::companies::set_board(db, company.id, Some((b.kind, &b.token))).await?,
         None if link.as_deref().is_some_and(is_workday) => {

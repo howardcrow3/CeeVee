@@ -288,3 +288,20 @@ fn reads_links_of_the_other_board_systems() {
     assert_eq!(board_from_url("https://apply.workable.com/api/v1/x"), None);
     assert_eq!(board_from_url("https://api.recruitee.com/x"), None);
 }
+
+#[tokio::test]
+async fn a_careers_link_nothing_can_read_is_kept_for_browser_capture() {
+    let db = ceevee_db::Db::open_in_memory().await.unwrap();
+    let link = "https://careers-acme.icims.com/jobs/search";
+    let a = add_watched(&db, &Fake(HashMap::new()), "Acme", Some(link))
+        .await
+        .unwrap();
+    assert!(a.board.is_none());
+    assert_eq!(
+        crate::companies::careers_url(&db, a.company.id)
+            .await
+            .unwrap()
+            .as_deref(),
+        Some(link)
+    );
+}

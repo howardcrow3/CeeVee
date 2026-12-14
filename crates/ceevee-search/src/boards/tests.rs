@@ -158,3 +158,35 @@ async fn a_supported_board_is_watched_as_a_company() {
         r#"{"greenhouse.io":{"direct":1}}"#
     );
 }
+
+#[test]
+fn systems_without_a_feed_are_followed_by_browser_capture() {
+    let p = plan("https://careers-acme.icims.com/jobs/search");
+    assert_eq!(p.method, Method::Extension);
+    assert_eq!(p.name, "iCIMS");
+    assert_eq!(p.domain.as_deref(), Some("icims.com"));
+    assert_eq!(p.steps.len(), 3);
+    assert_eq!(
+        p.open_url.as_deref(),
+        Some("https://careers-acme.icims.com/jobs/search")
+    );
+}
+
+#[tokio::test]
+async fn adding_an_icims_page_is_counted_by_system_and_followed() {
+    let db = Db::open_in_memory().await.unwrap();
+    let out = add(
+        &db,
+        &Fake(HashMap::new()),
+        "https://careers-acme.icims.com/jobs/search?q=nurse",
+        NOW,
+    )
+    .await
+    .unwrap();
+    assert_eq!(out.plan.method, Method::Extension);
+    assert_eq!(followed(&db).await.unwrap()[0].domain, "icims.com");
+    assert_eq!(
+        db.get_setting(USAGE_KEY).await.unwrap().unwrap(),
+        r#"{"icims.com":{"extension":1}}"#
+    );
+}

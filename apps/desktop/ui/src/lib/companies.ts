@@ -27,6 +27,13 @@ export function boardLine(c: { board?: string | null; note?: string | null }): s
   return c.note ?? 'No job board found yet';
 }
 
+/** The plain line for a company whose careers page only the browser extension can read. */
+export function captureNote(c: { board?: string | null; capture_url?: string | null; capture_system?: string | null }): string | null {
+  if (c.board || !c.capture_url) return null;
+  const who = c.capture_system ?? 'This careers site';
+  return `${who} has no public job feed. Open its careers page with the CeeVee extension to capture the jobs.`;
+}
+
 /** What to say once a company has been added. */
 export function addedMessage(c: { name: string; board?: string | null; note?: string | null }): string {
   return c.board

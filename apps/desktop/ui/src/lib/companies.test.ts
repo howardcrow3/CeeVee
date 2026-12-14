@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addedMessage, boardLine, boardSystems, isLink, needsLookup } from './companies';
+import { addedMessage, captureNote, boardLine, boardSystems, isLink, needsLookup } from './companies';
 
 describe('companies', () => {
   it('tells links from names', () => {
@@ -21,6 +21,11 @@ describe('companies', () => {
     expect(needsLookup([])).toBe(false);
     expect(needsLookup([{ board: 'Lever' }])).toBe(false);
     expect(needsLookup([{ board: 'Lever' }, { board: null }])).toBe(true);
+  });
+  it('points a no-feed careers page at the extension', () => {
+    expect(captureNote({ board: null, capture_url: null })).toBeNull();
+    expect(captureNote({ board: 'Lever', capture_url: 'https://x.icims.com' })).toBeNull();
+    expect(captureNote({ capture_url: 'https://x.icims.com/jobs', capture_system: 'iCIMS' })).toContain('iCIMS has no public job feed');
   });
   it('lists every supported system', () => {
     expect(boardSystems.map((b) => b.name)).toEqual([
