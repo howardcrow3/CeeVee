@@ -2,7 +2,7 @@
   import { resolve } from '$app/paths';
   import { onMount } from 'svelte';
   import { commands, type ApplicationLine, type ProposalLine } from '$lib/bindings';
-  import { applicationName, boardColumns, dropStatus, groupByStatus, importedText, interviewText, isDue, planText, starsText, statuses } from '$lib/applications';
+  import { agoText, appliedText, applicationName, boardColumns, cardTitle, columnHint, dropStatus, hasNoRole, importedText, isDue, needsConfirm, needsYou, nextStep, sourceText, starsText, statusTone, statuses } from '$lib/applications';
   import { actionWords } from '$lib/approvals';
   import FormChat from '$lib/components/FormChat.svelte';
   import { applicationFormFrom, applicationValues, type FormUpdate } from '$lib/formchat';
@@ -34,7 +34,8 @@
     URL.revokeObjectURL(url);
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const today = now.toISOString().slice(0, 10);
 
   /** Save a change to an application's deadline, follow-up date or excitement. */
   async function plan(a: ApplicationLine, change: { deadline?: string; follow_up_on?: string; excitement?: number }) {
@@ -172,18 +173,81 @@
     await load();
     if (r.status !== 'ok') error = r.error;
   }
+  const attention = $derived(needsYou(apps, today));
+  const flat = $derived(statuses.flatMap((st) => apps.filter((a) => a.status === st.value)));
+
+  /** Fixing a title in place, for jobs CeeVee could not read the role of. */
+  let editing = $state<number | null>(null);
+  let editTitle = $state('');
+  function startEdit(a: ApplicationLine) {
+    editing = a.id;
+    editTitle = hasNoRole(a) ? '' : a.title;
+  }
+  async function saveTitle(a: ApplicationLine) {
+    const t = editTitle.trim();
+    if (t === '') return;
+    error = '';
+    const r = await commands.setApplicationTitle(a.id, t);
+    if (r.status !== 'ok') error = r.error;
+    editing = null;
+    await load();
+  }
+
+  async function keep(id: number) {
+    error = '';
+    const r = await commands.confirmFoundJob(id);
+    if (r.status !== 'ok') error = r.error;
+    await load();
+  }
+
+  async function remove(id: number) {
+    error = '';
+    const r = await commands.dismissFoundJob(id);
+    if (r.status !== 'ok') error = r.error;
+    await load();
+  }
+
+  /** Close the card's menu after choosing something from it. */
+  // eslint-disable-next-line no-undef
+  function closeMenu(e: Event) {
+    (e.currentTarget as HTMLElement).closest('details')?.removeAttribute('open');
+  }
 </script>
+{#snippet menu(a: ApplicationLine)}
+  <details class="menu">
+    <summary aria-label={`More for ${applicationName(a)}`}>⋯</summary>
+    <div class="pop" role="menu">
+      <span class="note">Move to</span>
+      {#each statuses as st (st.value)}
+        {#if st.value !== a.status}<button class="ghost" role="menuitem" onclick={(e) => { closeMenu(e); move(a.id, st.value); }}>{st.label}</button>{/if}
+      {/each}
+      <hr />
+      <button class="ghost" role="menuitem" onclick={(e) => { closeMenu(e); startEdit(a); }}>Fix job title</button>
+      {#if a.origin === 'email'}<button class="ghost" role="menuitem" onclick={(e) => { closeMenu(e); remove(a.id); }}>Remove</button>{/if}
+    </div>
+  </details>
+{/snippet}
+{#snippet titleEdit(a: ApplicationLine)}
+  <form class="fix" onsubmit={(e) => { e.preventDefault(); saveTitle(a); }}>
+    <input aria-label={`Job title at ${a.company ?? 'the company'}`} placeholder="What was the job title?" bind:value={editTitle} required />
+    <button type="submit">Save</button>
+    <button type="button" class="ghost" onclick={() => (editing = null)}>Cancel</button>
+  </form>
+{/snippet}
 <ChatLayout>
 
 <header class="head">
-  <span class="label">Applications</span>
+  <div class="titles">
+    <span class="label">Applications</span>
+    <p class="sub">Every job you've applied to, and where it stands.</p>
+  </div>
   <div class="tools">
     <div class="seg" role="group" aria-label="View">
       <button class:on={view === 'board'} aria-pressed={view === 'board'} onclick={() => (view = 'board')}>Board</button>
       <button class:on={view === 'table'} aria-pressed={view === 'table'} onclick={() => (view = 'table')}>Table</button>
     </div>
-    <label class="button ghost" class:disabled={importing}>
-      Import list
+    <label class="button ghost" class:disabled={importing} title="Add applications from a CSV file, such as a spreadsheet you kept">
+      Import from spreadsheet
       <input type="file" accept=".csv,text/csv" bind:files={importFiles} onchange={importList} disabled={importing} hidden />
     </label>
     <button class="ghost" onclick={exportList} disabled={apps.length === 0}>Export CSV</button>
@@ -192,6 +256,12 @@
 </header>
 {#if error}<p role="alert">{error}</p>{/if}
 {#if importResult}<p role="status">{importResult}</p>{/if}
+{#if attention.length > 0}
+  <section class="needs" aria-label="Needs you">
+    <b>Needs you</b>
+    {#each attention as n (n.key)}<span class="chip">{n.count} {n.label}</span>{/each}
+  </section>
+{/if}
 {#if adding}
   <div class="pair">
     <form class="add" onsubmit={(e) => { e.preventDefault(); add(); }}>
@@ -232,27 +302,42 @@
   </section>
 {/if}
 {#if apps.length > 0 && view === 'board'}
-  <div class="board">
+  <div class="board" style:grid-template-columns={columns.map((c) => (c.total === 0 ? 'minmax(110px, 0.5fr)' : 'minmax(190px, 1.5fr)')).join(' ')}>
     {#each columns as c (c.key)}
       <section
         class="col"
         class:over={over === c.key && canDrop(c.key)}
+        class:empty={c.total === 0}
         aria-label={c.label}
         ondragover={(e) => { if (canDrop(c.key)) { e.preventDefault(); over = c.key; } }}
         ondragleave={() => { if (over === c.key) over = null; }}
         ondrop={(e) => { e.preventDefault(); drop(c.key); }}
       >
         <h2>{c.label} <span class="note">{c.total}</span></h2>
+        {#if c.total === 0}<p class="hint">{columnHint(c.key)}</p>{/if}
         <ul class="cards">
           {#each c.cards as a (a.id)}
-            <li draggable="true" class:drag={dragging?.id === a.id} ondragstart={() => (dragging = a)} ondragend={() => { dragging = null; over = null; }}>
-              <b>{a.title}</b>
+            <li class={`tone-${statusTone(a.status)}`} draggable="true" class:drag={dragging?.id === a.id} ondragstart={() => (dragging = a)} ondragend={() => { dragging = null; over = null; }}>
+              {#if needsConfirm(a)}
+                <span class="found">Found in your email. Is this right?</span>
+              {/if}
+              <div class="top">
+                <b class:unknown={hasNoRole(a)}>{cardTitle(a)}</b>
+                {@render menu(a)}
+              </div>
               <span class="note">{a.company ?? 'Company not listed'}</span>
-              {#if a.interview_at}<span class="note">{interviewText(a.interview_at)} · <button class="link" onclick={() => calendar(a.id)}>Add to calendar</button></span>{/if}
-              {#if planText(a) || starsText(a.excitement)}<span class="note" class:due={isDue(a.follow_up_on, today)}>{planText(a)} {starsText(a.excitement)}</span>{/if}
-              <select aria-label={`Status of ${applicationName(a)}`} value={a.status} onchange={(e) => move(a.id, e.currentTarget.value)}>
-                {#each statuses as st (st.value)}<option value={st.value}>{st.label}</option>{/each}
-              </select>
+              {#if editing === a.id}{@render titleEdit(a)}{/if}
+              {#if appliedText(a, now)}<span class="note">{appliedText(a, now)}</span>{/if}
+              {#if nextStep(a, today)}<span class="next" class:due={isDue(a.follow_up_on, today)}>{nextStep(a, today)}{#if starsText(a.excitement)} · {starsText(a.excitement)}{/if}</span>{/if}
+              {#if a.interview_at}<button class="link" onclick={() => calendar(a.id)}>Add to calendar</button>{/if}
+              <span class="meta">{sourceText(a)} · active {agoText(a.last_activity, now)}</span>
+              {#if needsConfirm(a)}
+                <div class="row">
+                  <button onclick={() => keep(a.id)}>Looks right</button>
+                  <button class="ghost" onclick={() => startEdit(a)}>Fix</button>
+                  <button class="ghost" onclick={() => remove(a.id)}>Remove</button>
+                </div>
+              {/if}
             </li>
           {/each}
         </ul>
@@ -261,30 +346,54 @@
     {/each}
   </div>
 {:else if apps.length > 0}
-  {#each groupByStatus(apps) as g (g.status)}
-    <section class="group">
-      <h2>{statuses.find((x) => x.value === g.status)?.label} <span class="note">{g.items.length}</span></h2>
-      <ul class="rows">
-        {#each g.items as a (a.id)}
-          <li>
-            <b>{applicationName(a)}</b>
-            {#if a.interview_at}<span class="note">{interviewText(a.interview_at)} · <button class="link" onclick={() => calendar(a.id)}>Add to calendar</button></span>{/if}
-            <span class="plan">
-              <label>Deadline <input type="date" value={a.deadline} onchange={(e) => plan(a, { deadline: e.currentTarget.value })} /></label>
-              <label class:due={isDue(a.follow_up_on, today)}>Follow up <input type="date" value={a.follow_up_on} onchange={(e) => plan(a, { follow_up_on: e.currentTarget.value })} /></label>
-              <select aria-label={`Excitement for ${applicationName(a)}`} value={a.excitement} onchange={(e) => plan(a, { excitement: Number(e.currentTarget.value) })}>
-                <option value={0}>Excitement</option>
-                {#each [1, 2, 3, 4, 5] as n (n)}<option value={n}>{starsText(n)}</option>{/each}
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr><th>Role</th><th>Company</th><th>Status</th><th>Applied</th><th>Last activity</th><th>Next step</th><th>Plan</th><th>Source</th><th></th></tr>
+      </thead>
+      <tbody>
+        {#each flat as a (a.id)}
+          <tr class={`tone-${statusTone(a.status)}`}>
+            <td>
+              <b class:unknown={hasNoRole(a)}>{cardTitle(a)}</b>
+              {#if editing === a.id}{@render titleEdit(a)}{/if}
+              {#if needsConfirm(a)}
+                <div class="row">
+                  <button onclick={() => keep(a.id)}>Looks right</button>
+                  <button class="ghost" onclick={() => startEdit(a)}>Fix</button>
+                  <button class="ghost" onclick={() => remove(a.id)}>Remove</button>
+                </div>
+              {/if}
+            </td>
+            <td>{a.company ?? '—'}</td>
+            <td>
+              <select class={`badge tone-${statusTone(a.status)}`} aria-label={`Status of ${applicationName(a)}`} value={a.status} onchange={(e) => move(a.id, e.currentTarget.value)}>
+                {#each statuses as st (st.value)}<option value={st.value}>{st.label}</option>{/each}
               </select>
-            </span>
-            <select aria-label="Status" value={a.status} onchange={(e) => move(a.id, e.currentTarget.value)}>
-              {#each statuses as st (st.value)}<option value={st.value}>{st.label}</option>{/each}
-            </select>
-          </li>
+            </td>
+            <td class="note">{appliedText(a, now).replace('Applied ', '') || '—'}</td>
+            <td class="note">{agoText(a.last_activity, now) || '—'}</td>
+            <td class:due={isDue(a.follow_up_on, today)}>
+              {nextStep(a, today) || '—'}
+              {#if a.interview_at}<button class="link" onclick={() => calendar(a.id)}>Add to calendar</button>{/if}
+            </td>
+            <td>
+              <span class="plan">
+                <label>Deadline <input type="date" value={a.deadline} onchange={(e) => plan(a, { deadline: e.currentTarget.value })} /></label>
+                <label>Follow up <input type="date" value={a.follow_up_on} onchange={(e) => plan(a, { follow_up_on: e.currentTarget.value })} /></label>
+                <select aria-label={`Excitement for ${applicationName(a)}`} value={a.excitement} onchange={(e) => plan(a, { excitement: Number(e.currentTarget.value) })}>
+                  <option value={0}>Excitement</option>
+                  {#each [1, 2, 3, 4, 5] as n (n)}<option value={n}>{starsText(n)}</option>{/each}
+                </select>
+              </span>
+            </td>
+            <td class="note">{sourceText(a)}</td>
+            <td>{@render menu(a)}</td>
+          </tr>
         {/each}
-      </ul>
-    </section>
-  {/each}
+      </tbody>
+    </table>
+  </div>
 {/if}
 {#if waiting.length === 0 && apps.length === 0 && !error && !adding}
   <EmptyState title="No applications yet"><p>Applications you start appear here with their status. Press Add application to track one you applied to elsewhere, or <a href={resolve('/inbox')}>sign in with Gmail</a> and CeeVee finds the ones already in your mail.</p></EmptyState>
@@ -292,8 +401,12 @@
 </ChatLayout>
 
 <style>
-  .head { display: flex; align-items: center; justify-content: space-between; }
-  .tools { display: flex; gap: 8px; align-items: center; }
+  .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .titles { display: flex; flex-direction: column; gap: 2px; }
+  .sub { margin: 0; color: var(--muted); font-size: 12.5px; }
+  .tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
+  .needs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border: 1px solid var(--accent); background: var(--accent-soft); border-radius: var(--r-md); padding: 8px 12px; font-size: 13px; }
+  .chip { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 2px 10px; color: var(--ink); }
   .button { display: inline-block; }
   .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   @media (max-width: 900px) { .pair { grid-template-columns: minmax(0, 1fr); } }
@@ -305,9 +418,40 @@
   .seg button.on { background: var(--selected); color: var(--ink); }
   .seg button:hover:not(:disabled):not(.on) { background: var(--hover); }
   h2 { font-size: 13px; margin: 0 0 8px; display: flex; gap: 6px; align-items: baseline; }
-  .board { display: grid; grid-template-columns: repeat(6, minmax(150px, 1fr)); gap: 8px; align-items: start; overflow-x: auto; }
+  .board { display: grid; gap: 8px; align-items: start; overflow-x: auto; }
+  .col.empty { background: transparent; border-style: dashed; }
+  .hint { margin: 0; font-size: 11.5px; color: var(--muted); }
+  .top { display: flex; justify-content: space-between; gap: 6px; align-items: flex-start; }
+  .unknown { color: var(--muted); font-style: italic; }
+  .found { font-size: 11.5px; color: var(--ink); background: var(--accent-soft); border-radius: var(--r-sm); padding: 2px 6px; }
+  .next { font-size: 12.5px; color: var(--body); }
+  .meta { font-size: 11.5px; color: var(--muted); }
+  .fix { display: flex; gap: 6px; flex-wrap: wrap; }
+  .fix input { flex: 1; min-width: 120px; }
+  .menu { position: relative; }
+  .menu summary { list-style: none; cursor: pointer; padding: 0 6px; border-radius: var(--r-sm); color: var(--muted); }
+  .menu summary::-webkit-details-marker { display: none; }
+  .menu summary:hover { background: var(--hover); }
+  .pop { position: absolute; right: 0; top: 100%; z-index: 20; min-width: 150px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-pop); padding: 6px; }
+  .pop button { justify-content: flex-start; text-align: left; }
+  .pop hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
+  .cards li { border-left: 3px solid var(--line); }
+  .cards li.tone-active, tr.tone-active td:first-child { border-left: 3px solid var(--accent); }
+  .cards li.tone-good, tr.tone-good td:first-child { border-left: 3px solid var(--ok); }
+  .cards li.tone-open { border-left: 3px solid var(--control); }
+  .cards li.tone-ended { border-left: 3px solid var(--danger); }
+  tr.tone-open td:first-child { border-left: 3px solid var(--control); }
+  tr.tone-ended td:first-child { border-left: 3px solid var(--danger); }
+  .badge { border-radius: var(--r-pill); }
+  .badge.tone-active { border-color: var(--accent); }
+  .badge.tone-good { border-color: var(--ok); }
+  .badge.tone-ended { border-color: var(--danger); }
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
   .col { background: var(--sidebar); border: 1px solid var(--line); border-radius: var(--r-md); padding: 8px; min-width: 0; }
-  .cards, .rows { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+  .cards { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
   .cards li { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-sm); padding: 8px; display: flex; flex-direction: column; gap: 4px; }
   .cards select { width: 100%; }
   .col.over { outline: 2px dashed var(--focus-ring); outline-offset: -2px; }
@@ -317,11 +461,9 @@
   .waiting { border: 1px solid var(--line); border-radius: var(--r-md); padding: 8px; background: var(--surface); }
   .waiting .cards { flex-direction: row; flex-wrap: wrap; }
   .waiting .cards li { min-width: 220px; flex: 1; }
-  .group { max-width: 980px; }
   .plan { display: flex; gap: 8px; align-items: center; margin-left: auto; font-size: 12px; color: var(--muted); }
   .plan label { display: flex; gap: 4px; align-items: center; }
   .due { color: var(--accent); font-weight: 500; }
-  .rows li { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); min-height: 30px; }
   b { color: var(--ink); font-weight: 500; }
   .row { display: flex; gap: 8px; }
   .add { max-width: 480px; display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); padding: 12px; }

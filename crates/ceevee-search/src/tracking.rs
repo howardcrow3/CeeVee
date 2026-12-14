@@ -571,5 +571,38 @@ pub async fn add_manual_with(
     set_status(db, app.id, status, Cause::Manual, now).await
 }
 
+/// Where an application came from and when it last moved: `(origin, review, last_activity)`.
+/// `origin` is `email` for a job CeeVee found in mail, `review` is `pending` until the person
+/// keeps it, and `last_activity` is the latest of its creation, status changes and linked emails.
+pub async fn provenance(db: &Db, id: i64, created_at: &str) -> (String, String, String) {
+    sqlx::query_as(
+        "SELECT origin, review, MAX(created_at, \
+            COALESCE((SELECT MAX(at) FROM status_event WHERE application_id = application.id), ''), \
+            COALESCE((SELECT MAX(received_at) FROM email_message WHERE application_id = application.id), '')) \
+         FROM application WHERE id = ?",
+    )
+    .bind(id)
+    .fetch_one(db.pool())
+    .await
+    .unwrap_or_else(|_| ("manual".into(), "confirmed".into(), created_at.to_string()))
+}
+
+/// Rename the job an application is for.
+pub async fn set_title(db: &Db, id: i64, title: &str) -> Result<()> {
+    let n = sqlx::query(
+        "UPDATE posting SET title = ? WHERE id = (SELECT posting_id FROM application WHERE id = ?)",
+    )
+    .bind(title)
+    .bind(id)
+    .execute(db.pool())
+    .await
+    .map_err(db_err)?
+    .rows_affected();
+    if n == 0 {
+        return Err(Error::NotFound(format!("job for application {id}")));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests;
