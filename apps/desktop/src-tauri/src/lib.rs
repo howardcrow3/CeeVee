@@ -7,6 +7,7 @@ mod analytics_cmd;
 mod apply_tool;
 mod backup_cmd;
 mod chat_act;
+mod chat_history_cmd;
 mod commands;
 mod deep_link;
 mod diagnostics;
@@ -108,6 +109,10 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             add_job::add_job,
             add_job::start_application,
             chat_act::chat_act,
+            chat_history_cmd::chat_history_load,
+            chat_history_cmd::chat_history_add,
+            chat_history_cmd::chat_history_new,
+            chat_history_cmd::chat_history_clear,
             form_chat::form_chat,
             commands::list_documents,
             commands::get_document,

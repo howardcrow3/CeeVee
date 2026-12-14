@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { sections } from './nav';
+import { settingsTabs } from './settings';
+import { RESUME_ACCEPT } from './resume-upload';
 import { stripThink, buildPrompt, contextChip, contextSummary, friendlyError, suggestions, type ChatContext } from './chat';
 
 const ctx: ChatContext = {
@@ -34,16 +37,17 @@ describe('chat', () => {
     expect(s).toContain('No applications are tracked yet.');
   });
   it('builds a prompt with recent turns only and the new question last', () => {
-    const history = Array.from({ length: 10 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', text: `turn ${i}` })) as never;
+    const history = Array.from({ length: 14 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', text: `turn ${i}` })) as never;
     const p = buildPrompt('Facts here', history, 'What now?');
     expect(p).toContain('Facts here');
     expect(p).not.toContain('turn 3');
     expect(p).toContain('turn 4');
+    expect(p).toContain('turn 13');
     expect(p.trimEnd().endsWith('CeeVee:')).toBe(true);
     expect(p).toContain('Person: What now?');
   });
   it('clips very long turns', () => {
-    expect(buildPrompt('f', [], 'x'.repeat(2000)).length).toBeLessThan(1600);
+    expect(buildPrompt('f', [], 'x'.repeat(2000)).length - buildPrompt('f', [], '').length).toBeLessThan(700);
   });
   it('labels what the assistant sees', () => {
     expect(contextChip(ctx)).toBe('Sees 3 jobs, 3 applications');
@@ -140,5 +144,23 @@ describe('job links go to the add-job form', () => {
   it('leaves questions and messages without a link alone', () => {
     expect(jobLinkIn('what do you think of https://acme.com/j/1')).toBeNull();
     expect(jobLinkIn('add a job type for designers')).toBeNull();
+  });
+});
+
+describe('the app map in the prompt', () => {
+  const p = buildPrompt('f', [], 'where do I put my resume');
+  it('names every page in the left navigation', () => {
+    for (const s of sections) expect(p).toContain(s.label);
+  });
+  it('names every settings tab', () => {
+    for (const t of settingsTabs) expect(p).toContain(t.label);
+  });
+  it('lists the resume file types the upload really accepts', () => {
+    for (const ext of ['.pdf', '.docx', '.txt', '.md']) expect(RESUME_ACCEPT).toContain(ext);
+    for (const kind of ['PDF', 'DOCX', '.txt', '.md']) expect(p).toContain(kind);
+  });
+  it('says there is no profile page and keeps the model from inventing screens', () => {
+    expect(p).toContain('There is no page called "My Profile"');
+    expect(p).toContain('Never mention a page, tab, menu or button that is not in the app map');
   });
 });

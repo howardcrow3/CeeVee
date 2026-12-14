@@ -4,6 +4,9 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- Chat now remembers. Your conversation is saved on this computer, so it is still there when you change pages or restart CeeVee, and the assistant sees the last ten turns when it answers. Press New chat to start fresh; the old conversation stays saved.
+- Chat knows the app. Ask "where do I put my resume" and it points to the real place (Documents, Resume tab, Upload resume; PDF, DOCX, text or Markdown) instead of inventing a page.
+
 ## 0.2.1
 
 - CeeVee now checks for updates on its own, also while it sits in the tray, and shows a banner with Install and restart when a new version is ready. Before, it only looked when you pressed Check for updates in Settings, About.

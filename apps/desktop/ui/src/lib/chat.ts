@@ -1,5 +1,6 @@
 import { commands, type ApplicationLine, type JobLine } from './bindings';
 import { statusLabel } from './applications';
+import systemPrompt from '../../../../../crates/ceevee-ai/prompts/chat_system.md?raw';
 
 export type Turn = { role: 'user' | 'assistant'; text: string };
 
@@ -10,7 +11,7 @@ export type ChatContext = {
   waiting: number;
 };
 
-const MAX_TURNS = 6;
+const MAX_TURNS = 10;
 const MAX_TURN_CHARS = 600;
 const TOP_JOBS = 10;
 const LISTED_APPLICATIONS = 10;
@@ -61,9 +62,7 @@ function clip(text: string): string {
 export function buildPrompt(summary: string, history: Turn[], message: string): string {
   const recent = history.slice(-MAX_TURNS).map((t) => `${t.role === 'user' ? 'Person' : 'CeeVee'}: ${clip(t.text)}`);
   return [
-    'You are CeeVee, the assistant built into this person\'s job-search app. You are talking directly to them: say "you" and "your", never "the user" or "they". Be warm, plain and brief.',
-    'Answer from the facts below and do not invent anything. When asked about jobs or applications, name the actual ones (title, company, match) in a short list instead of telling them to look in the app. If the facts do not have the answer, say so and say where in the app to look. Write the answer only, with no notes about your own reasoning.',
-    'You cannot change anything in this answer. If asked to add or switch a job type, tell them to ask like "add a job type for product managers".',
+    systemPrompt.trim(),
     '',
     'Facts:',
     summary,

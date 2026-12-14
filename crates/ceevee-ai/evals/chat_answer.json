@@ -1,0 +1,296 @@
+[
+ {
+  "name": "where do I put my resume",
+  "vars": {
+   "facts": "Job types: Product Manager.\nJobs found: 3 (3 new, 0 saved).\nBest matches: Product Manager at Acme (82%); Senior PM at Globex (74%).\nApplications: 1 (1 applied).\nApplications listed: Product Manager at Initech (applied).\n",
+   "question": "where do i put my resume"
+  },
+  "checks": [
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "Documents"
+   },
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "Upload resume"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "My Profile section"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Profile page"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Profile tab"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "PDF only"
+   }
+  ]
+ },
+ {
+  "name": "resume file types",
+  "vars": {
+   "facts": "Job types: Product Manager.\nJobs found: 3 (3 new, 0 saved).\nBest matches: Product Manager at Acme (82%); Senior PM at Globex (74%).\nApplications: 1 (1 applied).\nApplications listed: Product Manager at Initech (applied).\n",
+   "question": "What kind of file can I upload for my resume?"
+  },
+  "checks": [
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "DOCX"
+   },
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "PDF"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "only PDF"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "only accept"
+   }
+  ]
+ },
+ {
+  "name": "where are settings",
+  "vars": {
+   "facts": "No job types are set up yet.\nJobs found: 0 (0 new, 0 saved).\nNo applications are tracked yet.",
+   "question": "Where are the settings?"
+  },
+  "checks": [
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "account menu"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "gear"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "top right"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Preferences"
+   }
+  ]
+ },
+ {
+  "name": "where do I connect email",
+  "vars": {
+   "facts": "Job types: Product Manager.\nJobs found: 3 (3 new, 0 saved).\nBest matches: Product Manager at Acme (82%); Senior PM at Globex (74%).\nApplications: 1 (1 applied).\nApplications listed: Product Manager at Initech (applied).\n",
+   "question": "How do I connect my email so you can see replies?"
+  },
+  "checks": [
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "Settings"
+   },
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "Accounts"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Integrations"
+   }
+  ]
+ },
+ {
+  "name": "where do I see my applications",
+  "vars": {
+   "facts": "Job types: Product Manager.\nJobs found: 3 (3 new, 0 saved).\nBest matches: Product Manager at Acme (82%); Senior PM at Globex (74%).\nApplications: 1 (1 applied).\nApplications listed: Product Manager at Initech (applied).\n",
+   "question": "Where can I see the jobs I applied to?"
+  },
+  "checks": [
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "Applications"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Dashboard"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "My Jobs"
+   }
+  ]
+ },
+ {
+  "name": "where do I change the AI",
+  "vars": {
+   "facts": "Job types: Product Manager.\nJobs found: 3 (3 new, 0 saved).\nBest matches: Product Manager at Acme (82%); Senior PM at Globex (74%).\nApplications: 1 (1 applied).\nApplications listed: Product Manager at Initech (applied).\n",
+   "question": "How do I switch to the cloud AI?"
+  },
+  "checks": [
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "Settings"
+   },
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "AI"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Preferences"
+   }
+  ]
+ },
+ {
+  "name": "no invented profile page",
+  "vars": {
+   "facts": "Job types: Product Manager.\nJobs found: 3 (3 new, 0 saved).\nBest matches: Product Manager at Acme (82%); Senior PM at Globex (74%).\nApplications: 1 (1 applied).\nApplications listed: Product Manager at Initech (applied).\n",
+   "question": "Where do I edit my profile?"
+  },
+  "checks": [
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "resume"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "My Profile page"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Profile page"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Profile tab"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Profile section"
+   }
+  ]
+ },
+ {
+  "name": "where is the trial",
+  "vars": {
+   "facts": "Job types: Product Manager.\nJobs found: 3 (3 new, 0 saved).\nBest matches: Product Manager at Acme (82%); Senior PM at Globex (74%).\nApplications: 1 (1 applied).\nApplications listed: Product Manager at Initech (applied).\n",
+   "question": "Where do I see how many trial days I have left?"
+  },
+  "checks": [
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "account menu"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Billing"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Subscription"
+   }
+  ]
+ },
+ {
+  "name": "where do cover letters go",
+  "vars": {
+   "facts": "Job types: Product Manager.\nJobs found: 3 (3 new, 0 saved).\nBest matches: Product Manager at Acme (82%); Senior PM at Globex (74%).\nApplications: 1 (1 applied).\nApplications listed: Product Manager at Initech (applied).\n",
+   "question": "Where do I write a cover letter?"
+  },
+  "checks": [
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "Documents"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Templates page"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Letters page"
+   }
+  ]
+ },
+ {
+  "name": "where are watched companies",
+  "vars": {
+   "facts": "Job types: Product Manager.\nJobs found: 3 (3 new, 0 saved).\nBest matches: Product Manager at Acme (82%); Senior PM at Globex (74%).\nApplications: 1 (1 applied).\nApplications listed: Product Manager at Initech (applied).\n",
+   "question": "How do I add a company to watch?"
+  },
+  "checks": [
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "Companies"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Watchlist"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Favorites"
+   }
+  ]
+ },
+ {
+  "name": "backups",
+  "vars": {
+   "facts": "No job types are set up yet.\nJobs found: 0 (0 new, 0 saved).\nNo applications are tracked yet.",
+   "question": "Where do I back up my data?"
+  },
+  "checks": [
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "Backups"
+   },
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "Settings"
+   }
+  ]
+ }
+]

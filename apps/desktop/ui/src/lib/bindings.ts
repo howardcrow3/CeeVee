@@ -158,6 +158,14 @@ export const commands = {
 	 *  the form and presses Submit.
 	 */
 	startApplication: (id: number) => typedError<StartResult_Serialize, string>(__TAURI_INVOKE("start_application", { id })),
+	/**  The latest conversation, so the chat picks up where it left off. */
+	chatHistoryLoad: () => typedError<ChatConversation, string>(__TAURI_INVOKE("chat_history_load")),
+	/**  Save one turn of a conversation. */
+	chatHistoryAdd: (conversation: number, role: string, text: string, notes: string[], source: string) => typedError<null, string>(__TAURI_INVOKE("chat_history_add", { conversation, role, text, notes, source })),
+	/**  Start a new conversation. The old one stays saved. Returns the new conversation's number. */
+	chatHistoryNew: () => typedError<number, string>(__TAURI_INVOKE("chat_history_new")),
+	/**  Forget every saved conversation. */
+	chatHistoryClear: () => typedError<null, string>(__TAURI_INVOKE("chat_history_clear")),
 	/**  Run one chat message through the agent and return what it said and did. */
 	chatAct: (message: string) => typedError<ChatActResult, string>(__TAURI_INVOKE("chat_act", { message })),
 	/**
@@ -577,6 +585,12 @@ export type ChatActResult = {
 	waiting: number,
 };
 
+/**  A saved conversation. */
+export type ChatConversation = {
+	id: number,
+	turns: ChatTurn[],
+};
+
 /**  The outcome of asking the assistant to change a document. */
 export type ChatEdit = {
 	/**  True when the change was saved as a new version. */
@@ -592,6 +606,17 @@ export type ChatEdit = {
 };
 
 /**  What is known about the account, from the last session or answer. */
+/**  One turn of a conversation. */
+export type ChatTurn = {
+	/**  `user` or `assistant`. */
+	role: string,
+	text: string,
+	/**  Short notes shown under an assistant turn, such as what it did. */
+	notes: string[],
+	/**  Where the answer came from, empty for a local one. */
+	source: string,
+};
+
 export type CloudStatus = CloudStatus_Serialize | CloudStatus_Deserialize;
 
 /**  What is known about the account, from the last session or answer. */

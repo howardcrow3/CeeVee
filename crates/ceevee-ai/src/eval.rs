@@ -450,6 +450,7 @@ pub fn builtin_cases(task_id: &str) -> Option<&'static str> {
         "label_email" => Some(include_str!("../evals/label_email.json")),
         "interview_questions" => Some(include_str!("../evals/interview_questions.json")),
         "interview_feedback" => Some(include_str!("../evals/interview_feedback.json")),
+        "chat_answer" => Some(include_str!("../evals/chat_answer.json")),
         _ => None,
     }
 }
@@ -465,6 +466,7 @@ pub fn builtin_task(task_id: &str) -> Option<&'static TaskSpec> {
         "label_email" => Some(&crate::task::LABEL_EMAIL),
         "interview_questions" => Some(&crate::task::INTERVIEW_QUESTIONS),
         "interview_feedback" => Some(&crate::task::INTERVIEW_FEEDBACK),
+        "chat_answer" => Some(&crate::task::CHAT_ANSWER),
         _ => None,
     }
 }
