@@ -222,10 +222,18 @@ pub fn profile_school_form() -> FormSpec {
         id: "profile_school",
         about: "one school or degree in the person's education, for their resume",
         fields: vec![
-            text("title", "Degree", "The degree and field, such as \"B.S., Industrial Engineering\"."),
+            text(
+                "title",
+                "Degree",
+                "The degree and field, such as \"B.S., Industrial Engineering\".",
+            ),
             text("organization", "School", "The school's name."),
             text("start_date", "Started", "The year it started, if given."),
-            text("end_date", "Finished", "The year it finished or will finish."),
+            text(
+                "end_date",
+                "Finished",
+                "The year it finished or will finish.",
+            ),
         ],
     }
 }
@@ -366,8 +374,21 @@ mod tests {
     #[test]
     fn jobs_and_schools_can_be_filled_by_chat() {
         for (id, keys) in [
-            ("profile_job", vec!["title", "organization", "location", "start_date", "end_date", "bullets"]),
-            ("profile_school", vec!["title", "organization", "start_date", "end_date"]),
+            (
+                "profile_job",
+                vec![
+                    "title",
+                    "organization",
+                    "location",
+                    "start_date",
+                    "end_date",
+                    "bullets",
+                ],
+            ),
+            (
+                "profile_school",
+                vec!["title", "organization", "start_date", "end_date"],
+            ),
         ] {
             let f = form_spec(id).expect("form is listed");
             assert_eq!(f.fields.iter().map(|x| x.key).collect::<Vec<_>>(), keys);
