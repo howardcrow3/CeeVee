@@ -428,9 +428,9 @@
   .dot.new { background: var(--accent); border-color: var(--accent); }
   .dot.saved { background: var(--ok); border-color: var(--ok); }
   .dot.seen { background: transparent; }
-  .bar { display: flex; align-items: center; gap: 8px; }
+  .bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .find { flex: 1; max-width: 320px; }
-  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
+  .seg { flex: none; display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
   .seg button { height: 26px; padding: 0 10px; border: 0; border-radius: 0; background: transparent; color: var(--body); font-size: 12.5px; }
   .seg button.on { background: var(--selected); color: var(--ink); }
   .seg button:hover:not(:disabled):not(.on) { background: var(--hover); }
