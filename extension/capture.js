@@ -48,12 +48,13 @@
         (document.querySelector('meta[property="og:site_name"]') || {}).content ||
         L.companyFromHost(location.hostname) ||
         (document.title || '').split(/ [-|\u2013] /).pop();
-      for (const a of document.querySelectorAll('a[href]')) {
+      // UKG's results use a custom <ukg-link> element instead of <a>.
+      for (const a of document.querySelectorAll('a[href], ukg-link[href]')) {
         const row = (a.parentElement || a).closest('.job-tile, tr, li, article, .job, [class*="job"]');
         const place = row ? text(row, '[class*="location"], .location, [data-field="location"]') : '';
         // Oracle's link is an empty overlay on a card: the title is in a sibling element.
         const title = a.textContent.trim() || (row ? text(row, '[class*="title"], h2, h3') : '');
-        add(L.buildListing('careers', { url: a.href, title, company, location: place }));
+        add(L.buildListing('careers', { url: a.href || new URL(a.getAttribute('href'), location.href).href, title, company, location: place }));
       }
     } else {
       for (const a of document.querySelectorAll('h2.jobTitle a[data-jk], a.jcs-JobTitle[data-jk]')) {

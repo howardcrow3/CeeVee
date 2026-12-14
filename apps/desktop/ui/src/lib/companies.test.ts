@@ -26,6 +26,7 @@ describe('companies', () => {
     expect(captureNote({ board: null, capture_url: null })).toBeNull();
     expect(captureNote({ board: 'Lever', capture_url: 'https://x.icims.com' })).toBeNull();
     expect(captureNote({ capture_url: 'https://x.icims.com/jobs', capture_system: 'iCIMS' })).toContain('iCIMS has no public job feed');
+    expect(captureNote({ capture_url: 'https://workforcenow.adp.com/x', capture_system: 'ADP' })).toContain('cannot capture its list yet');
   });
   it('lists every supported system', () => {
     expect(boardSystems.map((b) => b.name)).toEqual([
