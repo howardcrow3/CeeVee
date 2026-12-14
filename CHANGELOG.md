@@ -5,6 +5,7 @@ User-facing notes, one section per release. The release workflow copies the sect
 ## Unreleased
 
 - AI apps can now suggest changes to your profile: contact details, skills, jobs and schools. Nothing changes until you approve it in the approvals list.
+- Profile page: add a job or school by chatting, or change an existing one by chatting, and check it before it goes on the list. Telling the main chat about a job you held or a school you attended opens the same form on the Profile page.
 - New Profile page, right under Chat in the sidebar: the one place your contact details, headline, summary, work history, education, skills and links live. Every resume and cover letter is written from it, and each part says which documents use it. Fill it in as a form or by chatting (say "my phone is ..." in the main chat and it opens on the Profile page), or start from a resume you already have. The setup wizard's resume step now points you to it. AI apps can read the same profile.
 - Connecting Claude and ChatGPT to CeeVee is now on by default (it only works on this computer, needs a secret and refuses web pages; turn it off in Settings, Claude & ChatGPT). The tab, formerly AI apps, now says Claude & ChatGPT, and explains what ChatGPT can and cannot reach.
 

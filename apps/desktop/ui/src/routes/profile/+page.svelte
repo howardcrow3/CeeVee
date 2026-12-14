@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { resolve } from '$app/paths';
   import { commands, type ProfileEntryView, type ProfileUse, type ProfileView } from '$lib/bindings';
-  import { blankEntry, blankProfile, isEmpty, joinNames, profileFrom, profileValues, sectionInfo, splitNames, usedBy, type SectionId } from '$lib/profile';
+  import { blankEntry, blankProfile, chatEntryValues, entryForm, entryFrom, isEmpty, joinNames, profileFrom, profileValues, sectionInfo, splitNames, usedBy, type EntryKind, type SectionId } from '$lib/profile';
   import type { FormUpdate } from '$lib/formchat';
   import { handoff, takeHandoff } from '$lib/formchat-handoff.svelte';
   import FormChat from '$lib/components/FormChat.svelte';
@@ -55,6 +55,31 @@
     const m = takeHandoff('profile');
     if (m !== '') start = m;
   });
+
+  /** A job or school being filled in by chat before it goes on the list: a new one, or one being changed. */
+  let draft = $state<{ kind: EntryKind; index: number | null; entry: ProfileEntryView; start: string } | null>(null);
+
+  $effect(() => {
+    for (const [kind, form] of [['job', 'profile_job'], ['school', 'profile_school']] as const) {
+      if (handoff.form !== form) continue;
+      const m = takeHandoff(form);
+      if (m !== '') draft = { kind, index: null, entry: blankEntry(), start: m };
+    }
+  });
+
+  function openDraft(kind: EntryKind, index: number | null) {
+    const list = kind === 'job' ? p.experience : p.education;
+    draft = { kind, index, entry: index === null ? blankEntry() : { ...list[index], bullets: [...list[index].bullets] }, start: '' };
+  }
+
+  function keepDraft() {
+    if (!draft) return;
+    const list = draft.kind === 'job' ? p.experience : p.education;
+    if (draft.index === null) list.unshift(draft.entry);
+    else list[draft.index] = draft.entry;
+    draft = null;
+    message = '';
+  }
 
   function fromChat(u: FormUpdate) {
     p = profileFrom(u.values, p);
@@ -111,6 +136,39 @@
 {/snippet}
 
 {#snippet entries(list: ProfileEntryView[], kind: 'job' | 'school')}
+  {#if draft && draft.kind === kind}
+    <div class="entry draft" aria-label="{kind === 'job' ? 'Job' : 'School'} being filled in">
+      <div class="pair">
+        <div class="form">
+          <div class="two">
+            <label>{kind === 'job' ? 'Job title' : 'Degree'}<input bind:value={draft.entry.title} /></label>
+            <label>{kind === 'job' ? 'Company' : 'School'}<input bind:value={draft.entry.organization} /></label>
+          </div>
+          <div class="two">
+            <label>Started<input bind:value={draft.entry.start_date} /></label>
+            <label>Ended<input bind:value={draft.entry.end_date} /></label>
+          </div>
+          {#if kind === 'job'}
+            <label>Place<input bind:value={draft.entry.location} /></label>
+            <label>What you did <span class="hint">(one line each)</span>
+              <textarea rows="3" value={draft.entry.bullets.join('\n')} oninput={(ev) => draft && (draft.entry.bullets = ev.currentTarget.value.split('\n'))}></textarea>
+            </label>
+          {/if}
+          <div class="row">
+            <button onclick={keepDraft} disabled={draft.entry.title.trim() === ''}>{draft.index === null ? 'Add to the list' : 'Keep the change'}</button>
+            <button class="ghost" onclick={() => (draft = null)}>Cancel</button>
+          </div>
+        </div>
+        <FormChat
+          form={entryForm[kind]}
+          values={() => chatEntryValues(kind, draft!.entry)}
+          onfill={(u) => draft && (draft.entry = entryFrom(u.values, draft.entry))}
+          intro={kind === 'job' ? 'Tell me about the job, such as: I was a senior analyst at Northfield from March 2021 to June 2024, and I built the weekly dashboards.' : 'Tell me about the school, such as: B.S. in industrial engineering from Ohio State, 2018.'}
+          placeholder="Describe it"
+          start={draft.start} />
+      </div>
+    </div>
+  {/if}
   {#each list as e, i (i)}
     <div class="entry">
       <div class="two">
@@ -127,10 +185,16 @@
           <textarea rows="3" value={e.bullets.join('\n')} oninput={(ev) => (e.bullets = ev.currentTarget.value.split('\n'))}></textarea>
         </label>
       {/if}
-      <div class="row"><button class="ghost" onclick={() => removeEntry(list, i)}>Remove this {kind === 'job' ? 'job' : 'school'}</button></div>
+      <div class="row">
+        <button class="ghost" onclick={() => openDraft(kind, i)}>Change it by chatting</button>
+        <button class="ghost" onclick={() => removeEntry(list, i)}>Remove this {kind === 'job' ? 'job' : 'school'}</button>
+      </div>
     </div>
   {/each}
-  <div class="row"><button class="ghost" onclick={() => addEntry(list)}>{kind === 'job' ? 'Add a job' : 'Add a school'}</button></div>
+  <div class="row">
+    <button class="ghost" onclick={() => openDraft(kind, null)}>{kind === 'job' ? 'Add a job by chatting' : 'Add a school by chatting'}</button>
+    <button class="ghost" onclick={() => addEntry(list)}>{kind === 'job' ? 'Add a job by hand' : 'Add a school by hand'}</button>
+  </div>
 {/snippet}
 
 <header class="top">
@@ -207,6 +271,7 @@
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .pair { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   @media (max-width: 900px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+  .pair .pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .chat { position: sticky; top: 8px; }
   .form { display: flex; flex-direction: column; gap: 12px; }
   .form section { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
