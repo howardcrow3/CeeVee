@@ -230,6 +230,9 @@
  "commands::save_job_draft": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
  },
+ "commands::set_application_title": {
+  "exempt": "TODO tool: a write, so it must be a proposal (propose_application_title); not exposed yet. Outside apps can read titles through get_application and list_applications."
+ },
  "commands::set_application_plan": {
   "tool": "propose_application_plan"
  },

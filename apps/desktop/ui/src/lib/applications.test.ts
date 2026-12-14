@@ -11,7 +11,10 @@ const a = (id: number, status: string, company: string | null = 'Acme') => ({
   interview_at: '',
   deadline: '',
   follow_up_on: '',
-  excitement: 0
+  excitement: 0,
+  origin: 'manual',
+  review: 'confirmed',
+  last_activity: '2026-12-10T10:00:00Z'
 });
 
 describe('applications', () => {
@@ -98,5 +101,61 @@ describe('plan fields', () => {
     expect(isDue('2026-12-08', '2026-12-09')).toBe(true);
     expect(isDue('2026-12-10', '2026-12-09')).toBe(false);
     expect(isDue('', '2026-12-09')).toBe(false);
+  });
+});
+
+import { agoText, appliedText, cardTitle, columnHint, daysSince, needsConfirm, needsYou, nextStep, sourceText, statusTone } from './applications';
+
+describe('applications page helpers', () => {
+  const now = new Date(2026, 11, 14, 12, 0, 0);
+  it('says how long ago in plain words', () => {
+    expect(agoText('2026-12-14T08:00:00', now)).toBe('today');
+    expect(agoText('2026-12-13T08:00:00', now)).toBe('yesterday');
+    expect(agoText('2026-12-11', now)).toBe('3 days ago');
+    expect(agoText('2026-11-14', now)).toBe('4 weeks ago');
+    expect(agoText('', now)).toBe('');
+    expect(daysSince('nope', now)).toBeNull();
+  });
+  it('shows the applied date only once sent', () => {
+    expect(appliedText({ ...a(1, 'sent'), applied_at: '2026-12-11' }, now)).toBe('Applied 3 days ago');
+    expect(appliedText({ ...a(1, 'draft'), applied_at: '2026-12-11' }, now)).toBe('');
+    expect(appliedText(a(1, 'sent'), now)).toBe('');
+  });
+  it('replaces the placeholder role', () => {
+    expect(cardTitle({ ...a(1, 'sent'), title: 'Role not stated in email' })).toBe('Role not known yet');
+    expect(cardTitle(a(1, 'sent'))).toBe('Engineer');
+  });
+  it('names the source and whether it needs a check', () => {
+    expect(sourceText({ ...a(1, 'sent'), origin: 'email' })).toBe('Found in your email');
+    expect(sourceText(a(1, 'sent'))).toBe('Added by you');
+    expect(needsConfirm({ ...a(1, 'sent'), review: 'pending' })).toBe(true);
+    expect(needsConfirm(a(1, 'sent'))).toBe(false);
+  });
+  it('picks the most useful next step', () => {
+    expect(nextStep({ ...a(1, 'interview'), interview_at: '2026-12-16T10:00' }, '2026-12-14')).toMatch(/^Interview Wed 16 Dec/);
+    expect(nextStep({ ...a(1, 'sent'), follow_up_on: '2026-12-10' }, '2026-12-14')).toBe('Follow up now (due 10 Dec)');
+    expect(nextStep({ ...a(1, 'sent'), follow_up_on: '2026-12-20' }, '2026-12-14')).toBe('Follow up 20 Dec');
+    expect(nextStep({ ...a(1, 'offer'), deadline: '2026-12-30' }, '2026-12-14')).toBe('Answer by 30 Dec');
+    expect(nextStep(a(1, 'sent'), '2026-12-14')).toBe('Waiting to hear back');
+    expect(nextStep(a(1, 'rejected'), '2026-12-14')).toBe('');
+  });
+  it('counts what needs attention and leaves out zeros', () => {
+    const items = [
+      { ...a(1, 'sent'), follow_up_on: '2026-12-01' },
+      { ...a(2, 'interview'), interview_at: '2026-12-15T09:00' },
+      { ...a(3, 'sent'), review: 'pending' },
+      { ...a(4, 'rejected'), follow_up_on: '2026-12-01' }
+    ];
+    const n = needsYou(items, '2026-12-14');
+    expect(n.map((x) => [x.key, x.count])).toEqual([['confirm', 1], ['followup', 1], ['interview', 1]]);
+    expect(needsYou([a(1, 'sent')], '2026-12-14')).toEqual([]);
+  });
+  it('hints at what each column holds and tints statuses', () => {
+    expect(columnHint('offer')).toBe('Offers to weigh');
+    expect(columnHint('zzz')).toBe('');
+    expect(statusTone('offer')).toBe('good');
+    expect(statusTone('interview')).toBe('active');
+    expect(statusTone('sent')).toBe('open');
+    expect(statusTone('rejected')).toBe('ended');
   });
 });
