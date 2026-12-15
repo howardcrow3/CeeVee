@@ -155,7 +155,7 @@
             </label>
           {/if}
           <div class="row">
-            <button onclick={keepDraft} disabled={draft.entry.title.trim() === ''}>{draft.index === null ? 'Add to the list' : 'Keep the change'}</button>
+            <button onclick={keepDraft} disabled={draft.entry.title.trim() === ''} title={draft.entry.title.trim() === '' ? 'Add a title first' : ''}>{draft.index === null ? 'Add to the list' : 'Keep the change'}</button>
             <button class="ghost" onclick={() => (draft = null)}>Cancel</button>
           </div>
         </div>
@@ -201,7 +201,7 @@
   <span class="label">Profile</span>
   <div class="row">
     {#if dirty}<span class="note" role="status">Unsaved changes</span>{/if}
-    <button onclick={save} disabled={!dirty || saving} aria-busy={saving}>{saving ? 'Saving…' : 'Save profile'}</button>
+    <button onclick={save} disabled={!dirty || saving} aria-busy={saving} title={!dirty ? 'No changes to save yet' : ''}>{saving ? 'Saving…' : 'Save profile'}</button>
   </div>
 </header>
 <p class="note lede">This is the one place your details live. Every resume and cover letter is written from it, so a change here reaches your documents. Fill it in below, tell the chat, or start from a resume you already have.</p>

@@ -83,7 +83,7 @@
   </div>
   <div class="composer">
     <textarea aria-label="Message CeeVee" rows="2" {placeholder} bind:value={draft} onkeydown={onKey}></textarea>
-    <div class="bar"><button onclick={() => send()} disabled={thinking || draft.trim() === ''}>Send</button></div>
+    <div class="bar"><button onclick={() => send()} disabled={thinking || draft.trim() === ''} title={thinking ? 'CeeVee is answering' : draft.trim() === '' ? 'Type a message first' : ''}>Send</button></div>
   </div>
 </section>
 

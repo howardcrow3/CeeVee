@@ -292,7 +292,7 @@
       <label class:filled={addFilled.includes('url')}>Link to the job posting
         <span class="row">
           <input type="url" placeholder="https://" bind:value={addForm.url} required oninput={() => (addFilled = addFilled.filter((k) => k !== 'url'))} onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); readLink(); } }} />
-          <button type="button" class="ghost" disabled={reading || addForm.url.trim() === ''} aria-busy={reading} onclick={readLink}>{reading ? 'Reading…' : 'Read link'}</button>
+          <button type="button" class="ghost" disabled={reading || addForm.url.trim() === ''} title={addForm.url.trim() === '' ? 'Paste a link first' : ''} aria-busy={reading} onclick={readLink}>{reading ? 'Reading…' : 'Read link'}</button>
         </span>
       </label>
       {#if readNote}<p class="note" role="status">{readNote}</p>{/if}

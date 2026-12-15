@@ -84,7 +84,7 @@
       <textarea rows="4" bind:value={answer} placeholder="Write it the way you would say it"></textarea>
     </label>
     <div class="acts">
-      <button class="ghost" disabled={busy !== '' || answer.trim() === ''} onclick={getFeedback}>{busy === 'feedback' ? 'Reading' : 'Get feedback'}</button>
+      <button class="ghost" disabled={busy !== '' || answer.trim() === ''} title={answer.trim() === '' ? 'Write your answer first' : ''} onclick={getFeedback}>{busy === 'feedback' ? 'Reading' : 'Get feedback'}</button>
       {#if feedback}<button class="ghost" onclick={keep}>Keep this note</button>{/if}
     </div>
     {#if feedback}<p class="note">{feedback}</p>{/if}

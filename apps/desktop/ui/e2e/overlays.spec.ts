@@ -1,0 +1,101 @@
+import { test, expect, type Page } from '@playwright/test';
+import { openApp, expectUsable, calls } from './usability';
+import type { Persona } from './fixtures';
+
+const personas: Persona[] = ['componentsPresent', 'signedIn', 'trialExpired'];
+
+async function openAccountMenu(page: Page) {
+  await page.locator('button.trigger').click();
+  await expect(page.getByRole('menu', { name: 'Account' })).toBeVisible();
+}
+
+for (const persona of personas) {
+  test.describe(`account menu and settings (${persona})`, () => {
+    test('the account menu opens, is usable, and closes on Escape and on an outside click', async ({ page }, info) => {
+      const errors = await openApp(page, '/jobs', persona);
+      await openAccountMenu(page);
+      await expectUsable(page, errors, `account menu / ${persona}`, info, '[role=menu]');
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('menu', { name: 'Account' })).toHaveCount(0);
+      await openAccountMenu(page);
+      await page.locator('main').click({ position: { x: 300, y: 300 } });
+      await expect(page.getByRole('menu', { name: 'Account' })).toHaveCount(0);
+    });
+
+    test('every settings tab opens, is usable, and the dialog closes on Escape, Close and the backdrop', async ({ page }, info) => {
+      const errors = await openApp(page, '/jobs', persona);
+      await openAccountMenu(page);
+      await page.getByRole('menuitem').first().click();
+      const dialog = page.getByRole('dialog', { name: 'Settings' });
+      await expect(dialog).toBeVisible();
+      const tabs = dialog.getByRole('navigation', { name: 'Settings sections' }).getByRole('button');
+      const n = await tabs.count();
+      expect(n).toBeGreaterThan(3);
+      for (let i = 0; i < n; i++) {
+        const tab = tabs.nth(i);
+        const label = (await tab.innerText()).trim();
+        await tab.click();
+        await expect(tab).toHaveAttribute('aria-current', 'page');
+        await page.waitForTimeout(150);
+        await expectUsable(page, errors, `settings / ${label} / ${persona}`, info, '[role=dialog]');
+      }
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      // Close button.
+      await openAccountMenu(page);
+      await page.getByRole('menuitem').first().click();
+      await page.getByRole('button', { name: 'Close settings' }).click();
+      await expect(dialog).toHaveCount(0);
+      // Backdrop click.
+      await openAccountMenu(page);
+      await page.getByRole('menuitem').first().click();
+      await page.locator('.scrim').click({ position: { x: 5, y: 5 } });
+      await expect(dialog).toHaveCount(0);
+    });
+  });
+}
+
+test('Run setup again, from Settings, opens the wizard', async ({ page }) => {
+  await openApp(page, '/jobs', 'componentsPresent');
+  await openAccountMenu(page);
+  await page.getByRole('menuitem').first().click();
+  await page.getByRole('button', { name: 'Run setup again' }).click();
+  await expect(page).toHaveURL(/\/welcome$/);
+  await expect(page.getByRole('dialog', { name: 'Settings' })).toHaveCount(0);
+});
+
+test('the feedback dialog opens from the account menu and closes on Escape', async ({ page }, info) => {
+  const errors = await openApp(page, '/jobs', 'signedIn');
+  await openAccountMenu(page);
+  await page.getByRole('menuitem', { name: 'Send feedback' }).click();
+  const dialog = page.locator('dialog[open]');
+  await expect(dialog).toBeVisible();
+  await expectUsable(page, errors, 'feedback dialog', info, 'dialog[open]');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+});
+
+test('every side-nav link goes to its page', async ({ page }) => {
+  await openApp(page, '/', 'signedIn');
+  const links = page.getByRole('navigation', { name: 'Sections' }).getByRole('link');
+  const n = await links.count();
+  expect(n).toBe(9);
+  for (let i = 0; i < n; i++) {
+    const link = links.nth(i);
+    await link.click();
+    await expect(link).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('main')).toBeVisible();
+  }
+});
+
+test('chat: typing enables Send, and sending asks the assistant', async ({ page }) => {
+  await openApp(page, '/', 'licensed', { chat_act: { reply: 'Hello there', did: [], waiting: 0 }, ask_model: 'Hello there', chat_edit_document: null });
+  const box = page.getByRole('textbox').last();
+  const send = page.getByRole('button', { name: 'Send' }).last();
+  await expect(send).toBeDisabled();
+  await expect(send).toHaveAttribute('title', /Type a message/);
+  await box.fill('hi');
+  await expect(send).toBeEnabled();
+  await send.click();
+  await expect.poll(async () => (await calls(page)).some((c) => ['chat_act', 'ask_model'].includes(c.cmd))).toBe(true);
+});

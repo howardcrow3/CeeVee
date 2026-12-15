@@ -110,7 +110,7 @@
       <div class="line" class:filled={filled.includes('remote_only')}><Toggle bind:checked={form.remote_only} label="Only remote jobs" onchange={() => touched('remote_only')} /><span>Only remote jobs</span></div>
       <label class:filled={filled.includes('min_pay')}>Lowest yearly pay<input placeholder="For example 120k" bind:value={form.min_pay} oninput={() => touched('min_pay')} /></label>
       <div class="row">
-        <button onclick={save} disabled={form.name.trim() === ''}>{saveLabel}</button>
+        <button onclick={save} disabled={form.name.trim() === ''} title={form.name.trim() === '' ? 'Give the job type a name first' : ''}>{saveLabel}</button>
         <button class="ghost" onclick={() => (open = null)}>Cancel</button>
       </div>
     </section>

@@ -54,7 +54,7 @@
     />
   </label>
   <p class="note">Paste any job site. CeeVee reads it directly when it can, reads the job alert emails the site sends you when it must, and tells you plainly when it cannot follow it yet. You can also tell CeeVee in chat, such as "add Indeed".</p>
-  <div class="row"><button onclick={add} disabled={busy || input.trim() === ''}>{addLabel(busy)}</button></div>
+  <div class="row"><button onclick={add} disabled={busy || input.trim() === ''} title={input.trim() === '' ? 'Paste a job board link first' : ''}>{addLabel(busy)}</button></div>
 </section>
 
 {#if error}<p role="alert">{error}</p>{/if}

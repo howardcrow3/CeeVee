@@ -247,7 +247,7 @@
           <textarea rows="3" bind:value={prompt} oninput={() => (promptEdited = true)}></textarea>
         </label>
         <div class="row">
-          <button disabled={writing || jobId === null} onclick={writeIt}>{writing ? 'Writing…' : 'Write it'}</button>
+          <button disabled={writing || jobId === null} title={jobId === null ? 'Choose a job first' : ''} onclick={writeIt}>{writing ? 'Writing…' : 'Write it'}</button>
           <button class="ghost" onclick={() => (mode = 'view')}>Cancel</button>
         </div>
         <p class="note">CeeVee uses your resume and the job posting. You see the jobDraft before anything is saved.</p>
@@ -282,7 +282,7 @@
         <span class="label">Ask for a change</span>
         <textarea aria-label="What should change" rows="3" placeholder="For example: make the opening shorter and warmer" bind:value={ask}></textarea>
         <div class="row">
-          <button disabled={asking || !ask.trim()} aria-busy={asking} onclick={() => chat()}>{asking ? 'Working…' : 'Make the change'}</button>
+          <button disabled={asking || !ask.trim()} title={!ask.trim() ? 'Describe the change first' : ''} aria-busy={asking} onclick={() => chat()}>{asking ? 'Working…' : 'Make the change'}</button>
           {#if held}<button class="ghost" onclick={keepHeld}>Save it anyway</button>{/if}
         </div>
         {#if held}<pre class="held">{held.proposed}</pre>{/if}
