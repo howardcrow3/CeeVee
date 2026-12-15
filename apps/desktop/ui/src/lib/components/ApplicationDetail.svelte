@@ -2,7 +2,7 @@
   /* global HTMLDialogElement */
   // The full picture behind an application card: role, company, dates, the emails it came from and
   // its status history, with the same actions as the card (move, fix the title, remove, open the email).
-  import { commands, type ApplicationDetail, type ApplicationLine } from '$lib/bindings';
+  import { commands, type ApplicationDetail_Serialize as ApplicationDetail, type ApplicationLine } from '$lib/bindings';
   import { agoText, applicationName, cardTitle, fullDateText, hasNoRole, needsConfirm, nextStep, sourceText, starsText, statusLabel, statuses, stepText } from '$lib/applications';
 
   let { app, today, onclose, onchanged }: { app: ApplicationLine; today: string; onclose: () => void; onchanged: () => void } = $props();

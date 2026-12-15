@@ -251,7 +251,7 @@ export const commands = {
 	setApplicationPlan: (id: number, deadline: string, followUpOn: string, excitement: number) => typedError<null, string>(__TAURI_INVOKE("set_application_plan", { id, deadline, followUpOn, excitement })),
 	/**  Correct the job title of an application, for example one CeeVee read wrongly from an email. */
 	setApplicationTitle: (id: number, title: string) => typedError<null, string>(__TAURI_INVOKE("set_application_title", { id, title })),
-	applicationDetail: (id: number) => typedError<ApplicationDetail, string>(__TAURI_INVOKE("application_detail", { id })),
+	applicationDetail: (id: number) => typedError<ApplicationDetail_Serialize, string>(__TAURI_INVOKE("application_detail", { id })),
 	/**
 	 *  Five likely interview questions for a job, from the posting and your profile, using the local
 	 *  model.
@@ -1580,4 +1580,5 @@ async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; dat
         return { status: "error", error: e as any };
     }
 }
+
 
