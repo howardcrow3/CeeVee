@@ -19,3 +19,16 @@ export function toggleChatPane() {
     // Storage can be blocked; the pane still works for this visit.
   }
 }
+
+const AUTO_KEY = 'ceevee.chatAutoOpened';
+
+/** Open the chat pane the first time the AI becomes ready, so nobody has to switch it on. Later visits keep the person's choice. */
+export function openChatOnce() {
+  try {
+    if (localStorage.getItem(AUTO_KEY)) return;
+    localStorage.setItem(AUTO_KEY, '1');
+  } catch {
+    // Storage can be blocked; still open it for this visit.
+  }
+  if (!chatPane.open) toggleChatPane();
+}
