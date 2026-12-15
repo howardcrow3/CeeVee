@@ -10,8 +10,10 @@ vi.mock('$lib/bindings', () => ({
 }));
 vi.mock('$lib/license-ui.svelte', () => ({
   licenseUi: { view: { state: 'licensed', days_left: null, ends_at: null, key_hint: null, seats: 2, read_only: false, note: null } },
-  refreshLicense: async () => {}
+  refreshLicense: async () => {},
+  openBuyPage: () => buy()
 }));
+const buy = vi.hoisted(() => vi.fn());
 const openSettings = vi.fn();
 vi.mock('$lib/settings-ui.svelte', () => ({ openSettings: (id: string) => openSettings(id) }));
 
@@ -19,7 +21,9 @@ import AccountMenu from './AccountMenu.svelte';
 
 const trigger = () => screen.getByRole('button', { name: /account/i, expanded: false });
 
-beforeEach(() => {
+const licensed = { state: 'licensed', days_left: null, ends_at: null, key_hint: null, seats: 2, read_only: false, note: null };
+beforeEach(async () => {
+  ((await import('$lib/license-ui.svelte')).licenseUi as { view: unknown }).view = licensed;
   localStorage.clear();
   openSettings.mockClear();
 });
@@ -32,6 +36,22 @@ async function openMenu(props: { canFeedback?: boolean; onfeedback?: () => void 
 }
 
 describe('account menu', () => {
+  it('shows Buy only when the trial is nearly over or ended', async () => {
+    const { licenseUi } = await import('$lib/license-ui.svelte');
+    const base = { state: 'trial', days_left: 10, ends_at: null, key_hint: null, seats: null, read_only: false, note: null } as never;
+    for (const [view, expectBuy] of [[base, false], [{ ...(base as object), days_left: 2 }, true], [{ ...(base as object), state: 'expired', days_left: null }, true]] as const) {
+      (licenseUi as { view: unknown }).view = view;
+      await openMenu();
+      expect(!!screen.queryByRole('button', { name: 'Buy' })).toBe(expectBuy);
+      if (expectBuy) {
+        await fireEvent.click(screen.getByRole('button', { name: 'Buy' }));
+        expect(buy).toHaveBeenCalled();
+        expect(screen.queryByRole('menu')).toBeNull();
+      }
+      cleanup();
+    }
+  });
+
   it('shows one header with name, email and the license tag, and no extra blocks', async () => {
     await openMenu();
     expect(await screen.findByText('Howard Crow')).toBeTruthy();
@@ -39,7 +59,7 @@ describe('account menu', () => {
     expect(screen.getByRole('button', { name: 'Licensed' })).toBeTruthy();
     expect(screen.queryByText(/read recruiter replies/i)).toBeNull();
     expect(screen.queryByText(/sign out/i)).toBeNull();
-    expect(screen.queryByText('Buy CeeVee')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Buy' })).toBeNull();
   });
 
   it('opens the matching settings tab from every category and closes', async () => {

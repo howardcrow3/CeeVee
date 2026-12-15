@@ -3,11 +3,11 @@
   import { onMount } from 'svelte';
   import { applyTheme, loadTheme, saveTheme, type ThemeChoice } from '$lib/theme';
   import { settingsTabs } from '$lib/settings';
-  import { pillText } from '$lib/license';
+  import { pillText, menuLicense } from '$lib/license';
   import { accountHeader, themeChoices } from '$lib/account-menu';
   import { googleAccount } from '$lib/inbox';
   import { commands } from '$lib/bindings';
-  import { licenseUi, refreshLicense } from '$lib/license-ui.svelte';
+  import { licenseUi, openBuyPage, refreshLicense } from '$lib/license-ui.svelte';
 
   let { canFeedback = false, onfeedback }: { canFeedback?: boolean; onfeedback?: () => void } = $props();
   let open = $state(false);
@@ -18,6 +18,11 @@
   let googleAddress = $state<string | undefined>(undefined);
 
   let pill = $derived(pillText(licenseUi.view));
+  // Buying is one click away once the trial is nearly over or has ended.
+  let showBuy = $derived.by(() => {
+    const l = menuLicense(licenseUi.view);
+    return !!l && l.buy && l.tone !== 'ok';
+  });
   let head = $derived(accountHeader(profileName, profileEmail, googleAddress));
 
   async function loadWho() {
@@ -73,6 +78,7 @@
           {#if head.email}<span class="em" title={head.email}>{head.email}</span>{/if}
         </span>
         {#if pill}<button class="tag {pill.tone}" title="License details" onclick={() => { open = false; openSettings('general'); }}>{pill.text}</button>{/if}
+        {#if showBuy}<button class="buy" onclick={() => { open = false; void openBuyPage(); }}>Buy</button>{/if}
       </div>
       <div class="sep"></div>
       {#each settingsTabs as t (t.id)}
@@ -135,6 +141,7 @@
   .tag { background: transparent; height: auto; line-height: 1.3; font-size: 10.5px; padding: 1px 6px; border-radius: var(--r-pill); border: 1px solid var(--line); color: var(--body); white-space: nowrap; }
   .tag.soon { color: var(--ink); border-color: var(--accent); }
   .tag.ended { color: var(--danger); border-color: var(--danger); }
+  .buy { height: 22px; line-height: 22px; padding: 0 8px; border: 0; border-radius: var(--r-sm); background: var(--ink); color: var(--on-ink); font-size: 11.5px; font-weight: 500; }
   .bottom { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 0 0; }
   .menu > button, .bottom .fb { font-size: 12.5px; }
   .bottom .fb { display: block; height: 26px; line-height: 26px; padding: 0 8px; border: 0; background: transparent; color: var(--body); border-radius: var(--r-sm); }
