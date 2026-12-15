@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blankEntry, blankProfile, chatEntryValues, entryFrom, isEmpty, joinNames, profileFrom, profileValues, splitNames, usedBy } from './profile';
+import { blankEntry, blankProfile, chatEntryValues, entryFrom, isEmpty, joinNames, profileFrom, profileGaps, profileOpening, profileValues, splitNames, usedBy } from './profile';
 
 describe('profile', () => {
   it('splits and joins names', () => {
@@ -36,5 +36,16 @@ describe('profile', () => {
   it('gives the chat only the fields a school has', () => {
     expect(Object.keys(chatEntryValues('school', blankEntry()))).toEqual(['title', 'organization', 'start_date', 'end_date']);
     expect(Object.keys(chatEntryValues('job', blankEntry()))).toEqual(['title', 'organization', 'location', 'start_date', 'end_date', 'bullets']);
+  });
+  it('asks about the biggest gap first and stops when the profile is complete', () => {
+    const p = blankProfile();
+    expect(profileGaps(p)).toMatch(/full name/);
+    const job = { ...blankEntry(), title: 'Analyst' };
+    const full = { ...p, full_name: 'Ana', email: 'a@b.co', phone: '1', location: 'Dayton', headline: 'Analyst', experience: [job], education: [job], skills: ['SQL'], summary: 's', links: ['x'] };
+    expect(profileGaps({ ...full, experience: [] })).toMatch(/recent job/);
+    expect(profileGaps({ ...full, skills: [] })).toMatch(/skills/);
+    expect(profileGaps(full)).toBeNull();
+    expect(profileOpening(p)).toMatch(/nothing is saved/);
+    expect(profileOpening(full)).toMatch(/complete/);
   });
 });

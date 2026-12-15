@@ -124,3 +124,24 @@ export function entryFrom(values: Record<string, unknown>, now: ProfileEntryView
     bullets: words(values.bullets) ?? now.bullets
   };
 }
+
+/** What the chat should ask next to fill the biggest gap in the profile, or null when it is complete. */
+export function profileGaps(p: ProfileView): string | null {
+  if (p.full_name.trim() === '') return 'What is your full name?';
+  if (p.email.trim() === '' || p.phone.trim() === '') return 'What email address and phone number should go on your resumes?';
+  if (p.location.trim() === '') return 'Where are you based? A city and state is enough.';
+  if (p.headline.trim() === '') return 'What is your current or target job title? It goes in one line under your name.';
+  if (p.experience.length === 0) return 'Tell me about your most recent job: the title, the company, when you started and ended, and a few things you did there.';
+  if (p.education.length === 0) return 'Where did you study? Give me the school, the degree and the year.';
+  if (p.skills.length === 0) return 'Which skills, tools and languages do you know best?';
+  if (p.summary.trim() === '') return 'Want a short summary at the top of your resume? Tell me what you are best at and I will write it.';
+  if (p.links.length === 0) return 'Do you have a LinkedIn, GitHub or portfolio link to add?';
+  return null;
+}
+
+/** The first thing the chat says on the Profile page. */
+export function profileOpening(p: ProfileView): string {
+  const next = profileGaps(p);
+  if (next === null) return 'Your profile looks complete. Tell me anything you want to add or change, and I will update the form. Nothing is saved until you choose Save profile.';
+  return `I will help you fill in your profile by chatting. I fill in the form as we go, and nothing is saved until you choose Save profile. ${next}`;
+}
