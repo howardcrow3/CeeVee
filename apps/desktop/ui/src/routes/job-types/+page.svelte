@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { commands, type CategoryLine } from '$lib/bindings';
   import { blankForm, describeCategory, edited, formFrom, newCategory, type JobTypeForm } from '$lib/categories';
   import { jobTypeFormFrom, jobTypeValues, type FormUpdate } from '$lib/formchat';
@@ -7,6 +7,8 @@
   import EmptyState from '$lib/components/EmptyState.svelte';
   import { handoff, takeHandoff } from '$lib/formchat-handoff.svelte';
   import FormChat from '$lib/components/FormChat.svelte';
+  import SaveStatus from '$lib/components/SaveStatus.svelte';
+  import { Autosave } from '$lib/autosave.svelte';
 
   let items = $state<CategoryLine[]>([]);
   let loaded = $state(false);
@@ -54,6 +56,8 @@
     open = c.id;
     removing = null;
     form = formFrom(c);
+    savedForm = JSON.stringify(form);
+    autosave.reset();
     filled = [];
   }
 
@@ -67,13 +71,10 @@
     filled = filled.filter((k) => k !== key);
   }
 
+  /** A new job type is created with the button. One that already exists saves itself as it is edited. */
   async function save() {
     error = '';
-    const current = open;
-    const r =
-      current === 'new'
-        ? await commands.createCategory(newCategory(form))
-        : await commands.updateCategory(edited(items.find((c) => c.id === current)!, form));
+    const r = await commands.createCategory(newCategory(form));
     if (r.status !== 'ok') {
       error = r.error;
       return;
@@ -81,6 +82,31 @@
     open = null;
     filled = [];
     await load();
+  }
+
+  async function saveEdit(): Promise<string | null> {
+    const id = open;
+    const old = items.find((c) => c.id === id);
+    if (typeof id !== 'number' || !old) return null;
+    const r = await commands.updateCategory(edited(old, form));
+    if (r.status !== 'ok') return r.error;
+    items = items.map((c) => (c.id === id ? r.data : c));
+    savedForm = JSON.stringify(form);
+    filled = [];
+    return null;
+  }
+
+  const autosave = new Autosave(saveEdit);
+  let savedForm = $state('');
+  $effect(() => {
+    const snap = JSON.stringify(form);
+    if (typeof open === 'number' && snap !== savedForm && form.name.trim() !== '') untrack(() => autosave.touch());
+  });
+
+  async function closeEdit() {
+    await autosave.flush();
+    autosave.reset();
+    open = null;
   }
 
   async function remove(c: CategoryLine) {
@@ -110,15 +136,21 @@
       <div class="line" class:filled={filled.includes('remote_only')}><Toggle bind:checked={form.remote_only} label="Only remote jobs" onchange={() => touched('remote_only')} /><span>Only remote jobs</span></div>
       <label class:filled={filled.includes('min_pay')}>Lowest yearly pay<input placeholder="For example 120k" bind:value={form.min_pay} oninput={() => touched('min_pay')} /></label>
       <div class="row">
-        <button onclick={save} disabled={form.name.trim() === ''} title={form.name.trim() === '' ? 'Give the job type a name first' : ''}>{saveLabel}</button>
-        <button class="ghost" onclick={() => (open = null)}>Cancel</button>
+        {#if open === 'new'}
+          <button onclick={save} disabled={form.name.trim() === ''} title={form.name.trim() === '' ? 'Give the job type a name first' : ''}>{saveLabel}</button>
+          <button class="ghost" onclick={() => (open = null)}>Cancel</button>
+        {:else}
+          <button onclick={closeEdit} title="Your changes are already saved">Done</button>
+          <SaveStatus save={autosave} />
+          {#if form.name.trim() === ''}<span class="note" role="status">Give the job type a name to save changes.</span>{/if}
+        {/if}
       </div>
     </section>
     <FormChat
       form="job_type"
       values={() => jobTypeValues(form)}
       onfill={fromChat}
-      intro="Describe the job you want, such as: product manager jobs in Denver or remote, at least 120k. I fill in the form. Nothing is saved until you choose {saveLabel}."
+      intro="Describe the job you want, such as: product manager jobs in Denver or remote, at least 120k. I fill in the form. {open === 'new' ? `Nothing is saved until you choose ${saveLabel}.` : 'Changes save themselves.'}"
       placeholder="Describe the job you want"
       chips={['Product manager jobs in Denver or remote, at least 120k']}
       remember={false}
