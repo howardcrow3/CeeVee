@@ -234,3 +234,13 @@ fn board_commands_are_counted_features() {
         Some(("ceevee.boards.view", Signal::Opened))
     );
 }
+
+#[test]
+fn internal_marker_marks_our_machine() {
+    let dir = std::env::temp_dir().join(format!("ht-internal-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    assert!(!our_machine_in(&dir));
+    std::fs::write(dir.join(INTERNAL_MARKER), b"").unwrap();
+    assert!(our_machine_in(&dir));
+    std::fs::remove_dir_all(&dir).unwrap();
+}
