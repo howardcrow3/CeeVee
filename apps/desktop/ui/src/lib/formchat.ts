@@ -1,4 +1,5 @@
 import { commands } from './bindings';
+import { stripThink } from './chat';
 import { payNumber, splitList, type JobTypeForm } from './categories';
 
 /** One line of the talk beside a form. */
@@ -12,7 +13,7 @@ export async function askForm(form: string, values: Record<string, unknown>, his
   try {
     const r = await commands.formChat(form, JSON.stringify(values), history, message);
     if (r.status !== 'ok') return { error: r.error };
-    return { reply: r.data.reply, values: JSON.parse(r.data.values_json), changed: r.data.changed, notes: r.data.notes };
+    return { reply: stripThink(r.data.reply), values: JSON.parse(r.data.values_json), changed: r.data.changed, notes: r.data.notes };
   } catch (e) {
     return { error: `Running outside the desktop app: ${String(e)}` };
   }
@@ -83,3 +84,8 @@ export function addJobFormFrom(values: Record<string, unknown>, now: AddJobForm)
   const text = (k: keyof AddJobForm) => (typeof values[k] === 'string' ? (values[k] as string) : now[k]);
   return { url: text('url'), company: text('company'), title: text('title'), location: text('location'), pay: text('pay') };
 }
+
+/** Talk kept for a form while the person visits other pages, so the chat is still there when they return. */
+const kept = new Map<string, FormTurn[]>();
+export const keptTurns = (form: string): FormTurn[] => kept.get(form) ?? [];
+export const keepTurns = (form: string, turns: FormTurn[]) => void kept.set(form, turns);

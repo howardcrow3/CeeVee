@@ -271,7 +271,7 @@
       Import from spreadsheet
       <input type="file" accept=".csv,text/csv" bind:files={importFiles} onchange={importList} disabled={importing} hidden />
     </label>
-    <button class="ghost" onclick={exportList} disabled={apps.length === 0}>Export CSV</button>
+    <button class="ghost" onclick={exportList} disabled={apps.length === 0} title={apps.length === 0 ? 'Add an application first' : ''}>Export CSV</button>
     <button onclick={() => (adding = !adding)}>{adding ? 'Cancel' : 'Add application'}</button>
   </div>
 </header>
@@ -305,6 +305,8 @@
       onfill={fromChat}
       intro="Tell me about it, such as: I applied to Acme as a product manager last week. I fill in the form. Nothing is added until you choose Add application."
       placeholder="Describe the application"
+      chips={['I applied to Acme as a product manager last week']}
+      remember={false}
       {start} />
   </div>
 {/if}

@@ -1,0 +1,88 @@
+/** Starting states for the usability tests. Each one is a full set of canned answers for the Tauri commands. */
+import type { Fixtures } from './playwright-mock';
+
+export type Persona = 'fresh' | 'componentsPresent' | 'signedOut' | 'signedIn' | 'licensed' | 'trialExpired';
+
+const TERMS = '2026-11-15';
+
+const job = (id: number, title: string, company: string) => ({
+  id, title, company, location: 'Remote', state: 'new', score: 82, url: `https://example.com/jobs/${id}`, known: 2,
+  fit: 'strong', why: 'Matches your job type and skills.', source: 'Greenhouse job board', found: '2026-12-14T10:00:00Z', watching: true
+});
+
+const application = (id: number, title: string, company: string, status: string) => ({
+  id, title, company, url: null, status, applied_at: '2026-12-10', interview_at: '', deadline: '', follow_up_on: '',
+  excitement: 3, origin: 'manual', review: 'confirmed', last_activity: '2026-12-12T10:00:00Z'
+});
+
+export function fixtures(persona: Persona): { fixtures: Fixtures; storage: Record<string, string> } {
+  const installed = persona !== 'fresh';
+  const signedIn = persona === 'signedIn' || persona === 'licensed';
+  const licensed = persona === 'licensed';
+  const expired = persona === 'trialExpired';
+  const populated = signedIn || expired;
+  const f: Fixtures = {
+    app_info: { name: 'CeeVee', version: '0.2.3', schema_version: 37 },
+    license_status: licensed
+      ? { state: 'licensed', days_left: null, ends_at: null, key_hint: '…ABCD', seats: 2, read_only: false, note: null }
+      : expired
+        ? { state: 'expired', days_left: 0, ends_at: '2026-12-01', key_hint: null, seats: null, read_only: true, note: null }
+        : { state: 'trial', days_left: 12, ends_at: '2026-12-27', key_hint: null, seats: null, read_only: false, note: null },
+    pending_update: null,
+    diagnostics: { version: '0.2.3', system: 'test', log_dir: '/tmp/logs', last_crash: null },
+    analytics_status: { consent: 'granted', available: true },
+    ai_settings: {
+      settings: { engine: 'local', consented: false, hide_contact: false, cloud_features: [], chosen: false },
+      features: [{ feature: 'chat', label: 'Chat', sends: 'Your messages', credits: 2, per: 'message' }],
+      status: { plan: null, credits: null, out_until: null, no_plan: false, last: null, last_chat: null },
+      licensed
+    },
+    ai_check: { ok: true, message: '' },
+    ai_status: { plan: null, credits: null, out_until: null, no_plan: false, last: null, last_chat: null },
+    model_status: { ram_gb: 16, id: 'local', name: 'Local model', size_mb: 5000, installed },
+    model_progress: { running: false, downloaded_mb: 0, total_mb: 5000, error: '' },
+    start_model_download: null,
+    cancel_model_download: null,
+    backup_status: { settings: { frequency: 'weekly', weekday: 0, dayOfMonth: 1, hour: 2, minute: 0, folder: null, keep: 5 }, lastAttempt: null, lastSuccess: null, lastBytes: null, lastError: null, nextRun: null, folder: '/tmp/backups', cloudService: null, backups: [] },
+    feedback_available: true,
+    feedback_email: 'help@example.com',
+    google_available: true,
+    list_mail_accounts: signedIn ? [{ id: 1, provider: 'google', address: 'person@example.com', last_synced_at: '2026-12-14T09:00:00Z' }] : [],
+    list_inbox: [],
+    list_application_choices: [],
+    list_found_jobs: [],
+    sync_mail: null,
+    unread_mail_count: 0,
+    extension_status: { running: true, connected: 0, pending_id: '', pending_browser: '', last_seen_secs: null, store_url: 'https://example.com/store' },
+    mcp_status: { enabled: true, running: true, url: 'http://127.0.0.1:3333/mcp', token: 'tok', claude_code_command: 'claude mcp add ceevee', claude_desktop_config: '{}' },
+    list_categories: populated ? [{ id: 1, name: 'Product design', titles: ['Product Designer'], keywords: [], locations: [], remote_ok: true, avoid: [], min_pay: 0, remote_only: false, active: true }] : [],
+    list_jobs: populated ? [job(1, 'Senior Product Designer', 'Acme'), job(2, 'Design Lead', 'Globex')] : [],
+    refresh_found_jobs: null,
+    list_job_type_matches: populated ? [{ job: 1, job_type: 1 }] : [],
+    list_applications: populated ? [application(1, 'Product Designer', 'Initech', 'applied'), application(2, 'UX Researcher', 'Hooli', 'interview')] : [],
+    list_proposals: [],
+    pending_approval_count: 0,
+    list_companies: populated ? [{ id: 1, name: 'Acme', board: 'Greenhouse', note: null, capture_url: null, capture_system: null }] : [],
+    list_job_boards: [],
+    get_starter_feed: true,
+    get_profile_view: populated
+      ? { full_name: 'Pat Example', headline: 'Product designer', email: 'person@example.com', phone: '', location: 'Remote', summary: 'Designer.', links: [], experience: [], education: [], skills: ['Figma'] }
+      : { full_name: '', headline: '', email: '', phone: '', location: '', summary: '', links: [], experience: [], education: [], skills: [] },
+    profile_usage: [],
+    list_documents: populated ? [{ id: 1, kind: 'resume', title: 'Base resume', for_job: false }] : [],
+    network_progress: { goal: 5, this_week: 0, asked: 0, replied: 0, referred: 0, moves: [] },
+    list_meetings: [],
+    list_people: [],
+    people_due: [],
+    chat_history_load: { id: 1, turns: [] },
+    chat_history_add: null,
+    chat_history_new: null,
+    chat_history_clear: null,
+    open_info_page: null,
+    open_license_page: null
+  };
+  const storage: Record<string, string> = {};
+  // A fresh install has not accepted the terms; everyone else has.
+  if (persona !== 'fresh') storage['ceevee.termsAccepted'] = TERMS;
+  return { fixtures: f, storage };
+}

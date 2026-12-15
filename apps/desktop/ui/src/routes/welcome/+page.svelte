@@ -44,6 +44,7 @@
     jobtype: hasJobType,
     resume: resumeSaved
   });
+  const lockReason = 'Accept the license terms in step 1 to unlock this step';
   const steps = $derived(stepStates(done));
   const stateOf = (id: StepId) => steps.find((s) => s.id === id)?.state ?? 'todo';
   // Without an activated license the cloud can't answer, so the local download stays on offer.
@@ -161,11 +162,11 @@
       </ul>
       <p class="note"><button type="button" class="ghost" onclick={readTerms}>Read the full terms</button></p>
       <label class="agree"><input type="checkbox" bind:checked={agreed} /> I have read and accept the license terms</label>
-      <div class="row"><button onclick={accept} disabled={!agreed}>Accept and continue</button></div>
+      <div class="row"><button onclick={accept} disabled={!agreed} title={agreed ? '' : 'Tick the box to say you accept the terms'}>Accept and continue</button></div>
     {/if}
   </li>
 
-  <li class="step" data-state={stateOf('model')} inert={!termsDone}>
+  <li class="step" data-state={stateOf('model')} inert={!termsDone} data-reason={termsDone ? undefined : lockReason}>
     <header><span class="num">{done.model ? '✓' : '2'}</span><h2>Choose where CeeVee writes and scores</h2></header>
     <p>CeeVee tailors your resume to each job, drafts cover letters and scores how well a listing fits you. Choose where that happens.</p>
     <AiChoice setup />
@@ -196,7 +197,7 @@
     {/if}
   </li>
 
-  <li class="step" data-state={stateOf('gmail')} inert={!termsDone}>
+  <li class="step" data-state={stateOf('gmail')} inert={!termsDone} data-reason={termsDone ? undefined : lockReason}>
     <header><span class="num">{done.gmail ? '✓' : '3'}</span><h2>Sign in with Gmail</h2></header>
     <p>CeeVee reads your recent mail for recruiter and employer messages, and fills in the jobs you are already working on. Read-only: it never sends, changes or deletes anything.</p>
     <GoogleSignIn onchange={onSignedIn} />
@@ -227,14 +228,14 @@
     {#if scanError}<p role="alert">{scanError}</p>{/if}
   </li>
 
-  <li class="step" data-state={stateOf('jobtype')} inert={!termsDone}>
+  <li class="step" data-state={stateOf('jobtype')} inert={!termsDone} data-reason={termsDone ? undefined : lockReason}>
     <header><span class="num">{done.jobtype ? '✓' : '4'}</span><h2>Add a job type</h2></header>
     <p>A job type says what you are looking for, such as a role and level. CeeVee searches for it and alerts you to new jobs.</p>
     <div class="row"><a class="button" href={resolve('/job-types')}>{done.jobtype ? 'Review job types' : 'Add a job type'}</a></div>
     <p class="note">Your setup stays here; come back to <a href={resolve('/welcome')}>setup</a> any time.</p>
   </li>
 
-  <li class="step" data-state={stateOf('resume')} inert={!termsDone}>
+  <li class="step" data-state={stateOf('resume')} inert={!termsDone} data-reason={termsDone ? undefined : lockReason}>
     <header><span class="num">{done.resume ? '✓' : '5'}</span><h2>Add your resume</h2></header>
     <p>Upload it and CeeVee shows what it found, you pick what goes into your profile, then the AI gives you feedback on it.</p>
     {#if !cloud && !componentsDone}<p class="note" role="status">Reading your resume needs the additional components from step 2. They are still installing; watch the download button at the top right, then come back here.</p>{/if}
@@ -242,7 +243,7 @@
     {#if done.resume}<div class="row"><a class="button" href={resolve('/profile')}>Review your profile</a><span class="note">Everything CeeVee read is on your Profile page. Check it and fix anything that is off.</span></div>{/if}
   </li>
 
-  <li class="step" data-state={extConnected ? 'done' : 'todo'} inert={!termsDone}>
+  <li class="step" data-state={extConnected ? 'done' : 'todo'} inert={!termsDone} data-reason={termsDone ? undefined : lockReason}>
     <header><span class="num">{extConnected ? '✓' : '6'}</span><h2>Add the Chrome extension <span class="note">(optional)</span></h2></header>
     <p>Fill in job applications in your own browser with one click. Works in Chrome, Edge and Brave.</p>
     {#if extSkipped && !extConnected}

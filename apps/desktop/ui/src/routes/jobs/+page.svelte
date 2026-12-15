@@ -292,7 +292,7 @@
       <label class:filled={addFilled.includes('url')}>Link to the job posting
         <span class="row">
           <input type="url" placeholder="https://" bind:value={addForm.url} required oninput={() => (addFilled = addFilled.filter((k) => k !== 'url'))} onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); readLink(); } }} />
-          <button type="button" class="ghost" disabled={reading || addForm.url.trim() === ''} aria-busy={reading} onclick={readLink}>{reading ? 'Reading…' : 'Read link'}</button>
+          <button type="button" class="ghost" disabled={reading || addForm.url.trim() === ''} title={addForm.url.trim() === '' ? 'Paste a link first' : ''} aria-busy={reading} onclick={readLink}>{reading ? 'Reading…' : 'Read link'}</button>
         </span>
       </label>
       {#if readNote}<p class="note" role="status">{readNote}</p>{/if}
@@ -308,7 +308,9 @@
       values={() => addJobValues(addForm)}
       onfill={fromChat}
       intro="Paste a link to a job and I read the posting and fill in the form. You can correct anything here or by telling me. Nothing is added until you choose Add job."
-      placeholder="Paste a link or describe the job"/>
+      placeholder="Paste a link or describe the job"
+      chips={['Paste a job link']}
+      remember={false} />
   </div>
 {/if}
 {#if startNotes.length > 0}<ul class="notes" role="status">{#each startNotes as n (n)}<li>{n}</li>{/each}</ul>{/if}

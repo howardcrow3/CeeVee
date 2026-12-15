@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { resolve } from '$app/paths';
   import { commands, type ProfileEntryView, type ProfileUse, type ProfileView } from '$lib/bindings';
-  import { blankEntry, blankProfile, chatEntryValues, entryForm, entryFrom, joinNames, profileFrom, profileValues, sectionInfo, splitNames, usedBy, type EntryKind, type SectionId } from '$lib/profile';
+  import { blankEntry, blankProfile, chatEntryValues, entryForm, entryFrom, joinNames, profileFrom, profileGaps, profileOpening, profileValues, sectionInfo, splitNames, usedBy, type EntryKind, type SectionId } from '$lib/profile';
   import type { FormUpdate } from '$lib/formchat';
   import { handoff, takeHandoff } from '$lib/formchat-handoff.svelte';
   import FormChat from '$lib/components/FormChat.svelte';
@@ -80,6 +80,8 @@
     message = '';
   }
 
+  const current = (): ProfileView => ({ ...p, skills: splitNames(skillsText), links: splitNames(linksText.replace(/\n/g, ',')) });
+
   function fromChat(u: FormUpdate) {
     p = profileFrom(u.values, p);
     skillsText = joinNames(p.skills);
@@ -154,7 +156,7 @@
             </label>
           {/if}
           <div class="row">
-            <button onclick={keepDraft} disabled={draft.entry.title.trim() === ''}>{draft.index === null ? 'Add to the list' : 'Keep the change'}</button>
+            <button onclick={keepDraft} disabled={draft.entry.title.trim() === ''} title={draft.entry.title.trim() === '' ? 'Add a title first' : ''}>{draft.index === null ? 'Add to the list' : 'Keep the change'}</button>
             <button class="ghost" onclick={() => (draft = null)}>Cancel</button>
           </div>
         </div>
@@ -164,7 +166,9 @@
           onfill={(u) => draft && (draft.entry = entryFrom(u.values, draft.entry))}
           intro={kind === 'job' ? 'Tell me about the job, such as: I was a senior analyst at Northfield from March 2021 to June 2024, and I built the weekly dashboards.' : 'Tell me about the school, such as: B.S. in industrial engineering from Ohio State, 2018.'}
           placeholder="Describe it"
-          start={draft.start} />
+          start={draft.start}
+          remember={false}
+          compact />
       </div>
     </div>
   {/if}
@@ -200,7 +204,7 @@
   <span class="label">Profile</span>
   <div class="row">
     {#if dirty}<span class="note" role="status">Unsaved changes</span>{/if}
-    <button onclick={save} disabled={!dirty || saving} aria-busy={saving}>{saving ? 'Saving…' : 'Save profile'}</button>
+    <button onclick={save} disabled={!dirty || saving} aria-busy={saving} title={!dirty ? 'No changes to save yet' : ''}>{saving ? 'Saving…' : 'Save profile'}</button>
   </div>
 </header>
 <p class="note lede">This is the one place your details live. Every resume and cover letter is written from it, so a change here reaches your documents. Fill it in below, tell the chat, or start from a resume you already have.</p>
@@ -258,8 +262,10 @@
       form="profile"
       values={() => profileValues({ ...p, skills: splitNames(skillsText), links: splitNames(linksText.replace(/\n/g, ',')) })}
       onfill={fromChat}
-      intro="Tell me about yourself, such as: my phone is 614-555-0100, I am a senior data analyst in Dayton, and I know SQL and Python. I fill in the form. Nothing is saved until you choose Save profile."
-      placeholder="Tell me what to add or change"
+      opening={() => profileOpening(p)}
+      followUp={() => profileGaps(current())}
+      chips={['My phone is 614-555-0100', 'I know SQL and Python', 'I am a senior data analyst in Dayton']}
+      placeholder="Type your answer, or tell me what to change"
       {start} />
   </div>
 </div>

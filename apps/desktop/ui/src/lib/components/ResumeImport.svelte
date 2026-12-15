@@ -122,7 +122,7 @@
     <details>
       <summary>Or paste the text</summary>
       <textarea aria-label="Resume text" rows="8" bind:value={text}></textarea>
-      <div class="row"><button class="ghost" onclick={read} disabled={reading || text.trim() === ''} aria-busy={reading}>{reading ? 'Reading…' : 'Read my resume'}</button></div>
+      <div class="row"><button class="ghost" onclick={read} disabled={reading || text.trim() === ''} aria-busy={reading} title={text.trim() === '' ? 'Paste your resume first' : ''}>{reading ? 'Reading…' : 'Read my resume'}</button></div>
     </details>
   {/if}
   {#if reading}<Busy bar>Reading your resume…</Busy>{/if}

@@ -252,7 +252,7 @@
             </div>
             <div class="row2">
               <input aria-label="Change the draft" placeholder="Ask for a change, for example make it shorter" bind:value={change} />
-              <button class="ghost" onclick={chatChange} disabled={busy || change.trim() === ''}>Change</button>
+              <button class="ghost" onclick={chatChange} disabled={busy || change.trim() === ''} title={change.trim() === '' ? 'Say what to change first' : ''}>Change</button>
             </div>
             <p class="note">CeeVee never sends mail for you. Copy the reply into your mail app when it is right.</p>
           {:else}

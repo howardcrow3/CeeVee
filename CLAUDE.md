@@ -19,6 +19,13 @@ When you add or change a Tauri command (an entry in `collect_commands!` in
 
 Entries whose reason starts with "TODO tool" are the backlog of tools still to build.
 
+## Every screen must be usable, and tested
+
+CI job `ui-usability` (Playwright, `apps/desktop/ui/e2e`) walks every page, the setup wizard and the overlays
+in each starting state, and fails on a control that is dead without a reason, covered by an overlay, unnamed, or
+a menu that will not close. When you add or change a screen, dialog, wizard step or command, update the specs and
+`e2e/fixtures.ts` (see "UI usability tests" in `docs/TESTING.md`). Any disabled button gets a `title` saying why.
+
 ## Keep Howard's Claude board current
 
 Howard tracks every Claude session on a kanban board: the claude.ai artifact "Claude board"
