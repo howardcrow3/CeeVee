@@ -57,6 +57,8 @@ What every screen has to satisfy (`usability.ts`, `expectUsable`):
 
 Starting states covered (`fixtures.ts`): fresh install (terms not accepted), components already installed by another Turtlebox app, signed out, signed in, licensed, trial expired. Overlays (account menu, every Settings tab, feedback dialog) must open, pass the audit, and close on Escape, outside click and Close. The setup wizard has its own spec (`wizard.spec.ts`): the terms are on screen, locked steps say why, accepting unlocks every step.
 
+**Forms save themselves.** Editing an existing record has no Save button: use `Autosave` (`lib/autosave.svelte.ts`) with `<SaveStatus>`, which saves about 0.8 s after the last change, shows Saving… / Saved, and on failure keeps the change and offers Try again. Creating a new record keeps an explicit button. Dates are month and year only (`MonthPicker`). A new form must have a spec like the profile ones in `flows.spec.ts` (edit, wait for `[data-state=saved]`, check the command was called).
+
 **Rule for new work:** a new screen, dialog, wizard step or Tauri command is not done until
 1. its route is in `pages.spec.ts` (or its overlay in `overlays.spec.ts`),
 2. `fixtures.ts` has canned answers for every command it calls, in each persona where the answer differs,
