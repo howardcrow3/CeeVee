@@ -36,6 +36,25 @@ const BOARD_METHODS: &[&str] = &["direct", "feed", "email_alert", "extension", "
 const MAX_BOARDS: usize = 60;
 pub const USAGE_URL: &str = "https://feedback.turtlebox.studio/v1/usage";
 
+/// Our own computers (the High Turtle team's) send no usage statistics, so they don't show up as installs on the
+/// funnel dashboard. A computer is ours when the file `.turtlebox-internal` exists in the user's home folder
+/// (macOS/Linux: `touch ~/.turtlebox-internal`; Windows PowerShell: `New-Item $HOME\.turtlebox-internal`).
+/// The same marker works for Backer, CeeVee and Golden.
+pub const INTERNAL_MARKER: &str = ".turtlebox-internal";
+
+/// True on a computer marked as ours (see [`INTERNAL_MARKER`]).
+pub fn our_machine() -> bool {
+    let home = std::env::var_os("HOME")
+        .filter(|v| !v.is_empty())
+        .or_else(|| std::env::var_os("USERPROFILE").filter(|v| !v.is_empty()));
+    home.map(|h| our_machine_in(std::path::Path::new(&h))).unwrap_or(false)
+}
+
+/// [`our_machine`] for a given home folder.
+pub fn our_machine_in(home: &std::path::Path) -> bool {
+    home.join(INTERNAL_MARKER).exists()
+}
+
 /// Whether the person has accepted the terms at first run (they cover the usage statistics). Nothing is
 /// sent before that.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -535,6 +554,10 @@ impl Analytics {
     /// Sends today's summary if none was sent today. Never fails the caller.
     pub async fn send_if_due(&self, facts: &Facts) {
         let today = today_utc();
+        // Our own computers send nothing (our_machine, ~/.turtlebox-internal).
+        if our_machine() {
+            return;
+        }
         let Some(st) = self.snapshot() else { return };
         if !st.due(&today) {
             return;
