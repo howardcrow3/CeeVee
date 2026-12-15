@@ -94,7 +94,7 @@
   {#if name.trim() && !isLink(name)}
     <label>Careers link, if CeeVee cannot find it by name (optional)<input placeholder="https://" bind:value={link} /></label>
   {/if}
-  <div class="row"><button onclick={add} disabled={busy || name.trim() === ''}>{busy ? 'Looking for its job board…' : 'Watch company'}</button></div>
+  <div class="row"><button onclick={add} disabled={busy || name.trim() === ''} title={name.trim() === '' ? 'Type a company name first' : ''}>{busy ? 'Looking for its job board…' : 'Watch company'}</button></div>
 </section>
 {#if message}<p role="status">{message}</p>{/if}
 {#if error}<p role="alert">{error}</p>{/if}
@@ -113,7 +113,7 @@
           {#if !c.board && pasteFor === c.id}
             <form class="paste" onsubmit={(e) => { e.preventDefault(); useLink(c); }}>
               <input aria-label="Careers link for {c.name}" placeholder="Careers page, such as https://acme.com/careers" bind:value={pasted} />
-              <button disabled={fixing === c.id || pasted.trim() === ''}>{fixing === c.id ? 'Checking…' : 'Use link'}</button>
+              <button disabled={fixing === c.id || pasted.trim() === ''} title={pasted.trim() === '' ? 'Paste a careers link first' : ''}>{fixing === c.id ? 'Checking…' : 'Use link'}</button>
               <button type="button" class="ghost" onclick={() => (pasteFor = null)}>Cancel</button>
             </form>
           {/if}

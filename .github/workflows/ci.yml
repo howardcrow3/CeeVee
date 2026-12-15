@@ -13,6 +13,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+
+  # Walks every screen and the setup wizard in a real browser with the backend mocked, in each starting state
+  # (fresh install, components already present, signed out, signed in, licensed, trial expired). Fails when a
+  # control is dead without saying why, is covered by something, or a menu or dialog will not close.
+  # Make this check required on main (Settings, Branches).
+  ui-usability:
+    name: ui-usability
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/desktop/pnpm-lock.yaml
+      - name: Install UI dependencies
+        working-directory: apps/desktop
+        run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        working-directory: apps/desktop/ui
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Usability tests
+        working-directory: apps/desktop/ui
+        run: pnpm e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: usability-report
+          path: apps/desktop/ui/test-results
+          if-no-files-found: ignore
   build:
     name: build-test (${{ matrix.name }})
     runs-on: ${{ matrix.os }}

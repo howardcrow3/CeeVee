@@ -42,3 +42,23 @@ Data lives in `~/Library/Application Support/studio.turtlebox.ceevee`. Delete th
 Test builds (`test-build.yml`) number themselves by the count of commits on the branch, so the number only goes up. The number and short commit appear in the download name (`CeeVee_0.1.0_build57_abc1234_aarch64.dmg`), the artifact name, Settings > About, and crash reports. Tagged releases show just the version. The same commit built twice gets the same number, because it is the same code.
 
 Both workflows compile in the license public key (`CEEVEE_LICENSE_PUBKEY`). A build without it says "License checks are not available in this build" and cannot activate a key.
+
+## UI usability tests (every screen, every PR)
+
+`apps/desktop/ui/e2e` runs the real UI in Chromium with the Tauri backend mocked (`playwright-mock.ts` answers each command from `fixtures.ts`). CI job **ui-usability** runs it on every pull request, and it must pass before merge (make it a required check on `main`).
+
+Run it locally: `cd apps/desktop/ui && pnpm exec playwright install chromium && pnpm e2e`. With a Chromium already on the machine, set `CEEVEE_E2E_CHROMIUM=/path/to/chromium`.
+
+What every screen has to satisfy (`usability.ts`, `expectUsable`):
+- A visible control that is disabled, or inside an `inert` section, says why: a `title`, `aria-describedby` or `data-reason` on it or an ancestor (or `aria-busy` while it works). A button that is silently dead fails the test.
+- Every enabled control actually receives a click: the element at its centre is the control, not an overlay.
+- Every control has a readable name, and a target of at least 12 px.
+- The page throws no script error, and calls no command that `fixtures.ts` does not know.
+
+Starting states covered (`fixtures.ts`): fresh install (terms not accepted), components already installed by another Turtlebox app, signed out, signed in, licensed, trial expired. Overlays (account menu, every Settings tab, feedback dialog) must open, pass the audit, and close on Escape, outside click and Close. The setup wizard has its own spec (`wizard.spec.ts`): the terms are on screen, locked steps say why, accepting unlocks every step.
+
+**Rule for new work:** a new screen, dialog, wizard step or Tauri command is not done until
+1. its route is in `pages.spec.ts` (or its overlay in `overlays.spec.ts`),
+2. `fixtures.ts` has canned answers for every command it calls, in each persona where the answer differs,
+3. its main flow has a test in `flows.spec.ts` (fill, click, and see the command called), and
+4. every control that can be disabled has a `title` that says what to do.

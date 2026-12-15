@@ -249,7 +249,7 @@
       Import from spreadsheet
       <input type="file" accept=".csv,text/csv" bind:files={importFiles} onchange={importList} disabled={importing} hidden />
     </label>
-    <button class="ghost" onclick={exportList} disabled={apps.length === 0}>Export CSV</button>
+    <button class="ghost" onclick={exportList} disabled={apps.length === 0} title={apps.length === 0 ? 'Add an application first' : ''}>Export CSV</button>
     <button onclick={() => (adding = !adding)}>{adding ? 'Cancel' : 'Add application'}</button>
   </div>
 </header>

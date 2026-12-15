@@ -113,7 +113,7 @@
       create one in their security settings.
     </p>
     <div class="row">
-      <button onclick={connect} disabled={busy || !looksLikeAddress(address) || host.trim() === '' || password === ''} aria-busy={busy}>
+      <button onclick={connect} disabled={busy || !looksLikeAddress(address) || host.trim() === '' || password === ''} aria-busy={busy} title={!looksLikeAddress(address) ? 'Enter your email address first' : host.trim() === '' ? 'Enter the mail server first' : password === '' ? 'Enter your password first' : ''}>
         {busy ? 'Checking the sign-in…' : 'Connect email'}
       </button>
     </div>

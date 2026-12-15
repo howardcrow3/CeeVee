@@ -185,7 +185,7 @@
     <span class="note">{contextChip(context)}. Conversations are saved on this computer.</span>
     {#if turns.length > 0}<button type="button" class="engine" title="Start a new conversation. This one stays saved." onclick={newChat} disabled={thinking}>New chat</button>{/if}
     <button type="button" class="engine" title="Change where AI runs" onclick={() => openSettings('ai')}><span class="dot" class:on={cloudChat}></span>{engineLabel(settings)}</button>
-    <button onclick={() => send(draft)} disabled={thinking || draft.trim() === ''} aria-busy={thinking}>Send</button>
+    <button onclick={() => send(draft)} disabled={thinking || draft.trim() === ''} aria-busy={thinking} title={thinking ? 'CeeVee is answering' : draft.trim() === '' ? 'Type a message first' : ''}>Send</button>
   </div>
 </div>
 {#if !(cloudChat && ai.view?.licensed) && md.model && !md.model.installed}

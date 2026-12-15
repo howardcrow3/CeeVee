@@ -43,7 +43,7 @@
       <p><span class="dot on"></span>The additional components are installed.</p>
       <div class="row">
         <input aria-label="Ask the model" placeholder="Ask it something to try it out" bind:value={ask} />
-        <button onclick={tryModel} disabled={asking || ask.trim() === ''} aria-busy={asking}>{asking ? 'Thinking…' : 'Ask'}</button>
+        <button onclick={tryModel} disabled={asking || ask.trim() === ''} title={ask.trim() === '' ? 'Type a question first' : ''} aria-busy={asking}>{asking ? 'Thinking…' : 'Ask'}</button>
       </div>
       {#if answer}<p role="status">{answer}</p>{/if}
     {:else if item && item.state !== 'done'}
