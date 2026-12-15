@@ -4,7 +4,7 @@
   import { commands, type FoundJob, type MailAccountLine } from '$lib/bindings';
   import { googleAccount, foundTitle, foundStatusWord } from '$lib/inbox';
   import { stepStates, progressWord, companiesOf, foundCelebration, markOnboardingFinished, type StepId } from '$lib/onboarding';
-  import { chatPane, toggleChatPane } from '$lib/chat-ui.svelte';
+  import { chatPane, toggleChatPane, openChatOnce } from '$lib/chat-ui.svelte';
   import { modelDownload as md } from '$lib/downloads.svelte';
   import { sizeText } from '$lib/models';
   import AiChoice from '$lib/components/AiChoice.svelte';
@@ -32,7 +32,6 @@
   let scanError = $state('');
 
   // Step 2 payoff
-  let chatOn = $state(false);
 
   // The components download in the background, so the step counts as done once they are installing.
   const componentsOnTheWay = $derived(!!md.model?.installed || !!md.progress?.running);
@@ -122,8 +121,13 @@
 
   function turnOnChat() {
     if (!chatPane.open) toggleChatPane();
-    chatOn = true;
   }
+
+  // Chat switches itself on as soon as the cloud is chosen or the local components are installed.
+  const aiReady = $derived(termsDone && done.model && (cloud || componentsDone));
+  $effect(() => {
+    if (aiReady) openChatOnce();
+  });
 
   function finish() {
     markOnboardingFinished();
@@ -133,6 +137,7 @@
     loadAi();
     void loadJobTypes();
     if (termsDone) void startComponents();
+    else document.getElementById('terms-step')?.scrollIntoView({ block: 'start' });
     await loadAccounts();
     if (done.gmail) await loadFound();
   });
@@ -142,8 +147,11 @@
 <h1>Get CeeVee working for you</h1>
 <p class="note">A few quick steps. Each one gives you something back right away. {progressWord(done)}.</p>
 
+{#if !termsDone}
+  <p class="lock" role="status">The steps below unlock once you accept the license terms in step 1.</p>
+{/if}
 <ol class="steps">
-  <li class="step" data-state={stateOf('terms')}>
+  <li class="step" data-state={stateOf('terms')} id="terms-step">
     <header><span class="num">{done.terms ? '✓' : '1'}</span><h2>Review the license terms</h2></header>
     {#if done.terms}
       <p class="note">You accepted the terms. You can read them any time from About in Settings.</p>
@@ -173,14 +181,16 @@
         <div class="row"><button onclick={(e) => md.start(e.currentTarget)}>Install components ({sizeText(md.model.size_mb)})</button></div>
       {/if}
     {/if}
-    {#if done.model}
+    {#if done.model && termsDone}
       <div class="payoff" role="status">
         <strong>🎉 {cloud ? 'Turtle AI cloud is on.' : componentsDone ? 'The local AI is ready.' : 'The local AI is on its way.'}</strong>
-        {#if chatOn || chatPane.open}
-          <p>Chat is on. Open any page and ask CeeVee about your jobs and applications.</p>
+        {#if aiReady}
+          <p><strong>Chat is ready.</strong> Ask CeeVee about your jobs and applications from any page.</p>
+          {#if !chatPane.open}
+            <div class="row"><button onclick={turnOnChat}>Open chat</button></div>
+          {/if}
         {:else}
-          <p>Switch on the chat window to talk to it from any page.</p>
-          <div class="row"><button onclick={turnOnChat}>Turn on chat</button></div>
+          <p>Chat will be ready as soon as the install finishes.</p>
         {/if}
       </div>
     {/if}
@@ -258,6 +268,8 @@
   .steps { display: flex; flex-direction: column; gap: 16px; max-width: 760px; padding: 0; list-style: none; }
   .step { display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--line); border-radius: var(--r-md); padding: 16px; background: var(--surface); }
   .step[data-state='todo'] { opacity: 0.6; }
+  .step[inert] { opacity: 0.45; }
+  .lock { max-width: 760px; margin: 0; padding: 10px 14px; border: 1px solid var(--border-control); border-radius: var(--r-md); background: var(--selected); }
   .step[data-state='current'] { border-color: var(--border-control); }
   header { display: flex; align-items: center; gap: 10px; }
   header h2 { margin: 0; }
