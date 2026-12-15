@@ -159,3 +159,17 @@ describe('applications page helpers', () => {
     expect(statusTone('rejected')).toBe('ended');
   });
 });
+
+describe('application detail helpers', () => {
+  it('writes a full date with its weekday', async () => {
+    const { fullDateText } = await import('./applications');
+    expect(fullDateText('2026-12-03T10:00:00Z')).toBe('Thu 3 Dec 2026');
+    expect(fullDateText('')).toBe('');
+    expect(fullDateText('nope')).toBe('');
+  });
+  it('describes a history step', async () => {
+    const { stepText } = await import('./applications');
+    expect(stepText({ from: null, to: 'draft', cause: 'manual' })).toBe('Started as Draft, by you');
+    expect(stepText({ from: 'sent', to: 'interview', cause: 'email' })).toBe('Applied → Interview, from an email');
+  });
+});

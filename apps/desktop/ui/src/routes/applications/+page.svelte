@@ -2,11 +2,12 @@
   import { resolve } from '$app/paths';
   import { onMount } from 'svelte';
   import { commands, type ApplicationLine, type ProposalLine } from '$lib/bindings';
-  import { agoText, appliedText, applicationName, boardColumns, cardTitle, columnHint, dropStatus, hasNoRole, importedText, isDue, needsConfirm, needsYou, nextStep, sourceText, starsText, statusTone, statuses } from '$lib/applications';
+  import { agoText, appliedText, applicationName, boardColumns, cardTitle, columnHint, dropStatus, hasNoRole, importedText, isDue, needsConfirm, needsYou, nextStep, isControlClick, sourceText, starsText, statusTone, statuses } from '$lib/applications';
   import { actionWords } from '$lib/approvals';
   import FormChat from '$lib/components/FormChat.svelte';
   import { applicationFormFrom, applicationValues, type FormUpdate } from '$lib/formchat';
   import { handoff, takeHandoff } from '$lib/formchat-handoff.svelte';
+  import ApplicationDetail from '$lib/components/ApplicationDetail.svelte';
   import ChatLayout from '$lib/components/ChatLayout.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
 
@@ -207,12 +208,33 @@
     await load();
   }
 
+  /** The application whose full details are open in the modal. */
+  let openId = $state<number | null>(null);
+  const openApp = $derived(apps.find((a) => a.id === openId) ?? null);
+  function openCard(e: MouseEvent, a: ApplicationLine) {
+    if (!isControlClick(e.target)) openId = a.id;
+  }
+
+  /** Close any open card menu when a click lands outside it, or on Escape. */
+  function closeMenus(e: MouseEvent) {
+    // eslint-disable-next-line no-undef
+    const inside = (e.target as Element | null)?.closest?.('details.menu');
+     
+    for (const d of document.querySelectorAll('details.menu[open]')) if (d !== inside) d.removeAttribute('open');
+  }
+   
+  function menuKey(e: KeyboardEvent) {
+     
+    if (e.key === 'Escape') for (const d of document.querySelectorAll('details.menu[open]')) d.removeAttribute('open');
+  }
+
   /** Close the card's menu after choosing something from it. */
   // eslint-disable-next-line no-undef
   function closeMenu(e: Event) {
     (e.currentTarget as HTMLElement).closest('details')?.removeAttribute('open');
   }
 </script>
+<svelte:window onclick={closeMenus} onkeydown={menuKey} />
 {#snippet menu(a: ApplicationLine)}
   <details class="menu">
     <summary aria-label={`More for ${applicationName(a)}`}>⋯</summary>
@@ -319,12 +341,13 @@
         {#if c.total === 0}<p class="hint">{columnHint(c.key)}</p>{/if}
         <ul class="cards">
           {#each c.cards as a (a.id)}
-            <li class={`tone-${statusTone(a.status)}`} draggable="true" class:drag={dragging?.id === a.id} ondragstart={() => (dragging = a)} ondragend={() => { dragging = null; over = null; }}>
+            <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+            <li class={`tone-${statusTone(a.status)}`} draggable="true" class:drag={dragging?.id === a.id} ondragstart={() => (dragging = a)} ondragend={() => { dragging = null; over = null; }} onclick={(e) => openCard(e, a)}>
               {#if needsConfirm(a)}
                 <span class="found">Found in your email. Is this right?</span>
               {/if}
               <div class="top">
-                <b class:unknown={hasNoRole(a)}>{cardTitle(a)}</b>
+                <button class="titlebtn" onclick={() => (openId = a.id)} aria-label={`Details of ${applicationName(a)}`}><b class:unknown={hasNoRole(a)}>{cardTitle(a)}</b></button>
                 {@render menu(a)}
               </div>
               <span class="note">{a.company ?? 'Company not listed'}</span>
@@ -355,9 +378,9 @@
       </thead>
       <tbody>
         {#each flat as a (a.id)}
-          <tr class={`tone-${statusTone(a.status)}`}>
+          <tr class={`tone-${statusTone(a.status)} openable`} onclick={(e) => openCard(e, a)}>
             <td>
-              <b class:unknown={hasNoRole(a)}>{cardTitle(a)}</b>
+              <button class="titlebtn" onclick={() => (openId = a.id)} aria-label={`Details of ${applicationName(a)}`}><b class:unknown={hasNoRole(a)}>{cardTitle(a)}</b></button>
               {#if editing === a.id}{@render titleEdit(a)}{/if}
               {#if needsConfirm(a)}
                 <div class="row">
@@ -400,6 +423,9 @@
 {#if waiting.length === 0 && apps.length === 0 && !error && !adding}
   <EmptyState title="No applications yet"><p>Applications you start appear here with their status. Press Add application to track one you applied to elsewhere, or <a href={resolve('/inbox')}>sign in with Gmail</a> and CeeVee finds the ones already in your mail.</p></EmptyState>
 {/if}
+{#if openApp}
+  <ApplicationDetail app={openApp} {today} onclose={() => (openId = null)} onchanged={load} />
+{/if}
 </ChatLayout>
 
 <style>
@@ -423,6 +449,7 @@
   .col.empty { background: transparent; border-style: dashed; }
   .hint { margin: 0; font-size: 11.5px; color: var(--muted); }
   .top { display: flex; justify-content: space-between; gap: 6px; align-items: flex-start; }
+  .titlebtn { background: none; border: 0; padding: 0; height: auto; text-align: left; cursor: pointer; font: inherit; }
   .unknown { color: var(--muted); font-style: italic; }
   .found { font-size: 11.5px; color: var(--ink); background: var(--accent-soft); border-radius: var(--r-sm); padding: 2px 6px; }
   .next { font-size: 12.5px; color: var(--body); }
@@ -456,7 +483,8 @@
   .cards li { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-sm); padding: 8px; display: flex; flex-direction: column; gap: 4px; }
   .cards select { width: 100%; }
   .col.over { outline: 2px dashed var(--focus-ring); outline-offset: -2px; }
-  .cards li[draggable='true'] { cursor: grab; }
+  .cards li[draggable='true'] { cursor: pointer; }
+  tr.openable { cursor: pointer; }
   .cards li.drag { opacity: 0.5; }
   .more { width: 100%; margin-top: 6px; }
   .waiting { border: 1px solid var(--line); border-radius: var(--r-md); padding: 8px; background: var(--surface); }

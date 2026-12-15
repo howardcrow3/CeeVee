@@ -134,6 +134,9 @@
  "commands::intro_paths": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
  },
+ "commands::application_detail": {
+  "tool": "get_application"
+ },
  "commands::list_applications": {
   "tool": "list_applications"
  },

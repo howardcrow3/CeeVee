@@ -251,6 +251,7 @@ export const commands = {
 	setApplicationPlan: (id: number, deadline: string, followUpOn: string, excitement: number) => typedError<null, string>(__TAURI_INVOKE("set_application_plan", { id, deadline, followUpOn, excitement })),
 	/**  Correct the job title of an application, for example one CeeVee read wrongly from an email. */
 	setApplicationTitle: (id: number, title: string) => typedError<null, string>(__TAURI_INVOKE("set_application_title", { id, title })),
+	applicationDetail: (id: number) => typedError<ApplicationDetail, string>(__TAURI_INVOKE("application_detail", { id })),
 	/**
 	 *  Five likely interview questions for a job, from the posting and your profile, using the local
 	 *  model.
@@ -471,6 +472,48 @@ export type AppInfo = {
 export type ApplicationChoice = {
 	id: number,
 	name: string,
+};
+
+/**  Everything behind an application card: its status history and the emails linked to it. */
+export type ApplicationDetail = ApplicationDetail_Serialize | ApplicationDetail_Deserialize;
+
+/**  Everything behind an application card: its status history and the emails linked to it. */
+export type ApplicationDetail_Deserialize = {
+	created_at: string,
+	history: StatusStep_Deserialize[],
+	emails: ApplicationEmail_Deserialize[],
+};
+
+/**  Everything behind an application card: its status history and the emails linked to it. */
+export type ApplicationDetail_Serialize = {
+	created_at: string,
+	history: StatusStep_Serialize[],
+	emails: ApplicationEmail_Serialize[],
+};
+
+/**  An email linked to an application. */
+export type ApplicationEmail = ApplicationEmail_Serialize | ApplicationEmail_Deserialize;
+
+/**  An email linked to an application. */
+export type ApplicationEmail_Deserialize = {
+	subject: string,
+	from: string,
+	received_at?: string | null,
+	summary?: string | null,
+	excerpt: string,
+	/**  Opens the conversation in Gmail; none for other mail providers. */
+	open_url?: string | null,
+};
+
+/**  An email linked to an application. */
+export type ApplicationEmail_Serialize = {
+	subject: string,
+	from: string,
+	received_at: string | null,
+	summary: string | null,
+	excerpt: string,
+	/**  Opens the conversation in Gmail; none for other mail providers. */
+	open_url: string | null,
 };
 
 export type ApplicationLine = ApplicationLine_Serialize | ApplicationLine_Deserialize;
@@ -1482,6 +1525,27 @@ export type StartResult_Serialize = {
 	prepared: PrepareResult_Serialize | null,
 	/**  Why the form was not opened, when it was not. */
 	prepare_error: string | null,
+};
+
+/**  One step in an application's status history. */
+export type StatusStep = StatusStep_Serialize | StatusStep_Deserialize;
+
+/**  One step in an application's status history. */
+export type StatusStep_Deserialize = {
+	from?: string | null,
+	to: string,
+	/**  `manual`, `email`, `autofill` or `agent`. */
+	cause: string,
+	at: string,
+};
+
+/**  One step in an application's status history. */
+export type StatusStep_Serialize = {
+	from: string | null,
+	to: string,
+	/**  `manual`, `email`, `autofill` or `agent`. */
+	cause: string,
+	at: string,
 };
 
 export type SyncLine = {

@@ -41,7 +41,7 @@ pub fn list() -> Vec<Value> {
         }),
         json!({
             "name": "get_application",
-            "description": "One application with its status history.",
+            "description": "One application with its status history and the emails linked to it (subject, sender, date and summary).",
             "inputSchema": { "type": "object", "properties": { "id": { "type": "integer" } }, "required": ["id"] },
             "annotations": { "readOnlyHint": true }
         }),
@@ -197,7 +197,14 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
             let id = int(args, "id")?;
             let app = tracking::get(db, id).await.map_err(e)?;
             let history = tracking::history(db, id).await.map_err(e)?;
-            Ok(json!({ "application": app, "history": history }))
+            // Subject, sender, date and summary only: message bodies stay in the app.
+            let emails: Vec<Value> = tracking::emails(db, id)
+                .await
+                .map_err(e)?
+                .into_iter()
+                .map(|m| json!({ "subject": m.subject, "from": m.from, "received_at": m.received_at, "summary": m.summary }))
+                .collect();
+            Ok(json!({ "application": app, "history": history, "emails": emails }))
         }
         "list_companies" => to_json(&companies::list(db).await.map_err(e)?),
         "list_job_boards" => to_json(&ceevee_search::boards::followed(db).await.map_err(e)?),
