@@ -1519,6 +1519,77 @@ async fn application_line(
     }
 }
 
+/// One step in an application's status history.
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct StatusStep {
+    pub from: Option<String>,
+    pub to: String,
+    /// `manual`, `email`, `autofill` or `agent`.
+    pub cause: String,
+    pub at: String,
+}
+
+/// An email linked to an application.
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct ApplicationEmail {
+    pub subject: String,
+    pub from: String,
+    pub received_at: Option<String>,
+    pub summary: Option<String>,
+    pub excerpt: String,
+    /// Opens the conversation in Gmail; none for other mail providers.
+    pub open_url: Option<String>,
+}
+
+/// Everything behind an application card: its status history and the emails linked to it.
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct ApplicationDetail {
+    pub created_at: String,
+    pub history: Vec<StatusStep>,
+    pub emails: Vec<ApplicationEmail>,
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn application_detail(
+    db: tauri::State<'_, ceevee_db::Db>,
+    id: u32,
+) -> Result<ApplicationDetail, String> {
+    let id = i64::from(id);
+    let app = ceevee_search::tracking::get(&db, id)
+        .await
+        .map_err(|e| e.to_string())?;
+    let history = ceevee_search::tracking::history(&db, id)
+        .await
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .map(|h| StatusStep {
+            from: h.from.map(|s| s.as_str().to_string()),
+            to: h.to.as_str().to_string(),
+            cause: h.cause,
+            at: h.at,
+        })
+        .collect();
+    let emails = ceevee_search::tracking::emails(&db, id)
+        .await
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .map(|m| ApplicationEmail {
+            subject: m.subject,
+            from: m.from,
+            received_at: m.received_at,
+            summary: m.summary,
+            excerpt: m.excerpt,
+            open_url: m.open_url,
+        })
+        .collect();
+    Ok(ApplicationDetail {
+        created_at: app.created_at,
+        history,
+        emails,
+    })
+}
+
 /// Correct the job title of an application, for example one CeeVee read wrongly from an email.
 #[tauri::command]
 #[specta::specta]

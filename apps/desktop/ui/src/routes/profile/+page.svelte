@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { resolve } from '$app/paths';
   import { commands, type ProfileEntryView, type ProfileUse, type ProfileView } from '$lib/bindings';
-  import { blankEntry, blankProfile, chatEntryValues, entryForm, entryFrom, isEmpty, joinNames, profileFrom, profileGaps, profileOpening, profileValues, sectionInfo, splitNames, usedBy, type EntryKind, type SectionId } from '$lib/profile';
+  import { blankEntry, blankProfile, chatEntryValues, entryForm, entryFrom, joinNames, profileFrom, profileGaps, profileOpening, profileValues, sectionInfo, splitNames, usedBy, type EntryKind, type SectionId } from '$lib/profile';
   import type { FormUpdate } from '$lib/formchat';
   import { handoff, takeHandoff } from '$lib/formchat-handoff.svelte';
   import FormChat from '$lib/components/FormChat.svelte';
@@ -17,7 +17,7 @@
   let saving = $state(false);
   let filled = $state<string[]>([]);
   let start = $state('');
-  let showImport = $state(false);
+  let showImport = $state(true);
   // The text boxes for lists, kept as text while typing.
   let skillsText = $state('');
   let linksText = $state('');
@@ -37,7 +37,6 @@
       const r = await commands.getProfileView();
       if (r.status === 'ok') {
         show(r.data);
-        showImport = isEmpty(r.data);
       } else error = r.error;
       const u = await commands.profileUsage();
       if (u.status === 'ok') usage = u.data;

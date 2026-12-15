@@ -50,6 +50,11 @@ export function fixtures(persona: Persona): { fixtures: Fixtures; storage: Recor
     list_mail_accounts: signedIn ? [{ id: 1, provider: 'google', address: 'person@example.com', last_synced_at: '2026-12-14T09:00:00Z' }] : [],
     list_inbox: [],
     list_application_choices: [],
+    application_detail: {
+      created_at: '2026-12-01T09:00:00Z',
+      history: [{ from: null, to: 'draft', cause: 'manual', at: '2026-12-01T09:00:00Z' }],
+      emails: [{ subject: 'Thanks for applying', from: 'Initech HR <hr@initech.example>', received_at: '2026-12-02T09:00:00Z', summary: 'They got it.', excerpt: 'We got it.', open_url: 'https://mail.google.com/mail/?authuser=x#all/t1' }]
+    },
     list_found_jobs: [],
     sync_mail: null,
     unread_mail_count: 0,
