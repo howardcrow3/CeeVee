@@ -278,6 +278,7 @@
   <span class="spacer"></span>
   <button onclick={search} disabled={searching || (loaded && types.length === 0)} aria-busy={searching} title={loaded && types.length === 0 ? 'Add a job type first' : ''}>{searching ? 'Searching…' : 'Search now'}</button>
   <button class="ghost" onclick={() => (adding = !adding)}>{adding ? 'Cancel' : 'Add job'}</button>
+  <a class="btn" href={resolve('/jobs/import')}>Import spreadsheet</a>
 {/snippet}
 
 {#if loaded && types.length === 0 && jobs.length > 0}

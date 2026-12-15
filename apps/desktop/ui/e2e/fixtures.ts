@@ -69,6 +69,15 @@ export function fixtures(persona: Persona): { fixtures: Fixtures; storage: Recor
     pending_approval_count: 0,
     list_companies: populated ? [{ id: 1, name: 'Acme', board: 'Greenhouse', note: null, capture_url: null, capture_system: null }] : [],
     list_job_boards: [],
+    sheet_view: null,
+    sheet_open: null,
+    sheet_check: null,
+    sheet_cancel: null,
+    sheet_close: null,
+    sheet_companies: [],
+    sheet_add: { added: 0, existing: 0, blocked: 0, no_link: 0, message: 'Added 0 jobs.' },
+    sheet_watch: [],
+    sheet_set_columns: null,
     get_starter_feed: true,
     get_profile_view: populated
       ? { full_name: 'Pat Example', headline: 'Product designer', email: 'person@example.com', phone: '', location: 'Remote', summary: 'Designer.', links: [], experience: [], education: [], skills: ['Figma'] }
