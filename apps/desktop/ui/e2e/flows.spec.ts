@@ -27,7 +27,7 @@ test('companies: Watch company needs a name and says so', async ({ page }) => {
 test('licence: a trial-expired person is told why the app is read-only and can reach Buy', async ({ page }) => {
   await openApp(page, '/jobs', 'trialExpired');
   await page.locator('button.trigger').click();
-  await expect(page.getByRole('menu', { name: 'Account' }).getByRole('button', { name: 'Buy CeeVee' })).toBeVisible();
+  await expect(page.getByRole('menu', { name: 'Account' }).getByRole('button', { name: 'Buy', exact: true })).toBeVisible();
 });
 
 test('profile: no Save button; typing saves itself and says so', async ({ page }, info) => {
