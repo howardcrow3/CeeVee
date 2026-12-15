@@ -176,9 +176,9 @@
 <span class="label">Documents</span>
 <p class="lead">Everything CeeVee writes for your job search, with every earlier version. {tabBlurb(tab)}</p>
 {#if error}<p role="alert">{error}</p>{/if}
-<nav class="tabs" aria-label="Document type">
+<nav class="seg" aria-label="Document type">
   {#each docTabs as t (t.id)}
-    <button class="ghost tab" class:cur={tab === t.id} aria-pressed={tab === t.id} onclick={() => chooseTab(t.id)}>
+    <button class:on={tab === t.id} aria-pressed={tab === t.id} onclick={() => chooseTab(t.id)}>
       {t.label} <span class="count">{shelf(docs, t.id).mine.length + shelf(docs, t.id).perJob.length}</span>
     </button>
   {/each}
@@ -299,9 +299,7 @@
 
 <style>
   .lead { margin: 8px 0 16px; max-width: 70ch; color: var(--body); }
-  .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-  .tab { text-transform: none; letter-spacing: 0; font-size: 14px; }
-  .tab.cur { border-color: var(--accent); }
+  .seg { align-self: flex-start; margin-bottom: 12px; }
   .count { color: var(--muted); font-size: 12px; margin-left: 4px; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
