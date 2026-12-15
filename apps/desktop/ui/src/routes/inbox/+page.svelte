@@ -79,7 +79,7 @@
     }
     message = keep
       ? `Kept ${foundTitle(j)}. It is on your Applications board, and CeeVee now watches ${j.company} for new openings.`
-      : `Dismissed ${foundTitle(j)}. CeeVee will not add it again.`;
+      : `Marked ${foundTitle(j)} as not a job. CeeVee will not add it, or other mail from that sender, again.`;
     await load();
   }
 
@@ -173,7 +173,7 @@
   {#if found.length > 0}
     <section class="found" aria-label="Jobs found in your email">
       <h2>{found.length === 1 ? '1 job found in your email' : `${found.length} jobs found in your email`}</h2>
-      <p class="note">CeeVee added these from messages that looked like job updates or recruiter notes. Keep the ones that are real; dismissed ones are not added again.</p>
+      <p class="note">CeeVee added these from messages that looked like job updates or recruiter notes. Keep the ones that are real; ones you mark "Not a job" are not added again.</p>
       <ul>
         {#each found as j (j.application_id)}
           <li>
@@ -189,7 +189,7 @@
                 <button class="ghost" onclick={() => j.message_id != null && show(j.message_id)}>Read the email</button>
               {/if}
               <button onclick={() => decide(j, true)}>Keep</button>
-              <button class="ghost" onclick={() => decide(j, false)}>Dismiss</button>
+              <button class="ghost" onclick={() => decide(j, false)}>Not a job</button>
             </div>
           </li>
         {/each}
