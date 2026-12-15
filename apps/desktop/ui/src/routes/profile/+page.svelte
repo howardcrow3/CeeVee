@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { resolve } from '$app/paths';
   import { commands, type ProfileEntryView, type ProfileUse, type ProfileView } from '$lib/bindings';
-  import { blankEntry, blankProfile, chatEntryValues, entryForm, entryFrom, isEmpty, joinNames, profileFrom, profileValues, sectionInfo, splitNames, usedBy, type EntryKind, type SectionId } from '$lib/profile';
+  import { blankEntry, blankProfile, chatEntryValues, entryForm, entryFrom, isEmpty, joinNames, profileFrom, profileGaps, profileOpening, profileValues, sectionInfo, splitNames, usedBy, type EntryKind, type SectionId } from '$lib/profile';
   import type { FormUpdate } from '$lib/formchat';
   import { handoff, takeHandoff } from '$lib/formchat-handoff.svelte';
   import FormChat from '$lib/components/FormChat.svelte';
@@ -80,6 +80,8 @@
     draft = null;
     message = '';
   }
+
+  const current = (): ProfileView => ({ ...p, skills: splitNames(skillsText), links: splitNames(linksText.replace(/\n/g, ',')) });
 
   function fromChat(u: FormUpdate) {
     p = profileFrom(u.values, p);
@@ -165,7 +167,9 @@
           onfill={(u) => draft && (draft.entry = entryFrom(u.values, draft.entry))}
           intro={kind === 'job' ? 'Tell me about the job, such as: I was a senior analyst at Northfield from March 2021 to June 2024, and I built the weekly dashboards.' : 'Tell me about the school, such as: B.S. in industrial engineering from Ohio State, 2018.'}
           placeholder="Describe it"
-          start={draft.start} />
+          start={draft.start}
+          remember={false}
+          compact />
       </div>
     </div>
   {/if}
@@ -259,8 +263,10 @@
       form="profile"
       values={() => profileValues({ ...p, skills: splitNames(skillsText), links: splitNames(linksText.replace(/\n/g, ',')) })}
       onfill={fromChat}
-      intro="Tell me about yourself, such as: my phone is 614-555-0100, I am a senior data analyst in Dayton, and I know SQL and Python. I fill in the form. Nothing is saved until you choose Save profile."
-      placeholder="Tell me what to add or change"
+      opening={() => profileOpening(p)}
+      followUp={() => profileGaps(current())}
+      chips={['My phone is 614-555-0100', 'I know SQL and Python', 'I am a senior data analyst in Dayton']}
+      placeholder="Type your answer, or tell me what to change"
       {start} />
   </div>
 </div>

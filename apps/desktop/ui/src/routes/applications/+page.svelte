@@ -283,6 +283,8 @@
       onfill={fromChat}
       intro="Tell me about it, such as: I applied to Acme as a product manager last week. I fill in the form. Nothing is added until you choose Add application."
       placeholder="Describe the application"
+      chips={['I applied to Acme as a product manager last week']}
+      remember={false}
       {start} />
   </div>
 {/if}

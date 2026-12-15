@@ -120,6 +120,8 @@
       onfill={fromChat}
       intro="Describe the job you want, such as: product manager jobs in Denver or remote, at least 120k. I fill in the form. Nothing is saved until you choose {saveLabel}."
       placeholder="Describe the job you want"
+      chips={['Product manager jobs in Denver or remote, at least 120k']}
+      remember={false}
       start={open === 'new' ? start : ''} />
   </div>
 {/snippet}
