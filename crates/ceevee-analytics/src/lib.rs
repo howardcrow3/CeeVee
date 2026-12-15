@@ -47,7 +47,8 @@ pub fn our_machine() -> bool {
     let home = std::env::var_os("HOME")
         .filter(|v| !v.is_empty())
         .or_else(|| std::env::var_os("USERPROFILE").filter(|v| !v.is_empty()));
-    home.map(|h| our_machine_in(std::path::Path::new(&h))).unwrap_or(false)
+    home.map(|h| our_machine_in(std::path::Path::new(&h)))
+        .unwrap_or(false)
 }
 
 /// [`our_machine`] for a given home folder.

@@ -244,4 +244,3 @@ fn internal_marker_marks_our_machine() {
     assert!(our_machine_in(&dir));
     std::fs::remove_dir_all(&dir).unwrap();
 }
-
