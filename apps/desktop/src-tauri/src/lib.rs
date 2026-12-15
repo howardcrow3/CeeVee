@@ -23,6 +23,7 @@ mod notifications;
 mod profile_cmd;
 mod scheduler;
 mod search_task;
+mod sheet_cmd;
 mod tray;
 mod updater;
 
@@ -119,6 +120,15 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             add_job::read_job_link,
             add_job::add_job,
             add_job::start_application,
+            sheet_cmd::sheet_open,
+            sheet_cmd::sheet_view,
+            sheet_cmd::sheet_set_columns,
+            sheet_cmd::sheet_check,
+            sheet_cmd::sheet_cancel,
+            sheet_cmd::sheet_close,
+            sheet_cmd::sheet_add,
+            sheet_cmd::sheet_companies,
+            sheet_cmd::sheet_watch,
             chat_act::chat_act,
             chat_history_cmd::chat_history_load,
             chat_history_cmd::chat_history_add,
@@ -279,6 +289,8 @@ pub fn run() {
             ceevee_agent::builtin::register_all(&mut registry, &db)?;
             apply_tool::register(&mut registry, app.handle(), &db)?;
             add_job::register(&mut registry, app.handle())?;
+            sheet_cmd::register(&mut registry, app.handle())?;
+            app.manage(std::sync::Arc::new(sheet_cmd::SheetState::default()));
             app.manage(registry);
             app.manage(std::sync::Arc::new(models::DownloadState::default()));
             app.manage(std::sync::Arc::new(models::Engine::default()));

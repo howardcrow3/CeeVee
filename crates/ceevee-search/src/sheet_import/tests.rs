@@ -493,3 +493,69 @@ async fn a_long_board_list_is_not_proof_a_job_is_gone() {
     assert!(matches!(out[1].state, LinkState::Expired { .. }));
     assert!(matches!(out[2].state, LinkState::Unchecked { .. }));
 }
+
+#[tokio::test]
+async fn a_session_goes_from_file_to_saved_jobs() {
+    let db = ceevee_db::Db::open_in_memory().await.unwrap();
+    let mut s = Session::open("jobs.xlsx", FIXTURE).unwrap();
+    assert_eq!(s.view().jobs.len(), 5);
+    assert!(
+        s.view().jobs.iter().all(|j| !j.selected),
+        "nothing is picked before the check"
+    );
+    s.refresh_known(&db).await.unwrap();
+    let fetcher = Fake {
+        feeds: HashMap::from([(
+            "https://boards-api.greenhouse.io/v1/boards/acme/jobs?content=true".to_string(),
+            greenhouse(&[(
+                "Director, Product Management",
+                "https://job-boards.greenhouse.io/acme/jobs/1111111",
+                "Remote - US",
+            )]),
+        )]),
+        pages: HashMap::new(),
+    };
+    let cands = s.candidates().to_vec();
+    let done = Session::check(&cands, &s.progress, &db, &fetcher).await;
+    assert!(!s
+        .progress
+        .running
+        .load(std::sync::atomic::Ordering::Relaxed));
+    s.set_checked(done);
+    let v = s.view();
+    let picked: Vec<usize> = v
+        .jobs
+        .iter()
+        .filter(|j| j.selected)
+        .map(|j| j.index)
+        .collect();
+    // Acme's first job is live; Globex and Initech could not be checked; one is dead, one has no link.
+    assert_eq!(picked, vec![0, 2, 3]);
+    let c = s.counts();
+    assert_eq!(
+        (c.total, c.live, c.expired, c.unchecked, c.no_link),
+        (5, 1, 1, 2, 1)
+    );
+    let sum = s.add(&db, &picked, &sources::now_iso()).await.unwrap();
+    assert_eq!((sum.added, sum.existing), (3, 0));
+    // Choosing a dead job anyway stores it under its own link; one with no link is skipped.
+    let sum = s.add(&db, &[1, 4], &sources::now_iso()).await.unwrap();
+    assert_eq!((sum.added, sum.no_link), (1, 1));
+    // A second look at the file knows them.
+    s.refresh_known(&db).await.unwrap();
+    assert_eq!(s.view().jobs.iter().filter(|j| j.known).count(), 4);
+    assert_eq!(s.view().jobs.iter().filter(|j| j.selected).count(), 0);
+}
+
+#[test]
+fn a_wrong_guess_can_be_fixed_by_choosing_columns() {
+    let mut s = Session::open("x.csv", b"Name,What,Link\nAcme,Analyst,https://x.test/1\n").unwrap();
+    assert!(!s.mapping().complete());
+    let mut m = s.mapping().clone();
+    m.company = Some(0);
+    m.title = Some(1);
+    s.set_mapping(m);
+    assert_eq!(s.view().jobs.len(), 1);
+    assert_eq!(s.view().headers, vec!["Name", "What", "Link"]);
+    assert!(Session::open("empty.csv", b"Company,Title\n").is_err());
+}

@@ -27,6 +27,8 @@ pub const KIND_APPLICATION_PLAN: &str = "mcp_plan";
 /// Additions and edits to the profile: contact details, skills, jobs and schools.
 pub const KIND_PROFILE_CHANGE: &str = "mcp_profile";
 pub const KIND_WATCH_COMPANY: &str = "mcp_watch_company";
+/// A list of jobs to import: the app checks the links and adds the live ones once approved.
+pub const KIND_IMPORT_JOBS: &str = "mcp_import_jobs";
 
 #[cfg(test)]
 mod tests;

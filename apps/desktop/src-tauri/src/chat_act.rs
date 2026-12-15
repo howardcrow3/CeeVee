@@ -17,7 +17,7 @@ use crate::models::Engine;
 
 const PROMPT: &str = "You are CeeVee, a private assistant that helps one person with their job \
 search. Use the tools to look things up or to add or switch off a kind of job, or to watch a company or stop watching it, or to follow a job site such as Indeed or LinkedIn with boards.add. When the person gives a \
-link to a job posting, add it with jobs.add_from_link; if they also want to apply, then call apply.prepare with the job's id. Do only what the \
+link to a job posting, add it with jobs.add_from_link; if they also want to apply, then call apply.prepare with the job's id. When they have opened a spreadsheet of jobs, look with sheet.status, check the links with sheet.check, and when the check has finished add the live jobs with sheet.add_jobs and watch the companies with sheet.watch_companies, each only if they ask. Do only what the \
 person asked. When you are done, say in one or two plain sentences what you found or did.";
 
 /// What the assistant can use from chat.
@@ -29,6 +29,7 @@ const ALLOW: &[&str] = &[
     "boards.add",
     "jobs.add_from_link",
     "apply.prepare",
+    "sheet.*",
 ];
 
 #[derive(Debug, Clone, Serialize, Type)]
@@ -60,6 +61,9 @@ pub fn describe(tool: &str, args: &serde_json::Value) -> Option<String> {
         "companies.unwatch" => Some("Stopped watching a company".to_string()),
         "boards.add" => Some("Added a job board".to_string()),
         "jobs.add_from_link" => Some("Added a job from a link".to_string()),
+        "sheet.check" => Some("Started checking the links in your spreadsheet".to_string()),
+        "sheet.add_jobs" => Some("Added the jobs from your spreadsheet".to_string()),
+        "sheet.watch_companies" => Some("Watched companies from your spreadsheet".to_string()),
         _ => None,
     }
 }
@@ -76,6 +80,9 @@ pub fn chat_policy() -> Policy {
         "companies.unwatch",
         "boards.add",
         "jobs.add_from_link",
+        "sheet.check",
+        "sheet.add_jobs",
+        "sheet.watch_companies",
     ] {
         p.set_global(action, Mode::Auto);
     }
@@ -170,6 +177,9 @@ mod tests {
             "companies.unwatch",
             "boards.add",
             "jobs.add_from_link",
+            "sheet.check",
+            "sheet.add_jobs",
+            "sheet.watch_companies",
         ] {
             let tool = ToolSpec {
                 name: action,

@@ -353,6 +353,28 @@ async fn new_reads_work_and_job_and_search_requests_only_queue() {
     .await;
     assert_eq!(r["isError"], true);
 
+    // A list of jobs is validated, then waits for approval; nothing is added or fetched.
+    let csv =
+        "Company,Job Title,Link\nAcme,Analyst,https://x.test/1\nGlobex,Planner,https://x.test/2\n";
+    let r = call(mcp.port(), "propose_import_jobs", json!({ "csv": csv })).await;
+    assert_eq!(r["isError"], false, "{r}");
+    call(mcp.port(), "propose_import_jobs", json!({ "csv": csv })).await;
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM proposal WHERE kind = ?")
+        .bind(crate::KIND_IMPORT_JOBS)
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    assert_eq!(n, 1);
+    let jobs: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM posting")
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    assert_eq!(jobs, 0);
+    for bad in ["", "Name,Email\nAda,a@x.test\n"] {
+        let r = call(mcp.port(), "propose_import_jobs", json!({ "csv": bad })).await;
+        assert_eq!(r["isError"], true, "{bad}");
+    }
+
     call(mcp.port(), "propose_run_search", json!({})).await;
     let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM proposal WHERE kind = ?")
         .bind(crate::KIND_RUN_SEARCH)

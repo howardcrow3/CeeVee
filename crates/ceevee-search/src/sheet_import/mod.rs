@@ -5,6 +5,7 @@
 
 mod check;
 mod mapping;
+mod session;
 mod table;
 
 pub use check::{
@@ -12,6 +13,7 @@ pub use check::{
     LinkState,
 };
 pub use mapping::{ai_prompt, from_ai, guess, Mapping};
+pub use session::{Counts, JobView, Progress, Session, View};
 pub use table::{read, read_text, Cell, Table, MAX_ROWS};
 
 use std::collections::{BTreeMap, HashSet};
@@ -199,6 +201,9 @@ pub struct Summary {
     pub existing: usize,
     /// From a company the person blocked.
     pub blocked: usize,
+    /// Chosen, but with no link to store it under.
+    #[serde(default)]
+    pub no_link: usize,
 }
 
 /// Add jobs to CeeVee as saved jobs. `url` is the address to store (the checked one).
