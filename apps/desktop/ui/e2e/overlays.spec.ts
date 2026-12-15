@@ -75,6 +75,22 @@ test('the feedback dialog opens from the account menu and closes on Escape', asy
   await expect(dialog).toHaveCount(0);
 });
 
+test('an application card opens its details, and its menu closes on an outside click', async ({ page }, info) => {
+  const errors = await openApp(page, '/applications', 'signedIn');
+  const menu = page.locator('details.menu').first();
+  await menu.locator('summary').click();
+  await expect(menu).toHaveAttribute('open', '');
+  await page.locator('main').click({ position: { x: 5, y: 5 } });
+  await expect(menu).not.toHaveAttribute('open', '');
+  await page.getByRole('button', { name: /^Details of Product Designer/ }).first().click();
+  const dialog = page.locator('dialog[open]');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('Thanks for applying')).toBeVisible();
+  await expectUsable(page, errors, 'application details', info, 'dialog[open]');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+});
+
 test('every side-nav link goes to its page', async ({ page }) => {
   await openApp(page, '/', 'signedIn');
   const links = page.getByRole('navigation', { name: 'Sections' }).getByRole('link');
