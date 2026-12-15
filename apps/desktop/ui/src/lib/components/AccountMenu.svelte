@@ -3,25 +3,52 @@
   import { onMount } from 'svelte';
   import { applyTheme, loadTheme, saveTheme, type ThemeChoice } from '$lib/theme';
   import { settingsTabs } from '$lib/settings';
-  import { menuLicense, pillText } from '$lib/license';
-  import GoogleSignIn from './GoogleSignIn.svelte';
+  import { pillText, menuLicense } from '$lib/license';
+  import { accountHeader, themeChoices } from '$lib/account-menu';
+  import { googleAccount } from '$lib/inbox';
+  import { commands } from '$lib/bindings';
   import { licenseUi, openBuyPage, refreshLicense } from '$lib/license-ui.svelte';
 
   let { canFeedback = false, onfeedback }: { canFeedback?: boolean; onfeedback?: () => void } = $props();
   let open = $state(false);
   let theme = $state<ThemeChoice>('system');
   let root: HTMLDivElement | undefined = $state();
+  let profileName = $state('');
+  let profileEmail = $state('');
+  let googleAddress = $state<string | undefined>(undefined);
 
   let pill = $derived(pillText(licenseUi.view));
-  let lic = $derived(menuLicense(licenseUi.view));
+  // Buying is one click away once the trial is nearly over or has ended.
+  let showBuy = $derived.by(() => {
+    const l = menuLicense(licenseUi.view);
+    return !!l && l.buy && l.tone !== 'ok';
+  });
+  let head = $derived(accountHeader(profileName, profileEmail, googleAddress));
+
+  async function loadWho() {
+    try {
+      const [p, m] = await Promise.all([commands.getProfileView(), commands.listMailAccounts()]);
+      if (p.status === 'ok') {
+        profileName = p.data.full_name;
+        profileEmail = p.data.email;
+      }
+      if (m.status === 'ok') googleAddress = googleAccount(m.data)?.address;
+    } catch {
+      // The header just shows the generic label.
+    }
+  }
 
   function toggle() {
     open = !open;
-    if (open) void refreshLicense();
+    if (open) {
+      void refreshLicense();
+      void loadWho();
+    }
   }
 
   onMount(() => {
     void refreshLicense();
+    void loadWho();
     theme = loadTheme();
     applyTheme(theme, document.documentElement);
   });
@@ -37,11 +64,6 @@
   function onKey(e: KeyboardEvent) {
     if (e.key === 'Escape') open = false;
   }
-  const themes: { value: ThemeChoice; label: string }[] = [
-    { value: 'system', label: 'System' },
-    { value: 'light', label: 'Light' },
-    { value: 'dark', label: 'Dark' }
-  ];
 </script>
 
 <svelte:window onclick={onWindowClick} onkeydown={onKey} />
@@ -49,37 +71,44 @@
 <div class="account" bind:this={root}>
   {#if open}
     <div class="menu" role="menu" aria-label="Account">
-      {#if lic}
-        <div class="lic {lic.tone}" role="group" aria-label="License">
-          <span class="lt">{lic.title}</span>
-          <span class="ld">{lic.detail}</span>
-          {#if lic.buy}<button class="buy" onclick={() => { open = false; void openBuyPage(); }}>Buy CeeVee</button>{/if}
-        </div>
-      {/if}
-      <div class="google" role="group" aria-label="Google">
-        <GoogleSignIn compact onsettings={() => { open = false; openSettings('accounts'); }} />
+      <div class="head" role="group" aria-label="Signed in as">
+        <span class="avatar" aria-hidden="true">{head.initial}</span>
+        <span class="id">
+          <span class="nm">{head.name}</span>
+          {#if head.email}<span class="em" title={head.email}>{head.email}</span>{/if}
+        </span>
+        {#if pill}<button class="tag {pill.tone}" title="License details" onclick={() => { open = false; openSettings('general'); }}>{pill.text}</button>{/if}
+        {#if showBuy}<button class="buy" onclick={() => { open = false; void openBuyPage(); }}>Buy</button>{/if}
       </div>
-      <div class="grp">Settings</div>
+      <div class="sep"></div>
       {#each settingsTabs as t (t.id)}
         <button role="menuitem" onclick={() => { open = false; openSettings(t.id); }}>{t.label}</button>
       {/each}
-      {#if canFeedback}
-        <div class="sep"></div>
-        <button role="menuitem" onclick={() => { open = false; onfeedback?.(); }}>Send feedback</button>
-      {/if}
       <div class="sep"></div>
-      <div class="row" role="group" aria-label="Theme">
-        <span class="lbl">Theme</span>
-        <div class="seg">
-          {#each themes as t (t.value)}
-            <button class:on={theme === t.value} aria-pressed={theme === t.value} onclick={() => setTheme(t.value)}>{t.label}</button>
+      <div class="bottom">
+        {#if canFeedback}
+          <button class="fb" role="menuitem" onclick={() => { open = false; onfeedback?.(); }}>Send feedback</button>
+        {:else}<span></span>{/if}
+        <div class="seg" role="group" aria-label="Theme">
+          {#each themeChoices as t (t.value)}
+            <button class:on={theme === t.value} aria-pressed={theme === t.value} aria-label={t.label} title={t.label} onclick={() => setTheme(t.value)}>
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                {#if t.value === 'system'}
+                  <rect x="2" y="3" width="12" height="8" rx="1.5" /><path d="M6 14h4M8 11v3" />
+                {:else if t.value === 'light'}
+                  <circle cx="8" cy="8" r="2.6" /><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1" />
+                {:else}
+                  <path d="M13 9.6A5.5 5.5 0 0 1 6.4 3 5.5 5.5 0 1 0 13 9.6z" />
+                {/if}
+              </svg>
+            </button>
           {/each}
         </div>
       </div>
     </div>
   {/if}
   <button class="trigger" aria-haspopup="menu" aria-expanded={open} onclick={toggle}>
-    <span class="avatar" aria-hidden="true">C</span>
+    <span class="avatar" aria-hidden="true">{head.initial}</span>
     <span class="who">
       <span class="n">Account</span>
       {#if pill}<span class="s {pill.tone}">{pill.text}</span>{/if}
@@ -101,22 +130,24 @@
   .s.ended { color: var(--danger); font-weight: 500; }
   .menu { position: absolute; bottom: calc(100% + 6px); left: 0; right: 0; min-width: 220px; max-height: calc(100vh - 80px); overflow-y: auto; background: var(--surface); border: 1px solid var(--line);
     border-radius: var(--r-md); box-shadow: var(--shadow-pop); padding: 4px; display: flex; flex-direction: column; gap: 1px; z-index: 20; }
-  .menu > button { display: block; height: 28px; line-height: 28px; padding: 0 8px; border: 0; background: transparent;
+  .menu > button { display: block; height: 26px; line-height: 26px; padding: 0 8px; border: 0; background: transparent;
     color: var(--body); text-decoration: none; font-size: 13px; text-align: left; border-radius: var(--r-sm); }
   .menu > button:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
-  .lic { margin: 2px 0 4px; padding: 8px 10px; border: 1px solid var(--accent); background: var(--accent-soft); border-radius: var(--r-sm); display: flex; flex-direction: column; gap: 6px; }
-  .lic.ended { border-color: var(--danger); background: transparent; }
-  .lt { font-size: 12px; font-weight: 600; color: var(--ink); }
-  .lic.ended .lt { color: var(--danger); }
-  .ld { font-size: 11.5px; color: var(--body); }
-  .google { padding: 4px 8px 6px; }
-  .grp { font-size: 11px; color: var(--muted); font-weight: 500; padding: 6px 8px 2px; }
-  .buy { border: 0; border-radius: var(--r-sm); font-size: 12px; padding: 0 8px; height: 26px; line-height: 26px; text-align: center; background: var(--ink); color: var(--on-ink); font-weight: 500; }
   .sep { height: 1px; background: var(--line); margin: 4px 0; }
-  .row { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 2px 8px; }
-  .lbl { font-size: 12px; color: var(--muted); }
+  .head { display: flex; align-items: center; gap: 8px; padding: 6px 8px; }
+  .id { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }
+  .nm { font-size: 12.5px; font-weight: 500; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .em { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tag { background: transparent; height: auto; line-height: 1.3; font-size: 10.5px; padding: 1px 6px; border-radius: var(--r-pill); border: 1px solid var(--line); color: var(--body); white-space: nowrap; }
+  .tag.soon { color: var(--ink); border-color: var(--accent); }
+  .tag.ended { color: var(--danger); border-color: var(--danger); }
+  .buy { height: 22px; line-height: 22px; padding: 0 8px; border: 0; border-radius: var(--r-sm); background: var(--ink); color: var(--on-ink); font-size: 11.5px; font-weight: 500; }
+  .bottom { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 0 0; }
+  .menu > button, .bottom .fb { font-size: 12.5px; }
+  .bottom .fb { display: block; height: 26px; line-height: 26px; padding: 0 8px; border: 0; background: transparent; color: var(--body); border-radius: var(--r-sm); }
+  .bottom .fb:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
-  .seg button { height: 22px; padding: 0 8px; border: 0; border-radius: 0; background: transparent; color: var(--body); font-size: 12px; }
+  .seg button { display: grid; place-items: center; width: 26px; height: 22px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--muted); }
   .seg button.on { background: var(--selected); color: var(--ink); }
-  .seg button:hover:not(:disabled):not(.on) { background: var(--hover); }
+  .seg button:hover:not(:disabled):not(.on) { background: var(--hover); color: var(--ink); }
 </style>
