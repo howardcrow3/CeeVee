@@ -2,6 +2,8 @@
   import { onMount } from 'svelte';
   import { commands, type CompanyLine } from '$lib/bindings';
   import { addedMessage, boardLine, captureNote, captureSupported, boardSystems, isLink, needsLookup } from '$lib/companies';
+  import FormChat from '$lib/components/FormChat.svelte';
+  import type { FormUpdate } from '$lib/formchat';
   import AddBoard from '$lib/components/AddBoard.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
   import StarterToggle from '$lib/components/StarterToggle.svelte';
@@ -63,6 +65,11 @@
     await load();
   }
 
+  function fromChat(u: FormUpdate) {
+    if (typeof u.values.name === 'string') name = u.values.name;
+    if (typeof u.values.link === 'string') link = u.values.link;
+  }
+
   async function add() {
     error = message = '';
     busy = true;
@@ -89,6 +96,7 @@
 <header class="head"><span class="label">Companies</span></header>
 <p class="note lede">Job types say what you want. Companies say where to look. CeeVee reads the job board of every company you watch on each search, sorts what it finds against your job types, and marks jobs from these companies Watching. You can also tell CeeVee in chat, such as "watch Stripe and Figma".</p>
 
+<div class="pair">
 <section class="form" aria-label="Watch a company">
   <label>Company name or careers link<input placeholder="For example Stripe, or jobs.lever.co/acme" bind:value={name} onkeydown={(e) => e.key === 'Enter' && name.trim() && add()} /></label>
   {#if name.trim() && !isLink(name)}
@@ -96,6 +104,16 @@
   {/if}
   <div class="row"><button onclick={add} disabled={busy || name.trim() === ''}>{busy ? 'Looking for its job board…' : 'Watch company'}</button></div>
 </section>
+<FormChat
+  form="company"
+  values={() => ({ name: name.trim(), link: link.trim() })}
+  onfill={fromChat}
+  intro="Tell me which company to watch, such as: watch Stripe, or paste a careers link. I fill in the form. Nothing is watched until you choose Watch company."
+  placeholder="Name a company or paste its careers link"
+  chips={['Watch Stripe', 'Watch Figma']}
+  remember={false}
+  compact />
+</div>
 {#if message}<p role="status">{message}</p>{/if}
 {#if error}<p role="alert">{error}</p>{/if}
 
@@ -154,6 +172,8 @@
   .list li.off .text { opacity: 0.6; }
   .text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   b { color: var(--ink); font-weight: 500; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .pair { grid-template-columns: minmax(0, 1fr); } }
   .form { display: flex; flex-direction: column; gap: 8px; max-width: 520px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
   .form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
   .row { display: flex; gap: 8px; }
