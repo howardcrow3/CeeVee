@@ -1142,3 +1142,118 @@ async fn the_company_domain_is_remembered_so_its_next_mail_links_by_sender() {
     assert_eq!(later.application_id, r.application_id);
     assert!(!later.created);
 }
+
+const PODCAST_NOTE: &str = "Hi Howard,\n\nWe would like to schedule an interview with you for the next episode of our podcast. We record Tuesday at 3 pm Pacific. Does that work?\n\nThanks,\nSam, Producer, Orbit Media\n";
+
+#[tokio::test]
+async fn a_podcast_interview_does_not_become_a_job() {
+    let (db, account) = empty_world().await;
+    let mut ctx = Context::load(&db).await.unwrap();
+    for (i, subject) in ["Bill Gates Interview", "PixInsight Interview"]
+        .iter()
+        .enumerate()
+    {
+        let r = process(
+            &db,
+            &mut ctx,
+            None,
+            account,
+            &raw(
+                "booking@orbitmedia.example",
+                subject,
+                PODCAST_NOTE,
+                &format!("p{i}@x"),
+                "",
+            ),
+            NOW,
+        )
+        .await
+        .unwrap();
+        if let Some(r) = r {
+            assert!(!r.created, "{subject}");
+            assert_eq!(r.application_id, None, "{subject}");
+        }
+    }
+    assert!(crate::create::pending(&db).await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn marking_a_job_as_not_a_job_remembers_the_sender() {
+    let (db, account) = empty_world().await;
+    let mut ctx = Context::load(&db).await.unwrap();
+    let r = process(
+        &db,
+        &mut ctx,
+        None,
+        account,
+        &raw(
+            "dana.reed@gmail.com",
+            "Senior Data Engineer opportunity",
+            RECRUITER_NOTE,
+            "n1@x",
+            "",
+        ),
+        NOW,
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    crate::create::dismiss(&db, r.application_id.unwrap())
+        .await
+        .unwrap();
+    // A different job from the same sender is not added either.
+    let other = RECRUITER_NOTE.replace("Senior Data Engineer", "Staff Platform Engineer");
+    let again = process(
+        &db,
+        &mut ctx,
+        None,
+        account,
+        &raw(
+            "dana.reed@gmail.com",
+            "Staff Platform Engineer opportunity",
+            &other,
+            "n2@x",
+            "",
+        ),
+        NOW,
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    assert!(!again.created);
+    assert!(crate::create::pending(&db).await.unwrap().is_empty());
+}
+
+#[test]
+fn job_context_needs_a_job_word_for_interviews() {
+    use crate::label::Kind;
+    let m = |s: &str, b: &str| crate::parse::ParsedMail {
+        message_id: None,
+        references: vec![],
+        from_name: None,
+        from_address: None,
+        reply_to: None,
+        subject: s.into(),
+        sent_at: None,
+        body: b.into(),
+        html: None,
+    };
+    assert!(!crate::create::has_job_context(
+        &m(
+            "PixInsight Interview",
+            "Could I interview you for an episode of my show?"
+        ),
+        Kind::Interview
+    ));
+    assert!(crate::create::has_job_context(
+        &m(
+            "Interview invitation",
+            "For the Data Analyst position, please pick a time."
+        ),
+        Kind::Interview
+    ));
+    assert!(crate::create::has_job_context(
+        &m("Update", "We regret to inform you"),
+        Kind::Rejection
+    ));
+}

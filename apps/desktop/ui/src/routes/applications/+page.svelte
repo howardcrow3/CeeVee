@@ -337,7 +337,7 @@
                 <div class="row">
                   <button onclick={() => keep(a.id)}>Looks right</button>
                   <button class="ghost" onclick={() => startEdit(a)}>Fix</button>
-                  <button class="ghost" onclick={() => remove(a.id)}>Remove</button>
+                  <button class="ghost" onclick={() => remove(a.id)}>Not a job</button>
                 </div>
               {/if}
             </li>
@@ -363,7 +363,7 @@
                 <div class="row">
                   <button onclick={() => keep(a.id)}>Looks right</button>
                   <button class="ghost" onclick={() => startEdit(a)}>Fix</button>
-                  <button class="ghost" onclick={() => remove(a.id)}>Remove</button>
+                  <button class="ghost" onclick={() => remove(a.id)}>Not a job</button>
                 </div>
               {/if}
             </td>

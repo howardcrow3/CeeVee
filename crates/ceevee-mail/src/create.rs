@@ -64,6 +64,89 @@ async fn remember_domain(db: &Db, company_id: i64, company: &str, mail: &ParsedM
     Ok(())
 }
 
+/// Words that tie a message to a job: a position, an application, a recruiter.
+const JOB_WORDS: &[&str] = &[
+    "position",
+    "job",
+    "hiring",
+    "recruit",
+    "candidate",
+    "application",
+    "applied",
+    "resume",
+    "résumé",
+    "cv ",
+    "salary",
+    "compensation",
+    "opening",
+    "talent",
+    "employment",
+    "offer letter",
+    "headcount",
+    "applicant",
+];
+/// Words that mean the "interview" is for a show, an article or a study, not a job.
+const NOT_JOB_WORDS: &[&str] = &[
+    "podcast",
+    "episode",
+    "guest",
+    "my show",
+    "our show",
+    "the show",
+    "livestream",
+    "webinar",
+    "article",
+    "documentary",
+    "magazine",
+    "newsletter",
+    "research study",
+    "radio",
+];
+
+/// An interview or a recruiter-style note only starts a job when the message ties to a job. A
+/// podcast host asking to "schedule an interview" has no position, application or recruiter in it.
+/// Rejections, offers and receipts say enough about themselves and pass.
+pub fn has_job_context(mail: &ParsedMail, kind: crate::label::Kind) -> bool {
+    use crate::label::Kind;
+    if !matches!(kind, Kind::Interview | Kind::Inquiry | Kind::Assessment) {
+        return true;
+    }
+    let text = format!("{} {}", mail.subject, clip(&mail.body, 3000)).to_ascii_lowercase();
+    if JOB_WORDS.iter().any(|w| text.contains(w)) {
+        return true;
+    }
+    // "role" and "career" alone are weak; they count only when nothing says it is not a job.
+    (text.contains("role") || text.contains("career"))
+        && !NOT_JOB_WORDS.iter().any(|w| text.contains(w))
+}
+
+const NOT_JOB_KEY: &str = "mail.not_job_senders";
+
+fn sender_of(mail: &ParsedMail) -> Option<String> {
+    mail.from_address
+        .as_deref()
+        .map(|a| a.trim().to_ascii_lowercase())
+        .filter(|a| !a.is_empty())
+}
+
+async fn not_job_senders(db: &Db) -> Result<Vec<String>> {
+    let v: Option<String> = sqlx::query_scalar("SELECT value FROM setting WHERE key = ?")
+        .bind(NOT_JOB_KEY)
+        .fetch_optional(db.pool())
+        .await
+        .map_err(db_err)?;
+    Ok(v.and_then(|v| serde_json::from_str(&v).ok())
+        .unwrap_or_default())
+}
+
+/// The user said mail from this sender is not about a job.
+async fn sender_is_not_a_job(db: &Db, mail: &ParsedMail) -> Result<bool> {
+    let Some(from) = sender_of(mail) else {
+        return Ok(false);
+    };
+    Ok(not_job_senders(db).await?.contains(&from))
+}
+
 /// Title shown when an email names the company but not the job.
 pub const UNKNOWN_TITLE: &str = "Role not stated in email";
 
@@ -79,6 +162,9 @@ pub async fn from_mail(
     let Some(start) = lab.kind.starts_job_as() else {
         return Ok(None);
     };
+    if !has_job_context(mail, lab.kind) || sender_is_not_a_job(db, mail).await? {
+        return Ok(None);
+    }
     let Some(company) = lab
         .company
         .as_deref()
@@ -240,6 +326,27 @@ pub async fn confirm(db: &Db, id: i64) -> Result<()> {
 /// Inbox, and a later email about the same job does not bring it back.
 pub async fn dismiss(db: &Db, id: i64) -> Result<()> {
     set_review(db, id, "dismissed").await?;
+    // Remember the sender, so mail from them is not turned into another job.
+    let senders: Vec<Option<String>> = sqlx::query_scalar(
+        "SELECT from_addr FROM email_message WHERE application_id = ? AND direction = 'in'",
+    )
+    .bind(id)
+    .fetch_all(db.pool())
+    .await
+    .map_err(db_err)?;
+    let mut list = not_job_senders(db).await?;
+    for s in senders.into_iter().flatten() {
+        let s = s.trim().to_ascii_lowercase();
+        if !s.is_empty() && !list.contains(&s) {
+            list.push(s);
+        }
+    }
+    sqlx::query("INSERT INTO setting (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+        .bind(NOT_JOB_KEY)
+        .bind(serde_json::to_string(&list).unwrap_or_else(|_| "[]".into()))
+        .execute(db.pool())
+        .await
+        .map_err(db_err)?;
     sqlx::query("UPDATE email_message SET application_id = NULL WHERE application_id = ?")
         .bind(id)
         .execute(db.pool())

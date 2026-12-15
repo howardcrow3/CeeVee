@@ -9,7 +9,7 @@ Kinds:
 - "acknowledgement": an automatic or short note that the application was received.
 - "inquiry": a recruiter or employer reaches out about a job the candidate has not applied to yet.
 - "other": about a job search but none of the above.
-- "not_job": not about a job search or job at all (personal mail, shopping, newsletters, bills, ads for something other than a job).
+- "not_job": not about a job search or job at all (personal mail, shopping, newsletters, bills, ads for something other than a job). An "interview" is only about a job when it ties to a position, an application, a recruiter or a hiring company; a podcast, article, show or research interview where the user is the guest or subject is "not_job".
 
 Rules:
 - "summary" is one plain sentence saying what the sender wants or says.

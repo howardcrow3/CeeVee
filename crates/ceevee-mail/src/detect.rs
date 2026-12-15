@@ -88,6 +88,7 @@ const NOISE: &[&str] = &[
     "weekly digest",
     "newsletter",
     "limited time",
+    "podcast",
 ];
 
 /// Parts of a sender name or address that suggest hiring staff. Two points.
