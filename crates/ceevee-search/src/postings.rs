@@ -89,6 +89,36 @@ pub async fn ingest(db: &Db, p: &NewPosting, now: &str) -> Result<Ingest> {
     Ok(Ingest::New(id))
 }
 
+/// Whether a posting with this exact link is stored. Reads only.
+pub async fn url_known(db: &Db, url: &str) -> Result<bool> {
+    Ok(sqlx::query("SELECT 1 FROM posting WHERE url = ?")
+        .bind(url)
+        .fetch_optional(db.pool())
+        .await
+        .map_err(db_err)?
+        .is_some())
+}
+
+/// Whether the company already has a posting with this title and place. Reads only.
+pub async fn company_has(
+    db: &Db,
+    company_id: i64,
+    title: &str,
+    location: Option<&str>,
+) -> Result<bool> {
+    let (title, location) = (words(title), words(location.unwrap_or("")));
+    let rows = sqlx::query("SELECT title, location FROM posting WHERE company_id = ?")
+        .bind(company_id)
+        .fetch_all(db.pool())
+        .await
+        .map_err(db_err)?;
+    Ok(rows.iter().any(|r| {
+        let t: String = r.get("title");
+        let l: Option<String> = r.get("location");
+        words(&t) == title && words(l.as_deref().unwrap_or("")) == location
+    }))
+}
+
 async fn touch(db: &Db, id: i64, now: &str) -> Result<()> {
     sqlx::query("UPDATE posting SET last_seen = ? WHERE id = ?")
         .bind(now)

@@ -15,6 +15,7 @@ pub mod link;
 pub mod postings;
 pub mod record;
 pub mod resolve;
+pub mod sheet_import;
 pub mod sources;
 pub mod starter;
 pub mod tracker_export;
