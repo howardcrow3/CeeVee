@@ -773,6 +773,12 @@ pub async fn list_proposals(
                 )
             } else if p.kind == ceevee_mcp::KIND_WATCH_COMPANY {
                 format!("Watch {}", text("name").unwrap_or_default())
+            } else if p.kind == ceevee_mcp::KIND_IMPORT_JOBS {
+                let n = p.payload["jobs"].as_u64().unwrap_or(0);
+                format!(
+                    "Import {n} {} from a list",
+                    if n == 1 { "job" } else { "jobs" }
+                )
             } else {
                 text("tool").unwrap_or(p.kind.clone())
             };
@@ -826,6 +832,13 @@ pub async fn approve_proposal(
         let name = p.payload["name"].as_str().unwrap_or_default().to_owned();
         let link = p.payload["link"].as_str().map(str::to_owned);
         return add_company(lic, db, name, link).await.map(|_| ());
+    }
+    if p.kind == ceevee_mcp::KIND_IMPORT_JOBS {
+        let p = ceevee_agent::approvals::approve_only(&db, i64::from(id))
+            .await
+            .map_err(|e| e.to_string())?;
+        let csv = p.payload["csv"].as_str().unwrap_or_default().to_owned();
+        return crate::sheet_cmd::import_text(&app, &csv).await.map(|_| ());
     }
     if p.kind == ceevee_mcp::KIND_ADD_JOB || p.kind == ceevee_mcp::KIND_RUN_SEARCH {
         // A request from an outside AI app, carried out here once the person approves it.

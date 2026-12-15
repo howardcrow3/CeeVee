@@ -187,6 +187,23 @@ export const commands = {
 	 *  the form and presses Submit.
 	 */
 	startApplication: (id: number) => typedError<StartResult_Serialize, string>(__TAURI_INVOKE("start_application", { id })),
+	/**  Read a spreadsheet or CSV of job listings. Nothing is saved yet. */
+	sheetOpen: (name: string, bytes: number[]) => typedError<SheetView_Serialize, string>(__TAURI_INVOKE("sheet_open", { name, bytes })),
+	/**  The file being reviewed, or `None` when there is none. */
+	sheetView: () => typedError<SheetView_Serialize | null, string>(__TAURI_INVOKE("sheet_view")),
+	/**  Use other columns when CeeVee guessed wrong. */
+	sheetSetColumns: (columns: SheetColumns_Deserialize) => typedError<SheetView_Serialize, string>(__TAURI_INVOKE("sheet_set_columns", { columns })),
+	sheetCheck: () => typedError<null, string>(__TAURI_INVOKE("sheet_check")),
+	/**  Stop checking. What was checked so far is kept. */
+	sheetCancel: () => typedError<null, string>(__TAURI_INVOKE("sheet_cancel")),
+	/**  Forget the open file. */
+	sheetClose: () => typedError<null, string>(__TAURI_INVOKE("sheet_close")),
+	/**  Add the chosen jobs (their positions in the list) as saved jobs. */
+	sheetAdd: (chosen: number[]) => typedError<SheetAdded, string>(__TAURI_INVOKE("sheet_add", { chosen })),
+	/**  The companies in the file, most jobs first. */
+	sheetCompanies: () => typedError<SheetCompany[], string>(__TAURI_INVOKE("sheet_companies")),
+	/**  Watch these companies (by the names `sheet_companies` gave) and find their job boards. */
+	sheetWatch: (names: string[]) => typedError<SheetWatched[], string>(__TAURI_INVOKE("sheet_watch", { names })),
 	/**  Run one chat message through the agent and return what it said and did. */
 	chatAct: (message: string) => typedError<ChatActResult, string>(__TAURI_INVOKE("chat_act", { message })),
 	/**  The latest conversation, so the chat picks up where it left off. */
@@ -1459,6 +1476,108 @@ export type SearchResult = {
 	new: number,
 	duplicates: number,
 	failures: string[],
+};
+
+export type SheetAdded = {
+	added: number,
+	existing: number,
+	blocked: number,
+	no_link: number,
+	message: string,
+};
+
+export type SheetColumns = SheetColumns_Serialize | SheetColumns_Deserialize;
+
+export type SheetColumns_Deserialize = {
+	header: number,
+	company?: number | null,
+	title?: number | null,
+	location?: number | null,
+	url?: number | null,
+	description?: number | null,
+	about_company?: number | null,
+	pay?: number | null,
+};
+
+export type SheetColumns_Serialize = {
+	header: number,
+	company: number | null,
+	title: number | null,
+	location: number | null,
+	url: number | null,
+	description: number | null,
+	about_company: number | null,
+	pay: number | null,
+};
+
+export type SheetCompany = {
+	name: string,
+	jobs: number,
+	about: string,
+	watched: boolean,
+};
+
+export type SheetJob = {
+	index: number,
+	/**  The row in the file, counting from 1. */
+	row: number,
+	company: string,
+	title: string,
+	location: string,
+	url: string,
+	/**  CeeVee already has this job. */
+	known: boolean,
+	/**  `waiting` before the check, then `live`, `moved`, `repaired`, `expired`, `unchecked` or `no_link`. */
+	status: string,
+	/**  A sentence about the status, or the new link for a repaired one. */
+	note: string,
+	/**  The link that would be saved. */
+	keep_url: string,
+	/**  Whether it is ticked to be added. */
+	selected: boolean,
+};
+
+export type SheetView = SheetView_Serialize | SheetView_Deserialize;
+
+export type SheetView_Deserialize = {
+	name: string,
+	headers: string[],
+	columns: SheetColumns_Deserialize,
+	/**  Company and job title were both found. */
+	columns_ok: boolean,
+	skipped: number,
+	repeated: number,
+	jobs: SheetJob[],
+	checked: boolean,
+	running: boolean,
+	done: number,
+	total: number,
+	/**  One plain sentence about where things stand. */
+	summary: string,
+};
+
+export type SheetView_Serialize = {
+	name: string,
+	headers: string[],
+	columns: SheetColumns_Serialize,
+	/**  Company and job title were both found. */
+	columns_ok: boolean,
+	skipped: number,
+	repeated: number,
+	jobs: SheetJob[],
+	checked: boolean,
+	running: boolean,
+	done: number,
+	total: number,
+	/**  One plain sentence about where things stand. */
+	summary: string,
+};
+
+export type SheetWatched = {
+	name: string,
+	/**  The job board found for it, or empty. */
+	board: string,
+	note: string,
 };
 
 /**  What starting an application did, in plain sentences. */
