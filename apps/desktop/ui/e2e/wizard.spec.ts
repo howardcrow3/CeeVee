@@ -81,3 +81,13 @@ test.describe('setup wizard, terms accepted', () => {
     await expect(page.getByRole('link', { name: /Skip for now|Start in chat/ })).toBeVisible();
   });
 });
+
+test.describe('after an app update', () => {
+  test('terms already accepted are not asked again when the webview storage was emptied', async ({ page }) => {
+    await openApp(page, '/', 'licensed', {}, { 'ceevee.termsAccepted': '' });
+    await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
+    await expect(page).not.toHaveURL(/welcome/);
+    const cmds = (await calls(page)).map((c) => c.cmd);
+    expect(cmds).toContain('terms_accepted_version');
+  });
+});

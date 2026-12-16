@@ -24,6 +24,7 @@ mod profile_cmd;
 mod scheduler;
 mod search_task;
 mod sheet_cmd;
+mod terms_cmd;
 mod tray;
 mod updater;
 
@@ -74,6 +75,8 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             mcp_cmd::mcp_status,
             mcp_cmd::set_mcp_enabled,
             mcp_cmd::reset_mcp_token,
+            terms_cmd::terms_accepted_version,
+            terms_cmd::accept_terms,
             feedback_cmd::feedback_available,
             feedback_cmd::send_feedback,
             feedback_cmd::feedback_email,

@@ -72,6 +72,10 @@ export const commands = {
 	setMcpEnabled: (enabled: boolean) => typedError<McpView, string>(__TAURI_INVOKE("set_mcp_enabled", { enabled })),
 	/**  Make a new secret. Every AI app connected with the old one must be set up again. */
 	resetMcpToken: () => typedError<McpView, string>(__TAURI_INVOKE("reset_mcp_token")),
+	/**  The terms version the person accepted on this computer, if any. */
+	termsAcceptedVersion: () => typedError<string | null, string>(__TAURI_INVOKE("terms_accepted_version")),
+	/**  Remember that the person accepted this version of the terms. */
+	acceptTerms: (version: string) => typedError<null, string>(__TAURI_INVOKE("accept_terms", { version })),
 	/**  True when this build can send feedback (always: requests are signed per install). */
 	feedbackAvailable: () => __TAURI_INVOKE<boolean>("feedback_available"),
 	sendFeedback: (input: FeedbackInput_Deserialize) => typedError<null, string>(__TAURI_INVOKE("send_feedback", { input })),
