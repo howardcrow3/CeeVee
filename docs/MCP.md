@@ -20,3 +20,7 @@ computer (Claude Code, Claude Desktop, others) can use the person's job search.
 `crates/ceevee-mcp/coverage.json` maps every app command to a tool or a written reason it has none.
 The test `every_app_command_has_a_tool_or_a_reason` fails when a command is missing. Entries
 marked "TODO tool" are the backlog. See CLAUDE.md.
+
+## Where things stand
+
+Every app command has a decision in `coverage.json`: a tool, an exemption with its reason (the approvals queue, mail account access and screen-only actions are never exposed), or a "TODO tool" backlog entry with the tool it should become (document edits, job type changes, network changes and read-only mail summaries are next).

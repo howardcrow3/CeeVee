@@ -13,6 +13,7 @@ ceevee-db.workspace = true
 ceevee-search.workspace = true
 ceevee-profile.workspace = true
 ceevee-docs.workspace = true
+ceevee-network = { path = "../ceevee-network" }
 ceevee-mail = { path = "../ceevee-mail" }
 getrandom = "0.3"
 serde.workspace = true
