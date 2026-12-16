@@ -3,7 +3,7 @@
   import { onMount } from 'svelte';
   import JobTypeSuggestions from '$lib/components/JobTypeSuggestions.svelte';
   import { commands, type CategoryLine, type JobDraft, type JobLine, type JobTypeMatch } from '$lib/bindings';
-  import { startSummary, filterJobs, foundText, foundWithin, sortJobs, type FoundWindow, type JobSort, jobsOfType, draftLabel, draftNote, fitWord, placeCell, placeText, prepareSummary, selectedText, sourceText, sourcesSummary, statusLabel, statusOf, stepId, titleNeedsCheck, fitCell, OPEN_LIMIT, jobsCsv, companyNames, loadSeen, saveSeen, toggleAllIds, toggleId } from '$lib/jobs';
+  import { startSummary, filterJobs, foundText, foundWithin, sortJobs, type FoundWindow, type JobSort, jobsOfType, draftLabel, draftNote, fitWord, placeCell, placeText, prepareSummary, sourceText, sourcesSummary, statusLabel, statusOf, titleNeedsCheck, fitCell, OPEN_LIMIT, jobsCsv, companyNames, loadSeen, saveSeen } from '$lib/jobs';
   import { searchSummary } from '$lib/boards';
   import FormChat from '$lib/components/FormChat.svelte';
   import { addJobFormFrom, addJobValues, type AddJobForm, type FormUpdate } from '$lib/formchat';
@@ -15,7 +15,8 @@
   import ResumeGapPanel from '$lib/components/ResumeGapPanel.svelte';
   import PracticePanel from '$lib/components/PracticePanel.svelte';
   import IntroPanel from '$lib/components/IntroPanel.svelte';
-  import EmptyState from '$lib/components/EmptyState.svelte';
+  import TbList from '$lib/turtlebox/TbList.svelte';
+  import type { Column, Key } from '$lib/turtlebox/tb-list';
   import { ai, loadAi } from '$lib/ai-ui.svelte';
   import { costNote } from '$lib/ai';
 
@@ -23,7 +24,7 @@
   let loaded = $state(false);
   let stateFilter = $state<'all' | 'new' | 'saved'>('all');
   let text = $state('');
-  let openId = $state<number | null>(null);
+  let openId = $state<Key | null>(null);
   let types = $state<CategoryLine[]>([]);
   let matches = $state<JobTypeMatch[]>([]);
   let typeId = $state<number | null>(null);
@@ -37,38 +38,27 @@
     saveSeen(seen);
   }
 
-  const shown = $derived(
-    sortJobs(
-      filterJobs(jobs, { state: stateFilter, text, only: jobsOfType(matches, typeId), seen }).filter((j) => foundWithin(j.found, foundWin)),
-      sortBy
-    )
-  );
+  // The list draws from every job in the chosen order; the status, type and found filters hide rows, and the
+  // search box uses CeeVee's own words-in-title-company-or-place rule.
+  const ordered = $derived(sortJobs(jobs, sortBy));
+  const inFilters = (j: JobLine) => filterJobs([j], { state: stateFilter, text: '', only: jobsOfType(matches, typeId), seen }).length > 0 && foundWithin(j.found, foundWin);
+  const matchText = (j: JobLine, q: string) => filterJobs([j], { state: 'all', text: q }).length > 0;
+  function clearFilters() {
+    stateFilter = 'all';
+    typeId = null;
+    foundWin = 'any';
+  }
   const open = $derived(jobs.find((j) => j.id === openId) ?? null);
   const chips: { value: 'all' | 'new' | 'saved'; label: string }[] = [
     { value: 'all', label: 'All' },
     { value: 'new', label: 'New' },
     { value: 'saved', label: 'Saved' }
   ];
-  let picked = $state<Set<number>>(new Set());
+  let picked = $state<Set<Key>>(new Set());
+  const pickedIds = $derived([...picked] as number[]);
   $effect(() => {
-    if (openId != null) markSeen(openId);
+    if (openId != null) markSeen(openId as number);
   });
-  const allPicked = $derived(shown.length > 0 && shown.every((j) => picked.has(j.id)));
-
-  function onRowKey(e: KeyboardEvent, id: number) {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      openId = id;
-    } else if (e.key === 'ArrowDown' || e.key === 'j' || e.key === 'ArrowUp' || e.key === 'k') {
-      e.preventDefault();
-      const next = stepId(shown.map((j) => j.id), id, e.key === 'ArrowDown' || e.key === 'j' ? 1 : -1);
-      if (next != null) (document.querySelector(`[data-job="${next}"]`) as HTMLElement | null)?.focus();
-    } else if (e.key === 'x') {
-      e.preventDefault();
-      picked = toggleId(picked, id);
-    }
-  }
-
   // Actions on one or many jobs. The bulk bar passes the ticked jobs, a row's "…" menu passes its own.
   let busy = $state(false);
   let started = $state(0);
@@ -94,7 +84,7 @@
       }
     }
     picked = new Set();
-    if (openId != null && ids.includes(openId)) openId = null;
+    if (openId != null && ids.includes(openId as number)) openId = null;
     await load();
   }
   /** Delete: one job goes at once; several ask first, in the page (no pop-up dialog). */
@@ -403,8 +393,22 @@
     } else error = r.error;
     searching = false;
   }
+  const jobColumns: Column<JobLine>[] = [
+    { id: 'title', label: 'Role', cell: roleCell },
+    { id: 'company', label: 'Company', cell: companyCell },
+    { id: 'location', label: 'Place', value: (j) => placeText(j), cell: placeCellS },
+    { id: 'state', label: 'Status', value: (j) => statusLabel(statusOf(j.state, seen.has(j.id))), cell: statusCell },
+    { id: 'fit', label: 'Fit', value: (j) => j.score ?? null, kind: 'number', cell: fitCellS },
+    { id: 'source', label: 'Source', value: (j) => sourceText(j.source), cell: sourceCell }
+  ];
 </script>
 <svelte:window onclick={closeMenus} onkeydown={menuKey} />
+{#snippet roleCell(j: JobLine)}<span class="t"><b>{j.title}</b>{#if titleNeedsCheck(j.title, j.company)} <span class="check" title="This title may be wrong. Open the posting to check it.">Check</span>{/if}</span>{/snippet}
+{#snippet companyCell(j: JobLine)}<span class="t">{j.company ?? 'Company not listed'}{#if j.watching} <span class="eye" title="You are watching this company" aria-label="Watching this company">◉</span>{/if}</span>{/snippet}
+{#snippet placeCellS(j: JobLine)}<span class="t" class:dash={placeCell(j) === '–'}>{placeCell(j)}</span>{/snippet}
+{#snippet statusCell(j: JobLine)}{#if preparing === j.id}<span aria-busy="true">Starting…</span>{:else}<span class="dot {statusOf(j.state, seen.has(j.id))}"></span>{statusLabel(statusOf(j.state, seen.has(j.id)))}{/if}{/snippet}
+{#snippet fitCellS(j: JobLine)}<span title={j.why} class:dash={fitCell(j.fit) === '–'}>{fitCell(j.fit)}</span>{/snippet}
+{#snippet sourceCell(j: JobLine)}<span class="t" class:dash={sourceText(j.source) === '–'} title={`Found ${foundText(j.found)}`}>{sourceText(j.source)}</span>{/snippet}
 {#snippet menu(j: JobLine)}
   <details class="menu">
     <summary aria-label={`More for ${j.title}`}>⋯</summary>
@@ -490,102 +494,84 @@
 {/if}
 {#if error}
   <p role="alert">{error}</p>
-{:else if loaded && jobs.length === 0}
-  <EmptyState title="Jobs CeeVee finds will appear here">
-    <p>Jobs only show up when they fit one of your <a href={resolve('/job-types')}>job types</a>. Tell CeeVee in chat what job you want, or add one of the suggestions above. Each job shows where it was found.</p>
-  </EmptyState>
-{:else if jobs.length > 0}
-  <div class="bar">
-    <div class="seg" role="group" aria-label="Status">
-      {#each chips as c (c.value)}
-        <button class:on={stateFilter === c.value} aria-pressed={stateFilter === c.value} onclick={() => (stateFilter = c.value)}>{c.label}</button>
-      {/each}
-    </div>
-    {#if types.length > 0}
-      <select aria-label="Job type" value={typeId ?? ''} onchange={(e) => (typeId = e.currentTarget.value === '' ? null : Number(e.currentTarget.value))}>
-        <option value="">All job types</option>
-        {#each types as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
-      </select>
-    {/if}
-    <select aria-label="Found" bind:value={foundWin}>
-      <option value="any">Found any time</option>
-      <option value="today">Found today</option>
-      <option value="week">Found in the past 7 days</option>
-      <option value="month">Found in the past 30 days</option>
-    </select>
-    <select aria-label="Sort jobs" bind:value={sortBy}>
-      <option value="fit">Best fit first</option>
-      <option value="newest">Newest found first</option>
-      <option value="oldest">Oldest found first</option>
-    </select>
-    <input class="find" aria-label="Filter jobs" placeholder="Filter by title, company or place" bind:value={text} />
-    <span class="count note">{shown.length} of {jobs.length}</span>
-  </div>
-  {#if picked.size > 0}
-    <div class="bulk" role="region" aria-label="Selected jobs">
-      <b>{selectedText(picked.size)}</b>
-      {#each acts.filter((a) => a.kind !== 'delete') as a (a.kind)}
-        <button class="ghost" disabled={busy} title={busy ? 'Wait for the current action to finish.' : undefined} onclick={() => act(a.kind, [...picked])}>{a.label([...picked])}{a.kind === 'open' && picked.size > 1 ? 's' : ''}</button>
-      {/each}
-      <button class="ghost danger" disabled={busy} title={busy ? 'Wait for the current action to finish.' : undefined} onclick={() => act('delete', [...picked])}>Delete selected</button>
-      <button class="ghost" onclick={() => (picked = new Set())}>Deselect all</button>
-    </div>
-    {#if confirmDelete}
-      <div class="bulk" role="alertdialog" aria-label="Confirm delete">
-        <b>Delete {plural(confirmDelete.length, 'job')}? They leave your list and are not found again.</b>
-        <button class="ghost danger" onclick={() => remove(confirmDelete ?? [])}>Yes, delete</button>
-        <button class="ghost" onclick={() => (confirmDelete = null)}>Keep them</button>
+{:else}
+  <TbList
+    rows={ordered}
+    columns={jobColumns}
+    key={(j) => j.id}
+    label="Jobs"
+    noun="job"
+    search="Filter by title, company or place"
+    bind:query={text}
+    match={matchText}
+    filter={inFilters}
+    onclearfilters={clearFilters}
+    selectable
+    bind:selected={picked}
+    bind:open={openId}
+    loading={!loaded}
+    rowLabel={(j) => j.title}
+    detailTitle={(j) => j.title}
+    actions={menu}>
+    {#snippet tools()}
+      <div class="seg" role="group" aria-label="Status">
+        {#each chips as c (c.value)}
+          <button class:on={stateFilter === c.value} aria-pressed={stateFilter === c.value} onclick={() => (stateFilter = c.value)}>{c.label}</button>
+        {/each}
       </div>
-    {/if}
-  {/if}
-  <div class="split" class:with-detail={open}>
-    <div class="plate">
-      <table>
-        <thead>
-          <tr><th class="pick"><input type="checkbox" aria-label="Select all shown" checked={allPicked} onchange={() => (picked = toggleAllIds(picked, shown.map((j) => j.id)))} /></th><th>Role</th><th>Company</th><th>Place</th><th>Status</th><th>Fit</th><th>Source</th><th class="pick"><span class="sr">Actions</span></th></tr>
-        </thead>
-        <tbody>
-          {#each shown as j (j.id)}
-            <tr class="jr" class:sel={openId === j.id} data-job={j.id} tabindex="0" onclick={() => (openId = j.id)} onkeydown={(e) => onRowKey(e, j.id)}>
-              <td class="pick" onclick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${j.title}`} checked={picked.has(j.id)} onchange={() => (picked = toggleId(picked, j.id))} /></td>
-              <td class="t"><b>{j.title}</b>{#if titleNeedsCheck(j.title, j.company)} <span class="check" title="This title may be wrong. Open the posting to check it.">Check</span>{/if}</td>
-              <td class="t">{j.company ?? 'Company not listed'}{#if j.watching} <span class="eye" title="You are watching this company" aria-label="Watching this company">◉</span>{/if}</td>
-              <td class="t" class:dash={placeCell(j) === '–'}>{placeCell(j)}</td>
-              <td>{#if preparing === j.id}<span aria-busy="true">Starting…</span>{:else}<span class="dot {statusOf(j.state, seen.has(j.id))}"></span>{statusLabel(statusOf(j.state, seen.has(j.id)))}{/if}</td>
-              <td title={j.why} class:dash={fitCell(j.fit) === '–'}>{fitCell(j.fit)}</td>
-              <td class="t" class:dash={sourceText(j.source) === '–'} title={`Found ${foundText(j.found)}`}>{sourceText(j.source)}</td>
-              <td class="pick" onclick={(e) => e.stopPropagation()} onkeydown={(e) => { if (e.key !== 'Escape') e.stopPropagation(); }}>{@render menu(j)}</td>
-            </tr>
-          {:else}
-            <tr><td colspan="8" class="none">No jobs match this filter.</td></tr>
-          {/each}
-        </tbody>
-      </table>
-    </div>
-    {#if open}
-      <aside class="detail" aria-label="Job detail">
-        <div class="dhead">
-          <b>{open.title}</b>
-          <button class="ghost" aria-label="Close detail" onclick={() => (openId = null)}>Close</button>
-        </div>
-        <div class="note">{open.company ?? 'Company not listed'} · {placeText(open)}</div>
-        <div class="note"><span class="dot {statusOf(open.state, true)}"></span>{statusLabel(statusOf(open.state, true))} · {fitWord(open.fit)}</div>
-        {#if open.why}<div class="note">{open.why}</div>{/if}
-        <div class="note">Source: {sourceText(open.source)} · found {foundText(open.found)}</div>
-        <ResumeGapPanel job={open.id} />
-        <IntroPanel job={open.id} />
-        <PracticePanel job={open.id} />
-        <div class="acts">
-          <button class="ghost" onclick={() => openPosting(open.url)}>Open posting</button>
-          <button class="ghost" disabled={drafting !== null} aria-busy={drafting === `${open.id}:cover_letter`} onclick={() => writeDraft(open.id, 'cover_letter')}>{drafting === `${open.id}:cover_letter` ? 'Writing…' : 'Write cover letter'}</button>
-          <button class="ghost" disabled={drafting !== null} aria-busy={drafting === `${open.id}:tailored_resume`} onclick={() => writeDraft(open.id, 'tailored_resume')}>{drafting === `${open.id}:tailored_resume` ? 'Writing…' : 'Tailor resume'}</button>
-          <button disabled={preparing !== null} aria-busy={preparing === open.id} onclick={() => prepare(open.id)}>{preparing === open.id ? 'Opening…' : 'Prepare application'}</button>
-          <button class="ghost" onclick={() => { const id = open.id; openId = null; remove([id]); }}>Delete</button>
-        </div>
-        {#if writingCost}<p class="note">Cover letters and tailored resumes: {writingCost.charAt(0).toLowerCase()}{writingCost.slice(1)}</p>{/if}
-      </aside>
-    {/if}
-  </div>
+      {#if types.length > 0}
+        <select aria-label="Job type" value={typeId ?? ''} onchange={(e) => (typeId = e.currentTarget.value === '' ? null : Number(e.currentTarget.value))}>
+          <option value="">All job types</option>
+          {#each types as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
+        </select>
+      {/if}
+      <select aria-label="Found" bind:value={foundWin}>
+        <option value="any">Found any time</option>
+        <option value="today">Found today</option>
+        <option value="week">Found in the past 7 days</option>
+        <option value="month">Found in the past 30 days</option>
+      </select>
+      <select aria-label="Sort jobs" bind:value={sortBy}>
+        <option value="fit">Best fit first</option>
+        <option value="newest">Newest found first</option>
+        <option value="oldest">Oldest found first</option>
+      </select>
+    {/snippet}
+    {#snippet bulk()}
+      {#each acts.filter((a) => a.kind !== 'delete') as a (a.kind)}
+        <button class="ghost" disabled={busy} title={busy ? 'Wait for the current action to finish.' : undefined} onclick={() => act(a.kind, pickedIds)}>{a.label(pickedIds)}{a.kind === 'open' && picked.size > 1 ? 's' : ''}</button>
+      {/each}
+      <button class="ghost danger" disabled={busy} title={busy ? 'Wait for the current action to finish.' : undefined} onclick={() => act('delete', pickedIds)}>Delete selected</button>
+      {#if confirmDelete}
+        <span class="confirm" role="alertdialog" aria-label="Confirm delete">
+          <b>Delete {plural(confirmDelete.length, 'job')}? They leave your list and are not found again.</b>
+          <button class="ghost danger" onclick={() => remove(confirmDelete ?? [])}>Yes, delete</button>
+          <button class="ghost" onclick={() => (confirmDelete = null)}>Keep them</button>
+        </span>
+      {/if}
+    {/snippet}
+    {#snippet empty()}
+      <b>Jobs CeeVee finds will appear here</b>
+      <p>Jobs only show up when they fit one of your <a href={resolve('/job-types')}>job types</a>. Tell CeeVee in chat what job you want, or add one of the suggestions above. Each job shows where it was found.</p>
+    {/snippet}
+    {#snippet detail(open: JobLine, close: () => void)}
+      <div class="note">{open.company ?? 'Company not listed'} · {placeText(open)}</div>
+      <div class="note"><span class="dot {statusOf(open.state, true)}"></span>{statusLabel(statusOf(open.state, true))} · {fitWord(open.fit)}</div>
+      {#if open.why}<div class="note">{open.why}</div>{/if}
+      <div class="note">Source: {sourceText(open.source)} · found {foundText(open.found)}</div>
+      <ResumeGapPanel job={open.id} />
+      <IntroPanel job={open.id} />
+      <PracticePanel job={open.id} />
+      <div class="acts">
+        <button class="ghost" onclick={() => openPosting(open.url)}>Open posting</button>
+        <button class="ghost" disabled={drafting !== null} aria-busy={drafting === `${open.id}:cover_letter`} onclick={() => writeDraft(open.id, 'cover_letter')}>{drafting === `${open.id}:cover_letter` ? 'Writing…' : 'Write cover letter'}</button>
+        <button class="ghost" disabled={drafting !== null} aria-busy={drafting === `${open.id}:tailored_resume`} onclick={() => writeDraft(open.id, 'tailored_resume')}>{drafting === `${open.id}:tailored_resume` ? 'Writing…' : 'Tailor resume'}</button>
+        <button disabled={preparing !== null} aria-busy={preparing === open.id} onclick={() => prepare(open.id)}>{preparing === open.id ? 'Opening…' : 'Prepare application'}</button>
+        <button class="ghost" onclick={() => { const id = open.id; close(); remove([id]); }}>Delete</button>
+      </div>
+      {#if writingCost}<p class="note">Cover letters and tailored resumes: {writingCost.charAt(0).toLowerCase()}{writingCost.slice(1)}</p>{/if}
+    {/snippet}
+  </TbList>
 {/if}
 </ChatLayout>
 
@@ -605,9 +591,6 @@
   .split { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
   .split.with-detail { grid-template-columns: minmax(0, 1fr) 300px; }
   .plate { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); overflow-x: auto; }
-  .plate td, .plate th { padding: 0 12px; height: 30px; vertical-align: middle; }
-  .plate th { height: 26px; }
-  .plate tr:last-child td { border-bottom: 0; }
   .t { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .jr { cursor: pointer; }
   .jr:hover { background: var(--hover); }
@@ -627,6 +610,7 @@
   .pop { position: absolute; right: 0; top: 100%; z-index: 20; min-width: 150px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-pop); padding: 6px; }
   .pop button { justify-content: flex-start; text-align: left; }
   .pop hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
+  .confirm { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .bulk { flex-wrap: wrap; }
   .bulk { display: flex; align-items: center; gap: 8px; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--selected); }
   b { color: var(--ink); font-weight: 500; }

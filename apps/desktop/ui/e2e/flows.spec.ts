@@ -51,11 +51,11 @@ test('profile: job dates are a month and year picker, no day', async ({ page }) 
   expect(JSON.stringify(last.args)).toContain('"start_date":"2021-03"');
 });
 
-test('jobs: ticking jobs shows bulk actions; Delete asks first; Deselect all clears', async ({ page }, info) => {
+test('jobs: ticking jobs shows bulk actions; Delete asks first; Clear selection clears', async ({ page }, info) => {
   const errors = await openApp(page, '/jobs', 'signedIn', { dismiss_job: null, save_jobs: null, add_application: null });
   await page.getByRole('checkbox', { name: 'Select all shown' }).check();
   const bar = page.getByRole('region', { name: 'Selected jobs' });
-  for (const name of ['Start application', 'Save', 'Mark applied', 'Watch company', 'Open postings', 'Export CSV', 'Delete selected', 'Deselect all']) {
+  for (const name of ['Start application', 'Save', 'Mark applied', 'Watch company', 'Open postings', 'Export CSV', 'Delete selected', 'Clear selection']) {
     await expect(bar.getByRole('button', { name })).toBeVisible();
   }
   await expectUsable(page, errors, 'jobs / bulk bar', info);
@@ -85,7 +85,7 @@ test('jobs: each row has a … menu that closes on outside click and Escape', as
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
   await more.first().click();
-  await page.getByLabel('Filter jobs').click();
+  await page.getByLabel('Search Jobs').click();
   await expect(menu).toBeHidden();
   await more.first().click();
   await menu.getByRole('menuitem', { name: 'Save' }).click();
@@ -109,10 +109,10 @@ test('jobs: opening a job far down a long list keeps its details in view', async
     fit: 'strong', why: 'Matches.', source: 'Ashby job board', found: '2026-12-14T10:00:00Z', watching: false
   }));
   await openApp(page, '/jobs', 'signedIn', { list_jobs: many });
-  const row = page.locator('[data-job="70"]');
+  const row = page.locator('[data-key="70"]');
   await row.scrollIntoViewIfNeeded();
   await row.click();
-  const detail = page.getByRole('complementary', { name: 'Job detail' });
+  const detail = page.getByRole('complementary', { name: 'Role number 70' });
   await expect(detail).toBeVisible();
   await expect(detail).toBeInViewport({ ratio: 0.9 });
   await page.mouse.wheel(0, 600);
@@ -129,7 +129,7 @@ test('jobs: Start application far down the list says what happened, in view, wit
     list_jobs: manyJobs,
     start_application: { notes: ['Saved a cover letter in Documents.', 'Saved a resume in Documents.'], prepared: null, prepare_error: 'No browser is ready to open the form.' }
   });
-  const row = page.locator('[data-job="70"]');
+  const row = page.locator('[data-key="70"]');
   await row.scrollIntoViewIfNeeded();
   await row.locator('summary').click();
   await page.getByRole('menuitem', { name: 'Start application' }).click();
@@ -145,7 +145,7 @@ test('jobs: Start application far down the list says what happened, in view, wit
 
 test('jobs: a failed Start application tells you why', async ({ page }) => {
   await openApp(page, '/jobs', 'signedIn', { list_jobs: manyJobs, start_application: { __error: 'The local AI is not ready yet.' } });
-  const row = page.locator('[data-job="70"]');
+  const row = page.locator('[data-key="70"]');
   await row.scrollIntoViewIfNeeded();
   await row.locator('summary').click();
   await page.getByRole('menuitem', { name: 'Start application' }).click();
