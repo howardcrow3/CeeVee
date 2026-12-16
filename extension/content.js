@@ -15,15 +15,22 @@
     return (r.width > 0 || el.type === 'file') && s.visibility !== 'hidden' && s.display !== 'none';
   }
 
-  /** Question text near a field on pages that do not use <label>: the closest label-like element above it. */
+  /**
+   * Question text near a field on pages that do not use <label>: the closest label-like element
+   * before it, inside the smallest wrapper that holds only this one field.
+   */
   function nearbyText(el) {
     let node = el.parentElement;
     for (let depth = 0; node && depth < 4; depth += 1, node = node.parentElement) {
+      if (node.querySelectorAll('input:not([type=hidden]), textarea, select').length > 1) return '';
+      let found = '';
       for (const c of node.querySelectorAll('label, legend, [class*="label" i], [data-label], h3, h4')) {
         if (c.contains(el) || c.querySelector('input, textarea, select')) continue;
+        if (!(c.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
         const t = (c.textContent || '').replace(/\s+/g, ' ').trim();
-        if (t && t.length <= 200) return t;
+        if (t && t.length <= 200) found = t;
       }
+      if (found) return found;
     }
     return '';
   }
