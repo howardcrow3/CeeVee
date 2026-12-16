@@ -92,3 +92,13 @@ test('jobs: each row has a … menu that closes on outside click and Escape', as
   await expect(menu).toBeHidden();
   await expect.poll(async () => (await calls(page)).some((c) => c.cmd === 'save_jobs')).toBe(true);
 });
+
+test('jobs: with no job type, suggestions from mail add a job type in one click', async ({ page }, info) => {
+  const errors = await openApp(page, '/jobs', 'componentsPresent', {
+    create_category: { id: 5, name: 'Product Manager', titles: ['product manager'], keywords: [], locations: [], remote_ok: true, avoid: [], min_pay: 0, remote_only: false, active: true }
+  });
+  await expect(page.getByRole('region', { name: 'Job types CeeVee suggests' })).toBeVisible();
+  await expectUsable(page, errors, 'jobs / suggestions', info);
+  await page.getByRole('button', { name: 'Add Product Manager as a job type' }).click();
+  await expect.poll(async () => (await calls(page)).some((c) => c.cmd === 'create_category')).toBe(true);
+});

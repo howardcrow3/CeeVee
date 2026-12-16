@@ -63,6 +63,8 @@ export function fixtures(persona: Persona): { fixtures: Fixtures; storage: Recor
     list_categories: populated ? [{ id: 1, name: 'Product design', titles: ['Product Designer'], keywords: [], locations: [], remote_ok: true, avoid: [], min_pay: 0, remote_only: false, active: true }] : [],
     list_jobs: populated ? [job(1, 'Senior Product Designer', 'Acme'), job(2, 'Design Lead', 'Globex')] : [],
     refresh_found_jobs: null,
+    tidy_jobs: populated ? 3 : 0,
+    suggest_job_types: populated ? [] : [{ name: 'Product Manager', title: 'product manager', why: 'Found in 3 jobs from your mail.' }],
     list_job_type_matches: populated ? [{ job: 1, job_type: 1 }] : [],
     list_applications: populated ? [application(1, 'Product Designer', 'Initech', 'applied'), application(2, 'UX Researcher', 'Hooli', 'interview')] : [],
     list_proposals: [],

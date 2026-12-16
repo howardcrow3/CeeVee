@@ -5,6 +5,7 @@
   import { jobTypeFormFrom, jobTypeValues, type FormUpdate } from '$lib/formchat';
   import Toggle from '$lib/components/Toggle.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
+  import JobTypeSuggestions from '$lib/components/JobTypeSuggestions.svelte';
   import { handoff, takeHandoff } from '$lib/formchat-handoff.svelte';
   import FormChat from '$lib/components/FormChat.svelte';
   import SaveStatus from '$lib/components/SaveStatus.svelte';
@@ -164,6 +165,7 @@
 </header>
 <p class="note lede">Each job type is a saved search. CeeVee sorts new postings into Strong, Possible and Skip against its titles, words and places, and says why. Only remote jobs and lowest pay are hard rules: a job that breaks one is always Skip. Describe a job type in the chat, or fill in the form yourself. Separate several entries with commas.</p>
 
+{#if loaded && open !== 'new'}<JobTypeSuggestions onadded={load} />{/if}
 {#if open === 'new'}{@render editor('New job type', 'Create')}{/if}
 {#if error}<p role="alert">{error}</p>{/if}
 

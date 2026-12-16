@@ -233,6 +233,12 @@
  "commands::resume_gap": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
  },
+ "commands::suggest_job_types": {
+  "tool": "suggest_job_types"
+ },
+ "commands::tidy_jobs": {
+  "exempt": "Housekeeping that runs on its own when the Jobs page opens: removes board jobs that fit no job type, once. Nothing for an outside app to propose."
+ },
  "commands::run_search": {
   "tool": "propose_run_search"
  },

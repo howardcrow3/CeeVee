@@ -88,6 +88,12 @@ pub fn list() -> Vec<Value> {
             "annotations": { "readOnlyHint": true }
         }),
         json!({
+            "name": "suggest_job_types",
+            "description": "Job types worth adding, guessed from the user's job emails, applications and profile. Jobs only appear in CeeVee when they fit a job type. Changes nothing.",
+            "inputSchema": none,
+            "annotations": { "readOnlyHint": true }
+        }),
+        json!({
             "name": "propose_add_job",
             "description": "Ask CeeVee to add a job from a link to its posting. Nothing is added yet: the user approves it in CeeVee, which then reads the posting.",
             "inputSchema": { "type": "object", "properties": {
@@ -264,6 +270,11 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
             )
         }
         "list_job_types" => to_json(&ceevee_search::categories::list(db).await.map_err(e)?),
+        "suggest_job_types" => to_json(
+            &ceevee_search::relevance::suggest_job_types(db)
+                .await
+                .map_err(e)?,
+        ),
         "propose_add_job" => {
             let url = ceevee_search::link::validate_url(args["url"].as_str().unwrap_or_default())
                 .map_err(e)?;

@@ -118,20 +118,39 @@ async fn is_off_until_turned_on() {
 }
 
 #[tokio::test]
-async fn a_watched_company_is_searched_without_any_job_type() {
+async fn a_watched_company_only_adds_jobs_that_fit_a_job_type() {
     let db = Db::open_in_memory().await.unwrap();
     let c = crate::companies::watch(&db, "Acme Inc").await.unwrap();
     crate::companies::set_board(&db, c.id, Some((BoardKind::Greenhouse, "acme")))
         .await
         .unwrap();
-    assert!(has_criteria(&db).await.unwrap());
     let mut m = HashMap::new();
     m.insert(feed_url("acme"), Ok(gh_feed(7, "Designer")));
-    m.insert(feed_url("stripe"), Ok(gh_feed(1, "Product Manager")));
+    // Watching alone is not enough to search.
+    assert!(!has_criteria(&db).await.unwrap());
+    let s = run_all(&db, &Fake(m.clone()), "2026-11-30T00:00:00Z")
+        .await
+        .unwrap();
+    assert_eq!(s.new, 0);
+    categories::create(
+        &db,
+        "Design",
+        &Criteria {
+            titles: vec!["designer".into()],
+            ..Criteria::default()
+        },
+    )
+    .await
+    .unwrap();
+    m.insert(feed_url("acme"), Ok(gh_feed(8, "Welder")));
+    let s = run_all(&db, &Fake(m.clone()), "2026-11-30T00:00:00Z")
+        .await
+        .unwrap();
+    assert_eq!((s.new, s.filtered), (0, 1));
+    m.insert(feed_url("acme"), Ok(gh_feed(7, "Designer")));
     let s = run_all(&db, &Fake(m), "2026-11-30T00:00:00Z")
         .await
         .unwrap();
-    // Only the watched company, because the starter feed is off.
     assert_eq!(s.new, 1);
     let rows = crate::postings::recent(&db, 10).await.unwrap();
     assert_eq!(rows[0].company.as_deref(), Some("Acme Inc"));
