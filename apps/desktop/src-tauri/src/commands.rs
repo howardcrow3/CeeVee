@@ -1560,8 +1560,28 @@ pub struct ApplicationEmail {
     pub received_at: Option<String>,
     pub summary: Option<String>,
     pub excerpt: String,
+    /// The whole message.
+    pub body: String,
+    /// `in` for mail you received, `out` for mail you sent.
+    pub direction: String,
     /// Opens the conversation in Gmail; none for other mail providers.
     pub open_url: Option<String>,
+}
+
+/// A web address that belongs to an application.
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct ApplicationLink {
+    pub label: String,
+    pub url: String,
+}
+
+/// A document written for an application.
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct ApplicationDoc {
+    pub id: u32,
+    /// `resume`, `tailored_resume`, `cover_letter` or similar.
+    pub kind: String,
+    pub title: String,
 }
 
 /// Everything behind an application card: its status history and the emails linked to it.
@@ -1569,7 +1589,12 @@ pub struct ApplicationEmail {
 pub struct ApplicationDetail {
     pub created_at: String,
     pub history: Vec<StatusStep>,
+    /// Oldest first.
     pub emails: Vec<ApplicationEmail>,
+    /// The posting and every application form CeeVee opened or filled.
+    pub links: Vec<ApplicationLink>,
+    /// Resumes, letters and other documents written for it, newest first.
+    pub documents: Vec<ApplicationDoc>,
 }
 
 #[tauri::command]
@@ -1603,13 +1628,52 @@ pub async fn application_detail(
             received_at: m.received_at,
             summary: m.summary,
             excerpt: m.excerpt,
+            body: m.body,
+            direction: m.direction,
             open_url: m.open_url,
+        })
+        .collect();
+    let mut links: Vec<ApplicationLink> = Vec::new();
+    let mut add = |label: &str, url: &str| {
+        if !url.is_empty() && !links.iter().any(|l| l.url == url) {
+            links.push(ApplicationLink {
+                label: label.to_string(),
+                url: url.to_string(),
+            });
+        }
+    };
+    if let Some(p) = app.posting_id {
+        if let Ok(p) = ceevee_search::postings::get(&db, p).await {
+            add("Job posting", &p.url);
+        }
+    }
+    for r in ceevee_search::record::list_for_application(&db, id)
+        .await
+        .map_err(|e| e.to_string())?
+    {
+        let label = if r.event == "submitted" {
+            "Application submitted here"
+        } else {
+            "Application form"
+        };
+        add(label, &r.url);
+    }
+    let documents = ceevee_docs::store::list(&db, None, Some(id))
+        .await
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .map(|d| ApplicationDoc {
+            id: d.id as u32,
+            kind: d.kind.as_str().to_string(),
+            title: d.title,
         })
         .collect();
     Ok(ApplicationDetail {
         created_at: app.created_at,
         history,
         emails,
+        links,
+        documents,
     })
 }
 

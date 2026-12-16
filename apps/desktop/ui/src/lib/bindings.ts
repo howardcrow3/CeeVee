@@ -500,14 +500,32 @@ export type ApplicationDetail = ApplicationDetail_Serialize | ApplicationDetail_
 export type ApplicationDetail_Deserialize = {
 	created_at: string,
 	history: StatusStep_Deserialize[],
+	/**  Oldest first. */
 	emails: ApplicationEmail_Deserialize[],
+	/**  The posting and every application form CeeVee opened or filled. */
+	links: ApplicationLink[],
+	/**  Resumes, letters and other documents written for it, newest first. */
+	documents: ApplicationDoc[],
 };
 
 /**  Everything behind an application card: its status history and the emails linked to it. */
 export type ApplicationDetail_Serialize = {
 	created_at: string,
 	history: StatusStep_Serialize[],
+	/**  Oldest first. */
 	emails: ApplicationEmail_Serialize[],
+	/**  The posting and every application form CeeVee opened or filled. */
+	links: ApplicationLink[],
+	/**  Resumes, letters and other documents written for it, newest first. */
+	documents: ApplicationDoc[],
+};
+
+/**  A document written for an application. */
+export type ApplicationDoc = {
+	id: number,
+	/**  `resume`, `tailored_resume`, `cover_letter` or similar. */
+	kind: string,
+	title: string,
 };
 
 /**  An email linked to an application. */
@@ -520,6 +538,10 @@ export type ApplicationEmail_Deserialize = {
 	received_at?: string | null,
 	summary?: string | null,
 	excerpt: string,
+	/**  The whole message. */
+	body: string,
+	/**  `in` for mail you received, `out` for mail you sent. */
+	direction: string,
 	/**  Opens the conversation in Gmail; none for other mail providers. */
 	open_url?: string | null,
 };
@@ -531,6 +553,10 @@ export type ApplicationEmail_Serialize = {
 	received_at: string | null,
 	summary: string | null,
 	excerpt: string,
+	/**  The whole message. */
+	body: string,
+	/**  `in` for mail you received, `out` for mail you sent. */
+	direction: string,
 	/**  Opens the conversation in Gmail; none for other mail providers. */
 	open_url: string | null,
 };
@@ -581,6 +607,12 @@ export type ApplicationLine_Serialize = {
 	review: string,
 	/**  When anything last happened to it (a status change or an email), as an ISO-8601 time. */
 	last_activity: string,
+};
+
+/**  A web address that belongs to an application. */
+export type ApplicationLink = {
+	label: string,
+	url: string,
 };
 
 /**  What an application import did. */

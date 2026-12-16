@@ -81,3 +81,31 @@ async fn rejects_a_missing_posting_and_bad_lists() {
     r.filled = json!({"not": "a list"});
     assert!(save(&db, &r).await.is_err());
 }
+
+#[tokio::test]
+async fn an_application_sees_its_own_and_its_jobs_records_oldest_first() {
+    use crate::tracking::{create, NewApplication};
+    let db = Db::open_in_memory().await.unwrap();
+    let pid = posting(&db).await;
+    let app = create(
+        &db,
+        &NewApplication {
+            posting_id: Some(pid),
+            ..Default::default()
+        },
+        "2026-11-26T00:00:00Z",
+    )
+    .await
+    .unwrap();
+    save(&db, &new_record(pid, Event::Prepared)).await.unwrap();
+    save(&db, &new_record(pid, Event::Submitted)).await.unwrap();
+    let got = list_for_application(&db, app.id).await.unwrap();
+    assert_eq!(
+        got.iter().map(|r| r.event.as_str()).collect::<Vec<_>>(),
+        ["prepared", "submitted"]
+    );
+    assert!(list_for_application(&db, app.id + 50)
+        .await
+        .unwrap()
+        .is_empty());
+}
