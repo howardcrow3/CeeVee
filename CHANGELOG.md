@@ -4,6 +4,7 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- Jobs: opening a job far down a long list no longer puts its details off-screen at the top. The details panel now stays in view as you scroll.
 - Jobs: tick jobs to Start application, Save, Mark applied, Watch company, Open postings, Export CSV or Delete them together (deleting several asks first), and every job row now has a "…" menu with the same actions.
 - Jobs: the buttons that remove jobs now say "Delete" and "Delete selected" instead of "Dismiss", and the one that just unticks the list says "Deselect all" instead of "Clear".
 - Import jobs from a spreadsheet. On Jobs, choose Import spreadsheet and pick the .xlsx or .csv a job site exported. CeeVee checks that every link still works (progress shows in Downloads), finds the posting again on the company's own job board when a link is dead, skips closed jobs and ones you already have, and adds the rest. The companies in the file are offered for watching. You can also ask in chat, and outside AI apps can propose an import.

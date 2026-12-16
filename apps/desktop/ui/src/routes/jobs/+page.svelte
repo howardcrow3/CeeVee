@@ -592,7 +592,7 @@
   .bulk { flex-wrap: wrap; }
   .bulk { display: flex; align-items: center; gap: 8px; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--selected); }
   b { color: var(--ink); font-weight: 500; }
-  .detail { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .detail { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
   .dhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
   .acts { display: flex; flex-direction: column; gap: 6px; align-items: stretch; margin-top: 4px; }
   .draft { display: flex; flex-direction: column; gap: 12px; max-width: 760px; margin: 16px 0; }
