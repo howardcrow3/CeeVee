@@ -138,7 +138,7 @@
     loadAi();
     void loadJobTypes();
     if (termsDone) void startComponents();
-    else document.getElementById('terms-step')?.scrollIntoView({ block: 'start' });
+    else document.getElementById('terms-step')?.scrollIntoView({ block: 'nearest' });
     await loadAccounts();
     if (done.gmail) await loadFound();
   });

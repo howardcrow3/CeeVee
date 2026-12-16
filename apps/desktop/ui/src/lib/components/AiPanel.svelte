@@ -38,7 +38,7 @@
 </script>
 
 <section>
-  <h2>AI</h2>
+  <h2>Where the AI runs</h2>
   <p class="note">Used to tailor resumes, write cover letters, score jobs, practice interviews and chat.</p>
   <AiChoice />
 </section>
