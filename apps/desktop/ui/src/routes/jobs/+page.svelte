@@ -70,6 +70,14 @@
 
   // Actions on one or many jobs. The bulk bar passes the ticked jobs, a row's "…" menu passes its own.
   let busy = $state(false);
+  let started = $state(0);
+  function clearFeedback() {
+    summary = '';
+    applyError = '';
+    startNotes = [];
+    draftMessage = '';
+    started = 0;
+  }
   let confirmDelete = $state<number[] | null>(null);
   const byId = (ids: number[]) => jobs.filter((j) => ids.includes(j.id));
   const plural = (n: number, one: string) => (n === 1 ? `1 ${one}` : `${n} ${one}s`);
@@ -139,22 +147,26 @@
   /** Start applications one at a time: each writes a cover letter and resume and opens the form. */
   async function startMany(ids: number[]) {
     busy = true;
-    applyError = '';
-    startNotes = [];
+    clearFeedback();
+    const lines: string[] = [];
     try {
       let n = 0;
-      for (const id of ids) {
-        preparing = id;
-        summary = `Starting ${plural(ids.length, 'application')}: ${n + 1} of ${ids.length}…`;
-        const s = await commands.startApplication(id);
+      for (const j of byId(ids)) {
+        preparing = j.id;
+        const label = `${j.title}${j.company ? ` at ${j.company}` : ''}`;
+        summary = `Starting ${ids.length === 1 ? 'the application' : `application ${n + 1} of ${ids.length}`} for ${label}. CeeVee is writing your cover letter and resume, then opening the form. This can take a minute.`;
+        const s = await commands.startApplication(j.id);
         if (s.status !== 'ok') {
+          lines.push(`${label}: could not start. ${s.error}`);
           applyError = s.error;
-          break;
+          continue;
         }
         n += 1;
-        if (ids.length === 1) startNotes = startSummary(s.data);
+        lines.push(...startSummary(s.data).map((t) => (ids.length === 1 ? t : `${label}: ${t}`)));
       }
-      summary = n > 0 ? `Started ${plural(n, 'application')}. They are in Applications.` : '';
+      started = n;
+      startNotes = lines;
+      summary = n === 0 ? 'No application was started.' : `Started ${plural(n, 'application')}.`;
     } finally {
       preparing = null;
       busy = false;
@@ -433,10 +445,17 @@
       remember={false} />
   </div>
 {/if}
-{#if startNotes.length > 0}<ul class="notes" role="status">{#each startNotes as n (n)}<li>{n}</li>{/each}</ul>{/if}
-{#if summary}<p role="status">{summary}</p>{/if}
-{#if applyError}<p role="alert">{applyError}</p>{/if}
-{#if draftMessage}<p role="status">{draftMessage}</p>{/if}
+{#if startNotes.length > 0 || summary || applyError || draftMessage}
+  <!-- Pinned to the window so the result of an action is seen however far down the list the person is. -->
+  <div class="toast" aria-busy={busy}>
+    <div class="thead"><b>{busy ? 'Working…' : applyError ? 'That did not work' : 'Done'}</b><button class="ghost" aria-label="Dismiss message" onclick={clearFeedback}>Close</button></div>
+    {#if summary}<p role="status">{summary}</p>{/if}
+    {#if startNotes.length > 0}<ul class="notes" role="status">{#each startNotes as n, i (i)}<li>{n}</li>{/each}</ul>{/if}
+    {#if draftMessage}<p role="status">{draftMessage}</p>{/if}
+    {#if applyError}<p role="alert">{applyError}</p>{/if}
+    {#if started > 0 && !busy}<p class="note">Next: read the drafts in Documents, check the form that opened, then press Submit yourself. <a href={resolve('/applications')}>See it in Applications</a></p>{/if}
+  </div>
+{/if}
 {#if draft && draft.data.kind === 'tailored_resume' && draft.data.before !== ''}
   <ResumeReview before={draft.data.before} after={draft.data.after} flagged={draft.data.flagged} bind:content={draft.data.content} onaccept={saveDraft} onthrow={() => (draft = null)} />
 {:else if draft}
@@ -513,7 +532,7 @@
               <td class="t"><b>{j.title}</b>{#if titleNeedsCheck(j.title, j.company)} <span class="check" title="This title may be wrong. Open the posting to check it.">Check</span>{/if}</td>
               <td class="t">{j.company ?? 'Company not listed'}{#if j.watching} <span class="eye" title="You are watching this company" aria-label="Watching this company">◉</span>{/if}</td>
               <td class="t" class:dash={placeCell(j) === '–'}>{placeCell(j)}</td>
-              <td><span class="dot {statusOf(j.state, seen.has(j.id))}"></span>{statusLabel(statusOf(j.state, seen.has(j.id)))}</td>
+              <td>{#if preparing === j.id}<span aria-busy="true">Starting…</span>{:else}<span class="dot {statusOf(j.state, seen.has(j.id))}"></span>{statusLabel(statusOf(j.state, seen.has(j.id)))}{/if}</td>
               <td title={j.why} class:dash={fitCell(j.fit) === '–'}>{fitCell(j.fit)}</td>
               <td class="t" class:dash={sourceText(j.source) === '–'} title={`Found ${foundText(j.found)}`}>{sourceText(j.source)}</td>
               <td class="pick" onclick={(e) => e.stopPropagation()} onkeydown={(e) => { if (e.key !== 'Escape') e.stopPropagation(); }}>{@render menu(j)}</td>
@@ -581,6 +600,10 @@
   .jr:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
   .none { color: var(--muted); }
   .pick { width: 28px; padding-right: 0; }
+  .toast { position: fixed; right: 16px; bottom: 16px; z-index: 30; width: min(420px, calc(100vw - 32px)); max-height: 50vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-pop); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .toast p, .toast ul { margin: 0; }
+  .toast .thead { display: flex; justify-content: space-between; align-items: center; }
+  .toast .notes { padding-left: 18px; font-size: 12.5px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .menu { position: relative; }
   .menu summary { list-style: none; cursor: pointer; padding: 0 6px; border-radius: var(--r-sm); color: var(--muted); }

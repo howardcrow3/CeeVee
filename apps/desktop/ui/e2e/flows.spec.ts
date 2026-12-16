@@ -108,3 +108,39 @@ test('jobs: opening a job far down a long list keeps its details in view', async
   await page.mouse.wheel(0, 600);
   await expect(detail).toBeInViewport({ ratio: 0.9 });
 });
+
+const manyJobs = Array.from({ length: 80 }, (_, i) => ({
+  id: i + 1, title: `Role number ${i + 1}`, company: 'OpenAI', location: 'Remote', state: 'new', score: 80, url: `https://example.com/jobs/${i + 1}`, known: 0,
+  fit: 'strong', why: 'Matches.', source: 'Ashby job board', found: '2026-12-14T10:00:00Z', watching: false
+}));
+
+test('jobs: Start application far down the list says what happened, in view, with a next step', async ({ page }) => {
+  await openApp(page, '/jobs', 'signedIn', {
+    list_jobs: manyJobs,
+    start_application: { notes: ['Saved a cover letter in Documents.', 'Saved a resume in Documents.'], prepared: null, prepare_error: 'No browser is ready to open the form.' }
+  });
+  const row = page.locator('[data-job="70"]');
+  await row.scrollIntoViewIfNeeded();
+  await row.locator('summary').click();
+  await page.getByRole('menuitem', { name: 'Start application' }).click();
+  const toast = page.locator('.toast');
+  await expect(toast).toContainText('Started 1 application');
+  await expect(toast).toContainText('Saved a cover letter in Documents.');
+  await expect(toast).toContainText('The form was not opened: No browser is ready to open the form.');
+  await expect(toast.getByRole('link', { name: 'See it in Applications' })).toBeVisible();
+  await expect(toast).toBeInViewport({ ratio: 1 });
+  await toast.getByRole('button', { name: 'Dismiss message' }).click();
+  await expect(toast).toHaveCount(0);
+});
+
+test('jobs: a failed Start application tells you why', async ({ page }) => {
+  await openApp(page, '/jobs', 'signedIn', { list_jobs: manyJobs, start_application: { __error: 'The local AI is not ready yet.' } });
+  const row = page.locator('[data-job="70"]');
+  await row.scrollIntoViewIfNeeded();
+  await row.locator('summary').click();
+  await page.getByRole('menuitem', { name: 'Start application' }).click();
+  const toast = page.locator('.toast');
+  await expect(toast).toContainText('No application was started.');
+  await expect(toast).toContainText('The local AI is not ready yet.');
+  await expect(toast).toBeInViewport({ ratio: 1 });
+});
