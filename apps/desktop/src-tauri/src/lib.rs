@@ -86,6 +86,7 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::list_job_type_matches,
             commands::people_at_job,
             commands::dismiss_job,
+            commands::save_jobs,
             commands::open_posting,
             commands::list_companies,
             commands::find_company_boards,
