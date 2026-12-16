@@ -4,6 +4,8 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+## 0.2.4
+
 - Claude and ChatGPT can now see your network contacts (names, companies and tiers only, never emails, phone numbers or notes), and can ask CeeVee to track an application, correct an application's job title or hide several jobs. Each request waits in Waiting on you until you approve it.
 
 - Jobs only show up when they fit one of your job types. Searches of company boards (including companies found in your email) keep only postings that match a job type's titles, words, places and rules, so watching a company no longer floods Jobs. The first time you open Jobs, older board jobs that fit no job type are removed and CeeVee says how many (jobs you saved, applied to or added yourself stay). With no job type, or none that fits, CeeVee suggests job types from your job emails, applications and profile, with one click to add each; chat and outside AI apps can ask for the same suggestions.
