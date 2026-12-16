@@ -73,6 +73,9 @@ fn feed_urls() {
 #[tokio::test]
 async fn run_stores_once_and_survives_a_bad_board() {
     let db = Db::open_in_memory().await.unwrap();
+    categories::create(&db, "Any", &categories::Criteria::default())
+        .await
+        .unwrap();
     let mut m = HashMap::new();
     m.insert(gh().feed_url(), Ok(GH.to_string()));
     m.insert(lv().feed_url(), Err("answered 404".to_string()));
@@ -359,4 +362,29 @@ fn personio_xml_parses() {
     assert_eq!(v[0].body.as_deref(), Some("Talk to customers"));
     assert_eq!(v[1].url, "https://acme.jobs.personio.de/job/30");
     assert!(parse_feed(&b, "{}").is_err());
+}
+
+#[tokio::test]
+async fn run_keeps_only_jobs_that_fit_a_job_type() {
+    let db = Db::open_in_memory().await.unwrap();
+    let mut m = HashMap::new();
+    m.insert(gh().feed_url(), Ok(GH.to_string()));
+    let f = Fake(m);
+    // No job type: nothing fits, so nothing is stored.
+    let a = run(&db, &f, &[gh()], "2026-11-01T10:00:00Z").await.unwrap();
+    assert_eq!((a.new, a.filtered > 0), (0, true));
+    assert!(postings::recent(&db, 10).await.unwrap().is_empty());
+    // A job type that matches no title: still nothing.
+    categories::create(
+        &db,
+        "Welding",
+        &categories::Criteria {
+            titles: vec!["welder".into()],
+            ..categories::Criteria::default()
+        },
+    )
+    .await
+    .unwrap();
+    let b = run(&db, &f, &[gh()], "2026-11-02T10:00:00Z").await.unwrap();
+    assert_eq!(b.new, 0);
 }

@@ -90,16 +90,15 @@ fn same(a: &Board, b: &Board) -> bool {
     a.kind == b.kind && a.token.eq_ignore_ascii_case(&b.token)
 }
 
-/// Whether there is anything to search for: an active job type (what) or a watched company
-/// (where). Without either, a search would only fill the list with postings nobody asked for.
+/// Whether there is anything to search for: an active job type. A job has to fit a job type to be
+/// kept, so watching a company alone finds nothing until a job type exists.
 pub async fn has_criteria(db: &Db) -> Result<bool> {
-    Ok(crate::categories::list(db).await?.iter().any(|c| c.active)
-        || crate::companies::watched_count(db).await? > 0)
+    Ok(crate::categories::list(db).await?.iter().any(|c| c.active))
 }
 
 /// Search the person's own boards and, if turned on, the starter boards. A board the person
 /// added is never searched twice. Problems with starter boards are logged, not reported.
-/// Does nothing when there is no active job type and no watched company.
+/// Does nothing when there is no active job type.
 pub async fn run_all(db: &Db, fetcher: &dyn Fetcher, now: &str) -> Result<SearchSummary> {
     if !has_criteria(db).await? {
         tracing::info!("search skipped: no active job types");
@@ -130,6 +129,7 @@ pub async fn run_all(db: &Db, fetcher: &dyn Fetcher, now: &str) -> Result<Search
         total.new += s.new;
         total.duplicates += s.duplicates;
         total.blocked += s.blocked;
+        total.filtered += s.filtered;
         for f in &s.failures {
             tracing::info!("starter board skipped: {f}");
         }

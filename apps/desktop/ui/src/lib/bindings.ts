@@ -93,6 +93,14 @@ export const commands = {
 	listJobs: () => typedError<JobLine_Serialize[], string>(__TAURI_INVOKE("list_jobs")),
 	/**  Fix weak titles on email-found jobs from the job link, and score jobs not yet scored. */
 	refreshFoundJobs: () => typedError<number, string>(__TAURI_INVOKE("refresh_found_jobs")),
+	/**
+	 *  Remove jobs found on company boards that fit none of your job types. Runs once on its own,
+	 *  for jobs found before CeeVee started keeping only matching jobs. Returns how many were
+	 *  removed, or 0 when it already ran.
+	 */
+	tidyJobs: () => typedError<number, string>(__TAURI_INVOKE("tidy_jobs")),
+	/**  Job types CeeVee suggests from your mail, applications and profile. */
+	suggestJobTypes: () => typedError<JobTypeSuggestion[], string>(__TAURI_INVOKE("suggest_job_types")),
 	/**  Which jobs fit which job types (a stored score of 50 or more). */
 	listJobTypeMatches: () => typedError<JobTypeMatch[], string>(__TAURI_INVOKE("list_job_type_matches")),
 	/**  People you know at the company that posted a job. */
@@ -1224,6 +1232,12 @@ export type JobTypeMatch = {
 	job_type: number,
 };
 
+export type JobTypeSuggestion = {
+	name: string,
+	title: string,
+	why: string,
+};
+
 export type KnownLine = KnownLine_Serialize | KnownLine_Deserialize;
 
 export type KnownLine_Deserialize = {
@@ -1552,6 +1566,8 @@ export type SearchResult = {
 	boards_ok: number,
 	new: number,
 	duplicates: number,
+	/**  Jobs left out because they fit none of your job types. */
+	filtered: number,
 	failures: string[],
 };
 

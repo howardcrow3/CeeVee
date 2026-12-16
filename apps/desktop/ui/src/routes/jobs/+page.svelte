@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { onMount } from 'svelte';
+  import JobTypeSuggestions from '$lib/components/JobTypeSuggestions.svelte';
   import { commands, type CategoryLine, type JobDraft, type JobLine, type JobTypeMatch } from '$lib/bindings';
   import { startSummary, filterJobs, foundText, foundWithin, sortJobs, type FoundWindow, type JobSort, jobsOfType, draftLabel, draftNote, fitWord, placeCell, placeText, prepareSummary, selectedText, sourceText, sourcesSummary, statusLabel, statusOf, stepId, titleNeedsCheck, fitCell, OPEN_LIMIT, jobsCsv, companyNames, loadSeen, saveSeen, toggleAllIds, toggleId } from '$lib/jobs';
   import { searchSummary } from '$lib/boards';
@@ -210,6 +211,8 @@
 
   let searching = $state(false);
   let summary = $state('');
+  /** How many jobs the one-time cleanup removed for fitting no job type. */
+  let tidied = $state(0);
   let preparing = $state<number | null>(null);
   let applyError = $state('');
 
@@ -343,6 +346,16 @@
     if (r.status !== 'ok') applyError = r.error;
   }
 
+  /** Jobs have to fit a job type. Once, remove older board jobs that fit none, and say how many. */
+  async function tidy() {
+    try {
+      const r = await commands.tidyJobs();
+      if (r.status === 'ok') tidied = r.data;
+    } catch {
+      /* outside the desktop app */
+    }
+  }
+
   async function load() {
     try {
       const r = await commands.listJobs();
@@ -368,7 +381,7 @@
   }
   onMount(() => {
     seen = loadSeen();
-    load().then(refreshFound);
+    tidy().then(load).then(refreshFound);
     loadAi();
   });
 
@@ -412,6 +425,12 @@
   <a class="btn" href={resolve('/jobs/import')}>Import spreadsheet</a>
 {/snippet}
 
+{#if tidied > 0}
+  <p class="note" role="status">Removed {tidied} {tidied === 1 ? 'job' : 'jobs'} that did not fit any of your job types. Jobs only show up when they fit a job type.</p>
+{/if}
+{#if loaded && !error && (jobs.length === 0 || !types.some((t) => t.active))}
+  <JobTypeSuggestions onadded={load} />
+{/if}
 {#if loaded && types.length === 0 && jobs.length > 0}
   <div class="bulk" role="region" aria-label="Where these jobs came from">
     <span>{sourcesSummary(jobs)}. CeeVee only searches for what you ask for, so add a job type to start finding more.</span>
@@ -473,7 +492,7 @@
   <p role="alert">{error}</p>
 {:else if loaded && jobs.length === 0}
   <EmptyState title="Jobs CeeVee finds will appear here">
-    <p>CeeVee only searches for what you ask for. Tell it in chat what job you want, and it creates a <a href={resolve('/job-types')}>job type</a> and searches for it. Each job shows where it was found.</p>
+    <p>Jobs only show up when they fit one of your <a href={resolve('/job-types')}>job types</a>. Tell CeeVee in chat what job you want, or add one of the suggestions above. Each job shows where it was found.</p>
   </EmptyState>
 {:else if jobs.length > 0}
   <div class="bar">

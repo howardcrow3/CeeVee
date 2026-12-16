@@ -136,6 +136,44 @@ pub async fn refresh_found_jobs(db: tauri::State<'_, ceevee_db::Db>) -> Result<u
     Ok(u32::try_from(fixed + scored).unwrap_or(u32::MAX))
 }
 
+/// Remove jobs found on company boards that fit none of your job types. Runs once on its own,
+/// for jobs found before CeeVee started keeping only matching jobs. Returns how many were
+/// removed, or 0 when it already ran.
+#[tauri::command]
+#[specta::specta]
+pub async fn tidy_jobs(db: tauri::State<'_, ceevee_db::Db>) -> Result<u32, String> {
+    let n = ceevee_search::relevance::cleanup_once(&db)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(u32::try_from(n.unwrap_or(0)).unwrap_or(u32::MAX))
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct JobTypeSuggestion {
+    pub name: String,
+    pub title: String,
+    pub why: String,
+}
+
+/// Job types CeeVee suggests from your mail, applications and profile.
+#[tauri::command]
+#[specta::specta]
+pub async fn suggest_job_types(
+    db: tauri::State<'_, ceevee_db::Db>,
+) -> Result<Vec<JobTypeSuggestion>, String> {
+    let found = ceevee_search::relevance::suggest_job_types(&db)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(found
+        .into_iter()
+        .map(|s| JobTypeSuggestion {
+            name: s.name,
+            title: s.title,
+            why: s.why,
+        })
+        .collect())
+}
+
 #[derive(Debug, Clone, Serialize, Type)]
 pub struct KnownLine {
     pub name: String,
@@ -724,6 +762,8 @@ pub struct SearchResult {
     pub boards_ok: u32,
     pub new: u32,
     pub duplicates: u32,
+    /// Jobs left out because they fit none of your job types.
+    pub filtered: u32,
     pub failures: Vec<String>,
 }
 
@@ -740,7 +780,7 @@ pub async fn run_search(
         .map_err(|e| e.to_string())?
     {
         return Err(
-            "Add a job type or a company first. Tell CeeVee in chat what kind of job you want or which companies to watch, and then search."
+            "Add a job type first. CeeVee only keeps jobs that fit one. Tell it in chat what kind of job you want, or pick one of its suggestions."
                 .into(),
         );
     }
@@ -753,6 +793,7 @@ pub async fn run_search(
         boards_ok: s.boards_ok,
         new: s.new,
         duplicates: s.duplicates,
+        filtered: s.filtered,
         failures: s.failures,
     })
 }
