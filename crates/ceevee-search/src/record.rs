@@ -107,6 +107,20 @@ pub async fn list_for_posting(db: &Db, posting_id: i64) -> Result<Vec<Record>> {
     rows.iter().map(from_row).collect()
 }
 
+/// Records for an application (or, when it has none of its own, for its job), oldest first.
+pub async fn list_for_application(db: &Db, application_id: i64) -> Result<Vec<Record>> {
+    let rows = sqlx::query(
+        "SELECT r.* FROM application_record r JOIN application a ON a.id = ?1 \
+         WHERE r.application_id = ?1 OR (r.posting_id IS NOT NULL AND r.posting_id = a.posting_id) \
+         ORDER BY r.created_at, r.id",
+    )
+    .bind(application_id)
+    .fetch_all(db.pool())
+    .await
+    .map_err(db_err)?;
+    rows.iter().map(from_row).collect()
+}
+
 fn parse(s: String) -> Result<Value> {
     serde_json::from_str(&s).map_err(|e| Error::Database(e.to_string()))
 }

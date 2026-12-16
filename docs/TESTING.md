@@ -54,6 +54,7 @@ What every screen has to satisfy (`usability.ts`, `expectUsable`):
 - Every enabled control actually receives a click: the element at its centre is the control, not an overlay.
 - Every control has a readable name, and a target of at least 12 px.
 - The page throws no script error, and calls no command that `fixtures.ts` does not know.
+- Page headers line up (`header-alignment.spec.ts`): every button, `.seg` control and the Ask CeeVee button in a page's first row share one top edge and one height (26px), in both themes. Use `.seg` from `app.css` for segmented controls; do not restyle buttons per page.
 
 Starting states covered (`fixtures.ts`): fresh install (terms not accepted), components already installed by another Turtlebox app, signed out, signed in, licensed, trial expired. Overlays (account menu, every Settings tab, feedback dialog) must open, pass the audit, and close on Escape, outside click and Close. The setup wizard has its own spec (`wizard.spec.ts`): the terms are on screen, locked steps say why, accepting unlocks every step.
 

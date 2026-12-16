@@ -372,7 +372,7 @@ async fn provenance_and_renaming() {
 }
 
 #[tokio::test]
-async fn linked_emails_come_back_newest_first_with_a_gmail_link() {
+async fn linked_emails_come_back_oldest_first_with_a_gmail_link() {
     let db = Db::open_in_memory().await.unwrap();
     let a = app(&db).await;
     sqlx::query(
@@ -410,12 +410,13 @@ async fn linked_emails_come_back_newest_first_with_a_gmail_link() {
     }
     let e = emails(&db, a.id).await.unwrap();
     assert_eq!(e.len(), 2);
-    assert_eq!(e[0].subject, "Interview invitation");
-    assert_eq!(e[0].from, "Acme HR <hr@acme.com>");
-    assert!(e[0].excerpt.ends_with('…') && e[0].excerpt.chars().count() <= 601);
-    assert_eq!(e[1].excerpt, "We got it.");
+    assert_eq!(e[1].subject, "Interview invitation");
+    assert_eq!(e[1].from, "Acme HR <hr@acme.com>");
+    assert!(e[1].excerpt.ends_with('…') && e[1].excerpt.chars().count() <= 601);
+    assert!(e[1].body.len() > 1000 && e[1].direction == "in");
+    assert_eq!(e[0].excerpt, "We got it.");
     assert_eq!(
-        e[0].open_url.as_deref(),
+        e[1].open_url.as_deref(),
         Some("https://mail.google.com/mail/?authuser=me%40example.com#all/t1")
     );
     assert!(emails(&db, a.id + 99).await.unwrap().is_empty());

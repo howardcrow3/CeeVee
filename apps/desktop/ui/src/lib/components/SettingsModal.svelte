@@ -89,4 +89,9 @@
   header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); }
   header h2 { margin: 0; font-size: 15px; }
   .body { padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 24px; }
+  /* One rhythm for every tab: the same width, gap and top edge, whichever panel is showing. */
+  .body > :global(section) { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; max-width: 760px; margin: 0; }
+  .body > :global(section) :global(h3) { margin-top: 6px; }
+  .body :global(pre), .body :global(.item) { border-radius: var(--r-md); }
+  .body :global(.row), .body :global(.line) { margin: 0; }
 </style>

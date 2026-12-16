@@ -5,6 +5,7 @@ User-facing notes, one section per release. The release workflow copies the sect
 ## Unreleased
 
 - Jobs only show up when they fit one of your job types. Searches of company boards (including companies found in your email) keep only postings that match a job type's titles, words, places and rules, so watching a company no longer floods Jobs. The first time you open Jobs, older board jobs that fit no job type are removed and CeeVee says how many (jobs you saved, applied to or added yourself stay). With no job type, or none that fits, CeeVee suggests job types from your job emails, applications and profile, with one click to add each; chat and outside AI apps can ask for the same suggestions.
+- Jobs: Start application now tells you what it is doing. A message pinned to the window shows progress while your cover letter and resume are written, then what was saved, whether the form opened (and why not), and what to do next, with a link to Applications. The job row says "Starting…" meanwhile.
 - Jobs: opening a job far down a long list no longer puts its details off-screen at the top. The details panel now stays in view as you scroll.
 - Jobs: tick jobs to Start application, Save, Mark applied, Watch company, Open postings, Export CSV or Delete them together (deleting several asks first), and every job row now has a "…" menu with the same actions.
 - Jobs: the buttons that remove jobs now say "Delete" and "Delete selected" instead of "Dismiss", and the one that just unticks the list says "Deselect all" instead of "Clear".

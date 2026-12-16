@@ -197,10 +197,10 @@
     </section>
   {/if}
   <div class="bar">
-    <div class="tabs" role="group" aria-label="Show">
-      <button class="ghost" aria-pressed={filter === 'all'} onclick={() => (filter = 'all')}>All</button>
-      <button class="ghost" aria-pressed={filter === 'reply'} onclick={() => (filter = 'reply')}>Needs a reply</button>
-      <button class="ghost" aria-pressed={filter === 'unread'} onclick={() => (filter = 'unread')}>Unread</button>
+    <div class="seg" role="group" aria-label="Show">
+      <button class:on={filter === 'all'} aria-pressed={filter === 'all'} onclick={() => (filter = 'all')}>All</button>
+      <button class:on={filter === 'reply'} aria-pressed={filter === 'reply'} onclick={() => (filter = 'reply')}>Needs a reply</button>
+      <button class:on={filter === 'unread'} aria-pressed={filter === 'unread'} onclick={() => (filter = 'unread')}>Unread</button>
     </div>
     {#if !signInNeeded}<button class="ghost" onclick={check} disabled={busy} aria-busy={busy}>{busy ? 'Checking…' : 'Check mail now'}</button>{/if}
   </div>
@@ -275,13 +275,11 @@
   .found li { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 16px 0; }
   .found li + li { border-top: 1px solid var(--line); }
   .what { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  .bar { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-  .tabs { display: flex; gap: 8px; }
-  .tabs button[aria-pressed='true'] { color: var(--ink); background-size: 100% 1px; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
   .split { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 24px; align-items: start; }
-  .list { list-style: none; padding: 0; margin: 0; border: 1px solid var(--line); background: var(--surface); }
+  .list { list-style: none; padding: 0; margin: 0; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--surface); }
   .list li + li { border-top: 1px solid var(--line); }
-  .row { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 16px; width: 100%; cursor: pointer; }
+  .row { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; width: 100%; cursor: pointer; }
   .row:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; }
   .row.cur { background: var(--paper); }
   .top { display: flex; gap: 8px; align-items: center; }
@@ -290,7 +288,7 @@
   .subject { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .meta { font-size: 12px; }
   .empty { padding: 16px; }
-  .detail { border: 1px solid var(--line); background: var(--surface); padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .detail { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); padding: 20px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
   .body { white-space: pre-wrap; font: inherit; max-width: 34em; margin: 0; border-top: 1px solid var(--line); padding-top: 16px; }
   .linkpick { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
   select, textarea { font: inherit; background: var(--paper); color: var(--ink); border: 1px solid var(--border-control); padding: 12px 16px; max-width: 100%; }

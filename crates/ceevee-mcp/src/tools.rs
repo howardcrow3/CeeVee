@@ -41,7 +41,7 @@ pub fn list() -> Vec<Value> {
         }),
         json!({
             "name": "get_application",
-            "description": "One application with its status history and the emails linked to it (subject, sender, date and summary).",
+            "description": "One application with its status history, its links (posting and application forms), its documents (read one with get_document) and the emails linked to it, oldest first (subject, sender, date and summary).",
             "inputSchema": { "type": "object", "properties": { "id": { "type": "integer" } }, "required": ["id"] },
             "annotations": { "readOnlyHint": true }
         }),
@@ -218,7 +218,29 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
                 .into_iter()
                 .map(|m| json!({ "subject": m.subject, "from": m.from, "received_at": m.received_at, "summary": m.summary }))
                 .collect();
-            Ok(json!({ "application": app, "history": history, "emails": emails }))
+            let mut links: Vec<Value> = Vec::new();
+            if let Some(p) = app.posting_id {
+                if let Ok(p) = ceevee_search::postings::get(db, p).await {
+                    links.push(json!({ "label": "Job posting", "url": p.url }));
+                }
+            }
+            for r in ceevee_search::record::list_for_application(db, id)
+                .await
+                .map_err(e)?
+            {
+                if !links.iter().any(|l| l["url"] == r.url.as_str()) {
+                    links.push(json!({ "label": if r.event == "submitted" { "Application submitted here" } else { "Application form" }, "url": r.url }));
+                }
+            }
+            let documents: Vec<Value> = ceevee_docs::store::list(db, None, Some(id))
+                .await
+                .map_err(e)?
+                .into_iter()
+                .map(|d| json!({ "id": d.id, "kind": d.kind.as_str(), "title": d.title }))
+                .collect();
+            Ok(
+                json!({ "application": app, "history": history, "emails": emails, "links": links, "documents": documents }),
+            )
         }
         "list_companies" => to_json(&companies::list(db).await.map_err(e)?),
         "list_job_boards" => to_json(&ceevee_search::boards::followed(db).await.map_err(e)?),

@@ -598,16 +598,20 @@ pub struct LinkedEmail {
     pub summary: Option<String>,
     /// The first part of the message, cut at a word boundary.
     pub excerpt: String,
+    /// The whole message, as stored.
+    pub body: String,
+    /// `in` for mail you received, `out` for mail you sent.
+    pub direction: String,
     /// A link that opens the conversation in Gmail, only for Gmail accounts.
     pub open_url: Option<String>,
 }
 
 const EXCERPT_CHARS: usize = 600;
 
-/// Emails linked to an application, newest first.
+/// Emails linked to an application, oldest first, so they read as a conversation.
 pub async fn emails(db: &Db, id: i64) -> Result<Vec<LinkedEmail>> {
     let rows = sqlx::query(
-        "SELECT m.subject, m.from_name, m.from_addr, m.received_at, m.summary, m.body, m.thread_id,                 a.provider, a.address          FROM email_message m JOIN mail_account a ON a.id = m.account_id          WHERE m.application_id = ? ORDER BY m.received_at DESC, m.id DESC",
+        "SELECT m.direction, m.subject, m.from_name, m.from_addr, m.received_at, m.summary, m.body, m.thread_id,                 a.provider, a.address          FROM email_message m JOIN mail_account a ON a.id = m.account_id          WHERE m.application_id = ? ORDER BY m.received_at, m.id",
     )
     .bind(id)
     .fetch_all(db.pool())
@@ -641,6 +645,8 @@ pub async fn emails(db: &Db, id: i64) -> Result<Vec<LinkedEmail>> {
                 received_at: r.get("received_at"),
                 summary: r.get("summary"),
                 excerpt: excerpt(&body),
+                direction: r.get("direction"),
+                body,
                 open_url,
             }
         })

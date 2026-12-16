@@ -1,7 +1,8 @@
 <script lang="ts">
+  /* global sessionStorage */
   import { onMount } from 'svelte';
   import { commands, type DocLine, type DocView, type JobDraft, type JobLine } from '$lib/bindings';
-  import { defaultPrompt, describeEdit, docTabs, isResume, jobName, kindLabel, shelf, starter, tabBlurb, type DocTab } from '$lib/documents';
+  import { defaultPrompt, describeEdit, docTabs, isResume, jobName, kindLabel, shelf, starter, tabBlurb, tabOf, type DocTab } from '$lib/documents';
   import { draftLabel, draftNote } from '$lib/jobs';
   import ResumeReview from '$lib/components/ResumeReview.svelte';
   import ResumeForm from '$lib/components/ResumeForm.svelte';
@@ -51,6 +52,19 @@
   }
   onMount(async () => {
     await loadList();
+    // Opened from an application's details: show that document.
+    let want = 0;
+    try {
+      want = Number(sessionStorage.getItem('ceevee.openDoc'));
+      sessionStorage.removeItem('ceevee.openDoc');
+    } catch {
+      // No storage: open on the list.
+    }
+    if (want > 0) {
+      const d = docs.find((x) => x.id === want);
+      if (d) tab = tabOf(d.kind);
+      await pick(want);
+    }
     const r = await commands.listJobs().catch(() => null);
     if (r && r.status === 'ok') jobs = r.data;
   });
@@ -176,9 +190,9 @@
 <span class="label">Documents</span>
 <p class="lead">Everything CeeVee writes for your job search, with every earlier version. {tabBlurb(tab)}</p>
 {#if error}<p role="alert">{error}</p>{/if}
-<nav class="tabs" aria-label="Document type">
+<nav class="seg" aria-label="Document type">
   {#each docTabs as t (t.id)}
-    <button class="ghost tab" class:cur={tab === t.id} aria-pressed={tab === t.id} onclick={() => chooseTab(t.id)}>
+    <button class:on={tab === t.id} aria-pressed={tab === t.id} onclick={() => chooseTab(t.id)}>
       {t.label} <span class="count">{shelf(docs, t.id).mine.length + shelf(docs, t.id).perJob.length}</span>
     </button>
   {/each}
@@ -299,9 +313,7 @@
 
 <style>
   .lead { margin: 8px 0 16px; max-width: 70ch; color: var(--body); }
-  .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-  .tab { text-transform: none; letter-spacing: 0; font-size: 14px; }
-  .tab.cur { border-color: var(--accent); }
+  .seg { align-self: flex-start; margin-bottom: 12px; }
   .count { color: var(--muted); font-size: 12px; margin-left: 4px; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
