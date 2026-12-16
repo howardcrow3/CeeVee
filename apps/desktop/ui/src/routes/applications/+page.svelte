@@ -442,10 +442,6 @@
   .filled { box-shadow: -3px 0 0 var(--accent); padding-left: 6px; }
   .link { background: none; border: 0; padding: 0; height: auto; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
   .disabled { opacity: 0.5; }
-  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
-  .seg button { height: 26px; padding: 0 10px; border: 0; border-radius: 0; background: transparent; color: var(--body); font-size: 12.5px; }
-  .seg button.on { background: var(--selected); color: var(--ink); }
-  .seg button:hover:not(:disabled):not(.on) { background: var(--hover); }
   h2 { font-size: 13px; margin: 0 0 8px; display: flex; gap: 6px; align-items: baseline; }
   .board { display: grid; gap: 8px; align-items: start; overflow-x: auto; }
   .col.empty { background: transparent; border-style: dashed; }
