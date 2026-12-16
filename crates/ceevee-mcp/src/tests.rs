@@ -675,3 +675,71 @@ async fn an_empty_or_bad_profile_proposal_is_refused() {
         .unwrap();
     assert_eq!(n, 0);
 }
+
+#[tokio::test]
+async fn application_job_and_people_requests_only_queue_until_applied() {
+    use ceevee_search::tracking::{self, Status};
+    let (mcp, db) = start().await;
+    let port = mcp.port();
+
+    assert_eq!(call(port, "list_people", json!({})).await["isError"], false);
+
+    let r = call(
+        port,
+        "propose_add_application",
+        json!({"company": "Acme", "title": "Designer", "status": "sent"}),
+    )
+    .await;
+    assert_eq!(r["isError"], false, "{r}");
+    assert!(tracking::list(&db, &tracking::Filter::default())
+        .await
+        .unwrap()
+        .is_empty());
+    let payload = pending_payload(&db, crate::KIND_ADD_APPLICATION).await;
+    crate::apply_add_application_proposal(&db, &payload, "2026-01-01T00:00:00Z")
+        .await
+        .unwrap();
+    let apps = tracking::list(&db, &tracking::Filter::default())
+        .await
+        .unwrap();
+    assert_eq!(apps.len(), 1);
+    assert_eq!(apps[0].status, Status::Sent);
+
+    let id = apps[0].id;
+    let r = call(
+        port,
+        "propose_application_title",
+        json!({"application_id": id, "title": "Senior Designer"}),
+    )
+    .await;
+    assert_eq!(r["isError"], false, "{r}");
+    let payload = pending_payload(&db, crate::KIND_APPLICATION_TITLE).await;
+    crate::apply_title_proposal(&db, &payload).await.unwrap();
+
+    // Bad input is refused up front.
+    for (tool, args) in [
+        ("propose_dismiss_jobs", json!({"job_ids": []})),
+        (
+            "propose_add_application",
+            json!({"company": "", "title": "x"}),
+        ),
+        (
+            "propose_application_title",
+            json!({"application_id": 999, "title": "x"}),
+        ),
+    ] {
+        assert_eq!(call(port, tool, args).await["isError"], true, "{tool}");
+    }
+    let r = call(port, "propose_dismiss_jobs", json!({"job_ids": [1, 2]})).await;
+    assert_eq!(r["isError"], false, "{r}");
+}
+
+async fn pending_payload(db: &Db, kind: &str) -> Value {
+    let text: String =
+        sqlx::query_scalar("SELECT payload FROM proposal WHERE kind = ? AND state = 'pending'")
+            .bind(kind)
+            .fetch_one(db.pool())
+            .await
+            .unwrap();
+    serde_json::from_str(&text).unwrap()
+}
