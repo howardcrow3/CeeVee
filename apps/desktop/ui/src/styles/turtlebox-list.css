@@ -30,7 +30,7 @@
 
 /* Table */
 .tb-list-table{width:100%;border-collapse:separate;border-spacing:0;table-layout:auto}
-.tb-list-table th{position:sticky;top:0;z-index:1;height:var(--tb-list-head);padding:0 10px;background:var(--surface);border-bottom:1px solid var(--line);color:var(--muted);font-size:11px;font-weight:500;text-align:left;white-space:nowrap;vertical-align:middle}
+.tb-list-table th{position:sticky;top:0;z-index:1;height:var(--tb-list-head);padding:0 10px;background:var(--surface);border-top:0;border-bottom:1px solid var(--line);color:var(--muted);font-size:11px;font-weight:500;text-align:left;white-space:nowrap;vertical-align:middle}
 .tb-list-table td{height:var(--tb-list-row);padding:0 10px;border-bottom:1px solid var(--line);vertical-align:middle}
 .tb-list-table tbody tr:last-child td{border-bottom:0}
 .tb-list-table .tb-list-r{text-align:right;font-variant-numeric:tabular-nums}
@@ -61,7 +61,7 @@ th[aria-sort="descending"] .tb-list-sort::after{opacity:1}
 .tb-list-row:focus-visible td:first-child{box-shadow:inset 2px 0 0 var(--ink),inset 0 1px 0 var(--ink),inset 0 -1px 0 var(--ink)}
 .tb-list-row:focus-visible td:last-child{box-shadow:inset -2px 0 0 var(--ink),inset 0 1px 0 var(--ink),inset 0 -1px 0 var(--ink)}
 .tb-list-pick{width:28px;padding-right:0!important}
-.tb-list-pick input{margin:0;vertical-align:middle;cursor:pointer}
+.tb-list-pick input{width:auto;height:auto;margin:0;vertical-align:middle;cursor:pointer}
 .tb-list-acts{width:1px;white-space:nowrap;text-align:right}
 /* Row actions: icon buttons that show on hover or keyboard focus, never the only way to reach the action. */
 .tb-list-row .tb-list-hover{opacity:0;transition:opacity .1s}
