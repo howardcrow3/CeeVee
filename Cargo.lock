@@ -925,6 +925,7 @@ dependencies = [
  "ceevee-db",
  "ceevee-docs",
  "ceevee-mail",
+ "ceevee-network",
  "ceevee-profile",
  "ceevee-search",
  "getrandom 0.3.4",

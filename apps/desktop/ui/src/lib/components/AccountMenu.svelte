@@ -130,7 +130,7 @@
   .s.ended { color: var(--danger); font-weight: 500; }
   .menu { position: absolute; bottom: calc(100% + 6px); left: 0; right: 0; min-width: 220px; max-height: calc(100vh - 80px); overflow-y: auto; background: var(--surface); border: 1px solid var(--line);
     border-radius: var(--r-md); box-shadow: var(--shadow-pop); padding: 4px; display: flex; flex-direction: column; gap: 1px; z-index: 20; }
-  .menu > button { display: block; height: 26px; line-height: 26px; padding: 0 8px; border: 0; background: transparent;
+  .menu > button { display: block; height: 28px; line-height: 28px; padding: 0 8px; border: 0; background: transparent;
     color: var(--body); text-decoration: none; font-size: 13px; text-align: left; border-radius: var(--r-sm); }
   .menu > button:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
   .sep { height: 1px; background: var(--line); margin: 4px 0; }

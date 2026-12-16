@@ -68,7 +68,7 @@
 </script>
 
 <section>
-  <h2>Backups</h2>
+  <h2>Back up your data</h2>
   {#if view}
     {@const s = view.settings}
     <div class="status">

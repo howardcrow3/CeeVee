@@ -119,6 +119,39 @@ pub fn list() -> Vec<Value> {
             "annotations": { "readOnlyHint": false, "destructiveHint": false }
         }),
         json!({
+            "name": "list_people",
+            "description": "People in the user's network: name, where they work, tier (close, warm, weak), tags and when last contacted. Contact details and notes are not included.",
+            "inputSchema": { "type": "object", "properties": {
+                "query": { "type": "string", "description": "Part of a name or company." },
+                "tier": { "type": "string", "enum": ["close", "warm", "weak"] } } },
+            "annotations": { "readOnlyHint": true }
+        }),
+        json!({
+            "name": "propose_add_application",
+            "description": "Ask CeeVee to start tracking an application the user made (company, job title, status). Nothing is added until the user approves it in CeeVee.",
+            "inputSchema": { "type": "object", "properties": {
+                "company": { "type": "string" }, "title": { "type": "string" },
+                "status": { "type": "string", "description": "Default draft." },
+                "reason": { "type": "string" } }, "required": ["company", "title"] },
+            "annotations": { "readOnlyHint": false, "destructiveHint": false }
+        }),
+        json!({
+            "name": "propose_application_title",
+            "description": "Ask CeeVee to correct the job title on an application. The user approves it in CeeVee first.",
+            "inputSchema": { "type": "object", "properties": {
+                "application_id": { "type": "integer" }, "title": { "type": "string" },
+                "reason": { "type": "string" } }, "required": ["application_id", "title"] },
+            "annotations": { "readOnlyHint": false, "destructiveHint": false }
+        }),
+        json!({
+            "name": "propose_dismiss_jobs",
+            "description": "Ask CeeVee to hide several jobs the user is not interested in (up to 100). The user approves it in CeeVee first.",
+            "inputSchema": { "type": "object", "properties": {
+                "job_ids": { "type": "array", "items": { "type": "integer" }, "maxItems": 100 },
+                "reason": { "type": "string" } }, "required": ["job_ids"] },
+            "annotations": { "readOnlyHint": false, "destructiveHint": true }
+        }),
+        json!({
             "name": "propose_run_search",
             "description": "Ask CeeVee to search for new jobs across the user's job types and watched companies. It runs only after the user approves it in CeeVee.",
             "inputSchema": { "type": "object", "properties": { "reason": { "type": "string" } } },
@@ -345,6 +378,70 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
                 db,
                 crate::KIND_WATCH_COMPANY,
                 json!({ "name": name, "link": link, "reason": args["reason"].as_str().unwrap_or_default() }),
+            )
+            .await
+        }
+        "list_people" => {
+            let query = args["query"].as_str().filter(|q| !q.trim().is_empty());
+            let tier = args["tier"].as_str();
+            let people = ceevee_network::people::list(db, query, None)
+                .await
+                .map_err(e)?;
+            Ok(Value::Array(
+                people
+                    .into_iter()
+                    .filter(|p| tier.is_none_or(|t| p.tier.as_str() == t))
+                    .take(200)
+                    .map(|p| {
+                        json!({ "id": p.id, "name": p.full_name, "company": p.company,
+                        "title": p.title, "tier": p.tier.as_str(), "tags": p.tags,
+                        "how_met": p.how_met, "last_contacted": p.last_contacted })
+                    })
+                    .collect(),
+            ))
+        }
+        "propose_add_application" => {
+            let company = args["company"].as_str().unwrap_or_default().trim();
+            let title = args["title"].as_str().unwrap_or_default().trim();
+            if company.is_empty() || title.is_empty() || company.len() > 200 || title.len() > 300 {
+                return Err("company and title are required".into());
+            }
+            let status = Status::parse(args["status"].as_str().unwrap_or("draft")).map_err(e)?;
+            queue(
+                db,
+                crate::KIND_ADD_APPLICATION,
+                json!({ "company": company, "title": title, "status": status.as_str(),
+                    "reason": args["reason"].as_str().unwrap_or_default() }),
+            )
+            .await
+        }
+        "propose_application_title" => {
+            let id = int(args, "application_id")?;
+            let title = args["title"].as_str().unwrap_or_default().trim();
+            if title.is_empty() || title.len() > 300 {
+                return Err("title is required".into());
+            }
+            tracking::get(db, id).await.map_err(e)?;
+            queue(
+                db,
+                crate::KIND_APPLICATION_TITLE,
+                json!({ "application_id": id, "title": title,
+                    "reason": args["reason"].as_str().unwrap_or_default() }),
+            )
+            .await
+        }
+        "propose_dismiss_jobs" => {
+            let ids: Vec<i64> = args["job_ids"]
+                .as_array()
+                .map(|a| a.iter().filter_map(Value::as_i64).collect())
+                .unwrap_or_default();
+            if ids.is_empty() || ids.len() > 100 {
+                return Err("give between 1 and 100 job ids".into());
+            }
+            queue(
+                db,
+                crate::KIND_DISMISS_JOBS,
+                json!({ "job_ids": ids, "reason": args["reason"].as_str().unwrap_or_default() }),
             )
             .await
         }
@@ -598,6 +695,45 @@ pub async fn apply_plan_proposal(db: &Db, payload: &Value) -> ceevee_core::Resul
         plan.excitement = if n == 0 { None } else { Some(n) };
     }
     tracking::set_plan(db, id, &plan).await?;
+    Ok(())
+}
+
+/// Carry out an approved `mcp_add_application` proposal.
+pub async fn apply_add_application_proposal(
+    db: &Db,
+    payload: &Value,
+    now: &str,
+) -> ceevee_core::Result<()> {
+    let status = Status::parse(payload["status"].as_str().unwrap_or("draft"))?;
+    tracking::add_manual(
+        db,
+        payload["company"].as_str().unwrap_or_default(),
+        payload["title"].as_str().unwrap_or_default(),
+        status,
+        now,
+    )
+    .await?;
+    Ok(())
+}
+
+/// Carry out an approved `mcp_title` proposal.
+pub async fn apply_title_proposal(db: &Db, payload: &Value) -> ceevee_core::Result<()> {
+    let id = payload["application_id"]
+        .as_i64()
+        .ok_or_else(|| ceevee_core::Error::Invalid("proposal has no application".into()))?;
+    tracking::set_title(db, id, payload["title"].as_str().unwrap_or_default().trim()).await
+}
+
+/// Carry out an approved `mcp_dismiss_jobs` proposal.
+pub async fn apply_dismiss_jobs_proposal(db: &Db, payload: &Value) -> ceevee_core::Result<()> {
+    for id in payload["job_ids"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_i64)
+    {
+        postings::set_state(db, id, postings::State::Dismissed).await?;
+    }
     Ok(())
 }
 
