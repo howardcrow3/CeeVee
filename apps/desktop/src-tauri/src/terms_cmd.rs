@@ -22,5 +22,7 @@ pub async fn terms_accepted_version(db: tauri::State<'_, Db>) -> Result<Option<S
 #[tauri::command]
 #[specta::specta]
 pub async fn accept_terms(db: tauri::State<'_, Db>, version: String) -> Result<(), String> {
-    db.set_setting(KEY, &version).await.map_err(|e| e.to_string())
+    db.set_setting(KEY, &version)
+        .await
+        .map_err(|e| e.to_string())
 }
