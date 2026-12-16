@@ -53,7 +53,9 @@ export function fixtures(persona: Persona): { fixtures: Fixtures; storage: Recor
     application_detail: {
       created_at: '2026-12-01T09:00:00Z',
       history: [{ from: null, to: 'draft', cause: 'manual', at: '2026-12-01T09:00:00Z' }],
-      emails: [{ subject: 'Thanks for applying', from: 'Initech HR <hr@initech.example>', received_at: '2026-12-02T09:00:00Z', summary: 'They got it.', excerpt: 'We got it.', open_url: 'https://mail.google.com/mail/?authuser=x#all/t1' }]
+      emails: [{ subject: 'Thanks for applying', from: 'Initech HR <hr@initech.example>', received_at: '2026-12-02T09:00:00Z', summary: 'They got it.', excerpt: 'We got it.', body: 'We got it. Someone will be in touch about next steps for the role soon.', direction: 'in', open_url: 'https://mail.google.com/mail/?authuser=x#all/t1' }],
+      links: [{ label: 'Job posting', url: 'https://boards.greenhouse.io/initech/jobs/1' }],
+      documents: [{ id: 7, kind: 'cover_letter', title: 'Cover letter: Initech' }]
     },
     list_found_jobs: [],
     sync_mail: null,
@@ -63,6 +65,8 @@ export function fixtures(persona: Persona): { fixtures: Fixtures; storage: Recor
     list_categories: populated ? [{ id: 1, name: 'Product design', titles: ['Product Designer'], keywords: [], locations: [], remote_ok: true, avoid: [], min_pay: 0, remote_only: false, active: true }] : [],
     list_jobs: populated ? [job(1, 'Senior Product Designer', 'Acme'), job(2, 'Design Lead', 'Globex')] : [],
     refresh_found_jobs: null,
+    tidy_jobs: populated ? 3 : 0,
+    suggest_job_types: populated ? [] : [{ name: 'Product Manager', title: 'product manager', why: 'Found in 3 jobs from your mail.' }],
     list_job_type_matches: populated ? [{ job: 1, job_type: 1 }] : [],
     list_applications: populated ? [application(1, 'Product Designer', 'Initech', 'applied'), application(2, 'UX Researcher', 'Hooli', 'interview')] : [],
     list_proposals: [],

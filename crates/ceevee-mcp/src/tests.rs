@@ -184,6 +184,23 @@ async fn lists_applications_with_a_date_that_is_due() {
     let r = call(mcp.port(), "get_application", json!({"id": a.id})).await;
     let v: Value = serde_json::from_str(r["content"][0]["text"].as_str().unwrap()).unwrap();
     assert_eq!(v["application"]["follow_up_on"], "2020-01-01");
+    assert_eq!(v["documents"], json!([]));
+    ceevee_docs::store::create(
+        &db,
+        ceevee_docs::DocKind::CoverLetter,
+        "Cover letter: Acme",
+        Some(a.id),
+        None,
+        "Dear Acme",
+        "drafted",
+    )
+    .await
+    .unwrap();
+    let r = call(mcp.port(), "get_application", json!({"id": a.id})).await;
+    let v: Value = serde_json::from_str(r["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(v["documents"][0]["title"], "Cover letter: Acme");
+    assert_eq!(v["documents"][0]["kind"], "cover_letter");
+    assert!(v["links"].is_array() && v["emails"].is_array());
 }
 
 #[tokio::test]
@@ -309,7 +326,7 @@ fn every_app_command_has_a_tool_or_a_reason() {
 #[tokio::test]
 async fn new_reads_work_and_job_and_search_requests_only_queue() {
     let (mcp, db) = start().await;
-    for t in ["list_documents", "list_job_types"] {
+    for t in ["list_documents", "list_job_types", "suggest_job_types"] {
         let r = call(mcp.port(), t, json!({})).await;
         assert_eq!(r["isError"], false, "{t}: {r}");
     }

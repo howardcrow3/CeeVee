@@ -14,6 +14,7 @@ pub mod interview;
 pub mod link;
 pub mod postings;
 pub mod record;
+pub mod relevance;
 pub mod resolve;
 pub mod sheet_import;
 pub mod sources;

@@ -129,6 +129,43 @@ pub fn score(c: &Criteria, title: &str, location: Option<&str>, body: Option<&st
     Score { value, reasons }
 }
 
+/// The lowest score that counts as fitting a job type ("possible fit" and up).
+pub const MATCH_MIN: f64 = 40.0;
+
+impl Criteria {
+    /// A job type with no rules at all means "any job".
+    fn is_open(&self) -> bool {
+        self.titles.is_empty()
+            && self.keywords.is_empty()
+            && self.locations.is_empty()
+            && !self.remote_ok
+    }
+}
+
+/// Whether a posting fits at least one of these job types: no hard rule broken and a score of
+/// [`MATCH_MIN`] or more. Only active job types count, and with none, nothing fits. Jobs that
+/// fit no job type are noise and are not kept.
+pub fn fits_any(
+    cats: &[Category],
+    title: &str,
+    location: Option<&str>,
+    pay: Option<&str>,
+    body: Option<&str>,
+) -> bool {
+    cats.iter().filter(|c| c.active).any(|c| {
+        if crate::fit::dealbreaker(&c.criteria, title, location, pay).is_some() {
+            return false;
+        }
+        if c.criteria.is_open() {
+            return !c.criteria.avoid.iter().any(|a| {
+                let hay = format!("{} {}", words(title), words(body.unwrap_or("")));
+                contains_phrase(&hay, a)
+            });
+        }
+        score(&c.criteria, title, location, body).value >= MATCH_MIN
+    })
+}
+
 fn from_row(r: &sqlx::sqlite::SqliteRow) -> Result<Category> {
     let criteria: String = r.get("criteria");
     Ok(Category {

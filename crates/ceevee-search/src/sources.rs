@@ -762,6 +762,8 @@ pub struct SearchSummary {
     pub new: u32,
     pub duplicates: u32,
     pub blocked: u32,
+    /// Postings left out because they fit none of the person's job types.
+    pub filtered: u32,
     /// One line per board that could not be read, so the user can see what failed.
     pub failures: Vec<String>,
 }
@@ -775,6 +777,8 @@ pub async fn run(
     now: &str,
 ) -> Result<SearchSummary> {
     let mut s = SearchSummary::default();
+    // A posting must fit at least one active job type to be kept; the rest is noise.
+    let cats = categories::list(db).await?;
     for b in boards {
         let parsed = fetch_board(fetcher, b).await;
         let items = match parsed {
@@ -786,6 +790,16 @@ pub async fn run(
         };
         s.boards_ok += 1;
         for p in items {
+            if !categories::fits_any(
+                &cats,
+                &p.title,
+                p.location.as_deref(),
+                p.pay.as_deref(),
+                p.body.as_deref(),
+            ) {
+                s.filtered += 1;
+                continue;
+            }
             match postings::ingest(db, &p, now).await {
                 Ok(Ingest::New(id)) => {
                     s.new += 1;

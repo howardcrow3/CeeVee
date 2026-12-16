@@ -116,6 +116,25 @@ pub fn register_all(registry: &mut Registry, db: &Db) -> Result<()> {
         },
     ))?;
 
+    let d = db.clone();
+    registry.register(FnTool::new(
+        ToolSpec {
+            name: "jobtypes.suggest",
+            description: "Suggest job types to add, guessed from the person's job emails, applications and profile. Jobs only appear when they fit a job type. Offer these, then create the ones they pick.",
+            risk: Risk::Read,
+            input_schema: json!({"type": "object", "properties": {}}),
+            action: None,
+            untrusted_output: false,
+        },
+        move |_| {
+            let d = d.clone();
+            Box::pin(async move {
+                let rows = ceevee_search::relevance::suggest_job_types(&d).await?;
+                serde_json::to_value(rows).map_err(|e| Error::Other(e.to_string()))
+            })
+        },
+    ))?;
+
     let strings = json!({"type": "array", "items": {"type": "string"}});
     registry.register(FnTool::new(
         ToolSpec {

@@ -93,6 +93,14 @@ export const commands = {
 	listJobs: () => typedError<JobLine_Serialize[], string>(__TAURI_INVOKE("list_jobs")),
 	/**  Fix weak titles on email-found jobs from the job link, and score jobs not yet scored. */
 	refreshFoundJobs: () => typedError<number, string>(__TAURI_INVOKE("refresh_found_jobs")),
+	/**
+	 *  Remove jobs found on company boards that fit none of your job types. Runs once on its own,
+	 *  for jobs found before CeeVee started keeping only matching jobs. Returns how many were
+	 *  removed, or 0 when it already ran.
+	 */
+	tidyJobs: () => typedError<number, string>(__TAURI_INVOKE("tidy_jobs")),
+	/**  Job types CeeVee suggests from your mail, applications and profile. */
+	suggestJobTypes: () => typedError<JobTypeSuggestion[], string>(__TAURI_INVOKE("suggest_job_types")),
 	/**  Which jobs fit which job types (a stored score of 50 or more). */
 	listJobTypeMatches: () => typedError<JobTypeMatch[], string>(__TAURI_INVOKE("list_job_type_matches")),
 	/**  People you know at the company that posted a job. */
@@ -500,14 +508,32 @@ export type ApplicationDetail = ApplicationDetail_Serialize | ApplicationDetail_
 export type ApplicationDetail_Deserialize = {
 	created_at: string,
 	history: StatusStep_Deserialize[],
+	/**  Oldest first. */
 	emails: ApplicationEmail_Deserialize[],
+	/**  The posting and every application form CeeVee opened or filled. */
+	links: ApplicationLink[],
+	/**  Resumes, letters and other documents written for it, newest first. */
+	documents: ApplicationDoc[],
 };
 
 /**  Everything behind an application card: its status history and the emails linked to it. */
 export type ApplicationDetail_Serialize = {
 	created_at: string,
 	history: StatusStep_Serialize[],
+	/**  Oldest first. */
 	emails: ApplicationEmail_Serialize[],
+	/**  The posting and every application form CeeVee opened or filled. */
+	links: ApplicationLink[],
+	/**  Resumes, letters and other documents written for it, newest first. */
+	documents: ApplicationDoc[],
+};
+
+/**  A document written for an application. */
+export type ApplicationDoc = {
+	id: number,
+	/**  `resume`, `tailored_resume`, `cover_letter` or similar. */
+	kind: string,
+	title: string,
 };
 
 /**  An email linked to an application. */
@@ -520,6 +546,10 @@ export type ApplicationEmail_Deserialize = {
 	received_at?: string | null,
 	summary?: string | null,
 	excerpt: string,
+	/**  The whole message. */
+	body: string,
+	/**  `in` for mail you received, `out` for mail you sent. */
+	direction: string,
 	/**  Opens the conversation in Gmail; none for other mail providers. */
 	open_url?: string | null,
 };
@@ -531,6 +561,10 @@ export type ApplicationEmail_Serialize = {
 	received_at: string | null,
 	summary: string | null,
 	excerpt: string,
+	/**  The whole message. */
+	body: string,
+	/**  `in` for mail you received, `out` for mail you sent. */
+	direction: string,
 	/**  Opens the conversation in Gmail; none for other mail providers. */
 	open_url: string | null,
 };
@@ -581,6 +615,12 @@ export type ApplicationLine_Serialize = {
 	review: string,
 	/**  When anything last happened to it (a status change or an email), as an ISO-8601 time. */
 	last_activity: string,
+};
+
+/**  A web address that belongs to an application. */
+export type ApplicationLink = {
+	label: string,
+	url: string,
 };
 
 /**  What an application import did. */
@@ -1192,6 +1232,12 @@ export type JobTypeMatch = {
 	job_type: number,
 };
 
+export type JobTypeSuggestion = {
+	name: string,
+	title: string,
+	why: string,
+};
+
 export type KnownLine = KnownLine_Serialize | KnownLine_Deserialize;
 
 export type KnownLine_Deserialize = {
@@ -1520,6 +1566,8 @@ export type SearchResult = {
 	boards_ok: number,
 	new: number,
 	duplicates: number,
+	/**  Jobs left out because they fit none of your job types. */
+	filtered: number,
 	failures: string[],
 };
 

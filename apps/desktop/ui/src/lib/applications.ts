@@ -238,3 +238,18 @@ export function isControlClick(target: EventTarget | null): boolean {
   const el = target as { closest?: (s: string) => unknown } | null;
   return !!el?.closest?.('button, a, input, select, textarea, label, details, form');
 }
+
+/** What the chat is told the person is looking at: the application, its documents and its emails, oldest first. */
+export function applicationFocus(
+  a: ApplicationLine,
+  emails: { subject: string; from: string; received_at?: string | null; summary?: string | null }[],
+  documents: { title: string }[]
+): string {
+  const parts = [`the application for ${applicationName(a)} (${statusLabel(a.status)})`];
+  if (documents.length) parts.push(`documents: ${documents.map((d) => d.title).join('; ')}`);
+  if (emails.length) {
+    const lines = emails.slice(-5).map((m) => `${fullDateText(m.received_at) || 'undated'} ${m.from}: ${m.subject}${m.summary ? ` (${m.summary})` : ''}`);
+    parts.push(`latest emails: ${lines.join(' | ')}`);
+  }
+  return parts.join('. ');
+}
