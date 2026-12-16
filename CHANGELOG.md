@@ -4,6 +4,7 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- Jobs: the buttons that remove jobs now say "Delete" and "Delete selected" instead of "Dismiss", and the one that just unticks the list says "Deselect all" instead of "Clear".
 - Import jobs from a spreadsheet. On Jobs, choose Import spreadsheet and pick the .xlsx or .csv a job site exported. CeeVee checks that every link still works (progress shows in Downloads), finds the posting again on the company's own job board when a link is dead, skips closed jobs and ones you already have, and adds the rest. The companies in the file are offered for watching. You can also ask in chat, and outside AI apps can propose an import.
 
 ## 0.2.3
