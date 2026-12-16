@@ -367,8 +367,8 @@
   {#if picked.size > 0}
     <div class="bulk" role="region" aria-label="Selected jobs">
       <b>{selectedText(picked.size)}</b>
-      <button class="ghost" onclick={dismissPicked}>Dismiss selected</button>
-      <button class="ghost" onclick={() => (picked = new Set())}>Clear</button>
+      <button class="ghost" onclick={dismissPicked}>Delete selected</button>
+      <button class="ghost" onclick={() => (picked = new Set())}>Deselect all</button>
     </div>
   {/if}
   <div class="split" class:with-detail={open}>
@@ -412,7 +412,7 @@
           <button class="ghost" disabled={drafting !== null} aria-busy={drafting === `${open.id}:cover_letter`} onclick={() => writeDraft(open.id, 'cover_letter')}>{drafting === `${open.id}:cover_letter` ? 'Writing…' : 'Write cover letter'}</button>
           <button class="ghost" disabled={drafting !== null} aria-busy={drafting === `${open.id}:tailored_resume`} onclick={() => writeDraft(open.id, 'tailored_resume')}>{drafting === `${open.id}:tailored_resume` ? 'Writing…' : 'Tailor resume'}</button>
           <button disabled={preparing !== null} aria-busy={preparing === open.id} onclick={() => prepare(open.id)}>{preparing === open.id ? 'Opening…' : 'Prepare application'}</button>
-          <button class="ghost" onclick={() => { const id = open.id; openId = null; dismiss(id); }}>Dismiss</button>
+          <button class="ghost" onclick={() => { const id = open.id; openId = null; dismiss(id); }}>Delete</button>
         </div>
         {#if writingCost}<p class="note">Cover letters and tailored resumes: {writingCost.charAt(0).toLowerCase()}{writingCost.slice(1)}</p>{/if}
       </aside>
