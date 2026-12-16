@@ -1560,8 +1560,28 @@ pub struct ApplicationEmail {
     pub received_at: Option<String>,
     pub summary: Option<String>,
     pub excerpt: String,
+    /// The whole message.
+    pub body: String,
+    /// `in` for mail you received, `out` for mail you sent.
+    pub direction: String,
     /// Opens the conversation in Gmail; none for other mail providers.
     pub open_url: Option<String>,
+}
+
+/// A web address that belongs to an application.
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct ApplicationLink {
+    pub label: String,
+    pub url: String,
+}
+
+/// A document written for an application.
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct ApplicationDoc {
+    pub id: u32,
+    /// `resume`, `tailored_resume`, `cover_letter` or similar.
+    pub kind: String,
+    pub title: String,
 }
 
 /// Everything behind an application card: its status history and the emails linked to it.
@@ -1569,7 +1589,12 @@ pub struct ApplicationEmail {
 pub struct ApplicationDetail {
     pub created_at: String,
     pub history: Vec<StatusStep>,
+    /// Oldest first.
     pub emails: Vec<ApplicationEmail>,
+    /// The posting and every application form CeeVee opened or filled.
+    pub links: Vec<ApplicationLink>,
+    /// Resumes, letters and other documents written for it, newest first.
+    pub documents: Vec<ApplicationDoc>,
 }
 
 #[tauri::command]

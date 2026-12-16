@@ -1,7 +1,8 @@
 <script lang="ts">
+  /* global sessionStorage */
   import { onMount } from 'svelte';
   import { commands, type DocLine, type DocView, type JobDraft, type JobLine } from '$lib/bindings';
-  import { defaultPrompt, describeEdit, docTabs, isResume, jobName, kindLabel, shelf, starter, tabBlurb, type DocTab } from '$lib/documents';
+  import { defaultPrompt, describeEdit, docTabs, isResume, jobName, kindLabel, shelf, starter, tabBlurb, tabOf, type DocTab } from '$lib/documents';
   import { draftLabel, draftNote } from '$lib/jobs';
   import ResumeReview from '$lib/components/ResumeReview.svelte';
   import ResumeForm from '$lib/components/ResumeForm.svelte';
@@ -51,6 +52,19 @@
   }
   onMount(async () => {
     await loadList();
+    // Opened from an application's details: show that document.
+    let want = 0;
+    try {
+      want = Number(sessionStorage.getItem('ceevee.openDoc'));
+      sessionStorage.removeItem('ceevee.openDoc');
+    } catch {
+      // No storage: open on the list.
+    }
+    if (want > 0) {
+      const d = docs.find((x) => x.id === want);
+      if (d) tab = tabOf(d.kind);
+      await pick(want);
+    }
     const r = await commands.listJobs().catch(() => null);
     if (r && r.status === 'ok') jobs = r.data;
   });

@@ -53,7 +53,9 @@ export function fixtures(persona: Persona): { fixtures: Fixtures; storage: Recor
     application_detail: {
       created_at: '2026-12-01T09:00:00Z',
       history: [{ from: null, to: 'draft', cause: 'manual', at: '2026-12-01T09:00:00Z' }],
-      emails: [{ subject: 'Thanks for applying', from: 'Initech HR <hr@initech.example>', received_at: '2026-12-02T09:00:00Z', summary: 'They got it.', excerpt: 'We got it.', open_url: 'https://mail.google.com/mail/?authuser=x#all/t1' }]
+      emails: [{ subject: 'Thanks for applying', from: 'Initech HR <hr@initech.example>', received_at: '2026-12-02T09:00:00Z', summary: 'They got it.', excerpt: 'We got it.', body: 'We got it. Someone will be in touch about next steps for the role soon.', direction: 'in', open_url: 'https://mail.google.com/mail/?authuser=x#all/t1' }],
+      links: [{ label: 'Job posting', url: 'https://boards.greenhouse.io/initech/jobs/1' }],
+      documents: [{ id: 7, kind: 'cover_letter', title: 'Cover letter: Initech' }]
     },
     list_found_jobs: [],
     sync_mail: null,

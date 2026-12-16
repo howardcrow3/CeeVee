@@ -229,7 +229,7 @@
   }
 
   /** Close the card's menu after choosing something from it. */
-  // eslint-disable-next-line no-undef
+   
   function closeMenu(e: Event) {
     (e.currentTarget as HTMLElement).closest('details')?.removeAttribute('open');
   }

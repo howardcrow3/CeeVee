@@ -173,3 +173,17 @@ describe('application detail helpers', () => {
     expect(stepText({ from: 'sent', to: 'interview', cause: 'email' })).toBe('Applied → Interview, from an email');
   });
 });
+
+describe('applicationFocus', () => {
+  it('names the application, its documents and its latest emails', async () => {
+    const { applicationFocus } = await import('./applications');
+    const text = applicationFocus(
+      { title: 'Analyst', company: 'Acme', status: 'interview' } as never,
+      [{ subject: 'Interview invitation', from: 'hr@acme.com', received_at: '2026-12-05T09:00:00Z', summary: 'Asks for Friday' }],
+      [{ title: 'Cover letter: Acme' }]
+    );
+    expect(text).toContain('Analyst at Acme (Interview)');
+    expect(text).toContain('Cover letter: Acme');
+    expect(text).toContain('Sat 5 Dec 2026 hr@acme.com: Interview invitation (Asks for Friday)');
+  });
+});
