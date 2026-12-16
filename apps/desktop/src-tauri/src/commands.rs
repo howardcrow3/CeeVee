@@ -187,6 +187,29 @@ pub async fn dismiss_job(
     .map_err(|e| e.to_string())
 }
 
+/// Save (shortlist) or unsave these jobs. Saved jobs are kept at the top of the Saved filter.
+#[tauri::command]
+#[specta::specta]
+pub async fn save_jobs(
+    lic: tauri::State<'_, std::sync::Arc<crate::license_cmd::Service>>,
+    db: tauri::State<'_, ceevee_db::Db>,
+    ids: Vec<u32>,
+    saved: bool,
+) -> Result<(), String> {
+    crate::license_cmd::require_write(&lic).await?;
+    let state = if saved {
+        ceevee_search::postings::State::Saved
+    } else {
+        ceevee_search::postings::State::New
+    };
+    for id in ids {
+        ceevee_search::postings::set_state(&db, i64::from(id), state)
+            .await
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 /// Open a job posting in your default browser. Only web addresses are opened.
 #[tauri::command]
 #[specta::specta]
@@ -773,6 +796,12 @@ pub async fn list_proposals(
                 )
             } else if p.kind == ceevee_mcp::KIND_WATCH_COMPANY {
                 format!("Watch {}", text("name").unwrap_or_default())
+            } else if p.kind == ceevee_mcp::KIND_IMPORT_JOBS {
+                let n = p.payload["jobs"].as_u64().unwrap_or(0);
+                format!(
+                    "Import {n} {} from a list",
+                    if n == 1 { "job" } else { "jobs" }
+                )
             } else {
                 text("tool").unwrap_or(p.kind.clone())
             };
@@ -826,6 +855,13 @@ pub async fn approve_proposal(
         let name = p.payload["name"].as_str().unwrap_or_default().to_owned();
         let link = p.payload["link"].as_str().map(str::to_owned);
         return add_company(lic, db, name, link).await.map(|_| ());
+    }
+    if p.kind == ceevee_mcp::KIND_IMPORT_JOBS {
+        let p = ceevee_agent::approvals::approve_only(&db, i64::from(id))
+            .await
+            .map_err(|e| e.to_string())?;
+        let csv = p.payload["csv"].as_str().unwrap_or_default().to_owned();
+        return crate::sheet_cmd::import_text(&app, &csv).await.map(|_| ());
     }
     if p.kind == ceevee_mcp::KIND_ADD_JOB || p.kind == ceevee_mcp::KIND_RUN_SEARCH {
         // A request from an outside AI app, carried out here once the person approves it.
@@ -1504,6 +1540,77 @@ async fn application_line(
         review,
         last_activity,
     }
+}
+
+/// One step in an application's status history.
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct StatusStep {
+    pub from: Option<String>,
+    pub to: String,
+    /// `manual`, `email`, `autofill` or `agent`.
+    pub cause: String,
+    pub at: String,
+}
+
+/// An email linked to an application.
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct ApplicationEmail {
+    pub subject: String,
+    pub from: String,
+    pub received_at: Option<String>,
+    pub summary: Option<String>,
+    pub excerpt: String,
+    /// Opens the conversation in Gmail; none for other mail providers.
+    pub open_url: Option<String>,
+}
+
+/// Everything behind an application card: its status history and the emails linked to it.
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct ApplicationDetail {
+    pub created_at: String,
+    pub history: Vec<StatusStep>,
+    pub emails: Vec<ApplicationEmail>,
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn application_detail(
+    db: tauri::State<'_, ceevee_db::Db>,
+    id: u32,
+) -> Result<ApplicationDetail, String> {
+    let id = i64::from(id);
+    let app = ceevee_search::tracking::get(&db, id)
+        .await
+        .map_err(|e| e.to_string())?;
+    let history = ceevee_search::tracking::history(&db, id)
+        .await
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .map(|h| StatusStep {
+            from: h.from.map(|s| s.as_str().to_string()),
+            to: h.to.as_str().to_string(),
+            cause: h.cause,
+            at: h.at,
+        })
+        .collect();
+    let emails = ceevee_search::tracking::emails(&db, id)
+        .await
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .map(|m| ApplicationEmail {
+            subject: m.subject,
+            from: m.from,
+            received_at: m.received_at,
+            summary: m.summary,
+            excerpt: m.excerpt,
+            open_url: m.open_url,
+        })
+        .collect();
+    Ok(ApplicationDetail {
+        created_at: app.created_at,
+        history,
+        emails,
+    })
 }
 
 /// Correct the job title of an application, for example one CeeVee read wrongly from an email.

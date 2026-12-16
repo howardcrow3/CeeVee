@@ -95,6 +95,9 @@
  "commands::delete_category": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
  },
+ "commands::save_jobs": {
+  "exempt": "Changes the user's data directly (shortlisting a job). Outside AI apps may only propose; they can already read jobs with list_jobs."
+ },
  "commands::dismiss_job": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
  },
@@ -133,6 +136,9 @@
  },
  "commands::intro_paths": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
+ },
+ "commands::application_detail": {
+  "tool": "get_application"
  },
  "commands::list_applications": {
   "tool": "list_applications"
@@ -427,5 +433,32 @@
  },
  "updater::pending_update": {
   "exempt": "App updates are installed by the person."
+ },
+ "sheet_cmd::sheet_add": {
+  "exempt": "Part of the on-screen review of one imported file; an outside AI app uses propose_import_jobs, which checks the links and adds the live jobs once approved."
+ },
+ "sheet_cmd::sheet_cancel": {
+  "exempt": "Part of the on-screen review of one imported file; an outside AI app uses propose_import_jobs, which checks the links and adds the live jobs once approved."
+ },
+ "sheet_cmd::sheet_check": {
+  "exempt": "Part of the on-screen review of one imported file; an outside AI app uses propose_import_jobs, which checks the links and adds the live jobs once approved."
+ },
+ "sheet_cmd::sheet_close": {
+  "exempt": "Part of the on-screen review of one imported file; an outside AI app uses propose_import_jobs, which checks the links and adds the live jobs once approved."
+ },
+ "sheet_cmd::sheet_companies": {
+  "exempt": "Part of the on-screen review of one imported file; an outside AI app uses propose_import_jobs, which checks the links and adds the live jobs once approved."
+ },
+ "sheet_cmd::sheet_open": {
+  "tool": "propose_import_jobs"
+ },
+ "sheet_cmd::sheet_set_columns": {
+  "exempt": "Part of the on-screen review of one imported file; an outside AI app uses propose_import_jobs, which checks the links and adds the live jobs once approved."
+ },
+ "sheet_cmd::sheet_view": {
+  "exempt": "Part of the on-screen review of one imported file; an outside AI app uses propose_import_jobs, which checks the links and adds the live jobs once approved."
+ },
+ "sheet_cmd::sheet_watch": {
+  "exempt": "Part of the on-screen review of one imported file; an outside AI app uses propose_import_jobs, which checks the links and adds the live jobs once approved."
  }
 }

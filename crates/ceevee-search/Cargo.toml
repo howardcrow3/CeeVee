@@ -17,6 +17,7 @@ reqwest.workspace = true
 sqlx.workspace = true
 chrono.workspace = true
 csv = "1"
+zip = { version = "9", default-features = false, features = ["deflate"] }
 url = "2"
 futures-util.workspace = true
 

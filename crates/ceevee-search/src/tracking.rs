@@ -587,6 +587,76 @@ pub async fn provenance(db: &Db, id: i64, created_at: &str) -> (String, String, 
     .unwrap_or_else(|_| ("manual".into(), "confirmed".into(), created_at.to_string()))
 }
 
+/// An email linked to an application, as shown on its detail view.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LinkedEmail {
+    pub subject: String,
+    /// Sender as `Name <address>`, or whichever part is known.
+    pub from: String,
+    pub received_at: Option<String>,
+    /// CeeVee's one-line summary, when one was made.
+    pub summary: Option<String>,
+    /// The first part of the message, cut at a word boundary.
+    pub excerpt: String,
+    /// A link that opens the conversation in Gmail, only for Gmail accounts.
+    pub open_url: Option<String>,
+}
+
+const EXCERPT_CHARS: usize = 600;
+
+/// Emails linked to an application, newest first.
+pub async fn emails(db: &Db, id: i64) -> Result<Vec<LinkedEmail>> {
+    let rows = sqlx::query(
+        "SELECT m.subject, m.from_name, m.from_addr, m.received_at, m.summary, m.body, m.thread_id,                 a.provider, a.address          FROM email_message m JOIN mail_account a ON a.id = m.account_id          WHERE m.application_id = ? ORDER BY m.received_at DESC, m.id DESC",
+    )
+    .bind(id)
+    .fetch_all(db.pool())
+    .await
+    .map_err(db_err)?;
+    Ok(rows
+        .iter()
+        .map(|r| {
+            let name: Option<String> = r.get("from_name");
+            let addr: Option<String> = r.get("from_addr");
+            let from = match (name.filter(|n| !n.trim().is_empty()), addr) {
+                (Some(n), Some(a)) => format!("{n} <{a}>"),
+                (Some(n), None) => n,
+                (None, Some(a)) => a,
+                (None, None) => String::new(),
+            };
+            let body: String = r.get("body");
+            let thread: Option<String> = r.get("thread_id");
+            let provider: String = r.get("provider");
+            let address: String = r.get("address");
+            let open_url = match (provider.as_str(), thread) {
+                ("gmail", Some(t)) if !t.is_empty() => Some(format!(
+                    "https://mail.google.com/mail/?authuser={}#all/{t}",
+                    address.replace('@', "%40")
+                )),
+                _ => None,
+            };
+            LinkedEmail {
+                subject: r.get("subject"),
+                from,
+                received_at: r.get("received_at"),
+                summary: r.get("summary"),
+                excerpt: excerpt(&body),
+                open_url,
+            }
+        })
+        .collect())
+}
+
+fn excerpt(body: &str) -> String {
+    let flat = body.split_whitespace().collect::<Vec<_>>().join(" ");
+    if flat.chars().count() <= EXCERPT_CHARS {
+        return flat;
+    }
+    let cut: String = flat.chars().take(EXCERPT_CHARS).collect();
+    let cut = cut.rsplit_once(' ').map_or(cut.as_str(), |(a, _)| a);
+    format!("{cut}…")
+}
+
 /// Rename the job an application is for.
 pub async fn set_title(db: &Db, id: i64, title: &str) -> Result<()> {
     let n = sqlx::query(

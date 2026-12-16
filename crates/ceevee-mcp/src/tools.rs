@@ -41,7 +41,7 @@ pub fn list() -> Vec<Value> {
         }),
         json!({
             "name": "get_application",
-            "description": "One application with its status history.",
+            "description": "One application with its status history and the emails linked to it (subject, sender, date and summary).",
             "inputSchema": { "type": "object", "properties": { "id": { "type": "integer" } }, "required": ["id"] },
             "annotations": { "readOnlyHint": true }
         }),
@@ -93,6 +93,14 @@ pub fn list() -> Vec<Value> {
             "inputSchema": { "type": "object", "properties": {
                 "url": { "type": "string" },
                 "reason": { "type": "string" } }, "required": ["url"] },
+            "annotations": { "readOnlyHint": false, "destructiveHint": false }
+        }),
+        json!({
+            "name": "propose_import_jobs",
+            "description": "Ask CeeVee to import a list of job listings (for example from a spreadsheet export of a job site), given as CSV text with a header row (Company, Job Title, Location, a link column or links in the job title, and optionally descriptions). Nothing is added yet: the user approves it in CeeVee, which then checks every link is still posted, skips closed jobs and adds the rest. At most 500 jobs.",
+            "inputSchema": { "type": "object", "properties": {
+                "csv": { "type": "string" },
+                "reason": { "type": "string" } }, "required": ["csv"] },
             "annotations": { "readOnlyHint": false, "destructiveHint": false }
         }),
         json!({
@@ -197,7 +205,14 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
             let id = int(args, "id")?;
             let app = tracking::get(db, id).await.map_err(e)?;
             let history = tracking::history(db, id).await.map_err(e)?;
-            Ok(json!({ "application": app, "history": history }))
+            // Subject, sender, date and summary only: message bodies stay in the app.
+            let emails: Vec<Value> = tracking::emails(db, id)
+                .await
+                .map_err(e)?
+                .into_iter()
+                .map(|m| json!({ "subject": m.subject, "from": m.from, "received_at": m.received_at, "summary": m.summary }))
+                .collect();
+            Ok(json!({ "application": app, "history": history, "emails": emails }))
         }
         "list_companies" => to_json(&companies::list(db).await.map_err(e)?),
         "list_job_boards" => to_json(&ceevee_search::boards::followed(db).await.map_err(e)?),
@@ -253,6 +268,33 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
             let url = ceevee_search::link::validate_url(args["url"].as_str().unwrap_or_default())
                 .map_err(e)?;
             queue(db, crate::KIND_ADD_JOB, json!({ "url": url.as_str(), "reason": args["reason"].as_str().unwrap_or_default() })).await
+        }
+        "propose_import_jobs" => {
+            let csv = args["csv"].as_str().unwrap_or_default();
+            if csv.len() > 1_000_000 {
+                return Err("the list is too large; send at most 500 jobs".into());
+            }
+            use ceevee_search::sheet_import as sheet;
+            let table = sheet::read_text(csv).map_err(e)?;
+            let found = sheet::extract(&table, &sheet::guess(&table))
+                .candidates
+                .len();
+            if found == 0 {
+                return Err("no jobs found: the first row must name the columns (Company, Job Title, and a link)".into());
+            }
+            if found > 500 {
+                return Err("too many jobs; send at most 500 at a time".into());
+            }
+            let key = csv.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+                (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3)
+            });
+            queue(
+                db,
+                crate::KIND_IMPORT_JOBS,
+                json!({ "url": format!("sheet:{key:x}"), "csv": csv, "jobs": found,
+                        "reason": args["reason"].as_str().unwrap_or_default() }),
+            )
+            .await
         }
         "propose_watch_company" => {
             let name = args["name"].as_str().unwrap_or_default().trim();

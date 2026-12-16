@@ -27,5 +27,5 @@
   {#if !finished}
     <div class="tb-progress" role="progressbar" aria-label="{item.name} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow={percent(item.done, item.total)} style="--v:{item.total > 0 ? item.done / item.total : 0}"><i></i></div>
   {/if}
-  <div class="tb-dl-meta" role="status">{statusLine(item)}</div>
+  <div class="tb-dl-meta" role="status">{(item as { meta?: string }).meta ?? statusLine(item)}</div>
 </div>

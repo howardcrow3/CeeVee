@@ -203,3 +203,38 @@ export function statusTone(status: string): 'open' | 'active' | 'good' | 'ended'
   if (status === 'draft' || status === 'sent') return 'open';
   return 'ended';
 }
+
+/** "Thu 3 Dec 2026" from an ISO date or timestamp, or nothing when it is not a date. */
+export function fullDateText(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return '';
+  const mo = Number(m[2]);
+  if (mo < 1 || mo > 12) return '';
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const dow = days[new Date(Date.UTC(Number(m[1]), mo - 1, Number(m[3]))).getUTCDay()];
+  return `${dow} ${Number(m[3])} ${shortMonths[mo - 1]} ${m[1]}`;
+}
+
+/** Who or what moved an application, in plain words. */
+export function causeText(cause: string): string {
+  switch (cause) {
+    case 'email': return 'from an email';
+    case 'autofill': return 'when CeeVee filled the form';
+    case 'agent': return 'by CeeVee';
+    default: return 'by you';
+  }
+}
+
+/** One line of status history: "Applied → Interview, from an email". */
+export function stepText(s: { from?: string | null; to: string; cause: string }): string {
+  const to = statusLabel(s.to);
+  const head = s.from ? `${statusLabel(s.from)} → ${to}` : `Started as ${to}`;
+  return `${head}, ${causeText(s.cause)}`;
+}
+
+/** True when a click came from a control inside a card, so it should not also open the card. */
+export function isControlClick(target: EventTarget | null): boolean {
+  const el = target as { closest?: (s: string) => unknown } | null;
+  return !!el?.closest?.('button, a, input, select, textarea, label, details, form');
+}

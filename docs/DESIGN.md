@@ -18,3 +18,7 @@ CeeVee vendors the tokens as `apps/desktop/ui/src/styles/turtlebox-tokens.css` (
 ## Rollout
 
 CeeVee adopts the framework in small PRs following the turtlebox-ui adoption plan: tokens and base CSS, core controls, app shell and account menu, settings modal, Job types, lists, three-pane chat, chat home, Sign in with Google, then retire the old header and replaced pages.
+
+## Account pill and menu
+
+The pill at the bottom left shows "Account" and the license status. Its menu is one calm column: a header row (initial, name, email, license tag that opens Settings > General), every settings category (General, AI, Job search, Accounts, Browser, Claude & ChatGPT, Backups, Privacy and about), then a bottom row with Send feedback on the left and three icon buttons for System, Light and Dark on the right. License details, Buy, and Google sign-in and sign-out live in Settings (General and Accounts), not in the menu. Click tests: `ui/src/lib/components/AccountMenu.test.ts`.

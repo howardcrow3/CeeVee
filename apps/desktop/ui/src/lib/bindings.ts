@@ -99,6 +99,8 @@ export const commands = {
 	peopleAtJob: (id: number) => typedError<KnownLine_Serialize[], string>(__TAURI_INVOKE("people_at_job", { id })),
 	/**  Hide a job you are not interested in. */
 	dismissJob: (id: number) => typedError<null, string>(__TAURI_INVOKE("dismiss_job", { id })),
+	/**  Save (shortlist) or unsave these jobs. Saved jobs are kept at the top of the Saved filter. */
+	saveJobs: (ids: number[], saved: boolean) => typedError<null, string>(__TAURI_INVOKE("save_jobs", { ids, saved })),
 	/**  Open a job posting in your default browser. Only web addresses are opened. */
 	openPosting: (url: string) => typedError<null, string>(__TAURI_INVOKE("open_posting", { url })),
 	/**  The companies being watched, which includes ones kept from email. */
@@ -187,6 +189,23 @@ export const commands = {
 	 *  the form and presses Submit.
 	 */
 	startApplication: (id: number) => typedError<StartResult_Serialize, string>(__TAURI_INVOKE("start_application", { id })),
+	/**  Read a spreadsheet or CSV of job listings. Nothing is saved yet. */
+	sheetOpen: (name: string, bytes: number[]) => typedError<SheetView_Serialize, string>(__TAURI_INVOKE("sheet_open", { name, bytes })),
+	/**  The file being reviewed, or `None` when there is none. */
+	sheetView: () => typedError<SheetView_Serialize | null, string>(__TAURI_INVOKE("sheet_view")),
+	/**  Use other columns when CeeVee guessed wrong. */
+	sheetSetColumns: (columns: SheetColumns_Deserialize) => typedError<SheetView_Serialize, string>(__TAURI_INVOKE("sheet_set_columns", { columns })),
+	sheetCheck: () => typedError<null, string>(__TAURI_INVOKE("sheet_check")),
+	/**  Stop checking. What was checked so far is kept. */
+	sheetCancel: () => typedError<null, string>(__TAURI_INVOKE("sheet_cancel")),
+	/**  Forget the open file. */
+	sheetClose: () => typedError<null, string>(__TAURI_INVOKE("sheet_close")),
+	/**  Add the chosen jobs (their positions in the list) as saved jobs. */
+	sheetAdd: (chosen: number[]) => typedError<SheetAdded, string>(__TAURI_INVOKE("sheet_add", { chosen })),
+	/**  The companies in the file, most jobs first. */
+	sheetCompanies: () => typedError<SheetCompany[], string>(__TAURI_INVOKE("sheet_companies")),
+	/**  Watch these companies (by the names `sheet_companies` gave) and find their job boards. */
+	sheetWatch: (names: string[]) => typedError<SheetWatched[], string>(__TAURI_INVOKE("sheet_watch", { names })),
 	/**  Run one chat message through the agent and return what it said and did. */
 	chatAct: (message: string) => typedError<ChatActResult, string>(__TAURI_INVOKE("chat_act", { message })),
 	/**  The latest conversation, so the chat picks up where it left off. */
@@ -251,6 +270,7 @@ export const commands = {
 	setApplicationPlan: (id: number, deadline: string, followUpOn: string, excitement: number) => typedError<null, string>(__TAURI_INVOKE("set_application_plan", { id, deadline, followUpOn, excitement })),
 	/**  Correct the job title of an application, for example one CeeVee read wrongly from an email. */
 	setApplicationTitle: (id: number, title: string) => typedError<null, string>(__TAURI_INVOKE("set_application_title", { id, title })),
+	applicationDetail: (id: number) => typedError<ApplicationDetail_Serialize, string>(__TAURI_INVOKE("application_detail", { id })),
 	/**
 	 *  Five likely interview questions for a job, from the posting and your profile, using the local
 	 *  model.
@@ -471,6 +491,48 @@ export type AppInfo = {
 export type ApplicationChoice = {
 	id: number,
 	name: string,
+};
+
+/**  Everything behind an application card: its status history and the emails linked to it. */
+export type ApplicationDetail = ApplicationDetail_Serialize | ApplicationDetail_Deserialize;
+
+/**  Everything behind an application card: its status history and the emails linked to it. */
+export type ApplicationDetail_Deserialize = {
+	created_at: string,
+	history: StatusStep_Deserialize[],
+	emails: ApplicationEmail_Deserialize[],
+};
+
+/**  Everything behind an application card: its status history and the emails linked to it. */
+export type ApplicationDetail_Serialize = {
+	created_at: string,
+	history: StatusStep_Serialize[],
+	emails: ApplicationEmail_Serialize[],
+};
+
+/**  An email linked to an application. */
+export type ApplicationEmail = ApplicationEmail_Serialize | ApplicationEmail_Deserialize;
+
+/**  An email linked to an application. */
+export type ApplicationEmail_Deserialize = {
+	subject: string,
+	from: string,
+	received_at?: string | null,
+	summary?: string | null,
+	excerpt: string,
+	/**  Opens the conversation in Gmail; none for other mail providers. */
+	open_url?: string | null,
+};
+
+/**  An email linked to an application. */
+export type ApplicationEmail_Serialize = {
+	subject: string,
+	from: string,
+	received_at: string | null,
+	summary: string | null,
+	excerpt: string,
+	/**  Opens the conversation in Gmail; none for other mail providers. */
+	open_url: string | null,
 };
 
 export type ApplicationLine = ApplicationLine_Serialize | ApplicationLine_Deserialize;
@@ -1461,6 +1523,108 @@ export type SearchResult = {
 	failures: string[],
 };
 
+export type SheetAdded = {
+	added: number,
+	existing: number,
+	blocked: number,
+	no_link: number,
+	message: string,
+};
+
+export type SheetColumns = SheetColumns_Serialize | SheetColumns_Deserialize;
+
+export type SheetColumns_Deserialize = {
+	header: number,
+	company?: number | null,
+	title?: number | null,
+	location?: number | null,
+	url?: number | null,
+	description?: number | null,
+	about_company?: number | null,
+	pay?: number | null,
+};
+
+export type SheetColumns_Serialize = {
+	header: number,
+	company: number | null,
+	title: number | null,
+	location: number | null,
+	url: number | null,
+	description: number | null,
+	about_company: number | null,
+	pay: number | null,
+};
+
+export type SheetCompany = {
+	name: string,
+	jobs: number,
+	about: string,
+	watched: boolean,
+};
+
+export type SheetJob = {
+	index: number,
+	/**  The row in the file, counting from 1. */
+	row: number,
+	company: string,
+	title: string,
+	location: string,
+	url: string,
+	/**  CeeVee already has this job. */
+	known: boolean,
+	/**  `waiting` before the check, then `live`, `moved`, `repaired`, `expired`, `unchecked` or `no_link`. */
+	status: string,
+	/**  A sentence about the status, or the new link for a repaired one. */
+	note: string,
+	/**  The link that would be saved. */
+	keep_url: string,
+	/**  Whether it is ticked to be added. */
+	selected: boolean,
+};
+
+export type SheetView = SheetView_Serialize | SheetView_Deserialize;
+
+export type SheetView_Deserialize = {
+	name: string,
+	headers: string[],
+	columns: SheetColumns_Deserialize,
+	/**  Company and job title were both found. */
+	columns_ok: boolean,
+	skipped: number,
+	repeated: number,
+	jobs: SheetJob[],
+	checked: boolean,
+	running: boolean,
+	done: number,
+	total: number,
+	/**  One plain sentence about where things stand. */
+	summary: string,
+};
+
+export type SheetView_Serialize = {
+	name: string,
+	headers: string[],
+	columns: SheetColumns_Serialize,
+	/**  Company and job title were both found. */
+	columns_ok: boolean,
+	skipped: number,
+	repeated: number,
+	jobs: SheetJob[],
+	checked: boolean,
+	running: boolean,
+	done: number,
+	total: number,
+	/**  One plain sentence about where things stand. */
+	summary: string,
+};
+
+export type SheetWatched = {
+	name: string,
+	/**  The job board found for it, or empty. */
+	board: string,
+	note: string,
+};
+
 /**  What starting an application did, in plain sentences. */
 export type StartResult = StartResult_Serialize | StartResult_Deserialize;
 
@@ -1482,6 +1646,27 @@ export type StartResult_Serialize = {
 	prepared: PrepareResult_Serialize | null,
 	/**  Why the form was not opened, when it was not. */
 	prepare_error: string | null,
+};
+
+/**  One step in an application's status history. */
+export type StatusStep = StatusStep_Serialize | StatusStep_Deserialize;
+
+/**  One step in an application's status history. */
+export type StatusStep_Deserialize = {
+	from?: string | null,
+	to: string,
+	/**  `manual`, `email`, `autofill` or `agent`. */
+	cause: string,
+	at: string,
+};
+
+/**  One step in an application's status history. */
+export type StatusStep_Serialize = {
+	from: string | null,
+	to: string,
+	/**  `manual`, `email`, `autofill` or `agent`. */
+	cause: string,
+	at: string,
 };
 
 export type SyncLine = {

@@ -108,6 +108,28 @@ pub fn application_form() -> FormSpec {
     }
 }
 
+/// The fields of a company to watch.
+pub fn company_form() -> FormSpec {
+    FormSpec {
+        id: "company",
+        about: "a company to watch for new jobs",
+        fields: vec![
+            FieldSpec {
+                key: "name",
+                label: "Company",
+                hint: "The company's name, or its careers link if that is all the person gave.",
+                kind: FieldKind::Text,
+            },
+            FieldSpec {
+                key: "link",
+                label: "Careers link",
+                hint: "The web address of the company's careers page, exactly as given. Empty if none was given.",
+                kind: FieldKind::Text,
+            },
+        ],
+    }
+}
+
 /// The fields of a job added by hand, from a link.
 pub fn add_job_form() -> FormSpec {
     FormSpec {
@@ -244,6 +266,7 @@ pub fn form_spec(id: &str) -> Option<FormSpec> {
         "job_type" => Some(job_type_form()),
         "application" => Some(application_form()),
         "add_job" => Some(add_job_form()),
+        "company" => Some(company_form()),
         "profile" => Some(profile_form()),
         "profile_job" => Some(profile_job_form()),
         "profile_school" => Some(profile_school_form()),
@@ -341,6 +364,14 @@ mod tests {
         for o in opts {
             assert!(ceevee_search::tracking::Status::parse(o).is_ok(), "{o}");
         }
+    }
+
+    #[test]
+    fn a_company_to_watch_can_be_filled_by_chat() {
+        let f = form_spec("company").expect("form is listed");
+        let keys: Vec<_> = f.fields.iter().map(|x| x.key).collect();
+        assert_eq!(keys, ["name", "link"]);
+        assert!(ceevee_ai::grammar::json_schema_to_gbnf(&f.schema()).is_ok());
     }
 
     #[test]

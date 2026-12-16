@@ -3,7 +3,7 @@ import { openApp, expectUsable } from './usability';
 import type { Persona } from './fixtures';
 
 const routes = [
-  ['Chat', '/'], ['Profile', '/profile'], ['Job types', '/job-types'], ['Companies', '/companies'], ['Jobs', '/jobs'],
+  ['Chat', '/'], ['Profile', '/profile'], ['Job types', '/job-types'], ['Companies', '/companies'], ['Jobs', '/jobs'], ['Import jobs', '/jobs/import'],
   ['Applications', '/applications'], ['Inbox', '/inbox'], ['Network', '/network'], ['Documents', '/documents']
 ] as const;
 const personas: Persona[] = ['componentsPresent', 'signedIn', 'licensed', 'trialExpired'];

@@ -370,3 +370,53 @@ async fn provenance_and_renaming() {
     );
     assert!(set_title(&db, 9999, "X").await.is_err());
 }
+
+#[tokio::test]
+async fn linked_emails_come_back_newest_first_with_a_gmail_link() {
+    let db = Db::open_in_memory().await.unwrap();
+    let a = app(&db).await;
+    sqlx::query(
+        "INSERT INTO mail_account (id, provider, address) VALUES (1, 'gmail', 'me@example.com')",
+    )
+    .execute(db.pool())
+    .await
+    .unwrap();
+    for (mid, subj, at, body) in [
+        (
+            "m1",
+            "Thanks for applying",
+            "2026-10-02T09:00:00Z",
+            "We got it.",
+        ),
+        (
+            "m2",
+            "Interview invitation",
+            "2026-10-05T09:00:00Z",
+            &"word ".repeat(400),
+        ),
+    ] {
+        sqlx::query(
+            "INSERT INTO email_message (account_id, message_id, thread_id, direction, application_id, \
+             from_name, from_addr, subject, body, received_at) VALUES (1, ?, 't1', 'in', ?, 'Acme HR', 'hr@acme.com', ?, ?, ?)",
+        )
+        .bind(mid)
+        .bind(a.id)
+        .bind(subj)
+        .bind(body)
+        .bind(at)
+        .execute(db.pool())
+        .await
+        .unwrap();
+    }
+    let e = emails(&db, a.id).await.unwrap();
+    assert_eq!(e.len(), 2);
+    assert_eq!(e[0].subject, "Interview invitation");
+    assert_eq!(e[0].from, "Acme HR <hr@acme.com>");
+    assert!(e[0].excerpt.ends_with('…') && e[0].excerpt.chars().count() <= 601);
+    assert_eq!(e[1].excerpt, "We got it.");
+    assert_eq!(
+        e[0].open_url.as_deref(),
+        Some("https://mail.google.com/mail/?authuser=me%40example.com#all/t1")
+    );
+    assert!(emails(&db, a.id + 99).await.unwrap().is_empty());
+}

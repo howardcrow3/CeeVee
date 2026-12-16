@@ -548,8 +548,47 @@ pub type FetchFuture = Pin<Box<dyn Future<Output = Result<String>> + Send>>;
 /// A page and the address it finally came from, after any redirects.
 pub type PageFuture = Pin<Box<dyn Future<Output = Result<(String, String)>> + Send>>;
 
+/// What a page check saw: the status the site answered (0 when nothing answered), where the
+/// request ended up after redirects, and the start of the body.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Probe {
+    pub status: u16,
+    pub final_url: String,
+    pub body: String,
+}
+
+pub type ProbeFuture = Pin<Box<dyn Future<Output = Probe> + Send>>;
+
 pub trait Fetcher: Send + Sync {
     fn get(&self, url: String) -> FetchFuture;
+    /// Open a page and report what happened without treating a 404 as an error. The default reads
+    /// the page with `get_page` and takes the status out of its error message.
+    fn probe(&self, url: String) -> ProbeFuture {
+        let page = self.get_page(url.clone());
+        Box::pin(async move {
+            match page.await {
+                Ok((end, body)) => Probe {
+                    status: 200,
+                    final_url: end,
+                    body,
+                },
+                Err(e) => {
+                    let msg = e.to_string();
+                    let status = msg
+                        .split("answered ")
+                        .nth(1)
+                        .and_then(|r| r.split_whitespace().next())
+                        .and_then(|n| n.parse().ok())
+                        .unwrap_or(0);
+                    Probe {
+                        status,
+                        final_url: url,
+                        body: String::new(),
+                    }
+                }
+            }
+        })
+    }
     /// Read a web page and report where it ended up, since a careers link often redirects to the
     /// real board. Fetchers that cannot follow redirects report the address they were given.
     fn get_page(&self, url: String) -> PageFuture {
@@ -639,6 +678,27 @@ impl HttpFetcher {
 }
 
 impl Fetcher for HttpFetcher {
+    fn probe(&self, url: String) -> ProbeFuture {
+        let client = self.client.clone();
+        Box::pin(async move {
+            let Ok(res) = client.get(&url).send().await else {
+                return Probe {
+                    status: 0,
+                    final_url: url,
+                    body: String::new(),
+                };
+            };
+            let status = res.status().as_u16();
+            let final_url = res.url().to_string();
+            let body = read_capped(res, MAX_PAGE).await.unwrap_or_default();
+            Probe {
+                status,
+                final_url,
+                body,
+            }
+        })
+    }
+
     fn get_page(&self, url: String) -> PageFuture {
         let client = self.client.clone();
         Box::pin(async move {

@@ -226,6 +226,17 @@ mod tests {
     }
 
     #[test]
+    fn an_insurance_quote_offer_is_not_a_job() {
+        let m = mail(
+            "Ethos Life",
+            "hello@ethoslife.example",
+            "Ethos Life – Get a free personalized quote",
+            "Hi Howard, you may qualify for life insurance with no medical exam. Get your free quote in minutes and apply online today. Unsubscribe any time.",
+        );
+        assert_ne!(verdict(&m), Verdict::Yes);
+    }
+
+    #[test]
     fn an_ats_style_status_mail_is_a_yes() {
         let m = mail(
             "Orbit Software",

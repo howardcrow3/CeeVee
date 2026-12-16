@@ -1,12 +1,15 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
   import { resolve } from '$app/paths';
   import { commands, type ProfileEntryView, type ProfileUse, type ProfileView } from '$lib/bindings';
-  import { blankEntry, blankProfile, chatEntryValues, entryForm, entryFrom, isEmpty, joinNames, profileFrom, profileGaps, profileOpening, profileValues, sectionInfo, splitNames, usedBy, type EntryKind, type SectionId } from '$lib/profile';
+  import { blankEntry, blankProfile, chatEntryValues, entryForm, entryFrom, joinNames, profileFrom, profileGaps, profileOpening, profileValues, sectionInfo, splitNames, usedBy, type EntryKind, type SectionId } from '$lib/profile';
   import type { FormUpdate } from '$lib/formchat';
   import { handoff, takeHandoff } from '$lib/formchat-handoff.svelte';
   import FormChat from '$lib/components/FormChat.svelte';
   import ResumeImport from '$lib/components/ResumeImport.svelte';
+  import MonthPicker from '$lib/components/MonthPicker.svelte';
+  import SaveStatus from '$lib/components/SaveStatus.svelte';
+  import { Autosave } from '$lib/autosave.svelte';
 
   let p = $state<ProfileView>(blankProfile());
   let saved = $state('');
@@ -14,22 +17,24 @@
   let loaded = $state(false);
   let error = $state('');
   let message = $state('');
-  let saving = $state(false);
   let filled = $state<string[]>([]);
   let start = $state('');
-  let showImport = $state(false);
+  let showImport = $state(true);
   // The text boxes for lists, kept as text while typing.
   let skillsText = $state('');
   let linksText = $state('');
+  const current = (): ProfileView => ({ ...p, skills: splitNames(skillsText), links: splitNames(linksText.replace(/\n/g, ',')) });
 
-  const dirty = $derived(loaded && JSON.stringify(p) !== saved);
+  const autosave = new Autosave(save);
+  const snapshot = $derived(JSON.stringify(current()));
+  const dirty = $derived(loaded && snapshot !== saved);
   const use = (s: SectionId) => usedBy(usage.find((u) => u.section === s));
 
   function show(v: ProfileView) {
     p = v;
-    saved = JSON.stringify(v);
     skillsText = joinNames(v.skills);
     linksText = v.links.join('\n');
+    saved = JSON.stringify(current());
   }
 
   async function load() {
@@ -37,7 +42,6 @@
       const r = await commands.getProfileView();
       if (r.status === 'ok') {
         show(r.data);
-        showImport = isEmpty(r.data);
       } else error = r.error;
       const u = await commands.profileUsage();
       if (u.status === 'ok') usage = u.data;
@@ -81,7 +85,6 @@
     message = '';
   }
 
-  const current = (): ProfileView => ({ ...p, skills: splitNames(skillsText), links: splitNames(linksText.replace(/\n/g, ',')) });
 
   function fromChat(u: FormUpdate) {
     p = profileFrom(u.values, p);
@@ -95,25 +98,29 @@
     filled = filled.filter((k) => k !== key);
   }
 
-  async function save() {
-    error = message = '';
-    saving = true;
-    try {
-      const r = await commands.saveProfileView({ ...p, skills: splitNames(skillsText), links: splitNames(linksText.replace(/\n/g, ',')) });
-      if (r.status === 'ok') {
-        show(r.data);
-        filled = [];
-        message = 'Saved. New resumes and letters use this. Resumes you already made keep their own text until you rebuild them from your profile.';
-        const u = await commands.profileUsage();
-        if (u.status === 'ok') usage = u.data;
-      } else error = r.error;
-    } finally {
-      saving = false;
-    }
+  /** Saves what is on the page now. Inputs are left alone, so typing is never interrupted. */
+  async function save(): Promise<string | null> {
+    const sent = current();
+    const r = await commands.saveProfileView(sent);
+    if (r.status !== 'ok') return r.error;
+    saved = JSON.stringify(sent);
+    filled = [];
+    const u = await commands.profileUsage();
+    if (u.status === 'ok') usage = u.data;
+    return null;
   }
+
+  // Any change after the first load is saved a moment after the person pauses.
+  $effect(() => {
+    if (loaded && snapshot !== saved) untrack(() => autosave.touch());
+  });
+  onDestroy(() => {
+    if (dirty) void autosave.flush();
+  });
 
   async function rebuild() {
     error = message = '';
+    await autosave.flush();
     const r = await commands.saveBaseResume();
     if (r.status === 'ok') {
       message = 'Your base resume in Documents now matches this profile.';
@@ -147,8 +154,8 @@
             <label>{kind === 'job' ? 'Company' : 'School'}<input bind:value={draft.entry.organization} /></label>
           </div>
           <div class="two">
-            <label>Started<input bind:value={draft.entry.start_date} /></label>
-            <label>Ended<input bind:value={draft.entry.end_date} /></label>
+            <label>Started<MonthPicker label="Started" bind:value={draft.entry.start_date} /></label>
+            <label>Ended <span class="hint">(blank if current)</span><MonthPicker label="Ended" bind:value={draft.entry.end_date} /></label>
           </div>
           {#if kind === 'job'}
             <label>Place<input bind:value={draft.entry.location} /></label>
@@ -180,8 +187,8 @@
         <label>{kind === 'job' ? 'Company' : 'School'}<input bind:value={e.organization} /></label>
       </div>
       <div class="two">
-        <label>Started<input placeholder="2021-03" bind:value={e.start_date} /></label>
-        <label>Ended <span class="hint">(blank if current)</span><input placeholder="2024-06" bind:value={e.end_date} /></label>
+        <label>Started<MonthPicker label="Started" bind:value={e.start_date} /></label>
+        <label>Ended <span class="hint">(blank if current)</span><MonthPicker label="Ended" bind:value={e.end_date} /></label>
       </div>
       {#if kind === 'job'}
         <label>Place<input bind:value={e.location} /></label>
@@ -204,13 +211,13 @@
 <header class="top">
   <span class="label">Profile</span>
   <div class="row">
-    {#if dirty}<span class="note" role="status">Unsaved changes</span>{/if}
-    <button onclick={save} disabled={!dirty || saving} aria-busy={saving} title={!dirty ? 'No changes to save yet' : ''}>{saving ? 'Saving…' : 'Save profile'}</button>
+    <SaveStatus save={autosave} />
+    {#if autosave.state === 'saved'}<button class="link" onclick={rebuild} title="Rewrite the base resume in Documents from this profile">Rebuild my base resume now</button>{/if}
   </div>
 </header>
 <p class="note lede">This is the one place your details live. Every resume and cover letter is written from it, so a change here reaches your documents. Fill it in below, tell the chat, or start from a resume you already have.</p>
 {#if error}<p role="alert">{error}</p>{/if}
-{#if message}<p role="status">{message} {#if message.startsWith('Saved')}<button class="link" onclick={rebuild}>Rebuild my base resume now</button>{/if}</p>{/if}
+{#if message}<p role="status">{message}</p>{/if}
 
 {#if loaded}
   <details class="import" bind:open={showImport}>

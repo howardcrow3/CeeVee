@@ -237,3 +237,22 @@ export function startSummary(r: StartResult): string[] {
   else if (r.prepare_error) out.push(`The form was not opened: ${r.prepare_error}`);
   return out;
 }
+
+/** The most postings one click opens in the browser, so a big selection cannot flood it. */
+export const OPEN_LIMIT = 5;
+
+/** The jobs as CSV text (Role, Company, Place, Status, Fit, Source, Link), quoted where needed. */
+export function jobsCsv(jobs: Pick<JobLine, 'title' | 'company' | 'location' | 'state' | 'fit' | 'source' | 'url'>[]): string {
+  const cell = (v: string | null | undefined) => {
+    const t = v ?? '';
+    return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  };
+  const head = ['Role', 'Company', 'Place', 'Status', 'Fit', 'Source', 'Link'];
+  const rows = jobs.map((j) => [j.title, j.company, j.location, j.state === 'saved' ? 'Saved' : 'New', j.fit, j.source, j.url].map(cell).join(','));
+  return [head.join(','), ...rows].join('\r\n');
+}
+
+/** The distinct company names of these jobs, for watching them. */
+export function companyNames(jobs: Pick<JobLine, 'company'>[]): string[] {
+  return [...new Set(jobs.map((j) => (j.company ?? '').trim()).filter((c) => c !== ''))];
+}
