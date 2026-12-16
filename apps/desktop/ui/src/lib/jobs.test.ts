@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byMatch, foundText, foundWithin, sortJobs, draftLabel, draftNote, fitWord, gapGroups, knownText, matchText, placeText, statusWord, placeCell, fitCell, sourceText, sourcesSummary, titleNeedsCheck, statusOf, statusLabel, loadSeen, saveSeen } from './jobs';
+import { byMatch, foundText, foundWithin, sortJobs, draftLabel, draftNote, fitWord, gapGroups, knownText, matchText, placeText, statusWord, placeCell, fitCell, sourceText, sourcesSummary, titleNeedsCheck, statusOf, statusLabel, loadSeen, saveSeen, jobsCsv, companyNames } from './jobs';
 
 describe('jobs helpers', () => {
   it('words the status', () => {
@@ -265,5 +265,15 @@ describe('status and seen', () => {
     saveSeen(new Set([3, 4]), store);
     expect([...loadSeen(store)]).toEqual([3, 4]);
     expect(loadSeen({ getItem: () => 'oops' }).size).toBe(0);
+  });
+});
+
+describe('bulk helpers', () => {
+  it('quotes CSV cells', () => {
+    const csv = jobsCsv([{ title: 'VP, Product', company: 'Acme "Co"', location: null, state: 'saved', fit: 'strong', source: 'x', url: 'https://a' }]);
+    expect(csv.split('\r\n')[1]).toBe('"VP, Product","Acme ""Co""",,Saved,strong,x,https://a');
+  });
+  it('lists each company once', () => {
+    expect(companyNames([{ company: 'A' }, { company: ' A ' }, { company: null }, { company: 'B' }])).toEqual(['A', 'B']);
   });
 });

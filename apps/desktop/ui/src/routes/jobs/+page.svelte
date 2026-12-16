@@ -2,7 +2,7 @@
   import { resolve } from '$app/paths';
   import { onMount } from 'svelte';
   import { commands, type CategoryLine, type JobDraft, type JobLine, type JobTypeMatch } from '$lib/bindings';
-  import { startSummary, filterJobs, foundText, foundWithin, sortJobs, type FoundWindow, type JobSort, jobsOfType, draftLabel, draftNote, fitWord, placeCell, placeText, prepareSummary, selectedText, sourceText, sourcesSummary, statusLabel, statusOf, stepId, titleNeedsCheck, fitCell, loadSeen, saveSeen, toggleAllIds, toggleId } from '$lib/jobs';
+  import { startSummary, filterJobs, foundText, foundWithin, sortJobs, type FoundWindow, type JobSort, jobsOfType, draftLabel, draftNote, fitWord, placeCell, placeText, prepareSummary, selectedText, sourceText, sourcesSummary, statusLabel, statusOf, stepId, titleNeedsCheck, fitCell, OPEN_LIMIT, jobsCsv, companyNames, loadSeen, saveSeen, toggleAllIds, toggleId } from '$lib/jobs';
   import { searchSummary } from '$lib/boards';
   import FormChat from '$lib/components/FormChat.svelte';
   import { addJobFormFrom, addJobValues, type AddJobForm, type FormUpdate } from '$lib/formchat';
@@ -68,9 +68,16 @@
     }
   }
 
-  async function dismissPicked() {
+  // Actions on one or many jobs. The bulk bar passes the ticked jobs, a row's "…" menu passes its own.
+  let busy = $state(false);
+  let confirmDelete = $state<number[] | null>(null);
+  const byId = (ids: number[]) => jobs.filter((j) => ids.includes(j.id));
+  const plural = (n: number, one: string) => (n === 1 ? `1 ${one}` : `${n} ${one}s`);
+
+  async function remove(ids: number[]) {
+    confirmDelete = null;
     applyError = '';
-    for (const id of picked) {
+    for (const id of ids) {
       const r = await commands.dismissJob(id);
       if (r.status !== 'ok') {
         applyError = r.error;
@@ -78,8 +85,114 @@
       }
     }
     picked = new Set();
-    openId = null;
+    if (openId != null && ids.includes(openId)) openId = null;
     await load();
+  }
+  /** Delete: one job goes at once; several ask first, in the page (no pop-up dialog). */
+  function askDelete(ids: number[]) {
+    if (ids.length > 1) confirmDelete = ids;
+    else remove(ids);
+  }
+  async function saveSel(ids: number[], saved: boolean) {
+    applyError = '';
+    const r = await commands.saveJobs(ids, saved);
+    if (r.status !== 'ok') applyError = r.error;
+    else summary = saved ? `Saved ${plural(ids.length, 'job')}.` : `Unsaved ${plural(ids.length, 'job')}.`;
+    await load();
+  }
+  async function markApplied(ids: number[]) {
+    applyError = '';
+    for (const j of byId(ids)) {
+      const r = await commands.addApplication(j.company ?? 'Company not listed', j.title, 'applied');
+      if (r.status !== 'ok') {
+        applyError = r.error;
+        return;
+      }
+    }
+    summary = `Marked ${plural(ids.length, 'job')} as applied. They are in Applications.`;
+  }
+  async function watchCompanies(ids: number[]) {
+    applyError = '';
+    const names = companyNames(byId(ids));
+    if (names.length === 0) {
+      applyError = 'These jobs do not list a company to watch.';
+      return;
+    }
+    const r = await commands.sheetWatch(names);
+    if (r.status !== 'ok') applyError = r.error;
+    else summary = names.length === 1 ? 'Watching 1 company.' : `Watching ${names.length} companies.`;
+    await load();
+  }
+  async function openMany(ids: number[]) {
+    for (const j of byId(ids).slice(0, OPEN_LIMIT)) await openPosting(j.url);
+    summary = ids.length > OPEN_LIMIT ? `Opened the first ${OPEN_LIMIT} of ${ids.length} postings.` : '';
+  }
+  function exportCsv(ids: number[]) {
+    const blob = new globalThis.Blob([jobsCsv(byId(ids))], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = globalThis.URL.createObjectURL(blob);
+    a.download = 'ceevee-jobs.csv';
+    a.click();
+    globalThis.URL.revokeObjectURL(a.href);
+    summary = `Exported ${plural(ids.length, 'job')} to ceevee-jobs.csv.`;
+  }
+  /** Start applications one at a time: each writes a cover letter and resume and opens the form. */
+  async function startMany(ids: number[]) {
+    busy = true;
+    applyError = '';
+    startNotes = [];
+    try {
+      let n = 0;
+      for (const id of ids) {
+        preparing = id;
+        summary = `Starting ${plural(ids.length, 'application')}: ${n + 1} of ${ids.length}…`;
+        const s = await commands.startApplication(id);
+        if (s.status !== 'ok') {
+          applyError = s.error;
+          break;
+        }
+        n += 1;
+        if (ids.length === 1) startNotes = startSummary(s.data);
+      }
+      summary = n > 0 ? `Started ${plural(n, 'application')}. They are in Applications.` : '';
+    } finally {
+      preparing = null;
+      busy = false;
+    }
+  }
+  const everySaved = (ids: number[]) => byId(ids).length > 0 && byId(ids).every((j) => j.state === 'saved');
+  type Act = 'start' | 'save' | 'applied' | 'watch' | 'open' | 'export' | 'delete';
+  function act(kind: Act, ids: number[]) {
+    if (ids.length === 0 || busy) return;
+    if (kind === 'start') startMany(ids);
+    else if (kind === 'save') saveSel(ids, !everySaved(ids));
+    else if (kind === 'applied') markApplied(ids);
+    else if (kind === 'watch') watchCompanies(ids);
+    else if (kind === 'open') openMany(ids);
+    else if (kind === 'export') exportCsv(ids);
+    else askDelete(ids);
+  }
+  const acts: { kind: Act; label: (ids: number[]) => string; danger?: boolean }[] = [
+    { kind: 'start', label: () => 'Start application' },
+    { kind: 'save', label: (ids) => (everySaved(ids) ? 'Unsave' : 'Save') },
+    { kind: 'applied', label: () => 'Mark applied' },
+    { kind: 'watch', label: () => 'Watch company' },
+    { kind: 'open', label: () => 'Open posting' },
+    { kind: 'export', label: () => 'Export CSV' },
+    { kind: 'delete', label: () => 'Delete', danger: true }
+  ];
+
+  /** Close any open row menu when a click lands outside it, or on Escape. */
+  function closeMenus(e: MouseEvent) {
+    const inside = (e.target as globalThis.Element | null)?.closest?.('details.menu');
+    for (const d of document.querySelectorAll('details.menu[open]')) if (d !== inside) d.removeAttribute('open');
+  }
+  function menuKey(e: KeyboardEvent) {
+    if (e.key === 'Escape') for (const d of document.querySelectorAll('details.menu[open]')) d.removeAttribute('open');
+  }
+  function pickMenu(e: Event, kind: Act, ids: number[]) {
+    (e.currentTarget as HTMLElement).closest('details')?.removeAttribute('open');
+    act(kind, ids);
   }
   let error = $state('');
 
@@ -213,12 +326,6 @@
     }
   }
 
-  async function dismiss(id: number) {
-    const r = await commands.dismissJob(id);
-    if (r.status === 'ok') await load();
-    else applyError = r.error;
-  }
-
   async function openPosting(url: string) {
     const r = await commands.openPosting(url);
     if (r.status !== 'ok') applyError = r.error;
@@ -272,6 +379,18 @@
     searching = false;
   }
 </script>
+<svelte:window onclick={closeMenus} onkeydown={menuKey} />
+{#snippet menu(j: JobLine)}
+  <details class="menu">
+    <summary aria-label={`More for ${j.title}`}>⋯</summary>
+    <div class="pop" role="menu">
+      {#each acts as a (a.kind)}
+        {#if a.kind === 'delete'}<hr />{/if}
+        <button class="ghost" class:danger={a.danger} role="menuitem" disabled={busy} title={busy ? 'Wait for the current action to finish.' : undefined} onclick={(e) => pickMenu(e, a.kind, [j.id])}>{a.label([j.id])}</button>
+      {/each}
+    </div>
+  </details>
+{/snippet}
 <ChatLayout focus={open ? jobFocus(open) : ''}>
 {#snippet bar()}
   <span class="label">Jobs</span>
@@ -367,15 +486,25 @@
   {#if picked.size > 0}
     <div class="bulk" role="region" aria-label="Selected jobs">
       <b>{selectedText(picked.size)}</b>
-      <button class="ghost" onclick={dismissPicked}>Delete selected</button>
+      {#each acts.filter((a) => a.kind !== 'delete') as a (a.kind)}
+        <button class="ghost" disabled={busy} title={busy ? 'Wait for the current action to finish.' : undefined} onclick={() => act(a.kind, [...picked])}>{a.label([...picked])}{a.kind === 'open' && picked.size > 1 ? 's' : ''}</button>
+      {/each}
+      <button class="ghost danger" disabled={busy} title={busy ? 'Wait for the current action to finish.' : undefined} onclick={() => act('delete', [...picked])}>Delete selected</button>
       <button class="ghost" onclick={() => (picked = new Set())}>Deselect all</button>
     </div>
+    {#if confirmDelete}
+      <div class="bulk" role="alertdialog" aria-label="Confirm delete">
+        <b>Delete {plural(confirmDelete.length, 'job')}? They leave your list and are not found again.</b>
+        <button class="ghost danger" onclick={() => remove(confirmDelete ?? [])}>Yes, delete</button>
+        <button class="ghost" onclick={() => (confirmDelete = null)}>Keep them</button>
+      </div>
+    {/if}
   {/if}
   <div class="split" class:with-detail={open}>
     <div class="plate">
       <table>
         <thead>
-          <tr><th class="pick"><input type="checkbox" aria-label="Select all shown" checked={allPicked} onchange={() => (picked = toggleAllIds(picked, shown.map((j) => j.id)))} /></th><th>Role</th><th>Company</th><th>Place</th><th>Status</th><th>Fit</th><th>Source</th></tr>
+          <tr><th class="pick"><input type="checkbox" aria-label="Select all shown" checked={allPicked} onchange={() => (picked = toggleAllIds(picked, shown.map((j) => j.id)))} /></th><th>Role</th><th>Company</th><th>Place</th><th>Status</th><th>Fit</th><th>Source</th><th class="pick"><span class="sr">Actions</span></th></tr>
         </thead>
         <tbody>
           {#each shown as j (j.id)}
@@ -387,9 +516,10 @@
               <td><span class="dot {statusOf(j.state, seen.has(j.id))}"></span>{statusLabel(statusOf(j.state, seen.has(j.id)))}</td>
               <td title={j.why} class:dash={fitCell(j.fit) === '–'}>{fitCell(j.fit)}</td>
               <td class="t" class:dash={sourceText(j.source) === '–'} title={`Found ${foundText(j.found)}`}>{sourceText(j.source)}</td>
+              <td class="pick" onclick={(e) => e.stopPropagation()} onkeydown={(e) => { if (e.key !== 'Escape') e.stopPropagation(); }}>{@render menu(j)}</td>
             </tr>
           {:else}
-            <tr><td colspan="7" class="none">No jobs match this filter.</td></tr>
+            <tr><td colspan="8" class="none">No jobs match this filter.</td></tr>
           {/each}
         </tbody>
       </table>
@@ -412,7 +542,7 @@
           <button class="ghost" disabled={drafting !== null} aria-busy={drafting === `${open.id}:cover_letter`} onclick={() => writeDraft(open.id, 'cover_letter')}>{drafting === `${open.id}:cover_letter` ? 'Writing…' : 'Write cover letter'}</button>
           <button class="ghost" disabled={drafting !== null} aria-busy={drafting === `${open.id}:tailored_resume`} onclick={() => writeDraft(open.id, 'tailored_resume')}>{drafting === `${open.id}:tailored_resume` ? 'Writing…' : 'Tailor resume'}</button>
           <button disabled={preparing !== null} aria-busy={preparing === open.id} onclick={() => prepare(open.id)}>{preparing === open.id ? 'Opening…' : 'Prepare application'}</button>
-          <button class="ghost" onclick={() => { const id = open.id; openId = null; dismiss(id); }}>Delete</button>
+          <button class="ghost" onclick={() => { const id = open.id; openId = null; remove([id]); }}>Delete</button>
         </div>
         {#if writingCost}<p class="note">Cover letters and tailored resumes: {writingCost.charAt(0).toLowerCase()}{writingCost.slice(1)}</p>{/if}
       </aside>
@@ -451,6 +581,15 @@
   .jr:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
   .none { color: var(--muted); }
   .pick { width: 28px; padding-right: 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .menu { position: relative; }
+  .menu summary { list-style: none; cursor: pointer; padding: 0 6px; border-radius: var(--r-sm); color: var(--muted); }
+  .menu summary::-webkit-details-marker { display: none; }
+  .menu summary:hover { background: var(--hover); }
+  .pop { position: absolute; right: 0; top: 100%; z-index: 20; min-width: 150px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-pop); padding: 6px; }
+  .pop button { justify-content: flex-start; text-align: left; }
+  .pop hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
+  .bulk { flex-wrap: wrap; }
   .bulk { display: flex; align-items: center; gap: 8px; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--selected); }
   b { color: var(--ink); font-weight: 500; }
   .detail { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); padding: 12px; display: flex; flex-direction: column; gap: 8px; }

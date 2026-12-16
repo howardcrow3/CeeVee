@@ -99,6 +99,8 @@ export const commands = {
 	peopleAtJob: (id: number) => typedError<KnownLine_Serialize[], string>(__TAURI_INVOKE("people_at_job", { id })),
 	/**  Hide a job you are not interested in. */
 	dismissJob: (id: number) => typedError<null, string>(__TAURI_INVOKE("dismiss_job", { id })),
+	/**  Save (shortlist) or unsave these jobs. Saved jobs are kept at the top of the Saved filter. */
+	saveJobs: (ids: number[], saved: boolean) => typedError<null, string>(__TAURI_INVOKE("save_jobs", { ids, saved })),
 	/**  Open a job posting in your default browser. Only web addresses are opened. */
 	openPosting: (url: string) => typedError<null, string>(__TAURI_INVOKE("open_posting", { url })),
 	/**  The companies being watched, which includes ones kept from email. */

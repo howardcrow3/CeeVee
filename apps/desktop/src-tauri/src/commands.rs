@@ -187,6 +187,29 @@ pub async fn dismiss_job(
     .map_err(|e| e.to_string())
 }
 
+/// Save (shortlist) or unsave these jobs. Saved jobs are kept at the top of the Saved filter.
+#[tauri::command]
+#[specta::specta]
+pub async fn save_jobs(
+    lic: tauri::State<'_, std::sync::Arc<crate::license_cmd::Service>>,
+    db: tauri::State<'_, ceevee_db::Db>,
+    ids: Vec<u32>,
+    saved: bool,
+) -> Result<(), String> {
+    crate::license_cmd::require_write(&lic).await?;
+    let state = if saved {
+        ceevee_search::postings::State::Saved
+    } else {
+        ceevee_search::postings::State::New
+    };
+    for id in ids {
+        ceevee_search::postings::set_state(&db, i64::from(id), state)
+            .await
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 /// Open a job posting in your default browser. Only web addresses are opened.
 #[tauri::command]
 #[specta::specta]

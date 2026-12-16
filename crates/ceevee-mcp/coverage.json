@@ -95,6 +95,9 @@
  "commands::delete_category": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
  },
+ "commands::save_jobs": {
+  "exempt": "Changes the user's data directly (shortlisting a job). Outside AI apps may only propose; they can already read jobs with list_jobs."
+ },
  "commands::dismiss_job": {
   "exempt": "TODO tool: not exposed yet; add a tool or keep this reason current."
  },
