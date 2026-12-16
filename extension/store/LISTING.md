@@ -24,6 +24,8 @@ How it works
 
 Works on Greenhouse, Lever, Ashby, Workday, SmartRecruiters, Workable, BambooHR and Recruitee application pages.
 
+Save jobs you find: on Indeed, LinkedIn Jobs and the careers pages of company job systems (iCIMS, Jobvite, Taleo, SuccessFactors, UKG, Paylocity, ADP, Oracle), a button lets you send the listings you are looking at to CeeVee. It only reads the page you opened, and only sends when you click.
+
 Private by design
 - It talks only to the CeeVee app on your computer. It makes no requests to any server, and has no analytics.
 - It stores one pairing token, and nothing about you. Your profile, resume and answers stay in CeeVee.
@@ -35,12 +37,13 @@ This extension needs the CeeVee app for Windows or Mac. CeeVee is a one-time pur
 https://turtlebox.studio/ceevee/privacy/
 
 ## Single purpose
-Fill in job application forms in the user's browser with data from the CeeVee desktop app running on the same computer.
+Fill in job application forms in the user's browser with data from the CeeVee desktop app running on the same computer, and send job listings the user is viewing to that app when they click.
 
 ## Permission justifications
 - **storage**: keeps the one pairing token the user approved in the CeeVee app, so they do not have to pair again.
 - **Host access to http://127.0.0.1/* and http://localhost/***: lets the extension talk to the CeeVee desktop app on the same computer. This is the only place it sends or receives data.
 - **Content script on the supported application sites** (boards.greenhouse.io, job-boards.greenhouse.io, jobs.lever.co, jobs.ashbyhq.com, *.myworkdayjobs.com, jobs.smartrecruiters.com, apply.workable.com, *.bamboohr.com, *.recruitee.com): reads the form fields on the page so it knows what to fill, and fills them when the user presses "Fill with CeeVee".
+- **Content script on job search and careers pages** (www.indeed.com, www.linkedin.com/jobs, *.icims.com, jobs.jobvite.com, *.taleo.net, *.successfactors.com, *.successfactors.eu, recruiting.ultipro.com, recruiting2.ultipro.com, *.applytojob.com, recruiting.paylocity.com, workforcenow.adp.com, myjobs.adp.com, *.oraclecloud.com/hcmUI/CandidateExperience): reads the job listings already shown on the page and, only when the user clicks the button, sends them to the CeeVee app on the same computer. It never loads other pages, scrolls, signs in or clicks for the user.
 - **Remote code**: none. All code ships in the package.
 
 ## Data usage disclosure (Privacy practices tab)
