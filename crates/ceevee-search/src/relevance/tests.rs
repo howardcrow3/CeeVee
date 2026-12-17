@@ -144,3 +144,45 @@ async fn covered_titles_are_not_suggested_again() {
     .unwrap();
     assert!(suggest_job_types(&db).await.unwrap().is_empty());
 }
+
+#[test]
+fn page_labels_are_not_roles_and_levels_alone_are_weak() {
+    assert!(!is_role_title("Contact Us"));
+    assert!(!is_role_title("Privacy Policy"));
+    assert!(is_role_title("Product Manager"));
+    assert_eq!(core_title("SVP"), None);
+    assert!(!suggestible("product"));
+    assert!(suggestible("product manager"));
+    assert!(suggestible("engineer"));
+    assert_eq!(title_case("svp product"), "SVP Product");
+}
+
+#[tokio::test]
+async fn suggestions_skip_junk_weak_and_dismissed_titles() {
+    let db = Db::open_in_memory().await.unwrap();
+    // A page label from one email and one application: not a role.
+    postings::ingest(&db, &posting("email", 1, "Contact Us"), T)
+        .await
+        .unwrap();
+    // A real role seen once in mail: too weak alone.
+    postings::ingest(&db, &posting("email", 2, "Data Engineer"), T)
+        .await
+        .unwrap();
+    // A real role seen twice in mail.
+    postings::ingest(&db, &posting("email", 3, "Product Manager"), T)
+        .await
+        .unwrap();
+    postings::ingest(&db, &posting("email", 4, "Senior Product Manager"), T)
+        .await
+        .unwrap();
+    let names: Vec<String> = suggest_job_types(&db)
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|s| s.name)
+        .collect();
+    assert_eq!(names, vec!["Product Manager".to_string()]);
+
+    dismiss_job_type(&db, "product manager").await.unwrap();
+    assert!(suggest_job_types(&db).await.unwrap().is_empty());
+}

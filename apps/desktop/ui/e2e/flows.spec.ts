@@ -103,6 +103,13 @@ test('jobs: with no job type, suggestions from mail add a job type in one click'
   await expect.poll(async () => (await calls(page)).some((c) => c.cmd === 'create_category')).toBe(true);
 });
 
+test('jobs: a suggestion can be dismissed and stays gone', async ({ page }) => {
+  await openApp(page, '/jobs', 'componentsPresent', {});
+  await page.getByRole('button', { name: 'Dismiss Product Manager' }).click();
+  await expect.poll(async () => (await calls(page)).some((c) => c.cmd === 'dismiss_job_type_suggestion')).toBe(true);
+  await expect(page.getByRole('region', { name: 'Job types CeeVee suggests' })).toHaveCount(0);
+});
+
 test('jobs: opening a job far down a long list keeps its details in view', async ({ page }) => {
   const many = Array.from({ length: 80 }, (_, i) => ({
     id: i + 1, title: `Role number ${i + 1}`, company: 'OpenAI', location: 'Remote', state: 'new', score: 80, url: `https://example.com/jobs/${i + 1}`, known: 0,

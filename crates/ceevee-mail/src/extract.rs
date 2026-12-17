@@ -406,7 +406,8 @@ pub fn extract(mail: &ParsedMail) -> Extracted {
         })
         .or_else(|| company_from_domain(&mail.from_domain()?));
     let title = capture(&mail.subject, TITLE_MARKERS, TITLE_STOPS, 7, false)
-        .or_else(|| capture(body, TITLE_MARKERS, TITLE_STOPS, 7, false));
+        .or_else(|| capture(body, TITLE_MARKERS, TITLE_STOPS, 7, false))
+        .filter(|t| ceevee_search::relevance::is_role_title(t));
     let location = capture(&all, PLACE_MARKERS, &[" for ", " and "], 4, true);
     Extracted {
         company,

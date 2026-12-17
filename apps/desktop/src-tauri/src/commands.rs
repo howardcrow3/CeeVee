@@ -174,6 +174,18 @@ pub async fn suggest_job_types(
         .collect())
 }
 
+/// Stop suggesting a job type. It stays dismissed.
+#[tauri::command]
+#[specta::specta]
+pub async fn dismiss_job_type_suggestion(
+    db: tauri::State<'_, ceevee_db::Db>,
+    title: String,
+) -> Result<(), String> {
+    ceevee_search::relevance::dismiss_job_type(&db, &title)
+        .await
+        .map_err(|e| e.to_string())
+}
+
 #[derive(Debug, Clone, Serialize, Type)]
 pub struct KnownLine {
     pub name: String,
@@ -848,6 +860,11 @@ pub async fn list_proposals(
                     "Change an application's job title to {}",
                     text("title").unwrap_or_default()
                 )
+            } else if p.kind == ceevee_mcp::KIND_DISMISS_JOB_TYPE {
+                format!(
+                    "Stop suggesting the job type {}",
+                    text("title").unwrap_or_default()
+                )
             } else if p.kind == ceevee_mcp::KIND_DISMISS_JOBS {
                 let n = p.payload["job_ids"].as_array().map_or(0, Vec::len);
                 format!("Hide {n} {}", if n == 1 { "job" } else { "jobs" })
@@ -914,6 +931,7 @@ pub async fn approve_proposal(
     if p.kind == ceevee_mcp::KIND_ADD_APPLICATION
         || p.kind == ceevee_mcp::KIND_APPLICATION_TITLE
         || p.kind == ceevee_mcp::KIND_DISMISS_JOBS
+        || p.kind == ceevee_mcp::KIND_DISMISS_JOB_TYPE
     {
         let p = ceevee_agent::approvals::approve_only(&db, i64::from(id))
             .await
@@ -925,6 +943,9 @@ pub async fn approve_proposal(
             }
             ceevee_mcp::KIND_APPLICATION_TITLE => {
                 ceevee_mcp::apply_title_proposal(&db, &p.payload).await
+            }
+            ceevee_mcp::KIND_DISMISS_JOB_TYPE => {
+                ceevee_mcp::apply_dismiss_job_type_proposal(&db, &p.payload).await
             }
             _ => ceevee_mcp::apply_dismiss_jobs_proposal(&db, &p.payload).await,
         };

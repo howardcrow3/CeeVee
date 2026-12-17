@@ -743,3 +743,28 @@ async fn pending_payload(db: &Db, kind: &str) -> Value {
             .unwrap();
     serde_json::from_str(&text).unwrap()
 }
+
+#[tokio::test]
+async fn dismissing_a_job_type_is_only_a_proposal_until_approved() {
+    let (mcp, db) = start().await;
+    let r = call(
+        mcp.port(),
+        "propose_dismiss_job_type",
+        json!({"title": "Contact Us"}),
+    )
+    .await;
+    assert_eq!(r["isError"], false, "{r}");
+    let n: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM proposal WHERE kind = 'mcp_dismiss_job_type'")
+            .fetch_one(db.pool())
+            .await
+            .unwrap();
+    assert_eq!(n, 1);
+    let r = call(
+        mcp.port(),
+        "propose_dismiss_job_type",
+        json!({"title": " "}),
+    )
+    .await;
+    assert_eq!(r["isError"], true);
+}
