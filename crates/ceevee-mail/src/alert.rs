@@ -58,7 +58,11 @@ const NOT_A_TITLE: &[&str] = &[
 
 fn plausible_title(t: &str) -> bool {
     let l = t.to_lowercase();
-    t.len() >= 3 && t.len() <= 140 && !NOT_A_TITLE.contains(&l.as_str()) && !l.starts_with("http")
+    t.len() >= 3
+        && t.len() <= 140
+        && !NOT_A_TITLE.contains(&l.as_str())
+        && !l.starts_with("http")
+        && ceevee_search::relevance::is_role_title(t)
 }
 
 /// Decode the few character references that appear in alert mail.

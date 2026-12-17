@@ -152,6 +152,13 @@ pub fn list() -> Vec<Value> {
             "annotations": { "readOnlyHint": false, "destructiveHint": true }
         }),
         json!({
+            "name": "propose_dismiss_job_type",
+            "description": "Ask CeeVee to stop suggesting a job type the user does not want (use the title from suggest_job_types). The user approves it in CeeVee first.",
+            "inputSchema": { "type": "object", "properties": {
+                "title": { "type": "string" }, "reason": { "type": "string" } }, "required": ["title"] },
+            "annotations": { "readOnlyHint": false, "destructiveHint": false }
+        }),
+        json!({
             "name": "propose_run_search",
             "description": "Ask CeeVee to search for new jobs across the user's job types and watched companies. It runs only after the user approves it in CeeVee.",
             "inputSchema": { "type": "object", "properties": { "reason": { "type": "string" } } },
@@ -445,6 +452,19 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
             )
             .await
         }
+        "propose_dismiss_job_type" => {
+            let title = args["title"].as_str().unwrap_or_default().trim();
+            if title.is_empty() || title.len() > 100 {
+                return Err("give the job type title to stop suggesting".into());
+            }
+            queue(
+                db,
+                crate::KIND_DISMISS_JOB_TYPE,
+                json!({ "title": title, "url": format!("jobtype:{}", title.to_lowercase()),
+                        "reason": args["reason"].as_str().unwrap_or_default() }),
+            )
+            .await
+        }
         "propose_run_search" => {
             queue(
                 db,
@@ -722,6 +742,12 @@ pub async fn apply_title_proposal(db: &Db, payload: &Value) -> ceevee_core::Resu
         .as_i64()
         .ok_or_else(|| ceevee_core::Error::Invalid("proposal has no application".into()))?;
     tracking::set_title(db, id, payload["title"].as_str().unwrap_or_default().trim()).await
+}
+
+/// Carry out an approved `mcp_dismiss_job_type` proposal.
+pub async fn apply_dismiss_job_type_proposal(db: &Db, payload: &Value) -> ceevee_core::Result<()> {
+    ceevee_search::relevance::dismiss_job_type(db, payload["title"].as_str().unwrap_or_default())
+        .await
 }
 
 /// Carry out an approved `mcp_dismiss_jobs` proposal.
