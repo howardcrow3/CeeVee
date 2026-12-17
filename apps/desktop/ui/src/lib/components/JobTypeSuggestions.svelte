@@ -32,6 +32,13 @@
       onadded?.();
     } else error = r.error;
   }
+
+  async function dismiss(s: JobTypeSuggestion) {
+    error = '';
+    const r = await commands.dismissJobTypeSuggestion(s.title);
+    if (r.status === 'ok') items = items.filter((i) => i.title !== s.title);
+    else error = r.error;
+  }
 </script>
 
 {#if items.length > 0}
@@ -42,7 +49,10 @@
       {#each items as s (s.title)}
         <li>
           <span><b>{s.name}</b> <span class="note">{s.why}</span></span>
+          <span class="acts">
+          <button class="btn" aria-label={`Dismiss ${s.name}`} disabled={busy !== ''} title={busy !== '' ? 'Adding a job type' : 'Stop suggesting this job type'} onclick={() => dismiss(s)}>Dismiss</button>
           <button class="btn" aria-label={`Add ${s.name} as a job type`} disabled={busy !== ''} title={busy !== '' ? 'Adding a job type' : undefined} onclick={() => add(s)}>Add</button>
+          </span>
         </li>
       {/each}
     </ul>
@@ -54,5 +64,6 @@
   .suggest { border: 1px solid var(--line); background: var(--surface); padding: 16px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
   h2 { margin: 0; font-size: 14px; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .acts { display: flex; gap: 6px; }
   li { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 </style>

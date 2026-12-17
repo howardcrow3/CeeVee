@@ -278,6 +278,9 @@
  "commands::snooze_person": {
   "exempt": "TODO tool: propose_network_change (a contact or meeting change as a proposal)."
  },
+ "commands::dismiss_job_type_suggestion": {
+  "tool": "propose_dismiss_job_type"
+ },
  "commands::suggest_job_types": {
   "tool": "suggest_job_types"
  },

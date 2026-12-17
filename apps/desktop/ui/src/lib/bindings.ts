@@ -101,6 +101,8 @@ export const commands = {
 	tidyJobs: () => typedError<number, string>(__TAURI_INVOKE("tidy_jobs")),
 	/**  Job types CeeVee suggests from your mail, applications and profile. */
 	suggestJobTypes: () => typedError<JobTypeSuggestion[], string>(__TAURI_INVOKE("suggest_job_types")),
+	/**  Stop suggesting a job type. It stays dismissed. */
+	dismissJobTypeSuggestion: (title: string) => typedError<null, string>(__TAURI_INVOKE("dismiss_job_type_suggestion", { title })),
 	/**  Which jobs fit which job types (a stored score of 50 or more). */
 	listJobTypeMatches: () => typedError<JobTypeMatch[], string>(__TAURI_INVOKE("list_job_type_matches")),
 	/**  People you know at the company that posted a job. */
