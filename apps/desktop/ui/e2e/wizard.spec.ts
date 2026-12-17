@@ -76,6 +76,24 @@ test.describe('setup wizard, terms accepted', () => {
     await expectUsable(page, errors, 'wizard / signed out', info);
   });
 
+  test('found jobs: Keep all is clickable, keeps the rest and shows the result', async ({ page }, info) => {
+    const found = (id: number, company: string, title: string) => ({ application_id: id, company, title, location: null, status: 'sent', message_id: null, subject: null, from: null, received_at: null, summary: null });
+    const errors = await openApp(page, '/welcome', 'signedIn', {
+      list_mail_accounts: [{ id: 1, provider: 'gmail', address: 'person@example.com', last_synced_at: '2026-12-14T09:00:00Z' }],
+      list_found_jobs: [found(1, 'OpenRouter', 'Director'), found(2, 'GitLab', 'Staff PM'), found(3, 'Meta', 'PM')],
+      confirm_all_found_jobs: 2,
+    });
+    await expect(page.getByText('found 3 jobs at 3 companies')).toBeVisible();
+    await expectUsable(page, errors, 'wizard / found jobs', info);
+    // Mark one Not mine first; Keep all then counts only what is left.
+    await page.getByRole('button', { name: 'Not mine' }).first().click();
+    await expect(page.getByRole('button', { name: 'Keep all 2' })).toBeVisible();
+    await page.getByRole('button', { name: 'Keep all 2' }).click();
+    await expect(page.getByText(/Kept 2 jobs\./)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Not mine' })).toHaveCount(0);
+    expect((await calls(page)).some((c) => c.cmd === 'confirm_all_found_jobs')).toBe(true);
+  });
+
   test('signed in with a job type and resume: the person can leave to chat', async ({ page }) => {
     await openApp(page, '/welcome', 'signedIn');
     await expect(page.getByRole('link', { name: /Skip for now|Start in chat/ })).toBeVisible();

@@ -58,6 +58,9 @@ export function fixtures(persona: Persona): { fixtures: Fixtures; storage: Recor
       documents: [{ id: 7, kind: 'cover_letter', title: 'Cover letter: Initech' }]
     },
     list_found_jobs: [],
+    confirm_all_found_jobs: 0,
+    confirm_found_job: null,
+    dismiss_found_job: null,
     sync_mail: null,
     unread_mail_count: 0,
     extension_status: { running: true, connected: 0, pending_id: '', pending_browser: '', last_seen_secs: null, store_url: 'https://example.com/store' },
@@ -67,6 +70,7 @@ export function fixtures(persona: Persona): { fixtures: Fixtures; storage: Recor
     refresh_found_jobs: null,
     tidy_jobs: populated ? 3 : 0,
     suggest_job_types: populated ? [] : [{ name: 'Product Manager', title: 'product manager', why: 'Found in 3 jobs from your mail.' }],
+    dismiss_job_type_suggestion: null,
     list_job_type_matches: populated ? [{ job: 1, job_type: 1 }] : [],
     list_applications: populated ? [application(1, 'Product Designer', 'Initech', 'applied'), application(2, 'UX Researcher', 'Hooli', 'interview')] : [],
     list_proposals: [],

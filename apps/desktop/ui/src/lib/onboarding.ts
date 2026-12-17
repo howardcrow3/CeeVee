@@ -54,6 +54,12 @@ export function foundCelebration(found: { company: string }[]): string {
   return `Nice. CeeVee found ${jobs} at ${cos} you are already in touch with.`;
 }
 
+/** The line shown after "Keep all": how many jobs were kept, and where they went. */
+export function keptSummary(n: number): string {
+  if (n === 0) return 'There was nothing left to keep.';
+  return `Kept ${n === 1 ? '1 job' : `${n} jobs`}. They are on your Applications board, and CeeVee watches their companies for new openings.`;
+}
+
 /** The prompt that asks the local AI for resume feedback. Long resumes are trimmed to fit the model. */
 export function resumeFeedbackPrompt(resume: string, maxChars = 6000): string {
   const text = resume.trim().slice(0, maxChars);

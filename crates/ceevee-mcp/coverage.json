@@ -278,6 +278,9 @@
  "commands::snooze_person": {
   "exempt": "TODO tool: propose_network_change (a contact or meeting change as a proposal)."
  },
+ "commands::dismiss_job_type_suggestion": {
+  "tool": "propose_dismiss_job_type"
+ },
  "commands::suggest_job_types": {
   "tool": "suggest_job_types"
  },
@@ -349,6 +352,9 @@
  },
  "mail_cmd::cancel_google_sign_in": {
   "exempt": "Mail account sign-in and sync is the person's own access to their mail; an outside app must never manage it."
+ },
+ "mail_cmd::confirm_all_found_jobs": {
+  "tool": "propose_keep_all_found_jobs"
  },
  "mail_cmd::confirm_found_job": {
   "exempt": "TODO tool: read-only mail summaries once Howard decides how much mail an outside app may see."

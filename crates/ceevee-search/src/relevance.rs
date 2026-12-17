@@ -106,6 +106,9 @@ const LEVELS: &[&str] = &[
     "head",
     "chief",
     "vp",
+    "svp",
+    "evp",
+    "avp",
     "director",
     "of",
     "the",
@@ -128,9 +131,181 @@ pub fn core_title(raw: &str) -> Option<String> {
     Some(kept.join(" "))
 }
 
+/// Page and button labels that get scraped as a job title but are never a role.
+const NOT_A_ROLE: &[&str] = &[
+    "contact",
+    "contact us",
+    "about",
+    "about us",
+    "careers",
+    "career",
+    "jobs",
+    "job",
+    "home",
+    "help",
+    "support",
+    "faq",
+    "privacy",
+    "privacy policy",
+    "terms",
+    "terms of service",
+    "terms and conditions",
+    "unsubscribe",
+    "sign in",
+    "log in",
+    "login",
+    "sign up",
+    "register",
+    "apply",
+    "apply now",
+    "view job",
+    "view jobs",
+    "learn more",
+    "read more",
+    "click here",
+    "news",
+    "blog",
+    "press",
+    "team",
+    "our team",
+    "our story",
+    "menu",
+    "search",
+    "search jobs",
+    "job alert",
+    "job alerts",
+    "notification",
+    "notifications",
+    "settings",
+    "account",
+    "email",
+    "update",
+    "updates",
+    "application",
+    "your application",
+    "thank you",
+    "no reply",
+    "noreply",
+    "linkedin",
+    "indeed",
+    "greenhouse",
+    "lever",
+    "workday",
+    "recruiting",
+    "human resources",
+];
+
+/// Words that end a real job title ("Product Manager", "Data Engineer").
+const ROLE_NOUNS: &[&str] = &[
+    "engineer",
+    "developer",
+    "designer",
+    "manager",
+    "analyst",
+    "scientist",
+    "architect",
+    "consultant",
+    "specialist",
+    "coordinator",
+    "administrator",
+    "assistant",
+    "accountant",
+    "recruiter",
+    "writer",
+    "editor",
+    "producer",
+    "strategist",
+    "technician",
+    "representative",
+    "officer",
+    "executive",
+    "nurse",
+    "teacher",
+    "lawyer",
+    "attorney",
+    "counsel",
+    "controller",
+    "auditor",
+    "advisor",
+    "adviser",
+    "planner",
+    "buyer",
+    "researcher",
+    "programmer",
+    "administrator",
+    "operator",
+    "supervisor",
+    "pharmacist",
+    "therapist",
+    "electrician",
+    "mechanic",
+    "driver",
+    "chef",
+    "cashier",
+    "paralegal",
+    "marketer",
+    "evangelist",
+    "tester",
+    "founder",
+    "president",
+    "partner",
+    "associate",
+    "agent",
+    "owner",
+    "lead",
+    "head",
+];
+
+/// Whether a scraped string looks like a job title rather than a link label or footer text.
+pub fn is_role_title(raw: &str) -> bool {
+    let w = words(raw);
+    if w.is_empty() || NOT_A_ROLE.contains(&w.as_str()) {
+        return false;
+    }
+    let n = w.split(' ').count();
+    // Longer than a title, or shaped like a sentence or an address.
+    n <= 8 && !raw.contains('@') && !raw.to_lowercase().starts_with("http")
+}
+
+/// A core title strong enough to suggest as a job type: two or more words, or one that names a role.
+fn suggestible(core: &str) -> bool {
+    if !is_role_title(core) {
+        return false;
+    }
+    let mut it = core.split(' ');
+    match (it.next(), it.next()) {
+        (Some(_), Some(_)) => true,
+        (Some(w), None) => ROLE_NOUNS.contains(&w),
+        _ => false,
+    }
+}
+
+fn dismissed_key(title: &str) -> String {
+    format!("jobtype.dismissed.{}", words(title))
+}
+
+/// Stop suggesting a job type. It stays dismissed.
+pub async fn dismiss_job_type(db: &Db, title: &str) -> Result<()> {
+    if words(title).is_empty() {
+        return Ok(());
+    }
+    sqlx::query("INSERT OR REPLACE INTO setting (key, value) VALUES (?, '1')")
+        .bind(dismissed_key(title))
+        .execute(db.pool())
+        .await
+        .map_err(db_err)?;
+    Ok(())
+}
+
 fn title_case(s: &str) -> String {
     s.split(' ')
         .map(|w| {
+            if matches!(
+                w,
+                "svp" | "evp" | "avp" | "vp" | "qa" | "hr" | "it" | "ux" | "ui" | "sre"
+            ) {
+                return w.to_uppercase();
+            }
             let mut c = w.chars();
             c.next()
                 .map(|f| f.to_uppercase().collect::<String>() + c.as_str())
@@ -219,7 +394,19 @@ pub async fn suggest_job_types(db: &Db) -> Result<Vec<Suggestion>> {
                     || format!(" {t} ").contains(&format!(" {e} ")))
         })
     };
-    let mut ranked: Vec<(String, Tally)> = tally.into_iter().filter(|(t, _)| !covered(t)).collect();
+    let dismissed: Vec<String> =
+        sqlx::query_scalar("SELECT key FROM setting WHERE key LIKE 'jobtype.dismissed.%'")
+            .fetch_all(db.pool())
+            .await
+            .map_err(db_err)?;
+    // One job from mail alone is too weak: it needs an application, the profile, or two mail jobs.
+    let strong = |y: &Tally| y.applications > 0 || y.profile > 0 || y.mail >= 2;
+    let mut ranked: Vec<(String, Tally)> = tally
+        .into_iter()
+        .filter(|(t, y)| {
+            suggestible(t) && strong(y) && !covered(t) && !dismissed.contains(&dismissed_key(t))
+        })
+        .collect();
     ranked.sort_by(|a, b| b.1.weight.cmp(&a.1.weight).then(a.0.cmp(&b.0)));
     Ok(ranked
         .into_iter()

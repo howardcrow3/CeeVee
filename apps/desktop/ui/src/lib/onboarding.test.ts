@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accepted, savedSummary, companiesOf, foundCelebration, progressWord, resumeFeedbackPrompt, stepStates } from './onboarding';
+import { accepted, savedSummary, companiesOf, foundCelebration, keptSummary, progressWord, resumeFeedbackPrompt, stepStates } from './onboarding';
 
 describe('onboarding', () => {
   it('keeps only the ticked changes in order', () => {
@@ -33,6 +33,9 @@ describe('setup steps', () => {
   });
   it('celebrates what was found', () => {
     expect(foundCelebration([])).toMatch(/found no job mail/);
+    expect(keptSummary(0)).toMatch(/nothing left/);
+    expect(keptSummary(1)).toMatch(/^Kept 1 job\./);
+    expect(keptSummary(12)).toMatch(/^Kept 12 jobs\./);
     expect(foundCelebration([{ company: 'A' }])).toBe('Nice. CeeVee found 1 job at 1 company you are already in touch with.');
     expect(foundCelebration([{ company: 'A' }, { company: 'A' }, { company: 'B' }])).toContain('3 jobs at 2 companies');
   });

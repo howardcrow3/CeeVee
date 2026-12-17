@@ -3,7 +3,7 @@
   import { resolve } from '$app/paths';
   import { commands, type FoundJob, type MailAccountLine } from '$lib/bindings';
   import { googleAccount, foundTitle, foundStatusWord } from '$lib/inbox';
-  import { stepStates, progressWord, companiesOf, foundCelebration, markOnboardingFinished, type StepId } from '$lib/onboarding';
+  import { stepStates, progressWord, companiesOf, foundCelebration, keptSummary, markOnboardingFinished, type StepId } from '$lib/onboarding';
   import { chatPane, toggleChatPane, openChatOnce } from '$lib/chat-ui.svelte';
   import { modelDownload as md } from '$lib/downloads.svelte';
   import { sizeText } from '$lib/models';
@@ -27,6 +27,8 @@
 
   // Step 1 payoff
   let found = $state<FoundJob[]>([]);
+  let keptCount = $state<number | null>(null);
+  let keepingAll = $state(false);
   let scanning = $state(false);
   let scanned = $state(false);
   let scanError = $state('');
@@ -94,6 +96,20 @@
     const r = keep ? await commands.confirmFoundJob(j.application_id) : await commands.dismissFoundJob(j.application_id);
     if (r.status === 'ok') found = found.filter((f) => f.application_id !== j.application_id);
     else scanError = r.error;
+  }
+
+  /** Keep every job still waiting. Jobs already marked Not mine are gone from the list, so they stay out. */
+  async function keepAll() {
+    keepingAll = true;
+    try {
+      const r = await commands.confirmAllFoundJobs();
+      if (r.status === 'ok') {
+        keptCount = r.data;
+        found = [];
+      } else scanError = r.error;
+    } finally {
+      keepingAll = false;
+    }
   }
 
   async function accept(e: MouseEvent) {
@@ -205,13 +221,19 @@
     <GoogleSignIn onchange={onSignedIn} />
     <p class="note">You can also add any email account in Settings.</p>
     {#if scanning}<p role="status">Looking through your mail for jobs…</p>{/if}
-    {#if scanned || found.length}
+    {#if scanned || found.length || keptCount !== null}
       <div class="payoff" role="status">
-        <strong>🎉 {foundCelebration(found)}</strong>
+        <strong>🎉 {keptCount !== null && !found.length ? keptSummary(keptCount) : foundCelebration(found)}</strong>
         {#if companiesOf(found).length}
           <div class="chips">{#each companiesOf(found) as c (c)}<span class="chip">{c}</span>{/each}</div>
         {/if}
         {#if found.length}
+          <div class="row">
+            <button onclick={keepAll} disabled={keepingAll} title={keepingAll ? 'Keeping your jobs…' : undefined}>
+              Keep all {found.length}
+            </button>
+            <span class="note">Anything you mark Not mine first stays out.</span>
+          </div>
           <ul class="plain">
             {#each found as j (j.application_id)}
               <li>
