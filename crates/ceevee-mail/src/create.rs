@@ -322,6 +322,17 @@ pub async fn confirm(db: &Db, id: i64) -> Result<()> {
     Ok(())
 }
 
+/// Keep every job found in email that still waits for a decision, and return how many were kept.
+/// Jobs the person already dismissed are not waiting, so they stay dismissed.
+pub async fn confirm_all(db: &Db) -> Result<u32> {
+    let mut n = 0;
+    for p in pending(db).await? {
+        confirm(db, p.application_id).await?;
+        n += 1;
+    }
+    Ok(n)
+}
+
 /// Throw away a job found in email. It leaves the board, its messages become unlinked mail in the
 /// Inbox, and a later email about the same job does not bring it back.
 pub async fn dismiss(db: &Db, id: i64) -> Result<()> {

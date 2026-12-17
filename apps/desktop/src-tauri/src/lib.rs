@@ -183,6 +183,7 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             mail_cmd::list_application_choices,
             mail_cmd::list_found_jobs,
             mail_cmd::confirm_found_job,
+            mail_cmd::confirm_all_found_jobs,
             mail_cmd::dismiss_found_job,
             commands::list_people,
             commands::import_contacts,

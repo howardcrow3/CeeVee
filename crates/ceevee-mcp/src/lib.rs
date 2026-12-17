@@ -14,7 +14,8 @@ mod tools;
 pub use server::{generate_token, Mcp, FIRST_PORT, PORT_COUNT};
 pub use tools::{
     apply_add_application_proposal, apply_dismiss_job_type_proposal, apply_dismiss_jobs_proposal,
-    apply_plan_proposal, apply_profile_proposal, apply_proposal, apply_title_proposal,
+    apply_keep_found_jobs_proposal, apply_plan_proposal, apply_profile_proposal, apply_proposal,
+    apply_title_proposal,
 };
 
 /// The setting that holds whether the server is on (`"1"`), and the one that holds the token.
@@ -35,6 +36,8 @@ pub const KIND_IMPORT_JOBS: &str = "mcp_import_jobs";
 pub const KIND_ADD_APPLICATION: &str = "mcp_add_application";
 pub const KIND_APPLICATION_TITLE: &str = "mcp_title";
 pub const KIND_DISMISS_JOBS: &str = "mcp_dismiss_jobs";
+/// Keep every job CeeVee found in the person's mail that still waits for a decision.
+pub const KIND_KEEP_FOUND_JOBS: &str = "mcp_keep_found_jobs";
 /// Stop suggesting a job type.
 pub const KIND_DISMISS_JOB_TYPE: &str = "mcp_dismiss_job_type";
 
