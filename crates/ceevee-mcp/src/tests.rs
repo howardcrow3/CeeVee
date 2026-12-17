@@ -734,6 +734,30 @@ async fn application_job_and_people_requests_only_queue_until_applied() {
     assert_eq!(r["isError"], false, "{r}");
 }
 
+#[tokio::test]
+async fn keep_all_found_jobs_is_only_a_proposal_until_approved() {
+    let (mcp, db) = start().await;
+    let port = mcp.port();
+    let r = call(
+        port,
+        "propose_keep_all_found_jobs",
+        json!({"reason": "They are all mine"}),
+    )
+    .await;
+    assert_eq!(r["isError"], false, "{r}");
+    // Asking again does not stack a second request.
+    call(port, "propose_keep_all_found_jobs", json!({})).await;
+    let n: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM proposal WHERE kind = ? AND state = 'pending'")
+            .bind(crate::KIND_KEEP_FOUND_JOBS)
+            .fetch_one(db.pool())
+            .await
+            .unwrap();
+    assert_eq!(n, 1);
+    // Nothing waits in the mail, so approving keeps nothing and does not fail.
+    assert_eq!(crate::apply_keep_found_jobs_proposal(&db).await.unwrap(), 0);
+}
+
 async fn pending_payload(db: &Db, kind: &str) -> Value {
     let text: String =
         sqlx::query_scalar("SELECT payload FROM proposal WHERE kind = ? AND state = 'pending'")

@@ -1068,6 +1068,55 @@ async fn confirming_keeps_the_job_and_only_email_jobs_can_be_reviewed() {
 }
 
 #[tokio::test]
+async fn keep_all_keeps_every_waiting_job_and_leaves_dismissed_ones_out() {
+    let (db, account) = empty_world().await;
+    let mut ctx = Context::load(&db).await.unwrap();
+    let mut ids = Vec::new();
+    for (i, who) in [
+        "dana.reed@gmail.com",
+        "sam.lee@gmail.com",
+        "kim.ko@gmail.com",
+    ]
+    .iter()
+    .enumerate()
+    {
+        // A different company each time, so each mail starts its own job.
+        let note = RECRUITER_NOTE.replace("Brightpath Health", &format!("Company{i} Health"));
+        let r = process(
+            &db,
+            &mut ctx,
+            None,
+            account,
+            &raw(
+                who,
+                &format!("Senior Data Engineer opportunity {i}"),
+                &note,
+                &format!("k{i}@x"),
+                "",
+            ),
+            NOW,
+        )
+        .await
+        .unwrap()
+        .unwrap();
+        ids.push(r.application_id.unwrap());
+    }
+    crate::create::dismiss(&db, ids[0]).await.unwrap();
+    let n = crate::create::confirm_all(&db).await.unwrap();
+    assert_eq!(n, ids.len() as u32 - 1);
+    assert!(crate::create::pending(&db).await.unwrap().is_empty());
+    // Nothing left to keep, and the dismissed job did not come back.
+    assert_eq!(crate::create::confirm_all(&db).await.unwrap(), 0);
+    assert_eq!(
+        tracking::list(&db, &Default::default())
+            .await
+            .unwrap()
+            .len(),
+        ids.len() - 1
+    );
+}
+
+#[tokio::test]
 async fn a_blocked_company_is_never_created_from_mail() {
     let (db, account) = empty_world().await;
     let c = ceevee_search::companies::find_or_create(&db, "Brightpath Health")

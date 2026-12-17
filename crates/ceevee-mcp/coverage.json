@@ -350,6 +350,9 @@
  "mail_cmd::cancel_google_sign_in": {
   "exempt": "Mail account sign-in and sync is the person's own access to their mail; an outside app must never manage it."
  },
+ "mail_cmd::confirm_all_found_jobs": {
+  "tool": "propose_keep_all_found_jobs"
+ },
  "mail_cmd::confirm_found_job": {
   "exempt": "TODO tool: read-only mail summaries once Howard decides how much mail an outside app may see."
  },

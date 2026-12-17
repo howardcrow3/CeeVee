@@ -482,6 +482,13 @@ pub async fn confirm_found_job(db: tauri::State<'_, Db>, id: u32) -> Result<(), 
         .map_err(e)
 }
 
+/// Keep every job found in email that still waits for a decision. Returns how many were kept.
+#[tauri::command]
+#[specta::specta]
+pub async fn confirm_all_found_jobs(db: tauri::State<'_, Db>) -> Result<u32, String> {
+    ceevee_mail::create::confirm_all(&db).await.map_err(e)
+}
+
 /// Remove a job found in email. Its messages stay in the Inbox, unlinked.
 #[tauri::command]
 #[specta::specta]

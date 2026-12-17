@@ -152,6 +152,12 @@ pub fn list() -> Vec<Value> {
             "annotations": { "readOnlyHint": false, "destructiveHint": true }
         }),
         json!({
+            "name": "propose_keep_all_found_jobs",
+            "description": "Ask CeeVee to keep every job it found in the user's mail that still waits for a decision. Jobs the user marked Not mine stay out. The user approves it in CeeVee first.",
+            "inputSchema": { "type": "object", "properties": { "reason": { "type": "string" } } },
+            "annotations": { "readOnlyHint": false, "destructiveHint": false }
+        }),
+        json!({
             "name": "propose_run_search",
             "description": "Ask CeeVee to search for new jobs across the user's job types and watched companies. It runs only after the user approves it in CeeVee.",
             "inputSchema": { "type": "object", "properties": { "reason": { "type": "string" } } },
@@ -445,6 +451,14 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
             )
             .await
         }
+        "propose_keep_all_found_jobs" => {
+            queue(
+                db,
+                crate::KIND_KEEP_FOUND_JOBS,
+                json!({ "reason": args["reason"].as_str().unwrap_or_default() }),
+            )
+            .await
+        }
         "propose_run_search" => {
             queue(
                 db,
@@ -735,6 +749,11 @@ pub async fn apply_dismiss_jobs_proposal(db: &Db, payload: &Value) -> ceevee_cor
         postings::set_state(db, id, postings::State::Dismissed).await?;
     }
     Ok(())
+}
+
+/// Carry out an approved `mcp_keep_found_jobs` proposal: keep every found job still waiting.
+pub async fn apply_keep_found_jobs_proposal(db: &Db) -> ceevee_core::Result<u32> {
+    ceevee_mail::create::confirm_all(db).await
 }
 
 /// Carry out an approved `mcp_status` proposal.
