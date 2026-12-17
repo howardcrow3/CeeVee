@@ -10,7 +10,7 @@
   import AiChoice from '$lib/components/AiChoice.svelte';
   import { ai, loadAi } from '$lib/ai-ui.svelte';
   import { aiStepDone, cloudReady } from '$lib/ai';
-  import { acceptTerms, termsAccepted, termsPoints } from '$lib/terms';
+  import { acceptTerms, syncTerms, termsAccepted, termsPoints } from '$lib/terms';
   import GoogleSignIn from '$lib/components/GoogleSignIn.svelte';
   import ResumeImport from '$lib/components/ResumeImport.svelte';
   import ExtensionPanel from '$lib/components/ExtensionPanel.svelte';
@@ -151,6 +151,8 @@
   }
 
   onMount(async () => {
+    // The data folder remembers the terms across updates; check it before showing step 1 as open.
+    if (!termsDone && (await syncTerms())) termsDone = true;
     loadAi();
     void loadJobTypes();
     if (termsDone) void startComponents();

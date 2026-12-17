@@ -464,6 +464,12 @@
  "sheet_cmd::sheet_watch": {
   "exempt": "Part of the on-screen review of one imported file; an outside AI app uses propose_import_jobs, which checks the links and adds the live jobs once approved."
  },
+ "terms_cmd::accept_terms": {
+  "exempt": "Records the person's own acceptance of the license terms; only the person can give it."
+ },
+ "terms_cmd::terms_accepted_version": {
+  "exempt": "Records the person's own acceptance of the license terms; only the person can give it."
+ },
  "updater::check_for_update": {
   "exempt": "App updates are installed by the person."
  },

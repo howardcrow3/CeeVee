@@ -100,6 +100,9 @@ export function fixtures(persona: Persona): { fixtures: Fixtures; storage: Recor
     chat_history_add: null,
     chat_history_new: null,
     chat_history_clear: null,
+    // The data folder remembers acceptance; the wizard test personas start without it.
+    terms_accepted_version: persona === 'fresh' || persona === 'componentsPresent' ? null : TERMS,
+    accept_terms: null,
     open_info_page: null,
     open_license_page: null
   };
