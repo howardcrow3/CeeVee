@@ -929,9 +929,9 @@ pub async fn approve_proposal(
             ceevee_mcp::KIND_APPLICATION_TITLE => {
                 ceevee_mcp::apply_title_proposal(&db, &p.payload).await
             }
-            ceevee_mcp::KIND_KEEP_FOUND_JOBS => {
-                ceevee_mcp::apply_keep_found_jobs_proposal(&db).await.map(|_| ())
-            }
+            ceevee_mcp::KIND_KEEP_FOUND_JOBS => ceevee_mcp::apply_keep_found_jobs_proposal(&db)
+                .await
+                .map(|_| ()),
             _ => ceevee_mcp::apply_dismiss_jobs_proposal(&db, &p.payload).await,
         };
         return done.map_err(|e| e.to_string());
