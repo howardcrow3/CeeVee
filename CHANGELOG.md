@@ -4,6 +4,11 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+## 0.2.5
+
+- Job type suggestions are cleaner. CeeVee no longer suggests junk job types made from email subjects or boilerplate, and each suggestion has a Dismiss button so you can wave away ones you don't want.
+- Jobs found in your mail now have a Keep all button, so you can keep every one of them with a single click instead of one at a time.
+
 ## 0.2.4
 
 - Claude and ChatGPT can now see your network contacts (names, companies and tiers only, never emails, phone numbers or notes), and can ask CeeVee to track an application, correct an application's job title or hide several jobs. Each request waits in Waiting on you until you approve it.
