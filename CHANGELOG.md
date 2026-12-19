@@ -4,6 +4,7 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- Settings > General now has a Version and updates section with a Check for updates button.
 - CeeVee can now submit an application for you. After it fills a form in, ask it in chat to submit, and it asks you first. A new Applying switch in Settings lets it fill in and submit by itself, and it still stops when an answer is missing, when pay or work authorization needs a look, or when a sign-in page or CAPTCHA is in the way. You sign in to job sites yourself in the window CeeVee opens.
 
 ## 0.2.6
