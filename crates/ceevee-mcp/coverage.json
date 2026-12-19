@@ -344,8 +344,14 @@
  "jobsite_cmd::disconnect_job_site": {
   "exempt": "Removes a stored job site sign-in; account access is never exposed."
  },
+ "jobsite_cmd::get_auto_apply": {
+  "exempt": "The automatic applying switch is an app setting the person manages; changing it is never exposed."
+ },
  "jobsite_cmd::list_job_sites": {
   "tool": "list_job_site_connectors"
+ },
+ "jobsite_cmd::set_auto_apply": {
+  "exempt": "The automatic applying switch is an app setting the person manages; changing it is never exposed."
  },
  "jobsite_cmd::set_job_site_on": {
   "exempt": "Turns a job site on or off in the app; settings changes are never exposed."

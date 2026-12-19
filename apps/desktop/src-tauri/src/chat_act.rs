@@ -17,7 +17,7 @@ use crate::models::Engine;
 
 const PROMPT: &str = "You are CeeVee, a private assistant that helps one person with their job \
 search. Use the tools to look things up or to add or switch off a kind of job, or to watch a company or stop watching it, or to follow a job site such as Indeed or LinkedIn with boards.add. When the person gives a \
-link to a job posting, add it with jobs.add_from_link; if they also want to apply, then call apply.prepare with the job's id. When they have opened a spreadsheet of jobs, look with sheet.status, check the links with sheet.check, and when the check has finished add the live jobs with sheet.add_jobs and watch the companies with sheet.watch_companies, each only if they ask. Do only what the \
+link to a job posting, add it with jobs.add_from_link; if they also want to apply, then call apply.prepare with the job's id, and after it, if they want it sent, apply.submit with the same id. When they have opened a spreadsheet of jobs, look with sheet.status, check the links with sheet.check, and when the check has finished add the live jobs with sheet.add_jobs and watch the companies with sheet.watch_companies, each only if they ask. Do only what the \
 person asked. When you are done, say in one or two plain sentences what you found or did.";
 
 /// What the assistant can use from chat.
@@ -29,6 +29,7 @@ const ALLOW: &[&str] = &[
     "boards.add",
     "jobs.add_from_link",
     "apply.prepare",
+    "apply.submit",
     "sheet.*",
 ];
 
@@ -71,8 +72,15 @@ pub fn describe(tool: &str, args: &serde_json::Value) -> Option<String> {
 /// Chat changes the person asked for run at once, but only while the run has read nothing from a
 /// posting, email or web page: the policy queues an automatic call that used untrusted text, so a
 /// posting cannot talk the assistant into changing your job types or companies.
-pub fn chat_policy() -> Policy {
+///
+/// `auto_apply` is the person's choice to let CeeVee fill and submit applications without asking
+/// each time. The untrusted-text rule still queues those steps.
+pub fn chat_policy(auto_apply: bool) -> Policy {
     let mut p = Policy::new();
+    if auto_apply {
+        p.set_global("apply.prepare", Mode::Auto);
+        p.set_global("apply.submit", Mode::Auto);
+    }
     for action in [
         "jobtypes.create",
         "jobtypes.set_active",
@@ -125,7 +133,7 @@ pub async fn chat_act(
 ) -> Result<ChatActResult, String> {
     crate::license_cmd::require_write(&lic).await?;
     let worker = crate::ai_cmd::worker(&app, &engine).await?;
-    let policy = chat_policy();
+    let policy = chat_policy(crate::apply_tool::auto_apply(&db).await);
     let harness = Harness {
         worker: &worker,
         registry: &registry,
@@ -169,7 +177,7 @@ mod tests {
     fn chat_changes_run_unless_the_run_read_untrusted_text() {
         use ceevee_agent::policy::{Call, Decision};
         use ceevee_agent::tools::ToolSpec;
-        let policy = chat_policy();
+        let policy = chat_policy(false);
         for action in [
             "jobtypes.create",
             "jobtypes.set_active",

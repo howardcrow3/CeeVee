@@ -109,6 +109,8 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             jobsite_cmd::connect_job_site,
             jobsite_cmd::cancel_job_site_sign_in,
             jobsite_cmd::disconnect_job_site,
+            jobsite_cmd::get_auto_apply,
+            jobsite_cmd::set_auto_apply,
             commands::run_search,
             commands::preview_resume_import,
             commands::read_resume_file,

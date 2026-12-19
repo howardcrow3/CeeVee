@@ -133,6 +133,25 @@ impl ChromeDriver {
     }
 }
 
+/// Clicks the first visible, enabled final submit button. "Apply now" is not one: on a posting it
+/// opens the form instead of sending anything.
+const CLICK_SUBMIT: &str = r#"(() => {
+  const finals = ['submit application', 'submit your application', 'submit', 'send application', 'finish application'];
+  const visible = (el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+  };
+  const els = Array.from(document.querySelectorAll('button, input[type=submit], [role=button]'));
+  const hit = els.find((el) => {
+    if (el.disabled || !visible(el)) return false;
+    const t = (el.value || el.innerText || el.textContent || '').trim().toLowerCase();
+    return finals.some((p) => t === p || t.startsWith(p + ' '));
+  });
+  if (!hit) return 'none';
+  hit.click();
+  return 'clicked';
+})()"#;
+
 fn js_str(s: &str) -> String {
     serde_json::to_string(s).unwrap_or_else(|_| "\"\"".into())
 }
@@ -223,6 +242,16 @@ impl BrowserDriver for ChromeDriver {
                 other.unwrap_or("no answer")
             ))),
         }
+    }
+
+    async fn click_submit(&mut self) -> Result<bool> {
+        let r = self.eval(CLICK_SUBMIT.into()).await?;
+        if r.as_str() != Some("clicked") {
+            return Ok(false);
+        }
+        // Give the site a moment to answer before the page is read again.
+        tokio::time::sleep(std::time::Duration::from_secs(4)).await;
+        Ok(true)
     }
 
     async fn upload(&mut self, field_id: &str, path: &str) -> Result<()> {

@@ -89,3 +89,44 @@ async fn fills_a_real_form_and_never_submits() {
     d.close().await.unwrap();
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+const SUBMITTABLE: &str = r#"<!doctype html><html><body>
+<p id="msg">Review your application</p>
+<button id="open">Apply now</button>
+<button id="send" onclick="document.getElementById('msg').textContent='Thank you for applying!'">Submit your application</button>
+</body></html>"#;
+
+const NO_FINAL: &str = r#"<!doctype html><html><body>
+<p id="msg">Step 1 of 3</p>
+<button onclick="document.getElementById('msg').textContent='clicked'">Apply now</button>
+<button onclick="document.getElementById('msg').textContent='clicked'">Continue</button>
+</body></html>"#;
+
+#[tokio::test]
+async fn presses_only_a_final_submit_button() {
+    let exe = match std::env::var("CEEVEE_CHROME") {
+        Ok(p) => std::path::PathBuf::from(p),
+        Err(_) => match ceevee_apply::chrome::find_browser() {
+            Some(p) => p,
+            None => {
+                eprintln!("no Chrome or Edge found; skipping");
+                return;
+            }
+        },
+    };
+    let dir = std::env::temp_dir().join(format!("ceevee-chrome-submit-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut d = ChromeDriver::launch(&exe, &dir.join("profile"), true)
+        .await
+        .unwrap();
+    d.goto(&serve(NO_FINAL)).await.unwrap();
+    // "Apply now" and "Continue" are not final: nothing is pressed.
+    assert!(!d.click_submit().await.unwrap());
+    assert!(d.page_text().await.unwrap().contains("Step 1 of 3"));
+    d.goto(&serve(SUBMITTABLE)).await.unwrap();
+    let out = ceevee_apply::submit::submit_application(&mut d)
+        .await
+        .unwrap();
+    assert_eq!(out, ceevee_apply::submit::Outcome::Submitted);
+    let _ = d.close().await;
+}

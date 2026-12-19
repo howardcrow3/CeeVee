@@ -10,6 +10,7 @@ pub mod chrome;
 pub mod engine;
 pub mod fields;
 pub mod guard;
+pub mod submit;
 
 pub use ats::{detect, Ats};
 pub use fields::{classify_field, FieldKind};

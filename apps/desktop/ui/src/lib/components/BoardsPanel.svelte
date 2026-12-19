@@ -3,6 +3,7 @@
   import { closeSettings } from '$lib/settings-ui.svelte';
   import StarterToggle from './StarterToggle.svelte';
   import JobSites from './JobSites.svelte';
+  import ApplyLevel from './ApplyLevel.svelte';
 </script>
 
 <section>
@@ -13,6 +14,7 @@
   </p>
   <StarterToggle />
   <JobSites />
+  <ApplyLevel />
 </section>
 
 <style>
