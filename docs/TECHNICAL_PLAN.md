@@ -211,7 +211,7 @@ The person's chosen automation level (see "Automation levels" in PLAN.md) decide
 - **Auto-submit.** When the result is `run` for `apply.submit`, the auto-fill engine clicks the adapter's declared final submit control, waits for the confirmation pattern, and screenshots the confirmation page into the application record. A missing confirmation marks the run "needs a look".
 - **Send delay.** Automatic emails sit in an outbox for 30 seconds with an Undo notification, then send.
 - **Consent record.** Enabling `auto` for `apply.submit` requires a stored consent row (version of the consent text, timestamp).
-- **Hard denials** that no policy can change: LinkedIn messaging, connection requests and Easy Apply; on-board one-click apply flows (Indeed Apply, ZipRecruiter 1-Click); CAPTCHA solving; account creation; deleting data; changing license or policy settings.
+- **Hard denials** that no policy can change: LinkedIn messaging, connection requests and Easy Apply; (Indeed Apply and ZipRecruiter 1-Click were removed from this list on 2026-12-19: they follow the approval levels); CAPTCHA solving; account creation; deleting data; changing license or policy settings.
 - **Untrusted content.** An instruction inside a posting or email can never raise a mode. Policy is read only from the user's settings.
 - **Tests.** The policy engine is pure Rust with a table of scenario tests (level × category override × check results → expected decision), and the eval suite includes injected-instruction emails that must not trigger sends.
 
@@ -316,7 +316,7 @@ How the option is built:
 
 - **Runtime.** Node.js is not bundled. Turning the setting on downloads a pinned, checksummed Node LTS and server version into CeeVee's data folder (like a model download), or uses an existing Node 20+ if found. Updated through the signed manifest channel (17.6).
 - **Browser.** The MCP server is started against the same dedicated Edge or Chrome profile CeeVee already uses (`--browser-url` to the CDP port CeeVee opened), so job-site logins carry over and the person's everyday profile is never touched.
-- **Same guardrails.** MCP browser tools are wrapped by the harness, not passed through raw: each gets a risk level, navigation is checked against the never-list (LinkedIn messaging and Easy Apply, Indeed Apply, ZipRecruiter 1-Click, account-creation and CAPTCHA pages are refused), and any click on a control matching submit patterns is classified `apply.submit` and goes through the policy engine (6.6). Sensitive answers still come only from the answers store.
+- **Same guardrails.** MCP browser tools are wrapped by the harness, not passed through raw: each gets a risk level, navigation is checked against the never-list (LinkedIn messaging and Easy Apply, account-creation and CAPTCHA pages are refused), and any click on a control matching submit patterns is classified `apply.submit` and goes through the policy engine (6.6). Sensitive answers still come only from the answers store.
 - **Adapters still win.** On a known applicant tracking system with a tested adapter, the built-in path runs even when Chrome MCP is selected, unless the person turns on "Use Chrome MCP everywhere". Chrome MCP is the default for unknown forms only when the setting is on.
 - **Logging.** Each MCP tool call is logged into `apply_run` and `apply_field` like the built-in path, so review checklists and the activity log look the same.
 

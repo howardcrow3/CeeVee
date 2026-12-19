@@ -30,7 +30,6 @@ pub const NEVER: &[&str] = &[
     "linkedin.message",
     "linkedin.connect",
     "linkedin.easy_apply",
-    "apply.one_click",
     "browser.solve_captcha",
     "browser.create_account",
     "data.delete",

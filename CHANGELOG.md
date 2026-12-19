@@ -5,6 +5,7 @@ User-facing notes, one section per release. The release workflow copies the sect
 ## Unreleased
 
 - CeeVee now searches Dice and ZipRecruiter through their own official connectors, using your job types. Only jobs that fit a job type show up, like everywhere else.
+- CeeVee can now fill Indeed Apply and ZipRecruiter 1-Click forms like any other application. Whether it submits is up to your approval levels.
 
 ## 0.2.5
 
