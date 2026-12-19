@@ -118,7 +118,7 @@
 
 <style>
   .account { position: relative; }
-  .trigger { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 4px 6px; border: 0; background: transparent;
+  .trigger { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; min-height: 38px; padding: 4px 6px; border: 0; background: transparent;
     color: var(--ink); font-size: 13px; font-weight: 500; border-radius: var(--r-sm); text-align: left; }
   .trigger:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
   .avatar { width: 22px; height: 22px; border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent);
