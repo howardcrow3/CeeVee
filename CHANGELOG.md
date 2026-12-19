@@ -6,6 +6,8 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 - CeeVee can now submit an application for you. After it fills a form in, ask it in chat to submit, and it asks you first. A new Applying switch in Settings lets it fill in and submit by itself, and it still stops when an answer is missing, when pay or work authorization needs a look, or when a sign-in page or CAPTCHA is in the way. You sign in to job sites yourself in the window CeeVee opens.
 
+## 0.2.6
+
 - CeeVee now searches Dice and ZipRecruiter through their own official connectors, using your job types. Only jobs that fit a job type show up, like everywhere else.
 - CeeVee can now fill Indeed Apply and ZipRecruiter 1-Click forms like any other application. Whether it submits is up to your approval levels.
 - Job sites have a new section in Settings. Turn Dice, ZipRecruiter and Indeed on or off, and sign in to Indeed on its own page (CeeVee never sees your password).
