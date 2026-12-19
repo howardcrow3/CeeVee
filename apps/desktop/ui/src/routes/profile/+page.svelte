@@ -287,7 +287,7 @@
   .pair .pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .chat { position: sticky; top: 8px; }
   .form { display: flex; flex-direction: column; gap: 12px; }
-  .form section { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+  .form section { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--surface); }
   .sec h2 { margin: 0; font-size: 14px; font-weight: 600; }
   .sec p { margin: 2px 0 0; }
   .used { color: var(--muted); }
@@ -295,8 +295,8 @@
   .hint { font-weight: 400; }
   .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
   .entry { display: flex; flex-direction: column; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
-  textarea { font: inherit; background: var(--paper); color: var(--ink); border: 1px solid var(--border-control); padding: 8px; resize: vertical; }
-  .import { margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+  textarea { font: inherit; background: var(--paper); color: var(--ink); border: 0; box-shadow: var(--sheen), var(--elev-1); padding: 8px; resize: vertical; }
+  .import { margin: 0 0 12px; padding: 8px 12px; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--surface); }
   .import summary { cursor: pointer; }
   .import :global(.import) { margin-top: 8px; }
   .filled { border-radius: var(--r-sm, 4px); box-shadow: -3px 0 0 var(--accent); padding-left: 6px; }

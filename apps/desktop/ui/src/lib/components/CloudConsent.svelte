@@ -65,20 +65,20 @@
   <p class="note">Turtle AI cloud starts with 50 free credits. After that it comes with Turtle AI for CeeVee ($4.97 a month), or with Golden's Turtle AI if you have it. When credits run out, CeeVee uses this computer until the month resets.</p>
   <div class="actions">
     <button class="ghost" onclick={decline}>Keep it on this computer</button>
-    <button onclick={accept}>Turn on cloud AI</button>
+    <button class="primary" onclick={accept}>Turn on cloud AI</button>
   </div>
   <p class="note small">You can switch back any time in Settings, AI. <button class="link" onclick={() => commands.openInfoPage('privacy')}>Read the privacy notice</button></p>
 </dialog>
 
 <style>
-  dialog { width: min(540px, calc(100vw - 32px)); border: 1px solid var(--line); background: var(--paper); color: var(--body);
-    padding: 24px; border-radius: var(--r-lg); box-shadow: var(--shadow-pop); }
+  dialog { width: min(540px, calc(100vw - 32px)); border: 0; box-shadow: var(--sheen), var(--elev-1); background: var(--paper); color: var(--body);
+    padding: 24px; border-radius: 18px; box-shadow: var(--shadow-pop); }
   dialog[open] { display: flex; flex-direction: column; gap: 12px; }
   dialog::backdrop { background: rgb(28 28 28 / 0.45); }
   h2 { margin: 0; font-size: 17px; color: var(--ink); }
   p { margin: 0; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .two div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px; }
+  .two div { background: var(--surface); border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; padding: 12px; }
   .two b { display: block; font-size: 12.5px; font-weight: 500; color: var(--ink); margin-bottom: 6px; }
   .two ul { margin: 0; padding-left: 16px; font-size: 12.5px; display: flex; flex-direction: column; gap: 2px; }
   .note { font-size: 13px; }

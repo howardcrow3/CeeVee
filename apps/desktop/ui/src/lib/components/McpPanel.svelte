@@ -83,5 +83,5 @@
 <style>
   .line { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; }
-  pre { white-space: pre-wrap; word-break: break-all; border: 1px solid var(--line); background: var(--surface); padding: 8px 12px; }
+  pre { white-space: pre-wrap; word-break: break-all; border: 0; box-shadow: var(--sheen), var(--elev-1); background: var(--surface); padding: 8px 12px; }
 </style>

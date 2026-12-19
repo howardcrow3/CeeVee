@@ -137,18 +137,18 @@
   .turns { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
   .turns li { display: flex; flex-direction: column; align-items: flex-start; }
   .turns li.user { align-items: flex-end; }
-  .turns p { margin: 0; white-space: pre-wrap; padding: 6px 10px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); max-width: 92%; }
+  .turns p { margin: 0; white-space: pre-wrap; padding: 6px 10px; border-radius: 14px; border: 0; box-shadow: var(--sheen), var(--elev-1); background: var(--surface); max-width: 92%; }
   .turns li.user p { background: var(--selected); }
   .note { margin: 0; }
-  .composer { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--border-control); border-radius: var(--r-md); background: var(--surface); padding: 8px; }
+  .composer { display: flex; flex-direction: column; gap: 6px; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--surface); padding: 8px; }
   .composer textarea { border: 0; background: transparent; resize: none; padding: 4px; font: inherit; color: var(--ink); width: 100%; box-sizing: border-box; }
   .composer textarea:focus { outline: none; }
   .composer:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
   .bar { display: flex; justify-content: flex-end; }
-  .fc { display: flex; flex-direction: column; gap: 8px; height: calc(100vh - 96px); min-height: 360px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--paper); box-sizing: border-box; }
+  .fc { display: flex; flex-direction: column; gap: 8px; height: calc(100vh - 96px); min-height: 360px; padding: 12px; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--paper); box-sizing: border-box; }
   .head { display: flex; align-items: center; justify-content: space-between; }
   .who { font-size: 11px; color: var(--muted); padding: 0 4px 2px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { height: 22px; padding: 0 10px; border-radius: var(--r-pill); background: var(--surface); color: var(--body); border: 1px solid var(--line); font-size: 12px; }
+  .chip { height: 22px; padding: 0 10px; border-radius: var(--r-pill); background: var(--surface); color: var(--body); border: 0; box-shadow: var(--sheen), var(--elev-1); font-size: 12px; }
   .chip:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
 </style>

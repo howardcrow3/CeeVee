@@ -88,7 +88,7 @@
 <style>
   .people { margin: 4px 0 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
   .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
-  textarea { width: 100%; font: inherit; background: var(--paper); color: var(--ink); border: 1px solid var(--border-control); padding: 6px 8px; }
+  textarea { width: 100%; font: inherit; background: var(--paper); color: var(--ink); border: 0; box-shadow: var(--sheen), var(--elev-1); padding: 6px 8px; }
   b { color: var(--ink); font-weight: 500; }
   .note { font-size: 13px; color: var(--body); }
 </style>

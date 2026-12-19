@@ -34,5 +34,5 @@
 {/if}
 
 <style>
-  .card { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-md); padding: 12px 16px; max-width: 720px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+  .card { display: flex; flex-direction: column; gap: 8px; border: 0; box-shadow: var(--sheen), var(--elev-1); background: var(--surface); border-radius: 14px; padding: 12px 16px; max-width: 720px; width: 100%; margin: 0 auto; box-sizing: border-box; }
 </style>

@@ -159,7 +159,7 @@
 <style>
   .row { display: flex; gap: 8px; margin-top: 16px; align-items: center; }
   .filters input { flex: 1; max-width: 360px; }
-  ul { list-style: none; padding: 0; margin: 16px 0 0; max-width: 760px; border: 1px solid var(--line); background: var(--surface); }
+  ul { list-style: none; padding: 0; margin: 16px 0 0; max-width: 760px; border: 0; box-shadow: var(--sheen), var(--elev-1); background: var(--surface); }
   li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
   li:last-child { border-bottom: none; }
   .who { display: flex; flex-direction: column; min-width: 0; }
@@ -168,5 +168,5 @@
   .due { margin-top: 24px; max-width: 760px; }
   .due h2 { margin: 0; }
   .disabled { opacity: 0.5; }
-  input, select { font: inherit; background: var(--paper); color: var(--ink); border: 1px solid var(--border-control); padding: 6px 10px; }
+  input, select { font: inherit; background: var(--paper); color: var(--ink); border: 0; box-shadow: var(--sheen), var(--elev-1); padding: 6px 10px; }
 </style>

@@ -317,19 +317,19 @@
   .spacer { flex: 1; }
   .file { display: none; }
   .lede { max-width: 760px; }
-  .btn { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border: 1px solid var(--border-control); border-radius: var(--r-sm); color: var(--ink); text-decoration: none; font-size: 12.5px; white-space: nowrap; }
-  .drop { border: 1px dashed var(--border-control); border-radius: var(--r-md); padding: 32px; display: flex; flex-direction: column; align-items: center; gap: 12px; background: var(--surface); }
+  .btn { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 10px; color: var(--ink); text-decoration: none; font-size: 12.5px; white-space: nowrap; }
+  .drop { border: 1px dashed var(--border-control); border-radius: 14px; padding: 32px; display: flex; flex-direction: column; align-items: center; gap: 12px; background: var(--surface); }
   .top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .form { display: flex; flex-direction: column; gap: 8px; max-width: 560px; }
   .form label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
   .row { display: flex; gap: 8px; align-items: center; }
-  .plate { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); overflow-x: auto; }
+  .plate { border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--surface); overflow-x: auto; }
   .plate td, .plate th { padding: 0 12px; height: 30px; vertical-align: middle; text-align: left; }
   .plate tr:last-child td { border-bottom: 0; }
   .t { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pick { width: 28px; padding-right: 0; }
   .dim { opacity: 0.6; }
-  .chip { font-size: 11px; border: 1px solid var(--line); border-radius: var(--r-pill); padding: 0 6px; white-space: nowrap; }
+  .chip { font-size: 11px; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: var(--r-pill); padding: 0 6px; white-space: nowrap; }
   .chip.ok { color: var(--ok); }
   .chip.warn { color: var(--accent); }
   .chip.bad { color: var(--muted); text-decoration: line-through; }

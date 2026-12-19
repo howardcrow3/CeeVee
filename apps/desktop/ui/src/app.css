@@ -4,6 +4,13 @@
 @import './styles/turtlebox-progress.css';
 @import './styles/turtlebox-downloads.css';
 @import './styles/turtlebox-list.css';
+@import './styles/turtlebox-icons.css';
+@import './styles/turtlebox-cards.css';
+@import './styles/turtlebox-tiles.css';
+@import './styles/turtlebox-sheet.css';
+@import './styles/turtlebox-setup.css';
+/* Design 2.0 skin (turtlebox-ui docs/DESIGN-2.md): last import, and app.css below holds no button, input or table looks of its own. */
+@import './styles/turtlebox-design2.css';
 
 @font-face { font-family: 'Inter'; font-weight: 400; src: url('/fonts/Inter-Regular.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Inter'; font-weight: 500; src: url('/fonts/Inter-Medium.woff2') format('woff2'); font-display: swap; }
@@ -21,7 +28,7 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--paper); color: var(--body); font: 400 13px/1.55 var(--sans); letter-spacing: -0.005em; }
+body { margin: 0; background: var(--canvas); color: var(--body); font: 400 13px/1.55 var(--sans); letter-spacing: -0.005em; }
 h1, h2, h3 { font-family: var(--sans); color: var(--ink); margin: 0; text-wrap: balance; }
 h1 { font-size: 20px; line-height: 1.25; font-weight: 600; letter-spacing: -0.025em; }
 h2 { font-size: 15px; line-height: 1.35; font-weight: 600; letter-spacing: -0.02em; }
@@ -31,26 +38,13 @@ a { color: var(--ink); text-decoration-color: var(--accent); text-underline-offs
 .label { font: 500 11px var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
-button, .button {
-  font: 500 12.5px/1 var(--sans); letter-spacing: 0; text-transform: none;
-  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; text-align: center;
-  min-height: 26px; padding: 0 11px; border: 1px solid var(--ink); background: var(--ink); color: var(--on-ink);
-  cursor: pointer; border-radius: var(--r-sm);
-  transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease);
-}
-button:hover:not(:disabled), .button:hover:not(.disabled) { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-button.ghost, .button.ghost { background: transparent; color: var(--ink); border-color: var(--border-control); }
-button.ghost:hover:not(:disabled), .button.ghost:hover:not(.disabled) { background: var(--hover); border-color: var(--border-control); color: var(--ink); }
+button, .button { font-family: var(--sans); display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; text-align: center; cursor: pointer; }
+.button { height: 30px; padding: 0 14px; border-radius: 10px; background: var(--raised-2); color: var(--ink); font-weight: 500; font-size: 12.5px; box-shadow: var(--sheen), var(--elev-1); text-decoration: none; }
 button:disabled { opacity: 0.5; cursor: default; }
-
-input:not([type='radio']):not([type='checkbox']), select, textarea {
-  font: 400 12.5px/1.4 var(--sans); color: var(--ink); background: var(--surface);
-  border: 1px solid var(--border-control); border-radius: var(--r-sm); padding: 0 10px; min-height: 28px;
-}
-textarea { padding: 6px 10px; }
+input:not([type='radio']):not([type='checkbox']), select, textarea { font: 400 12.5px/1.4 var(--sans); }
 select {
   appearance: none; padding-right: 28px;
-  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%238a8278' stroke-width='1.6'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 10px center;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%238a8278' stroke-width='1.6'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center;
 }
 
 .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 8px; border: 1px solid var(--border-control); }
@@ -58,8 +52,8 @@ select {
 .dot.warn { background: var(--danger); border-color: var(--danger); }
 
 table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
-th { text-align: left; font: 500 11px var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 7px 12px; border-bottom: 1px solid var(--line); }
-td { padding: 7px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { text-align: left; padding: 7px 12px; }
+td { padding: 7px 12px; vertical-align: top; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
@@ -67,11 +61,11 @@ td { padding: 7px 12px; border-bottom: 1px solid var(--line); vertical-align: to
 .content > .label:first-child, .tog > .label, .titles > .label, header.head > .label, header.top > .label { display: flex; align-items: center; min-height: 28px; }
 header.head, header.top { min-height: 28px; }
 
-/* Segmented control, one definition for every page. Its 1px border makes the whole control 26px, the same as a button. */
-.seg { flex: none; display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
-.seg button { height: 24px; min-height: 24px; padding: 0 10px; border: 0; border-radius: 0; background: transparent; color: var(--body); font-size: 12.5px; }
-.seg button.on { background: var(--selected); color: var(--ink); }
-.seg button:hover:not(:disabled):not(.on) { background: var(--hover); color: var(--ink); border-color: transparent; }
+/* Segmented control, one definition for every page: the Design 2.0 look (sunken track, raised choice). */
+.seg { flex: none; display: inline-flex; gap: 2px; padding: 3px; border: 0; border-radius: 12px; background: var(--sunken); box-shadow: var(--well); }
+.seg button { height: 24px; min-height: 24px; padding: 0 11px; border: 0; border-radius: 9px; background: transparent; box-shadow: none; color: var(--muted); font-size: 12.5px; }
+.seg button.on { background: var(--raised-2); color: var(--ink); font-weight: 600; box-shadow: var(--sheen), var(--elev-1); }
+.seg button:hover:not(:disabled):not(.on) { background: transparent; box-shadow: none; color: var(--ink); }
 
 /* A button that reads as an inline link, for text that opens a dialog. */
 button.link { all: unset; cursor: pointer; color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent);
@@ -79,3 +73,7 @@ button.link { all: unset; cursor: pointer; color: var(--ink); text-decoration: u
 button.link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Secondary buttons (.ghost) read as raised, like every other action. */
+button.ghost, .button.ghost { background: var(--raised-2); box-shadow: var(--sheen), var(--elev-1); color: var(--ink); }
+button.ghost:hover:not(:disabled), .button.ghost:hover:not(.disabled) { background: var(--raised-2); box-shadow: var(--sheen), var(--elev-2); }

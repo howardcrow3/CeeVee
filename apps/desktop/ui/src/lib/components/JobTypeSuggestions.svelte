@@ -61,7 +61,7 @@
 {/if}
 
 <style>
-  .suggest { border: 1px solid var(--line); background: var(--surface); padding: 16px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  .suggest { border: 0; box-shadow: var(--sheen), var(--elev-1); background: var(--surface); padding: 16px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
   h2 { margin: 0; font-size: 14px; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   .acts { display: flex; gap: 6px; }

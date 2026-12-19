@@ -8,5 +8,5 @@
 </section>
 
 <style>
-  .empty { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; }
+  .empty { border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--surface); padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; }
 </style>

@@ -248,21 +248,21 @@
   .hello h1 { margin: 0; }
   .hello p { margin: 0; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { height: 22px; padding: 0 10px; border-radius: var(--r-pill); background: var(--surface); color: var(--body); border: 1px solid var(--line); font-size: 12px; }
+  .chip { height: 22px; padding: 0 10px; border-radius: var(--r-pill); background: var(--surface); color: var(--body); border: 0; box-shadow: var(--sheen), var(--elev-1); font-size: 12px; }
   .chip:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
   .turns { list-style: none; margin: 0 auto; padding: 0; max-width: 720px; display: flex; flex-direction: column; gap: 12px; }
   .turns li { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
   .turns li.user { align-items: flex-end; }
-  .turns p { margin: 0; white-space: pre-wrap; padding: 8px 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); max-width: 90%; }
+  .turns p { margin: 0; white-space: pre-wrap; padding: 8px 12px; border-radius: 14px; border: 0; box-shadow: var(--sheen), var(--elev-1); background: var(--surface); max-width: 90%; }
   .turns li.user p { background: var(--selected); }
   .who { font-size: 11px; color: var(--muted); padding: 0 4px; }
-  .composer { max-width: 720px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--border-control); border-radius: var(--r-md); background: var(--surface); padding: 8px; }
+  .composer { max-width: 720px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 6px; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--surface); padding: 8px; }
   .composer textarea { border: 0; background: transparent; resize: none; padding: 4px; font: inherit; color: var(--ink); width: 100%; box-sizing: border-box; }
   .composer textarea:focus { outline: none; }
   .composer:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
   .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .bar .note { flex: 1; min-width: 0; }
-  .engine { background: var(--paper); color: var(--body); border: 1px solid var(--line); border-radius: var(--r-pill); font-weight: 400; font-size: 12px; white-space: nowrap; }
+  .engine { background: var(--paper); color: var(--body); border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: var(--r-pill); font-weight: 400; font-size: 12px; white-space: nowrap; }
   .engine .dot { margin-right: 6px; }
   .engine:hover:not(:disabled) { background: var(--hover); border-color: var(--line); color: var(--ink); }
   .source { font-size: 11.5px; padding: 0 4px; }

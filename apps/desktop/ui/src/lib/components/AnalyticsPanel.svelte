@@ -57,6 +57,6 @@
 
 <style>
   .overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35); display: grid; place-items: center; z-index: 100; }
-  .dialog { max-width: 520px; border: 1px solid var(--line); background: var(--surface); padding: 20px 24px; }
+  .dialog { max-width: 520px; border: 0; box-shadow: var(--sheen), var(--elev-1); background: var(--surface); padding: 20px 24px; }
   .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 </style>

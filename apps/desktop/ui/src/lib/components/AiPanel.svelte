@@ -101,17 +101,17 @@
   .l { display: flex; flex-direction: column; min-width: 0; flex: 1; }
   .l b { font-weight: 500; color: var(--ink); font-size: 13px; }
   .l small { color: var(--body); font-size: 12px; }
-  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
+  .seg { display: inline-flex; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 10px; overflow: hidden; }
   .seg button { border: 0; border-radius: 0; background: var(--surface); color: var(--body); min-height: 24px; }
   .seg button + button { border-left: 1px solid var(--line); }
   .seg button.on { background: var(--ink); color: var(--on-ink); }
   .seg button:hover:not(:disabled):not(.on) { background: var(--hover); color: var(--ink); }
-  .card { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-lg); padding: 14px 16px; gap: 10px; }
+  .card { border: 0; box-shadow: var(--sheen), var(--elev-1); background: var(--surface); border-radius: 18px; padding: 14px 16px; gap: 10px; }
   .meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
   .meta b { color: var(--ink); font-weight: 500; }
   .meter { height: 8px; border-radius: var(--r-pill); background: var(--hover); overflow: hidden; }
   .meter i { display: block; height: 100%; background: var(--accent); }
-  .banner { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 8px 12px; border-radius: var(--r-md);
+  .banner { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 8px 12px; border-radius: 14px;
     background: var(--accent-soft); color: var(--ink); font-size: 13px; }
   .banner.info { background: var(--hover); color: var(--body); }
 </style>

@@ -119,7 +119,7 @@
 <style>
   .account { position: relative; }
   .trigger { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; min-height: 38px; padding: 4px 6px; border: 0; background: transparent;
-    color: var(--ink); font-size: 13px; font-weight: 500; border-radius: var(--r-sm); text-align: left; }
+    color: var(--ink); font-size: 13px; font-weight: 500; border-radius: 10px; text-align: left; }
   .trigger:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
   .avatar { width: 22px; height: 22px; border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent);
     display: grid; place-items: center; font-size: 11px; font-weight: 600; }
@@ -128,25 +128,25 @@
   .s { font-size: 11px; color: var(--muted); font-weight: 400; }
   .s.soon { color: var(--ink); font-weight: 500; }
   .s.ended { color: var(--danger); font-weight: 500; }
-  .menu { position: absolute; bottom: calc(100% + 6px); left: 0; right: 0; min-width: 220px; max-height: calc(100vh - 80px); overflow-y: auto; background: var(--surface); border: 1px solid var(--line);
-    border-radius: var(--r-md); box-shadow: var(--shadow-pop); padding: 4px; display: flex; flex-direction: column; gap: 1px; z-index: 20; }
+  .menu { position: absolute; bottom: calc(100% + 6px); left: 0; right: 0; min-width: 220px; max-height: calc(100vh - 80px); overflow-y: auto; background: var(--surface); border: 0; box-shadow: var(--sheen), var(--elev-1);
+    border-radius: 14px; box-shadow: var(--shadow-pop); padding: 4px; display: flex; flex-direction: column; gap: 1px; z-index: 20; }
   .menu > button { display: block; height: 28px; line-height: 28px; padding: 0 8px; border: 0; background: transparent;
-    color: var(--body); text-decoration: none; font-size: 13px; text-align: left; border-radius: var(--r-sm); }
+    color: var(--body); text-decoration: none; font-size: 13px; text-align: left; border-radius: 10px; }
   .menu > button:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
   .sep { height: 1px; background: var(--line); margin: 4px 0; }
   .head { display: flex; align-items: center; gap: 8px; padding: 6px 8px; }
   .id { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }
   .nm { font-size: 12.5px; font-weight: 500; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .em { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tag { background: transparent; height: auto; line-height: 1.3; font-size: 10.5px; padding: 1px 6px; border-radius: var(--r-pill); border: 1px solid var(--line); color: var(--body); white-space: nowrap; }
+  .tag { background: transparent; height: auto; line-height: 1.3; font-size: 10.5px; padding: 1px 6px; border-radius: var(--r-pill); border: 0; box-shadow: var(--sheen), var(--elev-1); color: var(--body); white-space: nowrap; }
   .tag.soon { color: var(--ink); border-color: var(--accent); }
   .tag.ended { color: var(--danger); border-color: var(--danger); }
-  .buy { height: 22px; line-height: 22px; padding: 0 8px; border: 0; border-radius: var(--r-sm); background: var(--ink); color: var(--on-ink); font-size: 11.5px; font-weight: 500; }
+  .buy { height: 22px; line-height: 22px; padding: 0 8px; border: 0; border-radius: 10px; background: var(--ink); color: var(--on-ink); font-size: 11.5px; font-weight: 500; }
   .bottom { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 0 0; }
   .menu > button, .bottom .fb { font-size: 12.5px; }
-  .bottom .fb { display: block; height: 26px; line-height: 26px; padding: 0 8px; border: 0; background: transparent; color: var(--body); border-radius: var(--r-sm); }
+  .bottom .fb { display: block; height: 26px; line-height: 26px; padding: 0 8px; border: 0; background: transparent; color: var(--body); border-radius: 10px; }
   .bottom .fb:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
-  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
+  .seg { display: inline-flex; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 10px; overflow: hidden; }
   .seg button { display: grid; place-items: center; width: 26px; height: 22px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--muted); }
   .seg button.on { background: var(--selected); color: var(--ink); }
   .seg button:hover:not(:disabled):not(.on) { background: var(--hover); color: var(--ink); }

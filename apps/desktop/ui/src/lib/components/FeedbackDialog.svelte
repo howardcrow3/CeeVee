@@ -101,8 +101,8 @@
 </dialog>
 
 <style>
-  dialog { width: min(560px, calc(100vw - 32px)); border: 1px solid var(--line); background: var(--paper); color: var(--body);
-    padding: 24px; border-radius: var(--r-lg); box-shadow: var(--shadow-pop); }
+  dialog { width: min(560px, calc(100vw - 32px)); border: 0; box-shadow: var(--sheen), var(--elev-1); background: var(--paper); color: var(--body);
+    padding: 24px; border-radius: 18px; box-shadow: var(--shadow-pop); }
   dialog[open] { display: flex; flex-direction: column; gap: 12px; }
   dialog::backdrop { background: rgb(28 28 28 / 0.45); }
   .note { font-size: 13px; }
@@ -115,7 +115,7 @@
   .cats label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
   .cats input { accent-color: var(--ink); }
   textarea, input[type='email'] { width: 100%; font: 400 14px/1.5 var(--font-text); color: var(--ink); background: var(--paper);
-    border: 1px solid var(--border-control); border-radius: var(--r-sm); padding: 6px 10px; }
+    border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 10px; padding: 6px 10px; }
   textarea { resize: vertical; }
   input[type='email']:disabled { opacity: 0.5; }
   .anon { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; }

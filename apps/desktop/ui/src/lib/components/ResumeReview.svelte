@@ -51,7 +51,7 @@
 
 <style>
   .review { display: flex; flex-direction: column; gap: 10px; max-width: 760px; margin: 16px 0; }
-  .changes { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); }
+  .changes { list-style: none; margin: 0; padding: 0; border: 0; box-shadow: var(--sheen), var(--elev-1); }
   .changes li { padding: 4px 10px; display: flex; gap: 8px; }
   .changes li.add { background: color-mix(in srgb, var(--accent, #2a7) 14%, transparent); }
   .changes li.del { color: var(--muted, #777); text-decoration: line-through; }
@@ -59,5 +59,5 @@
   .mark { width: 1em; flex-shrink: 0; }
   .warn { color: var(--ink); }
   .row { display: flex; gap: 8px; }
-  textarea { font: inherit; background: var(--paper); color: var(--ink); border: 1px solid var(--border-control); border-radius: var(--r-sm); padding: 8px 12px; }
+  textarea { font: inherit; background: var(--paper); color: var(--ink); border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 10px; padding: 8px 12px; }
 </style>
