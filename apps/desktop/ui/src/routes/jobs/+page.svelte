@@ -640,7 +640,8 @@
   .plate { border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--surface); overflow-x: auto; }
   /* Fixed layout: with auto layout the widths follow whichever rows are scrolled into view, so the columns jump. */
   .jobs-list :global(.tb-list-table) { table-layout: fixed; min-width: 900px; }
-  .jobs-list :global(.tb-list-table td) { overflow: hidden; text-overflow: ellipsis; }
+  .jobs-list :global(.tb-list-table th.tb-list-acts), .jobs-list :global(.tb-list-table td.tb-list-acts) { width: 64px; overflow: visible; }
+  .jobs-list :global(.tb-list-table th.tb-list-pick) { width: 34px; }
   .t { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .jr { cursor: pointer; }
   .jr:hover { background: var(--hover); }
