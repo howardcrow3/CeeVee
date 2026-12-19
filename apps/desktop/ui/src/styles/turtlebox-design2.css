@@ -1,0 +1,130 @@
+/* Design 2.0 skin. Import after tokens, base, shell and extensions (and after any app-wide element styles).
+   It restyles the shared building blocks so every screen gets the Design 2.0 look without per-screen work:
+   raised panels on the canvas, sunken wells for inputs and tracks, soft shadows, no hard outlines.
+   Uses the depth tokens from tokens.json 0.3 (canvas, raised, raised-2, sunken, inverse, sheen, well, elev-1..3).
+   Element selectors only where the old look was element-level, so any component class still wins. See docs/DESIGN-2.md. */
+
+/* ---------- Headings ---------- */
+main h2, .tb-section > h2 {
+  font-size: 15px; font-weight: 600; letter-spacing: -0.01em; text-transform: none; color: var(--ink); margin: 0 0 4px;
+}
+main h3 { font-size: 14px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; }
+main h1 { font-size: 22px; letter-spacing: -0.02em; color: var(--ink); }
+
+/* ---------- Panels: a section or card is a raised panel on the canvas ---------- */
+main .tb-section, main .card, .tb-panel, .tb-mpanel .tb-section, .tb-mpanel .card {
+  background: linear-gradient(180deg, var(--raised-2), var(--raised) 80px);
+  border: 0; border-radius: 18px; padding: 18px 20px;
+  box-shadow: var(--sheen), var(--elev-1);
+  min-width: 0;
+}
+main .tb-section { margin: 0 0 18px; }
+/* Stacked blocks on a screen never touch: every top-level panel, empty state or notice keeps an 18px gap
+   (also through one wrapper div, such as a screen body). Margins collapse, so a section's own 18px is not doubled. */
+main > :is(section, .card, .tb-panel, .tb-empty, .tb-notice, table),
+main > div > :is(section, .card, .tb-panel, .tb-empty, .tb-notice, table) { margin-bottom: 18px; }
+/* A panel inside a panel stays flat: one level of lift per screen region. */
+main :is(.tb-section, .card, .tb-panel) :is(.tb-section, .card, .tb-panel) {
+  background: transparent; box-shadow: none; padding: 0; border-radius: 0;
+}
+main table.card { padding: 0; overflow: hidden; }
+
+/* ---------- Buttons ---------- */
+button {
+  height: 30px; padding: 0 14px; border: 0; border-radius: 10px;
+  background: var(--raised-2); color: var(--ink); font: 500 12.5px var(--sans);
+  box-shadow: var(--sheen), var(--elev-1);
+  transition: box-shadow .15s, transform .15s, background .15s;
+}
+button:hover:not(:disabled) { background: var(--raised-2); box-shadow: var(--sheen), var(--elev-2); }
+button:active:not(:disabled) { transform: translateY(1px); box-shadow: var(--sheen), var(--elev-1); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button[aria-pressed="true"] { background: var(--sunken); box-shadow: var(--well); border: 0; color: var(--ink); font-weight: 600; }
+button.primary, button.tb-primary {
+  color: var(--on-accent); font-weight: 600;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 80%, #fff), var(--accent));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 2px 6px -1px color-mix(in srgb, var(--accent) 60%, transparent), 0 8px 18px -8px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+button.primary:hover:not(:disabled), button.tb-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 70%, #fff), var(--accent)); filter: none;
+}
+/* Navigation, menu items, tabs and switches stay flat: only real actions are lifted. */
+:is(.nav, nav button, .pop button, .tb-mtabs button, .tb-xbtn, .tb-card-hit, .tb-cards-toggle,
+  [role="menuitem"], [role="tab"], [role="option"], [role="option"] button, [role="listbox"] button, [role="switch"], [role="treeitem"], summary button) {
+  box-shadow: none;
+}
+:is(.nav, nav button, .pop button, [role="menuitem"], [role="tab"], [role="option"]):hover:not(:disabled) { box-shadow: none; }
+/* Text-style buttons stay flat. */
+button.link, button.tb-link {
+  height: auto; padding: 0; background: transparent; box-shadow: none; color: var(--accent); text-decoration: underline; text-underline-offset: 2px;
+}
+button.link:hover:not(:disabled), button.tb-link:hover:not(:disabled) { background: transparent; box-shadow: none; color: var(--ink); }
+button.ghost { background: transparent; box-shadow: none; }
+button.ghost:hover:not(:disabled) { background: var(--hover); box-shadow: none; }
+
+/* ---------- Inputs: sunken wells ---------- */
+input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), select, textarea {
+  height: 32px; border: 0; border-radius: 10px; padding: 0 10px;
+  background: var(--sunken); color: var(--ink); box-shadow: var(--well);
+  transition: box-shadow .15s, background .15s;
+}
+textarea { height: auto; padding: 8px 10px; }
+input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]):focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: none; background: var(--raised-2); box-shadow: var(--well), 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
+input[type="range"] { accent-color: var(--accent); }
+input[type="file"] { height: auto; border: 0; background: transparent; box-shadow: none; }
+input[type="file"]::file-selector-button { border: 0; border-radius: 10px; height: 28px; background: var(--raised-2); box-shadow: var(--sheen), var(--elev-1); }
+
+/* ---------- Segmented control ---------- */
+.tb-seg { border: 0; padding: 3px; gap: 2px; border-radius: 12px; background: var(--sunken); box-shadow: var(--well); overflow: visible; }
+.tb-seg > button { height: 26px; border-radius: 9px; background: transparent; box-shadow: none; color: var(--muted); }
+.tb-seg > button + button { border-left: 0; }
+.tb-seg > button:hover:not(:disabled) { background: transparent; box-shadow: none; color: var(--ink); }
+.tb-seg > button[aria-pressed="true"], .tb-seg > button[aria-selected="true"] { background: var(--raised-2); color: var(--ink); font-weight: 600; box-shadow: var(--sheen), var(--elev-1); }
+
+/* ---------- Tables ---------- */
+th { font-size: 11.5px; font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--grid); text-transform: none; letter-spacing: 0; }
+td { border-bottom: 1px solid color-mix(in srgb, var(--grid) 70%, transparent); }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: color-mix(in srgb, var(--raised-2) 70%, var(--sunken)); }
+.tb-data th { border-bottom-color: var(--grid); }
+
+/* ---------- Notices, badges, empty states, progress ---------- */
+.tb-notice { border: 0; border-left: 0; border-radius: 12px; padding: 10px 14px 10px 16px; position: relative;
+  background: var(--raised-2); box-shadow: var(--sheen), var(--elev-1); }
+.tb-notice::before { content: ""; position: absolute; left: 6px; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--muted); opacity: .5; }
+.tb-notice.ok::before { background: var(--ok); opacity: 1; }
+.tb-notice.warn { background: color-mix(in srgb, var(--accent) 12%, var(--raised-2)); }
+.tb-notice.warn::before { background: var(--accent); opacity: 1; }
+.tb-notice.danger::before { background: var(--danger); opacity: 1; }
+.tb-badge { border: 0; height: 20px; padding: 0 8px; background: var(--sunken); color: var(--body); font-weight: 600; }
+.tb-badge.accent { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--ink); }
+.tb-badge.ok { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+.tb-badge.danger { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+.tb-empty { border: 0; border-radius: 16px; background: var(--sunken); box-shadow: var(--well); padding: 22px; }
+.tb-progress { height: 8px; background: var(--sunken); box-shadow: var(--well); }
+.tb-progress > i { border-radius: inherit; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 75%, #fff), var(--accent)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
+
+/* ---------- Dialogs, menus, chat ---------- */
+.tb-scrim { background: color-mix(in srgb, var(--inverse) 35%, transparent); backdrop-filter: blur(3px); }
+.tb-modal { width: min(920px, 100%); height: min(640px, 100%); border: 0; border-radius: 20px; background: var(--raised); box-shadow: var(--sheen), var(--elev-3); }
+.tb-mpanel { padding: 4px 22px 20px; }
+.tb-mpanel .tb-section { margin: 0 0 14px; }
+.tb-mtabs { background: var(--canvas); border-right: 0; padding: 14px 10px; }
+.tb-mtabs button { height: 30px; border-radius: 10px; box-shadow: none; background: transparent; }
+.tb-mtabs button:hover:not(:disabled) { background: var(--hover); box-shadow: none; }
+.tb-mtabs button[aria-selected="true"] { background: var(--raised-2); box-shadow: var(--sheen), var(--elev-1); font-weight: 600; }
+.tb-xbtn { box-shadow: none; background: transparent; border-radius: 8px; }
+.tb-xbtn:hover:not(:disabled) { box-shadow: none; }
+.pop { border: 0; border-radius: 14px; background: var(--raised-2); box-shadow: var(--sheen), var(--elev-3); }
+.pop button { box-shadow: none; }
+.tb-composer { border: 0; border-radius: 16px; background: var(--raised-2); box-shadow: var(--sheen), var(--elev-1); }
+.tb-composer:focus-within { box-shadow: var(--sheen), var(--elev-2), 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent); }
+.tb-composer input:not([type]), .tb-composer input[type="text"] { background: transparent; box-shadow: none; }
+.tb-composer .tb-send { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 80%, #fff), var(--accent)); color: var(--on-accent); }
+.tb-sug { border: 0; background: var(--raised-2); box-shadow: var(--sheen), var(--elev-1); }
+.tb-msg-u { background: var(--raised-2); box-shadow: var(--sheen), var(--elev-1); border-radius: 16px 16px 4px 16px; }
+
+@media (prefers-reduced-motion: reduce) { button, input, select, textarea { transition: none; } }

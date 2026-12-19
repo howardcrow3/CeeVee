@@ -258,7 +258,7 @@ Anything that fails a check drops back to the Approvals queue with the reason. E
 **What stays manual at every level.** These are not settings, because doing them automatically breaks the sites' terms or the law and would get the person's accounts banned:
 
 - **LinkedIn:** no automated messages, connection requests, or Easy Apply. LinkedIn's User Agreement forbids bots and automated activity, and it bans accounts for it. CeeVee drafts LinkedIn messages; the person sends them. Referral requests can go automatically only by email.
-- **Indeed Apply, ZipRecruiter 1-Click and similar on-board applications:** their terms forbid automated use. CeeVee follows the posting to the employer's own site and applies there, or leaves it for the person.
+- **Indeed Apply, ZipRecruiter 1-Click and similar on-board applications (Howard, 2026-12-19: allowed):** CeeVee may fill and submit these in the built-in browser, subject to the person's approval levels (default Ask). These sites' terms restrict automated use, so the first time a person turns a site to Auto, CeeVee tells them their account there could be limited. CAPTCHAs and account creation stay with the person. ZipRecruiter also has an official apply connector that needs the person's ZipRecruiter sign-in; Indeed's connector only searches.
 - **CAPTCHAs and account creation:** never solved or created automatically. Workday sites that need a new account pause for the person once per employer; after that, Autopilot can apply there.
 
 ## Architecture
@@ -290,7 +290,7 @@ CeeVee is one process: a Rust core that owns the database, model, browser and ma
 
 ## Data model
 
-The SQLite file has 31 core tables in eight groups. Jobs can be queried by category and by company, both indexed. Structured AI output (extracted requirements, match results, email labels) is stored as JSON columns next to the prompt version that produced it, so results can be re-run when prompts improve.
+The SQLite file has 37 core tables in eight groups. Jobs can be queried by category and by company, both indexed. Structured AI output (extracted requirements, match results, email labels) is stored as JSON columns next to the prompt version that produced it, so results can be re-run when prompts improve.
 
 | Group | Table | Holds |
 | --- | --- | --- |

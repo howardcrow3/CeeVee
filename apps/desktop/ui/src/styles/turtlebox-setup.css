@@ -1,0 +1,142 @@
+/* Turtlebox staged setup (docs/ONBOARDING.md): the frame every app's setup screen shares.
+ * Three stage bars, a question with a sentence under it and step dots, the step in one wide card,
+ * the buttons under the card (bottom right), and on the list view a rail with Left for later and
+ * Revealed so far. Selectors start at .tb-setup so design2.css's element button rules don't win.
+ *
+ * <div class="tb-setup">
+ *   <ol class="tb-setup-bars">…TbStageBars…</ol>
+ *   <header class="tb-setup-head"><div><p class="tb-setup-kicker">Stage 2 · Step 1 of 4</p>
+ *     <h1>Is this your pay?</h1><p class="tb-setup-lede">…</p></div>…TbStepDots…</header>
+ *   <section class="tb-setup-card">…the step…</section>
+ *   <div class="tb-setup-foot"><span class="tb-setup-back"><button class="tb-setup-link quiet">Back</button></span>
+ *     <button class="tb-setup-link">Do it later</button><button class="tb-setup-go">Continue</button></div>
+ * </div> */
+.tb-setup{display:flex;flex-direction:column;gap:22px;min-height:calc(100vh - 56px)}
+
+/* Stage bars */
+.tb-setup-bars{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--tb-stages,3),minmax(0,1fr));gap:10px}
+.tb-setup-bars li{display:flex;flex-direction:column;gap:7px}
+.tb-setup-bar{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--accent) var(--fill),var(--sunken) var(--fill))}
+.tb-setup-bars li.past .tb-setup-bar{background:var(--ok)}
+.tb-setup-bl{font-size:12px;font-weight:600;color:var(--muted)}
+.tb-setup-bars li.on .tb-setup-bl{color:var(--ink)}
+.tb-setup-bars li.past .tb-setup-bl{color:var(--ok)}
+.tb-setup-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* Heading and step dots */
+.tb-setup-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
+.tb-setup-head>div{display:flex;flex-direction:column;gap:6px}
+.tb-setup-kicker{margin:0;font-size:11.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.tb-setup h1{margin:0;font-size:28px;font-weight:700;letter-spacing:-.01em;text-transform:none}
+.tb-setup-lede{margin:0;font-size:14.5px;line-height:1.5;color:var(--body);max-width:620px}
+.tb-setup-dots{display:flex;gap:5px;flex:none}
+.tb-setup-dots span{width:26px;height:6px;border-radius:3px;background:var(--sunken)}
+.tb-setup-dots span.past{background:var(--ok)}
+.tb-setup-dots span.on{background:var(--accent)}
+
+/* The card, its head and foot */
+.tb-setup-card{background:var(--raised);border-radius:20px;box-shadow:var(--sheen),var(--elev-1);padding:22px 24px;display:flex;flex-direction:column;gap:14px;container-type:inline-size}
+.tb-setup .tb-setup-card h2{margin:0;font-size:16px;text-transform:none;letter-spacing:0}
+.tb-setup .tb-setup-card h2.tb-setup-stage-title{font-size:21px;font-weight:700}
+.tb-setup-cardhead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding-bottom:4px}
+.tb-setup-cardhead>div{display:flex;flex-direction:column;gap:4px}
+.tb-setup-tally{margin:0;font-size:12.5px;line-height:1.5;color:var(--muted);text-align:right}
+.tb-setup-cardfoot{display:flex;align-items:center;gap:16px;padding-top:8px}
+.tb-setup-cardfoot .tb-setup-finish{margin-left:auto}
+
+/* Buttons under the card */
+.tb-setup-foot{display:flex;align-items:center;justify-content:flex-end;gap:16px;margin-top:auto}
+.tb-setup-back{margin-right:auto;display:inline-flex;gap:16px}
+.tb-setup .tb-setup-link{align-self:center;border:0;background:none;box-shadow:none;height:auto;min-height:0;padding:0;color:color-mix(in srgb,var(--accent) 45%,var(--ink));font-size:13.5px;font-weight:400;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.tb-setup .tb-setup-link.quiet{color:var(--muted);font-size:12.5px}
+.tb-setup .tb-setup-link:hover:not(:disabled){color:var(--ink);background:none;box-shadow:none}
+.tb-setup .tb-setup-go{display:inline-flex;align-items:center;min-height:46px;height:auto;padding:0 22px;border:0;border-radius:999px;background:var(--ink);color:var(--raised);box-shadow:none;font-size:14.5px;font-weight:600;cursor:pointer}
+.tb-setup .tb-setup-go:hover:not(:disabled){background:var(--ink);box-shadow:none;opacity:.9}
+.tb-setup .tb-setup-go:disabled{opacity:.45;cursor:default}
+.tb-setup-hint{font-size:13px;color:var(--muted)}
+
+/* List view: the stage's sections, with a rail on the right */
+.tb-setup-listview{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:22px;align-items:start;flex:1}
+.tb-setup-main{display:flex;flex-direction:column;gap:18px;min-height:100%}
+.tb-setup-rail{display:flex;flex-direction:column;gap:16px}
+@media (max-width:980px){.tb-setup-listview{grid-template-columns:1fr}}
+
+/* Section answers (TbSectionList): a round mark, the section, its answer and one link. */
+.tb-sections{list-style:none;margin:0;padding:0}
+.tb-sections li{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:13px 2px;border-top:1px solid var(--line)}
+.tb-sections li:first-child{border-top:0}
+.tb-sections-mark{width:20px;height:20px;border-radius:50%;box-sizing:border-box;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--raised)}
+.tb-sections-mark svg{width:13px;height:13px}
+.tb-sections li[data-status="done"] .tb-sections-mark,.tb-sections li[data-status="none"] .tb-sections-mark{background:var(--ok);box-shadow:none}
+.tb-sections li[data-status="found"] .tb-sections-mark{background:var(--accent-soft);box-shadow:none}
+.tb-sections li[data-status="later"] .tb-sections-mark{box-shadow:none;border:1.5px dashed var(--muted)}
+.tb-sections-t{font-size:14.5px;font-weight:500;color:var(--ink)}
+.tb-sections-a{font-size:13px;color:var(--muted);text-align:right}
+.tb-sections-a.found{color:color-mix(in srgb,var(--accent) 60%,var(--ink))}
+.tb-sections-acts{display:inline-flex;gap:12px;justify-content:flex-end;min-width:64px}
+.tb-sections .tb-sections-link{align-self:center;border:0;background:none;box-shadow:none;height:auto;min-height:0;padding:0;color:color-mix(in srgb,var(--accent) 45%,var(--ink));font-size:13px;font-weight:400;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+/* The other answers show when the row is pointed at or tabbed into, so the list stays calm. */
+.tb-sections .tb-sections-link.quiet{color:var(--muted);text-decoration:none;opacity:0;transition:opacity .15s}
+.tb-sections li:hover .tb-sections-link.quiet,.tb-sections li:focus-within .tb-sections-link.quiet{opacity:1}
+.tb-sections .tb-sections-link.quiet:hover:not(:disabled){text-decoration:underline}
+.tb-sections .tb-sections-link:hover:not(:disabled){color:var(--ink);background:none;box-shadow:none}
+@media (prefers-reduced-motion:reduce){.tb-sections .tb-sections-link.quiet{transition:none}}
+
+/* Left for later (TbLaterCard) */
+.tb-setup-side{background:var(--raised);border-radius:20px;box-shadow:var(--sheen),var(--elev-1);padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.tb-setup .tb-setup-side h2,.tb-setup-side h2{margin:0;font-size:15px;text-transform:none;letter-spacing:0}
+.tb-setup-sidenote{margin:0;font-size:12.5px;line-height:1.5;color:var(--muted)}
+.tb-later{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.tb-later .tb-later-row{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;background:var(--sunken);cursor:pointer;font-size:13.5px}
+.tb-later-row b{font-weight:500;color:var(--ink)}
+.tb-later-row small{font-size:12px;color:var(--muted)}
+.tb-later .tb-later-row:hover:not(:disabled){background:var(--raised-2);box-shadow:none;transform:none}
+.tb-later .tb-later-row:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Revealed so far (TbRevealedSoFar): the dark card listing each reveal seen, and the next one. */
+.tb-revealed{background:#1c1b18;color:#f3eee4;border-radius:20px;padding:20px 22px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--elev-1)}
+.tb-revealed h2{margin:0 0 2px;font-size:15px;font-weight:600;color:#f3eee4;text-transform:none;letter-spacing:0}
+.tb-revealed .tb-revealed-line{all:unset;display:flex;flex-direction:column;gap:2px;cursor:pointer}
+.tb-revealed .tb-revealed-line:hover:not(:disabled){background:none;box-shadow:none;transform:none}
+.tb-revealed-line b{font-size:13.5px;font-weight:600}
+.tb-revealed-line small{font-size:12.5px;color:#b5ad9f}
+.tb-revealed-line:hover b{text-decoration:underline}
+.tb-revealed .tb-revealed-line:focus-visible{outline:2px solid #d4a853;outline-offset:4px;border-radius:4px}
+.tb-revealed-none{margin:0;font-size:12.5px;color:#b5ad9f;line-height:1.5}
+.tb-revealed-next{margin:2px 0 0;font-size:12.5px;color:#d4a853}
+
+/* The reveal (TbReveal): the payoff after a setup stage gets the whole window. Dark in both themes.
+ * Kicker, heading, the app's own hero (big number, bars or chart), up to three findings, then the
+ * screens that just opened and one button on. */
+.tb-reveal-scrim{position:fixed;inset:0;z-index:200;background:#171614;overflow:auto;display:flex;justify-content:center}
+.tb-reveal-ring{position:fixed;border-radius:50%;border:1px solid #2c2925;pointer-events:none}
+.tb-reveal-ring.r1{width:760px;height:760px;top:-260px;right:-200px}
+.tb-reveal-ring.r2{width:560px;height:560px;top:-120px;right:-60px}
+.tb-reveal{position:relative;width:min(1040px,100%);min-height:100vh;box-sizing:border-box;color:#f3eee4;padding:56px 56px 40px;display:flex;flex-direction:column;gap:14px;font-family:var(--sans)}
+.tb-reveal .tb-reveal-x{position:fixed;top:22px;right:22px;width:40px;height:40px;border-radius:50%;border:0;background:#262421;color:#c9c1b2;display:grid;place-items:center;cursor:pointer;padding:0;z-index:1;box-shadow:none}
+.tb-reveal .tb-reveal-x:hover:not(:disabled){color:#f3eee4;background:#262421;box-shadow:none}
+.tb-reveal-x svg{width:18px;height:18px}
+.tb-reveal-kicker{margin:0;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#d4a853}
+.tb-reveal-heading{margin:0;font-size:21px;color:#e4ddd0}
+.tb-reveal-hero{margin:0;font-size:80px;line-height:1;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.tb-reveal-sub{margin:0;font-size:14.5px;line-height:1.5;color:#e4ddd0;max-width:720px}
+.tb-reveal-hero+.tb-reveal-sub{margin-top:10px}
+.tb-reveal-finds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:10px}
+.tb-reveal-find{background:#24221f;border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:6px;animation:tb-reveal-rise .6s ease both;box-shadow:inset 0 1px 0 rgba(255,255,255,.03)}
+.tb-reveal-find:nth-child(2){animation-delay:.12s}
+.tb-reveal-find:nth-child(3){animation-delay:.24s}
+.tb-reveal-fk{margin:0;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#968e80}
+.tb-reveal-ft{margin:0;font-size:17px;font-weight:600;line-height:1.3}
+.tb-reveal-fb{margin:0;font-size:13px;line-height:1.5;color:#c9c1b2}
+.tb-reveal-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;border-top:1px solid #2f2c28;padding-top:22px;margin-top:auto}
+.tb-reveal-opens{margin:0 0 8px;font-size:13.5px;color:#c9c1b2}
+.tb-reveal-chips{display:flex;flex-wrap:wrap;gap:8px}
+.tb-reveal .tb-reveal-chip{height:auto;font-size:13px;padding:6px 12px;border-radius:999px;border:0;background:#3a3121;color:#f1e3bd;cursor:pointer;box-shadow:none}
+.tb-reveal .tb-reveal-chip:hover:not(:disabled){background:#4a3f2a;color:#f1e3bd;box-shadow:none}
+.tb-reveal-chip.more{cursor:default}
+.tb-reveal-go{display:flex;align-items:center;gap:16px;margin-left:auto}
+.tb-reveal .tb-reveal-primary{min-height:46px;height:auto;padding:0 24px;border-radius:999px;background:#d4a853;color:#1c1c1c;border:0;font-weight:600;font-size:15px;box-shadow:none;cursor:pointer}
+.tb-reveal .tb-reveal-primary:hover:not(:disabled){background:#dfb767;color:#1c1c1c;box-shadow:none}
+@keyframes tb-reveal-rise{from{opacity:0;transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){.tb-reveal-find{animation:none}}
+@media (max-width:820px){.tb-reveal-finds{grid-template-columns:1fr}}

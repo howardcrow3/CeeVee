@@ -1,0 +1,63 @@
+# Chrome Web Store listing for the CeeVee extension
+
+Paste these into the developer dashboard. Nothing here is sent anywhere by itself.
+
+## Name
+CeeVee
+
+## Summary (max 132 characters)
+Fill in job applications with one click, using your CeeVee profile and resume. Everything stays on your computer.
+
+## Category
+Productivity
+
+## Description
+CeeVee is a local app that helps you manage your job search. This extension is its helper for your browser.
+
+Open a job's application page, press "Fill with CeeVee", and the form is filled in from your CeeVee profile, with your tailored resume and cover letter attached. You check it, then press Submit yourself. CeeVee never submits for you.
+
+How it works
+1. Install CeeVee on your computer (turtlebox.studio/ceevee) and this extension.
+2. Click the CeeVee icon in your browser and press Connect. Approve the browser in the CeeVee app.
+3. On a job application page, press "Fill with CeeVee" at the bottom right.
+4. Review the form and submit it. The application shows up in CeeVee under Applications.
+
+Works on Greenhouse, Lever, Ashby, Workday, SmartRecruiters, Workable, BambooHR and Recruitee application pages.
+
+Save jobs you find: on Indeed, LinkedIn Jobs and the careers pages of company job systems (iCIMS, Jobvite, Taleo, SuccessFactors, UKG, Paylocity, ADP, Oracle), a button lets you send the listings you are looking at to CeeVee. It only reads the page you opened, and only sends when you click.
+
+Private by design
+- It talks only to the CeeVee app on your computer. It makes no requests to any server, and has no analytics.
+- It stores one pairing token, and nothing about you. Your profile, resume and answers stay in CeeVee.
+- It never presses Submit.
+
+This extension needs the CeeVee app for Windows or Mac. CeeVee is a one-time purchase after a 14-day trial.
+
+## Privacy policy URL
+https://turtlebox.studio/ceevee/privacy/
+
+## Single purpose
+Fill in job application forms in the user's browser with data from the CeeVee desktop app running on the same computer, and send job listings the user is viewing to that app when they click.
+
+## Permission justifications
+- **storage**: keeps the one pairing token the user approved in the CeeVee app, so they do not have to pair again.
+- **Host access to http://127.0.0.1/* and http://localhost/***: lets the extension talk to the CeeVee desktop app on the same computer. This is the only place it sends or receives data.
+- **Content script on the supported application sites** (boards.greenhouse.io, job-boards.greenhouse.io, jobs.lever.co, jobs.ashbyhq.com, *.myworkdayjobs.com, jobs.smartrecruiters.com, apply.workable.com, *.bamboohr.com, *.recruitee.com): reads the form fields on the page so it knows what to fill, and fills them when the user presses "Fill with CeeVee".
+- **Content script on job search and careers pages** (www.indeed.com, www.linkedin.com/jobs, *.icims.com, jobs.jobvite.com, *.taleo.net, *.successfactors.com, *.successfactors.eu, recruiting.ultipro.com, recruiting2.ultipro.com, *.applytojob.com, recruiting.paylocity.com, workforcenow.adp.com, myjobs.adp.com, *.oraclecloud.com/hcmUI/CandidateExperience): reads the job listings already shown on the page and, only when the user clicks the button, sends them to the CeeVee app on the same computer. It never loads other pages, scrolls, signs in or clicks for the user.
+- **Remote code**: none. All code ships in the package.
+
+## Data usage disclosure (Privacy practices tab)
+- Collects: "Personally identifiable information" and "Website content" are handled on the user's computer only, to fill the form the user asked it to fill. Tick only what the dashboard requires, and state that nothing is transmitted off the user's computer.
+- Certify: not sold or transferred to third parties; not used for purposes unrelated to the single purpose; not used for creditworthiness or lending.
+
+## Assets
+- Icon 128x128: extension/icons/128.png
+- Small promo tile 440x280: extension/store/promo-440x280.png
+- Screenshots 1280x800 (1 to 5): ready in this folder (`screenshot-1` to `screenshot-4`), captured from the real app and extension with a sample profile.
+
+## Screenshots to capture (1280x800)
+1. A Greenhouse or Lever application page with the "Fill with CeeVee" button visible.
+2. The same page after filling, with the fields completed.
+3. The extension popup showing "Connected".
+4. CeeVee's Settings, Browser tab showing "Connected".
+Use a sample profile, not a real person's data.
