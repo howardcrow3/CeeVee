@@ -64,13 +64,13 @@ test('Run setup again, from Settings, opens the wizard', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Settings' })).toHaveCount(0);
 });
 
-test('the feedback dialog opens from the account menu and closes on Escape', async ({ page }, info) => {
+test('the feedback sheet opens from the account menu and closes on Escape', async ({ page }, info) => {
   const errors = await openApp(page, '/jobs', 'signedIn');
   await openAccountMenu(page);
   await page.getByRole('menuitem', { name: 'Send feedback' }).click();
-  const dialog = page.locator('dialog[open]');
+  const dialog = page.getByRole('dialog', { name: 'Send feedback' });
   await expect(dialog).toBeVisible();
-  await expectUsable(page, errors, 'feedback dialog', info, 'dialog[open]');
+  await expectUsable(page, errors, 'feedback sheet', info, '.tb-sheet');
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
 });
