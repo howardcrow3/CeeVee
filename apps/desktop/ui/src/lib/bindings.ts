@@ -1244,7 +1244,6 @@ export type JobLine_Serialize = {
 	watching: boolean,
 };
 
-/**  A job that fits a job type well enough to be listed under it. */
 export type JobSiteLine = {
 	/**  The stable name used in commands, such as `indeed`. */
 	source: string,
@@ -1254,6 +1253,7 @@ export type JobSiteLine = {
 	signed_in: boolean,
 };
 
+/**  A job that fits a job type well enough to be listed under it. */
 export type JobTypeMatch = {
 	job: number,
 	job_type: number,
