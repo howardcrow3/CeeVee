@@ -2,6 +2,7 @@
   import { resolve } from '$app/paths';
   import { closeSettings } from '$lib/settings-ui.svelte';
   import StarterToggle from './StarterToggle.svelte';
+  import JobSites from './JobSites.svelte';
 </script>
 
 <section>
@@ -11,6 +12,7 @@
     <a href={resolve('/companies')} onclick={closeSettings}>Companies page</a>, or tell CeeVee in chat.
   </p>
   <StarterToggle />
+  <JobSites />
 </section>
 
 <style>

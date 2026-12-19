@@ -14,6 +14,7 @@ mod diagnostics;
 mod extension_cmd;
 mod feedback_cmd;
 mod form_chat;
+mod jobsite_cmd;
 mod license_cmd;
 mod mail_cmd;
 mod mcp_cmd;
@@ -103,6 +104,11 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::remove_job_board,
             commands::get_starter_feed,
             commands::set_starter_feed,
+            jobsite_cmd::list_job_sites,
+            jobsite_cmd::set_job_site_on,
+            jobsite_cmd::connect_job_site,
+            jobsite_cmd::cancel_job_site_sign_in,
+            jobsite_cmd::disconnect_job_site,
             commands::run_search,
             commands::preview_resume_import,
             commands::read_resume_file,
@@ -305,6 +311,7 @@ pub fn run() {
             app.manage(std::sync::Arc::new(models::Engine::default()));
             app.manage(bus);
             app.manage(mail_cmd::GoogleSignIn::default());
+            app.manage(jobsite_cmd::JobSiteSignIn::default());
             license_cmd::setup(app, db.clone());
             ai_cmd::setup(app);
             analytics_cmd::setup(app, db.clone());

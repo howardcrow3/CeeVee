@@ -140,6 +140,16 @@ export const commands = {
 	/**  Whether the built-in list of well-known company boards is searched too. Off by default. */
 	getStarterFeed: () => typedError<boolean, string>(__TAURI_INVOKE("get_starter_feed")),
 	setStarterFeed: (on: boolean) => typedError<null, string>(__TAURI_INVOKE("set_starter_feed", { on })),
+	/**  Every connector job site, whether it is searched, and whether you are signed in to it. */
+	listJobSites: () => typedError<JobSiteLine[], string>(__TAURI_INVOKE("list_job_sites")),
+	/**  Turn searching a job site on or off. */
+	setJobSiteOn: (source: string, on: boolean) => typedError<null, string>(__TAURI_INVOKE("set_job_site_on", { source, on })),
+	/**  Sign in to a job site on its own page in your browser. CeeVee keeps only the tokens. */
+	connectJobSite: (source: string) => typedError<JobSiteLine, string>(__TAURI_INVOKE("connect_job_site", { source })),
+	/**  Stop a job site sign-in that is still waiting for the browser. */
+	cancelJobSiteSignIn: () => __TAURI_INVOKE<void>("cancel_job_site_sign_in"),
+	/**  Forget the sign-in for a job site. CeeVee stops searching it until you sign in again. */
+	disconnectJobSite: (source: string) => typedError<JobSiteLine, string>(__TAURI_INVOKE("disconnect_job_site", { source })),
 	/**  Read every watched board once and store what is new. */
 	runSearch: () => typedError<SearchResult, string>(__TAURI_INVOKE("run_search")),
 	/**
@@ -1235,6 +1245,15 @@ export type JobLine_Serialize = {
 };
 
 /**  A job that fits a job type well enough to be listed under it. */
+export type JobSiteLine = {
+	/**  The stable name used in commands, such as `indeed`. */
+	source: string,
+	name: string,
+	on: boolean,
+	needs_sign_in: boolean,
+	signed_in: boolean,
+};
+
 export type JobTypeMatch = {
 	job: number,
 	job_type: number,

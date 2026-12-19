@@ -4,7 +4,7 @@ use ceevee_agent::notifications::Kind;
 use ceevee_core::{Event, EventBus};
 use ceevee_db::Db;
 use ceevee_search::alerts;
-use ceevee_search::sources::{self, HttpFetcher};
+use ceevee_search::sources;
 use tauri::{AppHandle, Manager};
 
 use crate::notifications::notify;
@@ -51,7 +51,7 @@ pub fn spawn(app: AppHandle, db: Db, bus: EventBus) {
 }
 
 async fn run_once(db: &Db) -> ceevee_core::Result<sources::SearchSummary> {
-    let fetcher = HttpFetcher::new()?;
+    let fetcher = crate::jobsite_cmd::fetcher_with_tokens().await?;
     ceevee_search::starter::run_all(db, &fetcher, &sources::now_iso()).await
 }
 

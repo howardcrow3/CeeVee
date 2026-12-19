@@ -87,6 +87,15 @@ export function fixtures(persona: Persona): { fixtures: Fixtures; storage: Recor
     sheet_watch: [],
     sheet_set_columns: null,
     get_starter_feed: true,
+    list_job_sites: [
+      { source: 'dice', name: 'Dice', on: true, needs_sign_in: false, signed_in: false },
+      { source: 'ziprecruiter', name: 'ZipRecruiter', on: true, needs_sign_in: false, signed_in: false },
+      { source: 'indeed', name: 'Indeed', on: true, needs_sign_in: true, signed_in: false }
+    ],
+    set_job_site_on: null,
+    connect_job_site: { source: 'indeed', name: 'Indeed', on: true, needs_sign_in: true, signed_in: true },
+    cancel_job_site_sign_in: null,
+    disconnect_job_site: { source: 'indeed', name: 'Indeed', on: true, needs_sign_in: true, signed_in: false },
     get_profile_view: populated
       ? { full_name: 'Pat Example', headline: 'Product designer', email: 'person@example.com', phone: '', location: 'Remote', summary: 'Designer.', links: [], experience: [], education: [], skills: ['Figma'] }
       : { full_name: '', headline: '', email: '', phone: '', location: '', summary: '', links: [], experience: [], education: [], skills: [] },
