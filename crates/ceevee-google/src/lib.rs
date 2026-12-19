@@ -9,6 +9,7 @@
 //! app before public release; until then only listed test users can sign in.
 
 pub mod gmail;
+pub mod mcp_oauth;
 pub mod oauth;
 
 pub use gmail::{Gmail, MailApi};

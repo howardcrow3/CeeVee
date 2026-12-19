@@ -9,16 +9,43 @@ data: {"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"{\"dat
 
 const ZIP: &str = r#"{"result":{"content":[{"type":"text","text":"{\"structuredContent\":{\"results\":[{\"listing_key\":\"k1\",\"title\":\"Project Manager\",\"company\":\"Globex\",\"location\":\"Austin, Texas\",\"is_remote\":true,\"salary\":{\"min_annual\":80000,\"max_annual\":120000},\"job_redirect_url\":\"https://www.ziprecruiter.com/job-redirect?x=1\",\"job_type\":\"Full-time\"}]}}"}]}}"#;
 
+const INDEED_TOOLS: &str = r#"{"result":{"tools":[{"name":"get_job_details","inputSchema":{"properties":{"id":{}}}},{"name":"search_jobs","inputSchema":{"properties":{"keywords":{},"where":{},"page":{}}}}]}}"#;
+const INDEED: &str = r#"{"result":{"content":[{"type":"text","text":"{\"jobs\":[{\"jobTitle\":\"Project Manager\",\"title\":\"Project Manager\",\"companyName\":\"Initech\",\"jobLocation\":\"Austin, TX\",\"jobUrl\":\"https://www.indeed.com/viewjob?jk=1&from=mcp\",\"salaryText\":\"$100k\"}]}"}]}}"#;
+
 struct Fake;
+struct Signed(Option<&'static str>);
+impl Fetcher for Signed {
+    fn get(&self, url: String) -> FetchFuture {
+        Fake.get(url)
+    }
+    fn bearer_for(&self, _e: &str) -> Option<String> {
+        self.0.map(str::to_string)
+    }
+    fn post_mcp(&self, url: String, body: String, bearer: Option<String>) -> FetchFuture {
+        Fake.post_mcp(url, body, bearer)
+    }
+}
 impl Fetcher for Fake {
     fn get(&self, url: String) -> FetchFuture {
         Box::pin(async move { Err(Error::Other(format!("{url}: no"))) })
     }
-    fn post_mcp(&self, url: String, body: String) -> FetchFuture {
+    fn post_mcp(&self, url: String, body: String, bearer: Option<String>) -> FetchFuture {
         let sent: Value = serde_json::from_str(&body).unwrap();
-        assert_eq!(sent["method"], "tools/call");
-        assert_eq!(sent["params"]["name"], "search_jobs");
-        let r = if url == Site::Dice.endpoint() {
+        if url != Site::Indeed.endpoint() {
+            assert_eq!(sent["method"], "tools/call");
+            assert_eq!(sent["params"]["name"], "search_jobs");
+        }
+        let r = if url == Site::Indeed.endpoint() {
+            if bearer.as_deref() != Some("TOKEN") {
+                Err(Error::Other(format!("{url} answered 401")))
+            } else if sent["method"] == "tools/list" {
+                Ok(INDEED_TOOLS.to_string())
+            } else {
+                assert_eq!(sent["params"]["arguments"]["keywords"], "project manager");
+                assert_eq!(sent["params"]["arguments"]["where"], "Austin");
+                Ok(INDEED.to_string())
+            }
+        } else if url == Site::Dice.endpoint() {
             Ok(DICE.to_string())
         } else {
             Ok(ZIP.to_string())
@@ -125,4 +152,31 @@ fn queries_use_titles_and_places() {
     assert_eq!(q[0].location.as_deref(), Some("Remote"));
     let call = tool_call(Site::Dice, &q[0]);
     assert_eq!(call["params"]["arguments"]["workplace_types"][0], "Remote");
+}
+
+#[tokio::test]
+async fn indeed_is_searched_only_after_signing_in_and_reads_its_own_field_names() {
+    let db = Db::open_in_memory().await.unwrap();
+    categories::create(&db, "PM", &pm()).await.unwrap();
+    // Not signed in: skipped quietly, nothing reported as broken.
+    let s = run_all(&db, &Signed(None), "2026-12-19T00:00:00Z")
+        .await
+        .unwrap();
+    assert!(s.failures.is_empty(), "{:?}", s.failures);
+    let q = Query {
+        role: "project manager".into(),
+        location: Some("Austin".into()),
+    };
+    // An expired token is reported in plain words.
+    let e = search_site(&Signed(Some("OLD")), Site::Indeed, &q)
+        .await
+        .unwrap_err();
+    assert!(e.to_string().contains("sign in to Indeed again"), "{e}");
+    let v = search_site(&Signed(Some("TOKEN")), Site::Indeed, &q)
+        .await
+        .unwrap();
+    assert_eq!(v.len(), 1);
+    assert_eq!(v[0].company, "Initech");
+    assert_eq!(v[0].url, "https://www.indeed.com/viewjob");
+    assert_eq!(v[0].pay.as_deref(), Some("$100k"));
 }

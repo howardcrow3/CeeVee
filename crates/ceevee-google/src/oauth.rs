@@ -21,7 +21,7 @@ pub const SIGN_IN_WAIT: std::time::Duration = std::time::Duration::from_secs(300
 /// How long one connection to the sign-in port may stay silent.
 const READ_WAIT: std::time::Duration = std::time::Duration::from_secs(3);
 
-fn err(e: impl std::fmt::Display) -> Error {
+pub(crate) fn err(e: impl std::fmt::Display) -> Error {
     Error::Other(format!("Google sign-in: {e}"))
 }
 
@@ -33,6 +33,9 @@ pub struct OAuthClient {
     pub auth_url: String,
     pub token_url: String,
     pub revoke_url: String,
+    /// The MCP server being signed in to (RFC 8707). When set, it is sent with every request and the
+    /// Google-only sign-in parameters are left out.
+    pub resource: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -51,7 +54,7 @@ pub struct Pkce {
     pub challenge: String,
 }
 
-fn random_token(bytes: usize) -> Result<String> {
+pub(crate) fn random_token(bytes: usize) -> Result<String> {
     let mut b = vec![0u8; bytes];
     getrandom::fill(&mut b).map_err(err)?;
     Ok(URL_SAFE_NO_PAD.encode(b))
@@ -141,6 +144,7 @@ impl OAuthClient {
             auth_url: AUTH_URL.into(),
             token_url: TOKEN_URL.into(),
             revoke_url: REVOKE_URL.into(),
+            resource: None,
         }
     }
 
@@ -151,9 +155,13 @@ impl OAuthClient {
         state: &str,
         scopes: &[&str],
     ) -> String {
+        let tail = match &self.resource {
+            Some(r) => format!("&resource={}", encode(r)),
+            None => "&access_type=offline&prompt=consent".to_string(),
+        };
         format!(
             "{}?client_id={}&redirect_uri={}&response_type=code&scope={}&code_challenge={}\
-             &code_challenge_method=S256&state={}&access_type=offline&prompt=consent",
+             &code_challenge_method=S256&state={}{tail}",
             self.auth_url,
             encode(&self.client_id),
             encode(redirect),
@@ -165,6 +173,9 @@ impl OAuthClient {
 
     async fn token_request(&self, mut form: Vec<(&str, String)>) -> Result<TokenReply> {
         form.push(("client_id", self.client_id.clone()));
+        if let Some(r) = &self.resource {
+            form.push(("resource", r.clone()));
+        }
         if let Some(s) = &self.client_secret {
             form.push(("client_secret", s.clone()));
         }
@@ -245,13 +256,19 @@ impl OAuthClient {
 
     /// A fresh access token from a saved refresh token.
     pub async fn refresh(&self, refresh_token: &str) -> Result<String> {
+        Ok(self.refresh_full(refresh_token).await?.0)
+    }
+
+    /// Like [`refresh`](Self::refresh), but also returns the new refresh token when the server
+    /// rotates it, and how many seconds the access token lasts.
+    pub async fn refresh_full(&self, refresh_token: &str) -> Result<(String, Option<String>, u64)> {
         let r = self
             .token_request(vec![
                 ("grant_type", "refresh_token".into()),
                 ("refresh_token", refresh_token.into()),
             ])
             .await?;
-        Ok(r.access_token)
+        Ok((r.access_token, r.refresh_token, r.expires_in))
     }
 
     /// Run the whole sign-in: listen on a free local port, hand the sign-in address to
@@ -331,11 +348,11 @@ impl OAuthClient {
 }
 
 // Self-contained pages (fonts and mark inlined); regenerate with scripts/build_oauth_pages.py.
-const DONE_PAGE: &str = include_str!("pages/oauth_done.html");
-const DENIED_PAGE: &str = include_str!("pages/oauth_denied.html");
-const ERROR_PAGE: &str = include_str!("pages/oauth_error.html");
+pub(crate) const DONE_PAGE: &str = include_str!("pages/oauth_done.html");
+pub(crate) const DENIED_PAGE: &str = include_str!("pages/oauth_denied.html");
+pub(crate) const ERROR_PAGE: &str = include_str!("pages/oauth_error.html");
 
-fn http_ok(body: &str) -> String {
+pub(crate) fn http_ok(body: &str) -> String {
     format!(
         "HTTP/1.1 200 OK\r\ncontent-type: text/html; charset=utf-8\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
         body.len()
@@ -343,7 +360,7 @@ fn http_ok(body: &str) -> String {
 }
 
 /// Accept connections until one carries the redirect for `state`; answer it and return the code.
-async fn wait_for_code(
+pub(crate) async fn wait_for_code(
     listener: &TcpListener,
     state: &str,
 ) -> Result<(String, Option<tokio::net::TcpStream>)> {

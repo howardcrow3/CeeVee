@@ -599,9 +599,13 @@ pub trait Fetcher: Send + Sync {
     fn post_json(&self, url: String, _body: String) -> FetchFuture {
         Box::pin(async move { Err(Error::Other(format!("{url}: posting is not supported"))) })
     }
+    /// The access token for a connector the person signed in to, if any.
+    fn bearer_for(&self, _endpoint: &str) -> Option<String> {
+        None
+    }
     /// Send one MCP request (JSON-RPC) to a job site's connector. The answer is plain JSON or a
     /// server-sent event stream; the caller reads either.
-    fn post_mcp(&self, url: String, _body: String) -> FetchFuture {
+    fn post_mcp(&self, url: String, _body: String, _bearer: Option<String>) -> FetchFuture {
         Box::pin(async move { Err(Error::Other(format!("{url}: connectors are not supported"))) })
     }
 }
@@ -663,6 +667,8 @@ async fn read_capped(
 /// Fetches over HTTPS with a short timeout.
 pub struct HttpFetcher {
     client: reqwest::Client,
+    /// Access tokens for connectors the person signed in to, by connector address.
+    bearers: Vec<(String, String)>,
 }
 
 impl HttpFetcher {
@@ -678,7 +684,16 @@ impl HttpFetcher {
             )]))
             .build()
             .map_err(|e| Error::Other(e.to_string()))?;
-        Ok(Self { client })
+        Ok(Self {
+            client,
+            bearers: Vec::new(),
+        })
+    }
+
+    /// Use this access token for the connector at `endpoint`.
+    pub fn with_bearer(mut self, endpoint: &str, token: &str) -> Self {
+        self.bearers.push((endpoint.to_string(), token.to_string()));
+        self
     }
 }
 
@@ -743,14 +758,25 @@ impl Fetcher for HttpFetcher {
         })
     }
 
-    fn post_mcp(&self, url: String, body: String) -> FetchFuture {
+    fn bearer_for(&self, endpoint: &str) -> Option<String> {
+        self.bearers
+            .iter()
+            .find(|(e, _)| e == endpoint)
+            .map(|(_, t)| t.clone())
+    }
+
+    fn post_mcp(&self, url: String, body: String, bearer: Option<String>) -> FetchFuture {
         let client = self.client.clone();
         Box::pin(async move {
-            let res = client
+            let mut req = client
                 .post(&url)
                 .header("Content-Type", "application/json")
                 .header("Accept", "application/json, text/event-stream")
-                .body(body)
+                .body(body);
+            if let Some(t) = bearer {
+                req = req.bearer_auth(t);
+            }
+            let res = req
                 .send()
                 .await
                 .map_err(|e| Error::Other(format!("fetching {url}: {e}")))?;

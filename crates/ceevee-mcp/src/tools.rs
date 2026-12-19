@@ -350,7 +350,7 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
                 let on = ceevee_search::connectors::is_enabled(db, site)
                     .await
                     .map_err(e)?;
-                out.push(json!({ "site": site.name(), "source": site.source(), "on": on }));
+                out.push(json!({ "site": site.name(), "source": site.source(), "on": on, "needs_sign_in": site.auth() == ceevee_search::connectors::Auth::SignIn }));
             }
             to_json(&out)
         }
