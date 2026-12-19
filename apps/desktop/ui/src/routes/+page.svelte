@@ -7,7 +7,6 @@
   import { loadChatContext, type ChatContext } from '$lib/chat';
   import { homeTiles, bestMatches, pipelineLine } from '$lib/home';
   import { statusLabel } from '$lib/applications';
-  import { chatPane, toggleChatPane } from '$lib/chat-ui.svelte';
 
   let c = $state<ChatContext>({ jobs: [], applications: [], jobTypes: [], waiting: 0 });
   let loaded = $state(false);
@@ -22,7 +21,6 @@
 </script>
 
 <header class="head"><div><h1>Welcome back</h1><p class="sub">Everything about your job search, in one place.</p></div>
-  {#if !chatPane.open}<button class="primary" onclick={toggleChatPane}>Ask CeeVee</button>{/if}
 </header>
 
 <TbStatTiles {tiles} />

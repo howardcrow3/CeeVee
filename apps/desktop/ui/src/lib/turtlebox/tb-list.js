@@ -264,3 +264,28 @@ export function selectedText(selected, shownKeys) {
   for (const k of selected) if (!shown.has(k)) hidden++;
   return hidden > 0 ? `${selected.size.toLocaleString('en-US')} selected (${hidden.toLocaleString('en-US')} hidden by the search)` : `${selected.size.toLocaleString('en-US')} selected`;
 }
+
+// ── Grouping ───────────────────────────────────────────────────────────────
+// Rows can be shown under group headers (days, months, payees) while the list
+// is in its natural order. Sorting by a column the grouping doesn't follow
+// shows a flat list, so groups never break up into scattered runs.
+
+/** True when `group` applies under `sort`: no sort, or a sort on one of group.sortBy. */
+export function groupActive(group, sort) {
+  if (!group) return false;
+  if (!sort) return true;
+  const by = group.sortBy == null ? [] : Array.isArray(group.sortBy) ? group.sortBy : [group.sortBy];
+  return by.includes(sort.by);
+}
+
+/** Consecutive runs of rows with the same group key: [{ key, start, rows }]. */
+export function groupRuns(rows, by) {
+  const out = [];
+  rows.forEach((row, i) => {
+    const k = String(by(row));
+    const last = out[out.length - 1];
+    if (last && last.key === k) last.rows.push(row);
+    else out.push({ key: k, start: i, rows: [row] });
+  });
+  return out;
+}

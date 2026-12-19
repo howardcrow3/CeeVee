@@ -7,6 +7,8 @@
   import FormChat from '$lib/components/FormChat.svelte';
   import { applicationFormFrom, applicationValues, type FormUpdate } from '$lib/formchat';
   import { handoff, takeHandoff } from '$lib/formchat-handoff.svelte';
+  import TbStatTiles, { type StatTile } from '$lib/turtlebox/TbStatTiles.svelte';
+  import TbSheet from '$lib/turtlebox/TbSheet.svelte';
   import ApplicationDetail from '$lib/components/ApplicationDetail.svelte';
   import ChatLayout from '$lib/components/ChatLayout.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
@@ -35,6 +37,18 @@
     URL.revokeObjectURL(url);
   }
 
+  const CLOSED = ['rejected', 'declined', 'withdrawn', 'closed'];
+  const tiles: StatTile[] = $derived.by(() => {
+    const active = apps.filter((a) => !CLOSED.includes(a.status)).length;
+    const interviewing = apps.filter((a) => a.status.startsWith('interview')).length;
+    const offers = apps.filter((a) => a.status === 'offer').length;
+    return [
+      { key: 'active', icon: 'paper-plane-tilt', tone: 'accent', value: String(active), label: 'Active applications', note: `${apps.length} in total` },
+      { key: 'interview', icon: 'calendar', tone: 'ok', value: String(interviewing), label: 'Interviewing', noteTone: interviewing ? 'ok' : undefined, note: interviewing ? 'Good news' : 'None yet' },
+      { key: 'waiting', icon: 'envelope', tone: 'warn', value: String(waiting.length), label: 'Waiting on you', note: waiting.length ? 'CeeVee needs a decision' : 'Nothing to approve', noteTone: waiting.length ? 'warn' : undefined },
+      { key: 'offers', icon: 'handshake', tone: 'ok', value: String(offers), label: 'Offers', note: '', inverse: true }
+    ];
+  });
   const now = new Date();
   const today = now.toISOString().slice(0, 10);
 
@@ -251,8 +265,7 @@
 {/snippet}
 {#snippet titleEdit(a: ApplicationLine)}
   <form class="fix" onsubmit={(e) => { e.preventDefault(); saveTitle(a); }}>
-    <input aria-label={`Job title at ${a.company ?? 'the company'}`} placeholder="What was the job title?" bind:value={editTitle} required />
-    <button type="submit">Save</button>
+    <input aria-label={`Job title at ${a.company ?? 'the company'}`} placeholder="What was the job title? Press Enter to keep it" bind:value={editTitle} required />
     <button type="button" class="ghost" onclick={() => (editing = null)}>Cancel</button>
   </form>
 {/snippet}
@@ -272,7 +285,7 @@
       <input type="file" accept=".csv,text/csv" bind:files={importFiles} onchange={importList} disabled={importing} hidden />
     </label>
     <button class="ghost" onclick={exportList} disabled={apps.length === 0} title={apps.length === 0 ? 'Add an application first' : ''}>Export CSV</button>
-    <button class="primary" onclick={() => (adding = !adding)}>{adding ? 'Cancel' : 'Add application'}</button>
+    <button class="primary" onclick={() => (adding = !adding)}>Add application</button>
   </div>
 </header>
 {/snippet}
@@ -286,8 +299,9 @@
     {#each attention as n (n.key)}<span class="chip">{n.count} {n.label}</span>{/each}
   </section>
 {/if}
+<TbStatTiles tiles={tiles} />
 {#if adding}
-  <div class="pair">
+  <TbSheet title={title || 'New application'} sub={company || 'Tell CeeVee or fill in the form'} icon="kanban" onclose={() => (adding = false)} testid="application-add-sheet">
     <form class="add" onsubmit={(e) => { e.preventDefault(); add(); }}>
       <label class:filled={filled.includes('company')}>Company <input bind:value={company} required oninput={() => (filled = filled.filter((k) => k !== 'company'))} /></label>
       <label class:filled={filled.includes('title')}>Job title <input bind:value={title} required oninput={() => (filled = filled.filter((k) => k !== 'title'))} /></label>
@@ -307,8 +321,9 @@
       placeholder="Describe the application"
       chips={['I applied to Acme as a product manager last week']}
       remember={false}
-      {start} />
-  </div>
+      {start}
+      compact />
+</TbSheet>
 {/if}
 {#if waiting.length > 0}
   <section class="waiting" aria-label="Waiting on you">
@@ -476,9 +491,9 @@
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 4px 8px; border-bottom: 1px solid var(--line); }
   td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  .col { background: var(--sidebar); border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; padding: 8px; min-width: 0; }
+  .col { background: var(--sunken); border: 0; box-shadow: var(--well); border-radius: 16px; padding: 10px; min-width: 0; }
   .cards { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
-  .cards li { border: 0; box-shadow: var(--sheen), var(--elev-1); background: var(--surface); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+  .cards li { border: 0; box-shadow: var(--sheen), var(--elev-1); background: var(--raised-2); transition: transform .15s, box-shadow .15s; border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
   .cards select { width: 100%; }
   .col.over { outline: 2px dashed var(--focus-ring); outline-offset: -2px; }
   .cards li[draggable='true'] { cursor: pointer; }

@@ -1,29 +1,23 @@
 <script lang="ts">
-  /* global HTMLDialogElement, sessionStorage */
-  // The whole story of one application in a large two-column dialog: the facts, every link, every
-  // document and all the correspondence on the left, and the chat on the right so the person can work
-  // on it by talking. The actions are the same as on the card (move, fix the title, remove, open the email).
+  /* global sessionStorage */
+  // The whole story of one application in the side sheet: the facts, every link, every
+  // document and all the correspondence. The chat is the panel on the right of the app. The actions are the same as on the card (move, fix the title, remove, open the email).
   import { goto } from '$app/navigation';
   import { SvelteSet } from 'svelte/reactivity';
   import { resolve } from '$app/paths';
   import { commands, type ApplicationDetail_Serialize as ApplicationDetail, type ApplicationLine } from '$lib/bindings';
   import { agoText, applicationName, applicationFocus, cardTitle, fullDateText, hasNoRole, needsConfirm, nextStep, sourceText, starsText, statusLabel, statuses, stepText } from '$lib/applications';
-  import ChatPane from './ChatPane.svelte';
+  import TbSheet from '$lib/turtlebox/TbSheet.svelte';
+  import { chatFocus } from '$lib/chat-ui.svelte';
 
   let { app, today, onclose, onchanged }: { app: ApplicationLine; today: string; onclose: () => void; onchanged: () => void } = $props();
 
-  let dialog: HTMLDialogElement | undefined = $state();
   let detail = $state<ApplicationDetail | null>(null);
   let error = $state('');
   let fixing = $state(false);
   let title = $state('');
-  let showChat = $state(true);
   const openMail = new SvelteSet<number>();
   const now = new Date();
-
-  $effect(() => {
-    if (dialog && !dialog.open) dialog.showModal();
-  });
 
   async function loadDetail(id: number) {
     try {
@@ -54,6 +48,13 @@
   const open = (url: string) => void commands.openPosting(url);
   const gmail = $derived(detail?.emails.findLast((m) => m.open_url) ?? null);
   const focus = $derived(applicationFocus(app, detail?.emails ?? [], detail?.documents ?? []));
+  // While the sheet is open the chat panel is about this application.
+  $effect(() => {
+    chatFocus.text = focus;
+    return () => {
+      chatFocus.text = '';
+    };
+  });
 
   function toggleMail(i: number) {
     if (openMail.has(i)) openMail.delete(i);
@@ -70,20 +71,8 @@
   }
 </script>
 
-<dialog bind:this={dialog} onclose={onclose} onclick={(e) => { if (e.target === dialog) onclose(); }} aria-labelledby="ad-title" class:chat={showChat}>
-  <header>
-    <div>
-      <h2 id="ad-title" class:unknown={hasNoRole(app)}>{cardTitle(app)}</h2>
-      <p class="note">{app.company ?? 'Company not listed'} · <span class="badge">{statusLabel(app.status)}</span></p>
-    </div>
-    <div class="head-actions">
-      <button class="ghost" aria-pressed={showChat} onclick={() => (showChat = !showChat)}>{showChat ? 'Hide chat' : 'Ask CeeVee'}</button>
-      <button class="ghost" onclick={onclose} aria-label="Close">✕</button>
-    </div>
-  </header>
-
-  <div class="body">
-    <div class="details">
+<TbSheet title={cardTitle(app)} sub={`${app.company ?? 'Company not listed'} · ${statusLabel(app.status)}`} icon="kanban" onclose={onclose} testid="application-sheet">
+  <div class="details">
       {#if error}<p role="alert">{error}</p>{/if}
       {#if needsConfirm(app)}
         <p class="found">CeeVee found this in your email and is not sure it is a real job. Read the emails below, then keep it or mark it as not a job.</p>
@@ -161,19 +150,13 @@
 
       {#if fixing}
         <form class="fix" onsubmit={(e) => { e.preventDefault(); const t = title.trim(); if (t) void run(commands.setApplicationTitle(app.id, t)).then(() => (fixing = false)); }}>
-          <input aria-label={`Job title at ${app.company ?? 'the company'}`} placeholder="What was the job title?" bind:value={title} required />
-          <button type="submit">Save</button>
+          <input aria-label={`Job title at ${app.company ?? 'the company'}`} placeholder="What was the job title? Press Enter to keep it" bind:value={title} required />
           <button type="button" class="ghost" onclick={() => (fixing = false)}>Cancel</button>
         </form>
       {/if}
-    </div>
-
-    {#if showChat}
-      <aside class="pane" aria-label="Chat about this application"><ChatPane {focus} compact /></aside>
-    {/if}
   </div>
-
-  <footer>
+  {#snippet footer()}
+    <span class="foot">
     <label class="move">Move to
       <select aria-label={`Status of ${applicationName(app)}`} value={app.status} onchange={(e) => run(commands.setApplicationStatus(app.id, e.currentTarget.value))}>
         {#each statuses as st (st.value)}<option value={st.value}>{st.label}</option>{/each}
@@ -184,25 +167,14 @@
     <button class="ghost" onclick={() => { title = hasNoRole(app) ? '' : app.title; fixing = true; }}>Fix job title</button>
     {#if needsConfirm(app)}<button onclick={() => run(commands.confirmFoundJob(app.id))}>Looks right</button>{/if}
     {#if app.origin === 'email'}<button class="ghost danger" onclick={() => run(commands.dismissFoundJob(app.id), true)}>Not a job</button>{/if}
-  </footer>
-</dialog>
+  </span>
+  {/snippet}
+</TbSheet>
 
 <style>
-  dialog { width: min(760px, calc(100vw - 32px)); height: min(860px, calc(100vh - 32px)); border: 0; box-shadow: var(--sheen), var(--elev-1); background: var(--paper); color: var(--body);
-    padding: 0; border-radius: 18px; box-shadow: var(--shadow-pop); }
-  dialog.chat { width: min(1240px, calc(100vw - 32px)); }
-  dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
-  dialog::backdrop { background: rgb(28 28 28 / 0.45); }
-  header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; padding: 16px 24px 12px; border-bottom: 1px solid var(--line); }
-  .head-actions { display: flex; gap: 8px; align-items: center; }
-  .body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
-  dialog.chat .body { grid-template-columns: minmax(0, 1fr) 380px; }
-  @media (max-width: 900px) { dialog.chat .body { grid-template-columns: minmax(0, 1fr); } .pane { display: none; } }
-  .details { overflow-y: auto; padding: 16px 24px; display: flex; flex-direction: column; gap: 16px; }
-  .pane { border-left: 1px solid var(--line); padding: 12px 16px; overflow-y: auto; min-height: 0; background: var(--sidebar); }
-  h2 { margin: 0; font-size: 17px; color: var(--ink); }
+  .foot { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; width: 100%; }
+  .details { display: flex; flex-direction: column; gap: 16px; }
   h3 { margin: 0 0 6px; font-size: 13px; display: flex; gap: 6px; align-items: baseline; }
-  .unknown { color: var(--muted); font-style: italic; }
   .note { font-size: 12.5px; color: var(--muted); margin: 0; }
   .found { margin: 0; font-size: 13px; color: var(--ink); background: var(--accent-soft); border-radius: 10px; padding: 6px 10px; }
   dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; font-size: 13px; }
@@ -217,9 +189,7 @@
   .link { background: none; border: 0; padding: 0; height: auto; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; text-align: left; overflow-wrap: anywhere; }
   .fix { display: flex; gap: 6px; flex-wrap: wrap; }
   .fix input { flex: 1; min-width: 160px; }
-  footer { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 12px 24px; border-top: 1px solid var(--line); }
-  .spacer { flex: 1; }
-  .move { display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--muted); }
+  .move { margin-right: auto; display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--muted); }
   .danger { color: var(--danger); }
   b { color: var(--ink); font-weight: 500; }
 </style>
