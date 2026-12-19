@@ -399,3 +399,83 @@ async fn a_silent_connection_to_the_sign_in_port_does_not_block_the_real_redirec
         .unwrap();
     assert_eq!(t.access_token, "AT");
 }
+
+#[tokio::test]
+async fn a_job_site_sign_in_registers_the_app_then_signs_in_with_the_connector_named() {
+    let (base, log) = http(vec![
+        ("/register", 201, r#"{"client_id":"reg-client"}"#.into()),
+        (
+            "/token",
+            200,
+            r#"{"access_token":"AT","refresh_token":"RT","expires_in":3600,"scope":"jobs.search"}"#
+                .into(),
+        ),
+    ])
+    .await;
+    let d = crate::mcp_oauth::Discovery {
+        resource: "https://mcp.example.com/mcp".into(),
+        auth_url: format!("{base}/authorize"),
+        token_url: format!("{base}/token"),
+        registration_endpoint: Some(format!("{base}/register")),
+        scopes_supported: vec![],
+    };
+    let cancel = tokio::sync::Notify::new();
+    let c = crate::mcp_oauth::sign_in(
+        &d,
+        None,
+        &["jobs.search"],
+        "Indeed",
+        |url| {
+            let url = url.to_string();
+            tokio::spawn(async move {
+                let q = url.split_once('?').unwrap().1.to_string();
+                assert!(q.contains("client_id=reg-client"), "{q}");
+                assert!(
+                    q.contains("resource=https%3A%2F%2Fmcp.example.com%2Fmcp"),
+                    "{q}"
+                );
+                let redirect = decode(&query_param(&q, "redirect_uri").unwrap());
+                let state = query_param(&q, "state").unwrap();
+                let page = reqwest::get(format!("{redirect}?code=C1&state={state}"))
+                    .await
+                    .unwrap()
+                    .text()
+                    .await
+                    .unwrap();
+                assert!(page.contains("Indeed is connected"), "{page}");
+            });
+        },
+        &cancel,
+        std::time::Duration::from_secs(10),
+    )
+    .await
+    .unwrap();
+    assert_eq!(c.client_id, "reg-client");
+    assert_eq!(c.tokens.refresh_token.as_deref(), Some("RT"));
+    let sent = log.lock().unwrap().join("\n");
+    assert!(
+        sent.contains("redirect_uris") && sent.contains("127.0.0.1"),
+        "{sent}"
+    );
+    assert!(sent.contains("resource=https%3A%2F%2Fmcp.example.com%2Fmcp"));
+    assert!(!sent.contains("client_secret"));
+
+    // A site that neither registers apps nor gave CeeVee an id says so plainly.
+    let mut closed = d.clone();
+    closed.registration_endpoint = None;
+    let e = crate::mcp_oauth::sign_in(
+        &closed,
+        None,
+        &[],
+        "ZipRecruiter",
+        |_| {},
+        &cancel,
+        std::time::Duration::from_secs(1),
+    )
+    .await
+    .unwrap_err();
+    assert!(
+        e.to_string().contains("ZipRecruiter does not let apps"),
+        "{e}"
+    );
+}

@@ -1,8 +1,14 @@
-//! Job sites that publish their own MCP connector: Dice and ZipRecruiter (no sign-in needed).
+//! Job sites that publish their own MCP connector: Dice and ZipRecruiter (no sign-in needed) and
+//! Indeed (sign-in needed).
 //!
 //! These are the sites' official ways in, so CeeVee asks them directly instead of reading their web
 //! pages. For each active job type CeeVee searches by title and place, then keeps only postings
-//! that fit a job type, like every other source. Indeed needs a sign-in and is not here yet.
+//! that fit a job type, like every other source.
+//!
+//! A site that needs a sign-in is searched only once the person has signed in. The app keeps the
+//! tokens in the keychain and gives the current access token to the fetcher
+//! ([`HttpFetcher::with_bearer`](crate::sources::HttpFetcher::with_bearer)); this crate never
+//! stores one.
 //!
 //! The connectors answer one request at a time and need no session, so each search is a single
 //! `tools/call`. The answer is JSON or a server-sent event; [`decode`] reads either.
@@ -23,15 +29,39 @@ const MAX_SEARCHES: usize = 6;
 pub enum Site {
     Dice,
     ZipRecruiter,
+    Indeed,
 }
 
-pub const SITES: [Site; 2] = [Site::Dice, Site::ZipRecruiter];
+pub const SITES: [Site; 3] = [Site::Dice, Site::ZipRecruiter, Site::Indeed];
+
+/// What a connector wants before it will search.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Auth {
+    None,
+    /// The person signs in on the site's own page; CeeVee gets tokens, never the password.
+    SignIn,
+}
 
 impl Site {
     pub fn name(self) -> &'static str {
         match self {
             Self::Dice => "Dice",
             Self::ZipRecruiter => "ZipRecruiter",
+            Self::Indeed => "Indeed",
+        }
+    }
+    pub fn auth(self) -> Auth {
+        match self {
+            Self::Indeed => Auth::SignIn,
+            _ => Auth::None,
+        }
+    }
+    /// The permissions CeeVee asks for when the person signs in. Only search and staying signed in:
+    /// the profile and company scopes are not offered to apps that register themselves.
+    pub fn scopes(self) -> &'static [&'static str] {
+        match self {
+            Self::Indeed => &["job_seeker.jobs.search", "offline_access"],
+            _ => &[],
         }
     }
     /// The value stored in `posting.source`.
@@ -39,12 +69,14 @@ impl Site {
         match self {
             Self::Dice => "dice",
             Self::ZipRecruiter => "ziprecruiter",
+            Self::Indeed => "indeed",
         }
     }
     pub fn endpoint(self) -> &'static str {
         match self {
             Self::Dice => "https://mcp.dice.com/mcp",
             Self::ZipRecruiter => "https://api.ziprecruiter.com/mcp",
+            Self::Indeed => "https://mcp.indeed.com/claude/mcp",
         }
     }
     pub fn parse(s: &str) -> Option<Self> {
@@ -115,6 +147,8 @@ pub fn queries(cats: &[Category]) -> Vec<Query> {
 
 fn tool_call(site: Site, q: &Query) -> Value {
     let args = match site {
+        // Indeed's search fields are read from its own tool list at search time; see `indeed_args`.
+        Site::Indeed => json!({"query": q.role, "location": q.location}),
         Site::Dice => {
             let mut a = json!({"keyword": q.role, "jobs_per_page": 25});
             if let Some(l) = &q.location {
@@ -265,15 +299,121 @@ pub fn parse_zip(v: &Value) -> Vec<NewPosting> {
         .collect()
 }
 
+/// The search arguments for a site whose tool list says what it calls its fields: the field for
+/// the job title or words, and the one for the place.
+pub fn indeed_args(tool: &Value, q: &Query) -> Value {
+    let props = tool
+        .pointer("/inputSchema/properties")
+        .and_then(Value::as_object);
+    let pick = |words: &[&str]| -> Option<String> {
+        props?
+            .keys()
+            .find(|k| words.iter().any(|w| k.to_lowercase().contains(w)))
+            .cloned()
+    };
+    let mut a = serde_json::Map::new();
+    let role_key = pick(&["query", "keyword", "title", "what", "search"]).unwrap_or("query".into());
+    a.insert(role_key, json!(q.role));
+    if let Some(l) = &q.location {
+        let key = pick(&["location", "where", "city"]).unwrap_or("location".into());
+        a.insert(key, json!(l));
+    }
+    Value::Object(a)
+}
+
+/// Postings from an answer whose shape is not known ahead of time: the first list of objects that
+/// have a title, taking the link, company and place from the fields that look like them.
+pub fn parse_generic(site: Site, v: &Value) -> Vec<NewPosting> {
+    fn find_list(v: &Value) -> Option<&Vec<Value>> {
+        match v {
+            Value::Array(a)
+                if a.iter()
+                    .any(|x| x.get("title").or(x.get("jobTitle")).is_some()) =>
+            {
+                Some(a)
+            }
+            Value::Object(o) => o.values().find_map(find_list),
+            Value::Array(a) => a.iter().find_map(find_list),
+            _ => None,
+        }
+    }
+    let first = |r: &Value, words: &[&str]| -> Option<String> {
+        let o = r.as_object()?;
+        o.iter()
+            .find(|(k, x)| {
+                let k = k.to_lowercase();
+                words.iter().any(|w| k.contains(w))
+                    && x.as_str().is_some_and(|s| !s.trim().is_empty())
+            })
+            .and_then(|(_, x)| x.as_str().map(|s| s.trim().to_string()))
+    };
+    let Some(rows) = find_list(v) else {
+        return Vec::new();
+    };
+    rows.iter()
+        .filter_map(|r| {
+            let title = first(r, &["title"])?;
+            let url = without_query(&first(r, &["url", "link"])?);
+            Some(NewPosting {
+                source: site.source().into(),
+                url,
+                company: first(r, &["company", "employer"])
+                    .unwrap_or_else(|| "Unknown company".into()),
+                title,
+                location: first(r, &["location"]),
+                level: None,
+                pay: first(r, &["salary", "pay", "compensation"]),
+                body: first(
+                    r,
+                    &["summary", "description Snippet", "snippet", "description"],
+                ),
+            })
+        })
+        .collect()
+}
+
+async fn rpc(fetcher: &dyn Fetcher, site: Site, body: Value) -> Result<Value> {
+    let token = fetcher.bearer_for(site.endpoint());
+    if site.auth() == Auth::SignIn && token.is_none() {
+        return Err(Error::Other(format!("sign in to {} first", site.name())));
+    }
+    let text = fetcher
+        .post_mcp(site.endpoint().to_string(), body.to_string(), token)
+        .await
+        .map_err(|e| {
+            if e.to_string().contains("answered 401") {
+                Error::Other(format!("sign in to {} again", site.name()))
+            } else {
+                e
+            }
+        })?;
+    decode(&text)
+}
+
 /// Search one site for one query and return what it listed.
 pub async fn search_site(fetcher: &dyn Fetcher, site: Site, q: &Query) -> Result<Vec<NewPosting>> {
-    let body = fetcher
-        .post_mcp(site.endpoint().to_string(), tool_call(site, q).to_string())
+    if site == Site::Indeed {
+        let list = rpc(
+            fetcher,
+            site,
+            json!({"jsonrpc":"2.0","id":1,"method":"tools/list"}),
+        )
         .await?;
-    let inner = tool_json(&decode(&body)?)?;
+        let tool = list
+            .pointer("/result/tools")
+            .and_then(Value::as_array)
+            .and_then(|t| t.iter().find(|x| x["name"] == "search_jobs"))
+            .ok_or_else(|| Error::Other("Indeed has no job search".into()))?;
+        let call = json!({"jsonrpc":"2.0","id":2,"method":"tools/call",
+            "params":{"name":"search_jobs","arguments":indeed_args(tool, q)}});
+        let inner = tool_json(&rpc(fetcher, site, call).await?)?;
+        return Ok(parse_generic(site, &inner));
+    }
+    let answer = rpc(fetcher, site, tool_call(site, q)).await?;
+    let inner = tool_json(&answer)?;
     Ok(match site {
         Site::Dice => parse_dice(&inner),
-        Site::ZipRecruiter => parse_zip(&inner),
+        _ => parse_zip(&inner),
     })
 }
 
@@ -285,6 +425,10 @@ pub async fn run_all(db: &Db, fetcher: &dyn Fetcher, now: &str) -> Result<Search
     let qs = queries(&cats);
     for site in SITES {
         if qs.is_empty() || !is_enabled(db, site).await? {
+            continue;
+        }
+        // A site that needs a sign-in is searched only after the person has signed in.
+        if site.auth() == Auth::SignIn && fetcher.bearer_for(site.endpoint()).is_none() {
             continue;
         }
         let mut ok = false;

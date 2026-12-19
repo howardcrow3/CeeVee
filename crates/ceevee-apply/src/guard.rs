@@ -6,8 +6,6 @@ use url::Url;
 pub enum Refusal {
     LinkedInMessaging,
     LinkedInEasyApply,
-    IndeedApply,
-    ZipRecruiterOneClick,
     AccountCreation,
     Captcha,
     NotWebAddress,
@@ -18,8 +16,6 @@ impl Refusal {
         match self {
             Self::LinkedInMessaging => "CeeVee never automates LinkedIn messaging",
             Self::LinkedInEasyApply => "CeeVee never automates LinkedIn Easy Apply",
-            Self::IndeedApply => "CeeVee never automates Indeed Apply",
-            Self::ZipRecruiterOneClick => "CeeVee never automates ZipRecruiter 1-Click",
             Self::AccountCreation => "creating accounts is left to you",
             Self::Captcha => "CAPTCHA pages are left to you",
             Self::NotWebAddress => "only web addresses (http or https) can be opened",
@@ -51,12 +47,6 @@ pub fn check_navigation(url: &str, page_text: Option<&str>) -> Result<(), Refusa
             {
                 return Err(Refusal::LinkedInEasyApply);
             }
-        }
-        if host_is(&host, "indeed.com") && (path.contains("/apply") || host.starts_with("apply.")) {
-            return Err(Refusal::IndeedApply);
-        }
-        if host_is(&host, "ziprecruiter.com") && path.contains("1-click") {
-            return Err(Refusal::ZipRecruiterOneClick);
         }
         // Whole path segments, so a job called `registered-nurse` is not mistaken for a sign-up.
         let signup = path
@@ -161,13 +151,12 @@ mod tests {
             check_navigation("https://www.linkedin.com/jobs/view/1/apply", None),
             Err(Refusal::LinkedInEasyApply)
         );
-        assert_eq!(
-            check_navigation("https://apply.indeed.com/x", None),
-            Err(Refusal::IndeedApply)
-        );
+        // Howard (2026-12-19): Indeed Apply and ZipRecruiter 1-Click are allowed. Whether CeeVee
+        // submits is the person's approval level, not a hard refusal.
+        assert_eq!(check_navigation("https://apply.indeed.com/x", None), Ok(()));
         assert_eq!(
             check_navigation("https://www.ziprecruiter.com/apply/1-click/9", None),
-            Err(Refusal::ZipRecruiterOneClick)
+            Ok(())
         );
         assert_eq!(
             check_navigation("https://jobs.acme.com/signup", None),

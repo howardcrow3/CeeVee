@@ -796,7 +796,9 @@ pub async fn run_search(
                 .into(),
         );
     }
-    let fetcher = ceevee_search::sources::HttpFetcher::new().map_err(|e| e.to_string())?;
+    let fetcher = crate::jobsite_cmd::fetcher_with_tokens()
+        .await
+        .map_err(|e| e.to_string())?;
     let now = ceevee_search::sources::now_iso();
     let s = ceevee_search::starter::run_all(&db, &fetcher, &now)
         .await

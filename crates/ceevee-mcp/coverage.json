@@ -98,6 +98,9 @@
  "commands::dismiss_job": {
   "tool": "propose_dismiss_jobs"
  },
+ "commands::dismiss_job_type_suggestion": {
+  "tool": "propose_dismiss_job_type"
+ },
  "commands::draft_for_job": {
   "exempt": "The outside AI app can write this itself from the read tools; CeeVee's own drafting adds nothing for it."
  },
@@ -278,9 +281,6 @@
  "commands::snooze_person": {
   "exempt": "TODO tool: propose_network_change (a contact or meeting change as a proposal)."
  },
- "commands::dismiss_job_type_suggestion": {
-  "tool": "propose_dismiss_job_type"
- },
  "commands::suggest_job_types": {
   "tool": "suggest_job_types"
  },
@@ -334,6 +334,21 @@
  },
  "form_chat::form_chat": {
   "exempt": "CeeVee own chat; outside apps use the tools directly."
+ },
+ "jobsite_cmd::cancel_job_site_sign_in": {
+  "exempt": "Part of the job site sign-in; screen-only."
+ },
+ "jobsite_cmd::connect_job_site": {
+  "exempt": "Signing in to a job site is the person's own step in their browser; never exposed."
+ },
+ "jobsite_cmd::disconnect_job_site": {
+  "exempt": "Removes a stored job site sign-in; account access is never exposed."
+ },
+ "jobsite_cmd::list_job_sites": {
+  "tool": "list_job_site_connectors"
+ },
+ "jobsite_cmd::set_job_site_on": {
+  "exempt": "Turns a job site on or off in the app; settings changes are never exposed."
  },
  "license_cmd::activate_license": {
   "exempt": "License and trial are never available to outside apps (policy: settings.license)."
