@@ -4,7 +4,7 @@ import { openApp } from './usability';
 /**
  * Every page header (the row holding the page title and its buttons) must line up:
  * all of its controls share one top edge and one height, on every page, in both themes.
- * A segmented control counts as one control. The Ask CeeVee / Hide chat button is part of the row.
+ * A segmented control counts as one control. The Ask CeeVee / Hide chat button lives in the top bar above the row.
  */
 const routes = ['/', '/profile', '/job-types', '/companies', '/jobs', '/applications', '/inbox', '/network', '/documents'];
 
