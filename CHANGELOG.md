@@ -4,6 +4,8 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- Jobs list: the columns stay the same width while you scroll, instead of switching format.
+
 ## 0.2.11
 
 - Changing a document or a reply draft is now done in the chat on the right too, so every page has one chat, beside it. Open a document or a message and tell the chat what to change.

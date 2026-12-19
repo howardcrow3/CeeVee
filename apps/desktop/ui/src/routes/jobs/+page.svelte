@@ -428,11 +428,11 @@
   }
   const jobColumns: Column<JobLine>[] = [
     { id: 'title', label: 'Role', cell: roleCell },
-    { id: 'company', label: 'Company', cell: companyCell },
-    { id: 'location', label: 'Place', value: (j) => placeText(j), cell: placeCellS },
-    { id: 'state', label: 'Status', value: (j) => statusLabel(statusOf(j.state, seen.has(j.id))), cell: statusCell },
-    { id: 'fit', label: 'Fit', value: (j) => j.score ?? null, kind: 'number', cell: fitCellS },
-    { id: 'source', label: 'Source', value: (j) => sourceText(j.source), cell: sourceCell }
+    { id: 'company', label: 'Company', width: '18%', cell: companyCell },
+    { id: 'location', label: 'Place', width: '18%', value: (j) => placeText(j), cell: placeCellS },
+    { id: 'state', label: 'Status', width: '96px', value: (j) => statusLabel(statusOf(j.state, seen.has(j.id))), cell: statusCell },
+    { id: 'fit', label: 'Fit', width: '84px', value: (j) => j.score ?? null, kind: 'number', cell: fitCellS },
+    { id: 'source', label: 'Source', width: '170px', value: (j) => sourceText(j.source), cell: sourceCell }
   ];
 </script>
 <svelte:window onclick={closeMenus} onkeydown={menuKey} />
@@ -547,6 +547,7 @@
 {#if error}
   <p role="alert">{error}</p>
 {:else}
+  <div class="jobs-list">
   <TbList
     rows={ordered}
     columns={jobColumns}
@@ -617,6 +618,7 @@
       {/each}
     {/snippet}
   </TbList>
+  </div>
 {/if}
 </ChatLayout>
 
@@ -636,7 +638,10 @@
   .split { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
   .split.with-detail { grid-template-columns: minmax(0, 1fr) 300px; }
   .plate { border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--surface); overflow-x: auto; }
-  .t { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Fixed layout: with auto layout the widths follow whichever rows are scrolled into view, so the columns jump. */
+  .jobs-list :global(.tb-list-table) { table-layout: fixed; min-width: 900px; }
+  .jobs-list :global(.tb-list-table td) { overflow: hidden; text-overflow: ellipsis; }
+  .t { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .jr { cursor: pointer; }
   .jr:hover { background: var(--hover); }
   .jr.sel { background: var(--selected); }
