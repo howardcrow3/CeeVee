@@ -94,6 +94,12 @@ pub fn list() -> Vec<Value> {
             "annotations": { "readOnlyHint": true }
         }),
         json!({
+            "name": "list_job_site_connectors",
+            "description": "Job sites CeeVee searches through their own official connectors (Dice, ZipRecruiter) and whether each is on. Jobs from them still appear only when they fit a job type. Changes nothing.",
+            "inputSchema": none,
+            "annotations": { "readOnlyHint": true }
+        }),
+        json!({
             "name": "propose_add_job",
             "description": "Ask CeeVee to add a job from a link to its posting. Nothing is added yet: the user approves it in CeeVee, which then reads the posting.",
             "inputSchema": { "type": "object", "properties": {
@@ -338,6 +344,16 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
             )
         }
         "list_job_types" => to_json(&ceevee_search::categories::list(db).await.map_err(e)?),
+        "list_job_site_connectors" => {
+            let mut out = Vec::new();
+            for site in ceevee_search::connectors::SITES {
+                let on = ceevee_search::connectors::is_enabled(db, site)
+                    .await
+                    .map_err(e)?;
+                out.push(json!({ "site": site.name(), "source": site.source(), "on": on }));
+            }
+            to_json(&out)
+        }
         "suggest_job_types" => to_json(
             &ceevee_search::relevance::suggest_job_types(db)
                 .await
