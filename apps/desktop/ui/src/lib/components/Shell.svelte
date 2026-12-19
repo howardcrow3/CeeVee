@@ -73,6 +73,8 @@
   .side a.cur { background: var(--raised-2); box-shadow: var(--sheen), var(--elev-1); color: var(--ink); font-weight: 600; }
   .shell.chat { grid-template-columns: 220px minmax(0, 1fr) 340px; }
   .chatcol { margin: 12px 12px 12px 0; border-radius: 18px; background: var(--raised); box-shadow: var(--sheen), var(--elev-1); padding: 14px; height: calc(100vh - 24px); overflow-y: auto; min-width: 0; }
+  /* A side sheet sits beside the chat panel, not over it. */
+  .shell.chat :global(.tb-sheet) { right: 364px; width: min(420px, calc(100vw - 600px)); }
   .chatbtn { width: 100%; justify-content: flex-start; gap: 10px; margin-bottom: 6px; }
   .content { padding: 24px 32px; display: flex; flex-direction: column; gap: 20px; min-width: 0; min-height: 0; overflow-y: auto; }
 </style>

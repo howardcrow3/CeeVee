@@ -4,6 +4,10 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+## 0.2.10
+
+- The chat on the right now fills in whatever form is on the page: your profile, a new job, an application, a job type or a company to watch. Open a form and just tell the chat; say Ask something else to talk about anything else. Side panels now sit beside the chat instead of on top of it, and the extra chat boxes inside pages are gone.
+
 ## 0.2.9
 
 - Every list now has one Import button with a menu, instead of a row of import buttons: Jobs, Applications, Network and Documents.

@@ -5,7 +5,7 @@
   import { blankEntry, blankProfile, chatEntryValues, entryForm, entryFrom, joinNames, profileFrom, profileGaps, profileOpening, profileValues, sectionInfo, splitNames, usedBy, type EntryKind, type SectionId } from '$lib/profile';
   import type { FormUpdate } from '$lib/formchat';
   import { handoff, takeHandoff } from '$lib/formchat-handoff.svelte';
-  import FormChat from '$lib/components/FormChat.svelte';
+  import FormChatBinding from '$lib/components/FormChatBinding.svelte';
   import ResumeImport from '$lib/components/ResumeImport.svelte';
   import MonthPicker from '$lib/components/MonthPicker.svelte';
   import SaveStatus from '$lib/components/SaveStatus.svelte';
@@ -168,7 +168,7 @@
             <button class="ghost" onclick={() => (draft = null)}>Cancel</button>
           </div>
         </div>
-        <FormChat
+        <FormChatBinding
           form={entryForm[kind]}
           values={() => chatEntryValues(kind, draft!.entry)}
           onfill={(u) => draft && (draft.entry = entryFrom(u.values, draft.entry))}
@@ -265,8 +265,7 @@
     </section>
     <p class="note">Job preferences, such as roles, places and pay, live on <a href={resolve('/job-types')}>Job types</a>, one set for each kind of job you want.</p>
   </div>
-  <div class="chat">
-    <FormChat
+  <FormChatBinding
       form="profile"
       values={() => profileValues({ ...p, skills: splitNames(skillsText), links: splitNames(linksText.replace(/\n/g, ',')) })}
       onfill={fromChat}
@@ -275,17 +274,15 @@
       chips={['My phone is 614-555-0100', 'I know SQL and Python', 'I am a senior data analyst in Dayton']}
       placeholder="Type your answer, or tell me what to change"
       {start} />
-  </div>
 </div>
 
 <style>
   .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .lede { max-width: 64ch; margin: 4px 0 12px; }
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .pair { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; max-width: 860px; }
   @media (max-width: 900px) { .pair { grid-template-columns: minmax(0, 1fr); } }
   .pair .pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .chat { position: sticky; top: 8px; }
   .form { display: flex; flex-direction: column; gap: 12px; }
   .form section { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--surface); }
   .sec h2 { margin: 0; font-size: 14px; font-weight: 600; }

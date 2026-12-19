@@ -35,3 +35,8 @@ export function openChatOnce() {
 
 /** What the page on screen is about, so the chat panel can say so. Pages set it; leaving a page clears it. */
 export const chatFocus = $state({ text: '' });
+
+/** Open the panel for now, such as when a form that is filled in by chatting appears. Not remembered. */
+export function showChatPane() {
+  chatPane.open = true;
+}

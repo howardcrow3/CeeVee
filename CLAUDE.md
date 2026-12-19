@@ -28,6 +28,8 @@ a menu that will not close. When you add or change a screen, dialog, wizard step
 
 Design 2.0 (turtlebox-ui `docs/DATA-ENTRY.md`): no Save buttons (forms keep what you type, using `$lib/autosave.svelte`), new things start from a blank row or a side sheet (`TbSheet`), and modals are only for terms, consent and Settings. Unit tests fail if you add one.
 
+Chat fills forms through the shared right-hand panel: a page with a form renders `<FormChatBinding form="..." values onfill />` (needs a `FormSpec` in `src-tauri/src/form_chat.rs` and a label in `lib/chat-forms.svelte.ts`). Do not add a chat pane inside a page.
+
 ## Keep Howard's Claude board current
 
 Howard tracks every Claude session on a kanban board: the claude.ai artifact "Claude board"

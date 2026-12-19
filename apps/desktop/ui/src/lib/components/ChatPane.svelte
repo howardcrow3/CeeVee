@@ -10,6 +10,8 @@
   import { modelDownload as md } from '$lib/downloads.svelte';
   import { ai, loadAi, loadLastAnswer } from '$lib/ai-ui.svelte';
   import { answerNote, engineLabel, usesCloud } from '$lib/ai';
+  import { chatForms, formLabels, activeChatForm } from '$lib/chat-forms.svelte';
+  import { askForm, recent, type FormTurn } from '$lib/formchat';
 
   let { focus = '', compact = false }: { focus?: string; compact?: boolean } = $props();
   let context = $state<ChatContext>({ jobs: [], applications: [], jobTypes: [], waiting: 0 });
@@ -21,8 +23,61 @@
   /** The answer so far while it is being written. */
   let streaming = $state('');
   let list: HTMLDivElement | undefined = $state();
+
+  // When a page has a form on screen, the panel fills it in. "Ask something else" goes back to the general chat.
+  const form = $derived(activeChatForm());
+  let elsewhere = $state(false);
+  let lastFormId = 0;
+  $effect(() => {
+    // A different form on screen means the person is filling that one in.
+    const id = form?.id ?? 0;
+    if (id !== lastFormId) {
+      lastFormId = id;
+      elsewhere = false;
+    }
+  });
+  const inForm = $derived(!!form && !elsewhere);
+  const formTurns = $derived(form ? (chatForms.turns[form.form] ?? [{ from_person: false, text: form.opening ? form.opening() : form.intro }]) : []);
+  type FormShown = FormTurn & { needsModel?: boolean };
+
+  async function sendForm(text: string) {
+    const f = activeChatForm();
+    const message = text.trim();
+    if (!f || message === '' || thinking) return;
+    const shown = (): FormShown[] => (chatForms.turns[f.form] ?? [{ from_person: false, text: f.opening ? f.opening() : f.intro }]) as FormShown[];
+    const history = recent(shown().filter((t) => !t.needsModel).map(({ from_person, text: t }) => ({ from_person, text: t })));
+    chatForms.turns[f.form] = [...shown(), { from_person: true, text: message }];
+    draft = '';
+    thinking = true;
+    await tick();
+    list?.scrollTo({ top: list.scrollHeight });
+    const r = await askForm(f.form, f.values(), history, message);
+    if ('error' in r) {
+      const e = friendlyError(r.error);
+      chatForms.turns[f.form] = [...shown(), { from_person: false, text: e.text, needsModel: e.needsModel }];
+    } else {
+      const said = [r.reply, ...r.notes].filter(Boolean).join(' ') || 'Done.';
+      f.onfill(r);
+      await tick();
+      const next = f.followUp?.(r);
+      chatForms.turns[f.form] = [...shown(), { from_person: false, text: next ? `${said} ${next}` : said }];
+    }
+    thinking = false;
+    await tick();
+    list?.scrollTo({ top: list.scrollHeight });
+  }
+
+  // A message said before the form was on screen (or handed over from the page) goes in as soon as it is.
+  $effect(() => {
+    const p = chatForms.pending;
+    if (p && form && p.id === form.id && restored && !thinking) {
+      chatForms.pending = null;
+      elsewhere = false;
+      void sendForm(p.text);
+    }
+  });
   /** On the empty home page the box sits at the top; once the talk starts it moves to the bottom. */
-  let atTop = $derived(!compact && turns.length === 0 && !thinking);
+  let atTop = $derived(!compact && turns.length === 0 && !thinking && !(activeChatForm() && !elsewhere));
 
   /** The saved conversation this chat continues. */
   let conversation = $state(1);
@@ -78,6 +133,7 @@
   async function send(text: string) {
     const message = text.trim();
     if (message === '' || thinking || !restored) return;
+    if (inForm) return sendForm(message);
     // Error notices are not part of the talk, so the model never sees them.
     const history = turns.filter((t) => !t.needsModel).map(({ role, text: t }) => ({ role, text: t }));
     push({ role: 'user', text: message });
@@ -180,7 +236,7 @@
 
 {#snippet composerBox()}
 <div class="composer">
-  <textarea aria-label="Message CeeVee" rows="2" placeholder={focus ? 'Ask about this' : 'Ask about your jobs and applications'} bind:value={draft} onkeydown={onKey}></textarea>
+  <textarea aria-label="Message CeeVee" rows="2" placeholder={inForm && form ? form.placeholder : focus ? 'Ask about this' : 'Ask about your jobs and applications'} bind:value={draft} onkeydown={onKey}></textarea>
   <div class="bar">
     <span class="note">{contextChip(context)}. Conversations are saved on this computer.</span>
     {#if turns.length > 0}<button type="button" class="engine" title="Start a new conversation. This one stays saved." onclick={newChat} disabled={thinking}>New chat</button>{/if}
@@ -196,8 +252,35 @@
 <div class="chat" class:compact class:top={atTop}>
   {#if !compact}<span class="label">Chat</span>{/if}
   {#if atTop}{@render composerBox()}{/if}
+  {#if form}
+    <p class="filling" role="status">
+      {#if inForm}Filling in {formLabels[form.form] ?? 'this form'}. Say what it should hold or what to change. <button type="button" class="link" onclick={() => (elsewhere = true)}>Ask something else</button>
+      {:else}<button type="button" class="link" onclick={() => (elsewhere = false)}>Fill in {formLabels[form.form] ?? 'this form'} instead</button>{/if}
+    </p>
+  {/if}
   <div class="scroll" bind:this={list}>
-    {#if turns.length === 0}
+    {#if inForm && form}
+      <ol class="turns" aria-live="polite">
+        {#each formTurns as t, i (i)}
+          <li class={t.from_person ? 'user' : 'assistant'}>
+            <span class="who">{t.from_person ? 'You' : 'CeeVee'}</span>
+            <p>{t.text}</p>
+            {#if (t as { needsModel?: boolean }).needsModel}<button class="link" onclick={() => openSettings('ai')}>Download it in Settings</button>{/if}
+          </li>
+        {/each}
+        {#if thinking}
+          <li class="assistant" aria-busy="true">
+            <span class="who">CeeVee</span>
+            <p class="note"><span class="tb-dots" aria-hidden="true"><i></i><i></i><i></i></span> <span class="sr-only">Thinking</span></p>
+          </li>
+        {/if}
+      </ol>
+      {#if form.chips.length && !thinking}
+        <div class="chips formchips">
+          {#each form.chips as c (c)}<button type="button" class="chip" onclick={() => sendForm(c)}>{c}</button>{/each}
+        </div>
+      {/if}
+    {:else if turns.length === 0}
       <div class="hello">
         <h1>What would you like to do?</h1>
         {#if context.waiting > 0}
@@ -266,4 +349,6 @@
   .engine .dot { margin-right: 6px; }
   .engine:hover:not(:disabled) { background: var(--hover); border-color: var(--line); color: var(--ink); }
   .source { font-size: 11.5px; padding: 0 4px; }
+  .filling { margin: 0; font-size: 12px; color: var(--muted); }
+  .formchips { margin-top: 8px; }
 </style>
