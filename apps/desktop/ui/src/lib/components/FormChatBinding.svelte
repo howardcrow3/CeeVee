@@ -16,6 +16,7 @@
     remember = true,
     opening,
     followUp,
+    handle,
     chips = []
   }: {
     form: string;
@@ -30,12 +31,13 @@
     compact?: boolean;
     opening?: () => string;
     followUp?: (update: FormUpdate) => string | null;
+    handle?: (text: string) => Promise<string>;
     chips?: string[];
   } = $props();
 
   let id = 0;
   onMount(() => {
-    const r = registerChatForm({ form, values, onfill, intro, placeholder, opening, followUp, chips, remember });
+    const r = registerChatForm({ form, values, onfill, intro, placeholder, opening, followUp, chips, remember, handle });
     id = r.id;
     // A form that appears on its own, such as an add sheet, brings the chat with it.
     if (!remember) showChatPane();

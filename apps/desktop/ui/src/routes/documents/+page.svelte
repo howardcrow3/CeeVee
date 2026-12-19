@@ -7,6 +7,7 @@
   import ResumeReview from '$lib/components/ResumeReview.svelte';
   import ResumeForm from '$lib/components/ResumeForm.svelte';
   import { resolve } from '$app/paths';
+  import FormChatBinding from '$lib/components/FormChatBinding.svelte';
   import ImportMenu from '$lib/components/ImportMenu.svelte';
   import ResumeImport from '$lib/components/ResumeImport.svelte';
   import SaveStatus from '$lib/components/SaveStatus.svelte';
@@ -39,8 +40,6 @@
   let loaded = $state(false);
   let asText = $state(false);
   let a4 = $state(false);
-  let ask = $state('');
-  let asking = $state(false);
   let held = $state<{ proposed: string; flagged: string[] } | null>(null);
 
   async function loadList() {
@@ -175,21 +174,21 @@
     await run('save');
   }
 
-  async function chat() {
-    if (!open || !ask.trim()) return;
+  /** Said in the chat panel: change the open document. Returns what to tell the person. */
+  async function chat(text: string): Promise<string> {
+    if (!open || !text.trim()) return 'Open a document first.';
     error = '';
     message = '';
-    asking = true;
-    try {
-      const r = await commands.chatEditDocument(open.id, ask.trim(), false);
-      if (r.status === 'ok') {
-        show(r.data.doc);
-        message = describeEdit(r.data);
-        held = r.data.applied ? null : { proposed: r.data.proposed, flagged: r.data.flagged };
-        if (r.data.applied) ask = '';
-      } else error = r.error;
-    } finally {
-      asking = false;
+    {
+      const r = await commands.chatEditDocument(open.id, text.trim(), false);
+      if (r.status !== 'ok') {
+        error = r.error;
+        return r.error;
+      }
+      show(r.data.doc);
+      message = describeEdit(r.data);
+      held = r.data.applied ? null : { proposed: r.data.proposed, flagged: r.data.flagged };
+      return held ? `${message} I left it as it was; the new text is below if you want to keep it anyway.` : message;
     }
   }
 
@@ -311,13 +310,18 @@
       </div>
       {#if message}<p role="status">{message}</p>{/if}
       {#if savedPath}<button class="ghost" onclick={() => commands.showInFolder(savedPath)}>Show in folder</button>{/if}
+      <FormChatBinding
+        form="document"
+        values={() => ({})}
+        onfill={() => {}}
+        handle={chat}
+        intro="Tell me what to change in this document, such as: make the opening shorter and warmer. I rewrite it and keep every earlier version."
+        placeholder="What should change?"
+        chips={['Make it shorter', 'Make the opening warmer']}
+        remember={false} />
       <div class="chat">
-        <span class="label">Ask for a change</span>
-        <textarea aria-label="What should change" rows="3" placeholder="For example: make the opening shorter and warmer" bind:value={ask}></textarea>
-        <div class="row">
-          <button disabled={asking || !ask.trim()} title={!ask.trim() ? 'Describe the change first' : ''} aria-busy={asking} onclick={() => chat()}>{asking ? 'Working…' : 'Make the change'}</button>
-          {#if held}<button class="ghost" onclick={keepHeld}>Keep it anyway</button>{/if}
-        </div>
+        {#if held}<p class="note">CeeVee left the text as it was. The new text is below.</p>
+        <div class="row"><button class="ghost" onclick={keepHeld}>Keep it anyway</button></div>{/if}
         {#if held}<pre class="held">{held.proposed}</pre>{/if}
       </div>
     </section>

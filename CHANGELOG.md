@@ -4,6 +4,10 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+## 0.2.11
+
+- Changing a document or a reply draft is now done in the chat on the right too, so every page has one chat, beside it. Open a document or a message and tell the chat what to change.
+
 ## 0.2.10
 
 - The chat on the right now fills in whatever form is on the page: your profile, a new job, an application, a job type or a company to watch. Open a form and just tell the chat; say Ask something else to talk about anything else. Side panels now sit beside the chat instead of on top of it, and the extra chat boxes inside pages are gone.

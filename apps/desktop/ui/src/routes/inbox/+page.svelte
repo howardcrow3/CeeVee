@@ -1,6 +1,7 @@
 <script lang="ts">
   import { openSettings } from '$lib/settings-ui.svelte';
   import { onMount, untrack } from 'svelte';
+  import FormChatBinding from '$lib/components/FormChatBinding.svelte';
   import SaveStatus from '$lib/components/SaveStatus.svelte';
   import { Autosave } from '$lib/autosave.svelte';
   import {
@@ -29,7 +30,6 @@
   let open = $state<MessageView | null>(null);
   let draft = $state('');
   let draftSent = '';
-  let change = $state('');
   let loaded = $state(false);
   let busy = $state(false);
   let message = $state('');
@@ -67,7 +67,6 @@
     }
     open = r.data;
     draft = draftSent = r.data.draft ?? '';
-    change = '';
     lines = lines.map((l) => (l.id === id ? { ...l, unread: false } : l));
   }
 
@@ -133,22 +132,23 @@
     if (open?.draft_id && d !== draftSent) untrack(() => draftSave.touch());
   });
 
-  async function chatChange() {
-    if (!open?.draft_id || change.trim() === '') return;
+  /** Said in the chat panel: change the reply draft. Returns what to tell the person. */
+  async function chatChange(text: string): Promise<string> {
+    if (!open?.draft_id || text.trim() === '') return 'Write a reply first.';
     busy = true;
     error = message = '';
-    const r = await commands.chatEditDocument(open.draft_id, change, false);
+    const r = await commands.chatEditDocument(open.draft_id, text, false);
     busy = false;
     if (r.status !== 'ok') {
       error = r.error;
-      return;
+      return r.error;
     }
     if (r.data.applied) {
       draft = draftSent = r.data.doc.content;
-      change = '';
-    } else {
-      message = `Not changed. The new text mentions things you have not said: ${r.data.flagged.join(', ')}.`;
+      return 'Changed. Read the draft and copy it when it is right.';
     }
+    message = `Not changed. The new text mentions things you have not said: ${r.data.flagged.join(', ')}.`;
+    return message;
   }
 
   async function copy() {
@@ -258,10 +258,15 @@
               <button class="ghost" onclick={copy}>Copy reply</button>
               <button class="ghost" onclick={() => write(true)} disabled={busy}>Write a new draft</button>
             </div>
-            <div class="row2">
-              <input aria-label="Change the draft" placeholder="Ask for a change, for example make it shorter" bind:value={change} />
-              <button class="ghost" onclick={chatChange} disabled={busy || change.trim() === ''} title={change.trim() === '' ? 'Say what to change first' : ''}>Change</button>
-            </div>
+            <FormChatBinding
+              form="reply_draft"
+              values={() => ({})}
+              onfill={() => {}}
+              handle={chatChange}
+              intro="Tell me what to change in your reply, such as: make it shorter. CeeVee never sends mail for you."
+              placeholder="What should change in the reply?"
+              chips={['Make it shorter', 'Make it warmer']}
+              remember={false} />
             <p class="note">CeeVee never sends mail for you. Copy the reply into your mail app when it is right.</p>
           {:else}
             <div class="row2"><button onclick={() => write(false)} disabled={busy} aria-busy={busy}>{busy ? 'Writing…' : 'Write a reply'}</button></div>
@@ -302,7 +307,6 @@
   select, textarea { font: inherit; background: var(--paper); color: var(--ink); border: 0; box-shadow: var(--sheen), var(--elev-1); padding: 12px 16px; max-width: 100%; }
   textarea { width: 100%; box-sizing: border-box; }
   .row2 { display: flex; gap: 8px; flex-wrap: wrap; }
-  .row2 input { flex: 1; min-width: 160px; }
   h3 { margin: 0; }
   b { color: var(--ink); font-weight: 500; }
   @media (max-width: 900px) { .split { grid-template-columns: 1fr; } }

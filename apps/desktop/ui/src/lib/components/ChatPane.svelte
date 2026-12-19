@@ -51,6 +51,14 @@
     thinking = true;
     await tick();
     list?.scrollTo({ top: list.scrollHeight });
+    if (f.handle) {
+      const said = await f.handle(message).catch((e) => String(e));
+      chatForms.turns[f.form] = [...shown(), { from_person: false, text: said }];
+      thinking = false;
+      await tick();
+      list?.scrollTo({ top: list.scrollHeight });
+      return;
+    }
     const r = await askForm(f.form, f.values(), history, message);
     if ('error' in r) {
       const e = friendlyError(r.error);
