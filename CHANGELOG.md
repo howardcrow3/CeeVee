@@ -4,6 +4,9 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+## 0.2.12
+
+- The chat button now sits at the top right, beside the chat panel it opens and closes.
 - Jobs list: the columns stay the same width while you scroll, instead of switching format.
 
 ## 0.2.11
