@@ -93,6 +93,8 @@ export function fixtures(persona: Persona): { fixtures: Fixtures; storage: Recor
       { source: 'indeed', name: 'Indeed', on: true, needs_sign_in: true, signed_in: false }
     ],
     set_job_site_on: null,
+    get_auto_apply: false,
+    set_auto_apply: null,
     connect_job_site: { source: 'indeed', name: 'Indeed', on: true, needs_sign_in: true, signed_in: true },
     cancel_job_site_sign_in: null,
     disconnect_job_site: { source: 'indeed', name: 'Indeed', on: true, needs_sign_in: true, signed_in: false },

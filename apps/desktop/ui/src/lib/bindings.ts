@@ -150,6 +150,14 @@ export const commands = {
 	cancelJobSiteSignIn: () => __TAURI_INVOKE<void>("cancel_job_site_sign_in"),
 	/**  Forget the sign-in for a job site. CeeVee stops searching it until you sign in again. */
 	disconnectJobSite: (source: string) => typedError<JobSiteLine, string>(__TAURI_INVOKE("disconnect_job_site", { source })),
+	/**  Whether CeeVee fills in and submits applications without asking each time. Off by default. */
+	getAutoApply: () => typedError<boolean, string>(__TAURI_INVOKE("get_auto_apply")),
+	/**
+	 *  Turn automatic applying on or off. Even when on, CeeVee stops and hands the window back when a
+	 *  required answer is missing, a sign-in page or CAPTCHA is in the way, or an answer such as pay
+	 *  or work authorization deserves a look.
+	 */
+	setAutoApply: (on: boolean) => typedError<null, string>(__TAURI_INVOKE("set_auto_apply", { on })),
 	/**  Read every watched board once and store what is new. */
 	runSearch: () => typedError<SearchResult, string>(__TAURI_INVOKE("run_search")),
 	/**

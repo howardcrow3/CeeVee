@@ -11,6 +11,7 @@
   import ExtensionPanel from './ExtensionPanel.svelte';
   import McpPanel from './McpPanel.svelte';
   import AboutPanel from './AboutPanel.svelte';
+  import UpdatesPanel from './UpdatesPanel.svelte';
   import BackupsPanel from './BackupsPanel.svelte';
 
   let dialog: HTMLDivElement | undefined = $state();
@@ -48,6 +49,7 @@
       <div class="body">
         {#if settingsUi.tab === 'general'}
           <LicensePanel />
+          <UpdatesPanel />
           <section>
             <h2>Setup</h2>
             <p>Go through the setup steps again: license terms, AI, Gmail, job type, resume and the browser extension. Finished steps show as done and can be redone.</p>

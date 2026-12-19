@@ -43,6 +43,11 @@ pub trait BrowserDriver {
     async fn fields(&mut self) -> Result<Vec<FormField>>;
     async fn fill(&mut self, field_id: &str, value: &str) -> Result<()>;
     async fn upload(&mut self, field_id: &str, path: &str) -> Result<()>;
+    /// Press the final submit button, if the page has one, and wait for the page to settle. `false`
+    /// when there is none. Drivers that cannot submit leave this as it is.
+    async fn click_submit(&mut self) -> Result<bool> {
+        Err(Error::Invalid("this browser cannot submit".into()))
+    }
 }
 
 /// Everything the engine may put into a form. Sensitive questions are answered only from `saved`.

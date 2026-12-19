@@ -232,3 +232,26 @@ pub async fn disconnect_job_site(
     Keychain.delete(&key(site));
     line(&db, site).await
 }
+
+/// Whether CeeVee fills in and submits applications without asking each time. Off by default.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_auto_apply(db: tauri::State<'_, Db>) -> Result<bool, String> {
+    Ok(crate::apply_tool::auto_apply(&db).await)
+}
+
+/// Turn automatic applying on or off. Even when on, CeeVee stops and hands the window back when a
+/// required answer is missing, a sign-in page or CAPTCHA is in the way, or an answer such as pay
+/// or work authorization deserves a look.
+#[tauri::command]
+#[specta::specta]
+pub async fn set_auto_apply(
+    lic: tauri::State<'_, Arc<Service>>,
+    db: tauri::State<'_, Db>,
+    on: bool,
+) -> Result<(), String> {
+    require_write(&lic).await?;
+    crate::apply_tool::set_auto_apply(&db, on)
+        .await
+        .map_err(|e| e.to_string())
+}
