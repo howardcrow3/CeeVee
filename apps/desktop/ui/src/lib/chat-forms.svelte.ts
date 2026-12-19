@@ -12,6 +12,8 @@ export type ChatForm = {
   followUp?: (update: FormUpdate) => string | null;
   chips: string[];
   remember: boolean;
+  /** Some "forms" are a document being rewritten: this runs the message and returns what CeeVee says. */
+  handle?: (text: string) => Promise<string>;
 };
 
 /** What each form is called in the panel's "Filling in" line. */
@@ -22,7 +24,9 @@ export const formLabels: Record<string, string> = {
   add_job: 'a job',
   application: 'an application',
   job_type: 'a job type',
-  company: 'a company to watch'
+  company: 'a company to watch',
+  document: 'this document',
+  reply_draft: 'your reply draft'
 };
 
 export const chatForms = $state<{ list: ChatForm[]; turns: Record<string, FormTurn[]>; pending: { id: number; text: string } | null }>({ list: [], turns: {}, pending: null });

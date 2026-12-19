@@ -116,3 +116,16 @@ test('chat panel fills the company row', async ({ page }) => {
   await panel.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByLabel('Company name or careers link')).toHaveValue('Stripe');
 });
+
+test('chat panel rewrites the open document, with no ask-for-a-change box on the page', async ({ page }) => {
+  const doc = { id: 1, kind: 'cover_letter', title: 'Letter', content: 'Dear team,', versions: 1 };
+  await openApp(page, '/documents', 'signedIn', { get_document: doc, chat_edit_document: { doc: { ...doc, content: 'Hi team,', versions: 2 }, applied: true, proposed: 'Hi team,', flagged: [] } }, { 'ceevee.chatPane': 'open' });
+  await page.getByRole('button', { name: 'Base resume' }).click();
+  const panel = page.getByRole('complementary', { name: 'Chat' });
+  await expect(panel.getByText('Filling in this document')).toBeVisible();
+  await expect(page.getByLabel('What should change')).toHaveCount(0);
+  await panel.getByRole('textbox', { name: 'Message CeeVee' }).fill('Make it warmer');
+  await panel.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(panel.getByText(/Done\. It is saved as a new version/)).toBeVisible();
+  expect((await calls(page)).some((c) => c.cmd === 'chat_edit_document')).toBe(true);
+});
