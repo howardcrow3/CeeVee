@@ -132,7 +132,7 @@
         <li><label><input type="checkbox" bind:checked={ticked[i]} /> {c.text}</label></li>
       {/each}
     </ul>
-    <div class="row"><button onclick={save}>Save the ticked changes</button></div>
+    <div class="row"><button onclick={save}>Apply the ticked changes</button></div>
   {/if}
   {#if message}<p role="status">{message}</p>{/if}
   {#if error}<p role="alert" class="err">{error} {#if text.trim()}<button class="ghost" onclick={read} disabled={reading}>Try again</button>{/if}</p>{/if}

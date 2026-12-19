@@ -123,7 +123,7 @@
         {#if notesFor === m.id}
           <form onsubmit={(e) => { e.preventDefault(); finish(m.id); }}>
             <label>What came of it? <input bind:value={notes} placeholder="Optional" /></label>
-            <button type="submit">Save</button>
+            <button type="submit">Mark done</button>
           </form>
         {/if}
       </li>

@@ -142,6 +142,6 @@ export function profileGaps(p: ProfileView): string | null {
 /** The first thing the chat says on the Profile page. */
 export function profileOpening(p: ProfileView): string {
   const next = profileGaps(p);
-  if (next === null) return 'Your profile looks complete. Tell me anything you want to add or change, and I will update the form. Nothing is saved until you choose Save profile.';
-  return `I will help you fill in your profile by chatting. I fill in the form as we go, and nothing is saved until you choose Save profile. ${next}`;
+  if (next === null) return 'Your profile looks complete. Tell me anything you want to add or change, and I will update the form. Your changes are kept as you go.';
+  return `I will help you fill in your profile by chatting. I fill in the form as we go, and your changes are kept as you go. ${next}`;
 }

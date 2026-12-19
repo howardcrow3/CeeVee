@@ -8,6 +8,9 @@
   import ResumeForm from '$lib/components/ResumeForm.svelte';
   import { resolve } from '$app/paths';
   import ResumeImport from '$lib/components/ResumeImport.svelte';
+  import SaveStatus from '$lib/components/SaveStatus.svelte';
+  import { Autosave } from '$lib/autosave.svelte';
+  import { untrack } from 'svelte';
 
   let docs = $state<DocLine[]>([]);
   let open = $state<DocView | null>(null);
@@ -120,6 +123,20 @@
     } else error = r.error;
   }
 
+  // Typing is kept as you go: a new version is stored a moment after you pause.
+  const autosave = new Autosave(async () => {
+    if (!open) return null;
+    const sent = draft;
+    if (sent === open.content) return null;
+    const r = await commands.saveDocument(open.id, sent);
+    if (r.status !== 'ok') return r.error;
+    open = r.data;
+    return null;
+  });
+  $effect(() => {
+    if (open && draft !== open.content) untrack(() => autosave.touch());
+  });
+
   function show(d: DocView) {
     open = d;
     draft = d.content;
@@ -135,6 +152,7 @@
 
   async function run(action: 'save' | 'undo' | 'redo') {
     if (!open) return;
+    if (action !== 'save') await autosave.flush();
     error = '';
     message = '';
     const r =
@@ -244,10 +262,10 @@
         <p class="note">{draftNote(jobDraft.flagged)}</p>
         <textarea aria-label="Draft {draftLabel(jobDraft.kind)}" rows="16" bind:value={jobDraft.content}></textarea>
         <div class="row">
-          <button onclick={keepDraft}>Save it</button>
+          <button class="primary" onclick={keepDraft}>Keep it</button>
           <button class="ghost" onclick={() => (jobDraft = null)}>Throw away</button>
         </div>
-        <p class="note">After you save it, you can keep changing it by typing, or by telling CeeVee what to change.</p>
+        <p class="note">After you keep it, you can keep changing it by typing, or by telling CeeVee what to change.</p>
       {:else if jobs.length === 0}
         <p>CeeVee writes these for a specific job. You have no jobs yet, so <a href={resolve('/jobs')}>find or add a job</a> first.</p>
       {:else}
@@ -284,10 +302,10 @@
         <textarea aria-label="Document text" rows="18" bind:value={draft}></textarea>
       {/if}
       <div class="row">
-        <button onclick={() => run('save')}>Save</button>
+        <SaveStatus save={autosave} />
         <button class="ghost" onclick={() => run('undo')}>Undo</button>
         <button class="ghost" onclick={() => run('redo')}>Redo</button>
-        <button class="ghost" onclick={exportPdf}>Save as PDF</button>
+        <button class="ghost" onclick={exportPdf}>Export PDF</button>
         <label class="paper"><input type="checkbox" bind:checked={a4} /> A4 paper</label>
       </div>
       {#if message}<p role="status">{message}</p>{/if}
@@ -297,7 +315,7 @@
         <textarea aria-label="What should change" rows="3" placeholder="For example: make the opening shorter and warmer" bind:value={ask}></textarea>
         <div class="row">
           <button disabled={asking || !ask.trim()} title={!ask.trim() ? 'Describe the change first' : ''} aria-busy={asking} onclick={() => chat()}>{asking ? 'Working…' : 'Make the change'}</button>
-          {#if held}<button class="ghost" onclick={keepHeld}>Save it anyway</button>{/if}
+          {#if held}<button class="ghost" onclick={keepHeld}>Keep it anyway</button>{/if}
         </div>
         {#if held}<pre class="held">{held.proposed}</pre>{/if}
       </div>

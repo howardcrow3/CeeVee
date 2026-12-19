@@ -1,14 +1,13 @@
 <script lang="ts">
-  /* global HTMLDialogElement */
   // "Send feedback": stars, a category, the user's words, an optional reply address (prefilled from the
   // profile or a connected mail account) and "Send anonymously", which keeps the address from being sent.
   // The Rust side signs and sends it to the High Turtle feedback service.
   import { commands } from '$lib/bindings';
+  import TbSheet from '$lib/turtlebox/TbSheet.svelte';
   import { MAX_FEEDBACK, charsLeftText, feedbackCategories, feedbackEmailOk, feedbackInput, feedbackReady, type FeedbackCategory } from '$lib/feedback';
 
   let { open = $bindable(false) }: { open?: boolean } = $props();
 
-  let dialog: HTMLDialogElement | undefined = $state();
   let rating = $state(0);
   let category = $state<FeedbackCategory>('feature');
   let message = $state('');
@@ -18,14 +17,14 @@
   let error = $state('');
   let sent = $state(false);
 
+  let wasOpen = false;
   $effect(() => {
-    if (!dialog) return;
-    if (open && !dialog.open) {
+    if (open && !wasOpen) {
       sent = false;
       error = '';
-      dialog.showModal();
-      if (!email) prefillEmail();
-    } else if (!open && dialog.open) dialog.close();
+      if (!email) void prefillEmail();
+    }
+    wasOpen = open;
   });
 
   async function prefillEmail() {
@@ -59,13 +58,12 @@
   }
 </script>
 
-<dialog bind:this={dialog} onclose={() => (open = false)} aria-labelledby="fb-title">
+{#if open}
+  <TbSheet title={sent ? 'Thank you' : 'Send feedback'} icon="chat-circle" onclose={() => (open = false)} testid="feedback-sheet">
+ (open = false)} aria-labelledby="fb-title">
   {#if sent}
-    <h2 id="fb-title">Thank you</h2>
     <p>We read every message. It helps decide what CeeVee does next.</p>
-    <div class="actions"><button onclick={() => (open = false)}>Close</button></div>
   {:else}
-    <h2 id="fb-title">Send feedback</h2>
     <p class="note">Tell us what to add, what went wrong or what you like. It goes straight to the people who make CeeVee.</p>
 
     <span class="label" id="fb-rate">How do you like CeeVee?</span>
@@ -93,18 +91,20 @@
     <label class="anon"><input type="checkbox" bind:checked={anonymous} /> Send anonymously (your email isn't sent)</label>
 
     {#if error}<p role="alert" class="err">{error}</p>{/if}
-    <div class="actions">
-      <button class="ghost" onclick={() => (open = false)}>Cancel</button>
-      <button onclick={send} disabled={busy || !feedbackReady(rating, message)} aria-busy={busy} title={!feedbackReady(rating, message) ? 'Pick a rating and write a message first' : ''}>{busy ? 'Sending…' : 'Send'}</button>
-    </div>
   {/if}
-</dialog>
+
+    {#snippet footer()}
+      {#if sent}
+        <button class="primary" onclick={() => (open = false)}>Close</button>
+      {:else}
+        <button class="ghost" onclick={() => (open = false)}>Cancel</button>
+        <button class="primary" onclick={send} disabled={busy || !feedbackReady(rating, message)} aria-busy={busy} title={!feedbackReady(rating, message) ? 'Pick a rating and write a message first' : ''}>{busy ? 'Sending…' : 'Send'}</button>
+      {/if}
+    {/snippet}
+  </TbSheet>
+{/if}
 
 <style>
-  dialog { width: min(560px, calc(100vw - 32px)); border: 0; box-shadow: var(--sheen), var(--elev-1); background: var(--paper); color: var(--body);
-    padding: 24px; border-radius: 18px; box-shadow: var(--shadow-pop); }
-  dialog[open] { display: flex; flex-direction: column; gap: 12px; }
-  dialog::backdrop { background: rgb(28 28 28 / 0.45); }
   .note { font-size: 13px; }
   .stars { display: flex; gap: 4px; }
   .stars button { width: 40px; height: 40px; padding: 0; font-size: 20px; letter-spacing: 0; background: transparent;
@@ -121,5 +121,4 @@
   .anon { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; }
   .anon input { accent-color: var(--ink); }
   .err { color: var(--danger); }
-  .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 </style>

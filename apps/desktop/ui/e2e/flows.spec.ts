@@ -1,23 +1,23 @@
 import { test, expect } from '@playwright/test';
 import { openApp, expectUsable, calls } from './usability';
 
-test('job types: an empty page explains itself, and a name makes Save work', async ({ page }, info) => {
+test('job types: an empty page explains itself, and a name makes Create work', async ({ page }, info) => {
   const errors = await openApp(page, '/job-types', 'componentsPresent');
   await expectUsable(page, errors, 'job types / empty', info);
-  await page.getByRole('button', { name: 'New job type' }).click();
-  const save = page.getByRole('button', { name: 'Create' });
+  await page.getByRole('button', { name: 'New job type', exact: true }).click();
+  const save = page.getByRole('button', { name: 'Create job type' });
   await expect(save).toBeDisabled();
   await expect(save).toHaveAttribute('title', /name/);
   await page.getByLabel('Name', { exact: true }).fill('Product design');
   await expect(save).toBeEnabled();
-  await expectUsable(page, errors, 'job types / new form', info);
+  await expectUsable(page, errors, 'job types / new form', info, '.tb-sheet');
   await save.click();
   await expect.poll(async () => (await calls(page)).some((c) => c.cmd === 'create_category')).toBe(true);
 });
 
 test('companies: Watch company needs a name and says so', async ({ page }) => {
   await openApp(page, '/companies', 'signedIn', { add_company: { id: 2, name: 'Initech', board: null, note: null, capture_url: null, capture_system: null } });
-  const watch = page.getByRole('button', { name: 'Watch company' });
+  const watch = page.getByRole('button', { name: 'Watch', exact: true });
   await expect(watch).toBeDisabled();
   await expect(watch).toHaveAttribute('title', /company name/);
   await page.getByLabel('Company name or careers link').fill('Initech');
@@ -110,7 +110,7 @@ test('jobs: a suggestion can be dismissed and stays gone', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Job types CeeVee suggests' })).toHaveCount(0);
 });
 
-test('jobs: opening a job far down a long list keeps its details in view', async ({ page }) => {
+test('jobs: opening a job far down a long list opens its side sheet in view', async ({ page }) => {
   const many = Array.from({ length: 80 }, (_, i) => ({
     id: i + 1, title: `Role number ${i + 1}`, company: 'OpenAI', location: 'Remote', state: 'new', score: 80, url: `https://example.com/jobs/${i + 1}`, known: 0,
     fit: 'strong', why: 'Matches.', source: 'Ashby job board', found: '2026-12-14T10:00:00Z', watching: false
@@ -119,7 +119,7 @@ test('jobs: opening a job far down a long list keeps its details in view', async
   const row = page.locator('[data-key="70"]');
   await row.scrollIntoViewIfNeeded();
   await row.click();
-  const detail = page.getByRole('complementary', { name: 'Role number 70' });
+  const detail = page.getByRole('dialog', { name: 'Role number 70' });
   await expect(detail).toBeVisible();
   await expect(detail).toBeInViewport({ ratio: 0.9 });
   await page.mouse.wheel(0, 600);

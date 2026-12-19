@@ -92,3 +92,11 @@ export function markOnboardingFinished(): void {
     // Storage can be blocked; the walkthrough still works for this visit.
   }
 }
+
+export function clearOnboardingFinished(): void {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // Storage can be blocked.
+  }
+}

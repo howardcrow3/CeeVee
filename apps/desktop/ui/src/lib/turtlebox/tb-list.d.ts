@@ -80,3 +80,18 @@ export function listState(o: { loading?: boolean; error?: string; total?: number
 export function plural(n: number, noun?: string | { one: string; many: string }): string;
 export function countText(shown: number, total: number, noun?: string | { one: string; many: string }): string;
 export function selectedText(selected: ReadonlySet<Key>, shownKeys: readonly Key[]): string;
+
+export interface Group<T = unknown> {
+  /** The group a row belongs to, such as its day. Rows in a run with the same key share a header. */
+  by(row: T): string;
+  /** Header text for a group; defaults to the key. */
+  label?(key: string, rows: T[]): string;
+  /** Right-hand text on the header, such as the group's total. */
+  total?(key: string, rows: T[]): string;
+  /** Column id to line the total up under, such as the amount column; without it the total sits at the right edge. */
+  totalColumn?: string;
+  /** Column ids the groups follow when sorted by them; sorting by any other column shows a flat list. */
+  sortBy?: string | string[];
+}
+export function groupActive<T>(group: Group<T> | null | undefined, sort: Sort | null | undefined): boolean;
+export function groupRuns<T>(rows: readonly T[], by: (row: T) => string): { key: string; start: number; rows: T[] }[];

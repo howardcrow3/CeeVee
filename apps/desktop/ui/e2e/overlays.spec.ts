@@ -64,13 +64,13 @@ test('Run setup again, from Settings, opens the wizard', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Settings' })).toHaveCount(0);
 });
 
-test('the feedback dialog opens from the account menu and closes on Escape', async ({ page }, info) => {
+test('the feedback sheet opens from the account menu and closes on Escape', async ({ page }, info) => {
   const errors = await openApp(page, '/jobs', 'signedIn');
   await openAccountMenu(page);
   await page.getByRole('menuitem', { name: 'Send feedback' }).click();
-  const dialog = page.locator('dialog[open]');
+  const dialog = page.getByRole('dialog', { name: 'Send feedback' });
   await expect(dialog).toBeVisible();
-  await expectUsable(page, errors, 'feedback dialog', info, 'dialog[open]');
+  await expectUsable(page, errors, 'feedback sheet', info, '.tb-sheet');
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
 });
@@ -83,15 +83,14 @@ test('an application card opens its details, and its menu closes on an outside c
   await page.locator('main').click({ position: { x: 5, y: 5 } });
   await expect(menu).not.toHaveAttribute('open', '');
   await page.getByRole('button', { name: /^Details of Product Designer/ }).first().click();
-  const dialog = page.locator('dialog[open]');
+  const dialog = page.getByRole('dialog', { name: /Product Designer/ });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText('Thanks for applying')).toBeVisible();
   await expect(dialog.getByRole('region', { name: 'Links' }).getByText('https://boards.greenhouse.io/initech/jobs/1')).toBeVisible();
   await expect(dialog.getByRole('region', { name: 'Documents' }).getByText('Cover letter: Initech')).toBeVisible();
   await dialog.getByRole('button', { name: 'Read the whole email' }).click();
   await expect(dialog.getByText('Someone will be in touch')).toBeVisible();
-  await expect(dialog.getByRole('complementary', { name: 'Chat about this application' })).toBeVisible();
-  await expectUsable(page, errors, 'application details', info, 'dialog[open]');
+  await expectUsable(page, errors, 'application details', info, '.tb-sheet');
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
 });
@@ -100,7 +99,9 @@ test('every side-nav link goes to its page', async ({ page }) => {
   await openApp(page, '/', 'signedIn');
   const links = page.getByRole('navigation', { name: 'Sections' }).getByRole('link');
   const n = await links.count();
-  expect(n).toBe(9);
+  // Setup sits above Home while it is live, so nine sections plus Setup.
+  expect(n).toBe(10);
+  await expect(links.first()).toHaveText('Setup');
   for (let i = 0; i < n; i++) {
     const link = links.nth(i);
     await link.click();

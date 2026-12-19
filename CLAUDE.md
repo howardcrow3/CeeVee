@@ -26,6 +26,8 @@ in each starting state, and fails on a control that is dead without a reason, co
 a menu that will not close. When you add or change a screen, dialog, wizard step or command, update the specs and
 `e2e/fixtures.ts` (see "UI usability tests" in `docs/TESTING.md`). Any disabled button gets a `title` saying why.
 
+Design 2.0 (turtlebox-ui `docs/DATA-ENTRY.md`): no Save buttons (forms keep what you type, using `$lib/autosave.svelte`), new things start from a blank row or a side sheet (`TbSheet`), and modals are only for terms, consent and Settings. Unit tests fail if you add one.
+
 ## Keep Howard's Claude board current
 
 Howard tracks every Claude session on a kanban board: the claude.ai artifact "Claude board"

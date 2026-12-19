@@ -2,10 +2,9 @@
   import { onMount } from 'svelte';
   import { commands, type CompanyLine } from '$lib/bindings';
   import { addedMessage, boardLine, captureNote, captureSupported, boardSystems, isLink, needsLookup } from '$lib/companies';
-  import FormChat from '$lib/components/FormChat.svelte';
-  import type { FormUpdate } from '$lib/formchat';
   import AddBoard from '$lib/components/AddBoard.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
+  import TbGoLink from '$lib/turtlebox/TbGoLink.svelte';
   import StarterToggle from '$lib/components/StarterToggle.svelte';
 
   let items = $state<CompanyLine[]>([]);
@@ -65,11 +64,6 @@
     await load();
   }
 
-  function fromChat(u: FormUpdate) {
-    if (typeof u.values.name === 'string') name = u.values.name;
-    if (typeof u.values.link === 'string') link = u.values.link;
-  }
-
   async function add() {
     error = message = '';
     busy = true;
@@ -96,30 +90,20 @@
 <header class="head"><span class="label">Companies</span></header>
 <p class="note lede">Job types say what you want. Companies say where to look. CeeVee reads the job board of every company you watch on each search, sorts what it finds against your job types, and marks jobs from these companies Watching. You can also tell CeeVee in chat, such as "watch Stripe and Figma".</p>
 
-<div class="pair">
-<section class="form" aria-label="Watch a company">
-  <label>Company name or careers link<input placeholder="For example Stripe, or jobs.lever.co/acme" bind:value={name} onkeydown={(e) => e.key === 'Enter' && name.trim() && add()} /></label>
+<section class="quick" aria-label="Watch a company">
+  <span class="plus" aria-hidden="true">+</span>
+  <input class="tb-list-new-in" aria-label="Company name or careers link" placeholder="Watch a company: type a name, or paste its careers link" bind:value={name} onkeydown={(e) => e.key === 'Enter' && name.trim() && add()} />
   {#if name.trim() && !isLink(name)}
-    <label>Careers link, if CeeVee cannot find it by name (optional)<input placeholder="https://" bind:value={link} /></label>
+    <input class="tb-list-new-in" aria-label="Careers link, if CeeVee cannot find it by name (optional)" placeholder="Careers link, if needed" bind:value={link} onkeydown={(e) => e.key === 'Enter' && name.trim() && add()} />
   {/if}
-  <div class="row"><button onclick={add} disabled={busy || name.trim() === ''} title={name.trim() === '' ? 'Type a company name first' : ''}>{busy ? 'Looking for its job board…' : 'Watch company'}</button></div>
+  <button class="primary" onclick={add} disabled={busy || name.trim() === ''} title={name.trim() === '' ? 'Type a company name first' : ''}>{busy ? 'Looking for its job board…' : 'Watch'}</button>
 </section>
-<FormChat
-  form="company"
-  values={() => ({ name: name.trim(), link: link.trim() })}
-  onfill={fromChat}
-  intro="Tell me which company to watch, such as: watch Stripe, or paste a careers link. I fill in the form. Nothing is watched until you choose Watch company."
-  placeholder="Name a company or paste its careers link"
-  chips={['Watch Stripe', 'Watch Figma']}
-  remember={false}
-  compact />
-</div>
 {#if message}<p role="status">{message}</p>{/if}
 {#if error}<p role="alert">{error}</p>{/if}
 
 {#if loaded && !error && items.length === 0}
   <EmptyState title="No companies yet">
-    <p>Add the companies you would like to work for. CeeVee finds their job boards and checks them on every search. Companies you keep from email appear here too.</p>
+    <p><TbGoLink to="Add a company" onclick={() => document.querySelector<HTMLInputElement>('[aria-label^="Company name"]')?.focus()}>Add the companies</TbGoLink> you would like to work for. CeeVee finds their job boards and checks them on every search. Companies you keep from email appear here too.</p>
   </EmptyState>
 {:else if items.length > 0}
   <ul class="list" aria-label="Watched companies">
@@ -167,16 +151,15 @@
   .head { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
   .lede { max-width: 60ch; margin: 0; }
   .list { list-style: none; margin: 0; padding: 0; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--surface); }
-  .list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
-  .list li:last-child { border-bottom: 0; }
+  .list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 12px; }
+  .list li + li { box-shadow: 0 -1px 0 color-mix(in srgb, var(--grid) 70%, transparent); }
   .list li.off .text { opacity: 0.6; }
   .text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   b { color: var(--ink); font-weight: 500; }
-  .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-  @media (max-width: 900px) { .pair { grid-template-columns: minmax(0, 1fr); } }
-  .form { display: flex; flex-direction: column; gap: 8px; max-width: 520px; padding: 12px; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--surface); }
-  .form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
-  .row { display: flex; gap: 8px; }
+  .quick { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 16px; background: var(--raised); box-shadow: var(--sheen), var(--elev-1); }
+  .quick .plus { color: var(--muted); }
+  .quick input { flex: 1; min-width: 0; background: none; box-shadow: none; border-radius: 0; height: 28px; padding: 3px 0; border-bottom: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+  .quick input:focus-visible { background: none; box-shadow: none; border-bottom: 2px solid var(--accent); }
   .actions { display: flex; gap: 4px; flex-shrink: 0; }
   .paste { display: flex; gap: 6px; margin-top: 4px; }
   .paste input { flex: 1; min-width: 200px; }

@@ -5,10 +5,12 @@
   import { jobTypeFormFrom, jobTypeValues, type FormUpdate } from '$lib/formchat';
   import Toggle from '$lib/components/Toggle.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
+  import TbGoLink from '$lib/turtlebox/TbGoLink.svelte';
   import JobTypeSuggestions from '$lib/components/JobTypeSuggestions.svelte';
   import { handoff, takeHandoff } from '$lib/formchat-handoff.svelte';
   import FormChat from '$lib/components/FormChat.svelte';
-  import SaveStatus from '$lib/components/SaveStatus.svelte';
+  import TbSheet from '$lib/turtlebox/TbSheet.svelte';
+  import TbIcon from '$lib/turtlebox/TbIcon.svelte';
   import { Autosave } from '$lib/autosave.svelte';
 
   let items = $state<CategoryLine[]>([]);
@@ -125,98 +127,105 @@
   }
 </script>
 
-{#snippet editor(title: string, saveLabel: string)}
-  <div class="pair">
-    <section class="form" aria-label={title}>
-      <label class:filled={filled.includes('name')}>Name<input bind:value={form.name} oninput={() => touched('name')} /></label>
-      <label class:filled={filled.includes('titles')}>Job titles<input bind:value={form.titles} oninput={() => touched('titles')} /></label>
-      <label class:filled={filled.includes('keywords')}>Words the posting should mention<input bind:value={form.keywords} oninput={() => touched('keywords')} /></label>
-      <label class:filled={filled.includes('locations')}>Places<input bind:value={form.locations} oninput={() => touched('locations')} /></label>
-      <label class:filled={filled.includes('avoid')}>Words to avoid<input bind:value={form.avoid} oninput={() => touched('avoid')} /></label>
-      <div class="line" class:filled={filled.includes('remote_ok')}><Toggle bind:checked={form.remote_ok} label="Remote jobs are fine" onchange={() => touched('remote_ok')} /><span>Remote jobs are fine</span></div>
-      <div class="line" class:filled={filled.includes('remote_only')}><Toggle bind:checked={form.remote_only} label="Only remote jobs" onchange={() => touched('remote_only')} /><span>Only remote jobs</span></div>
-      <label class:filled={filled.includes('min_pay')}>Lowest yearly pay<input placeholder="For example 120k" bind:value={form.min_pay} oninput={() => touched('min_pay')} /></label>
+{#snippet fields()}
+  <section class="form" aria-label={open === 'new' ? 'New job type' : 'Job type'}>
+    <label class:filled={filled.includes('name')}>Name<input bind:value={form.name} oninput={() => touched('name')} /></label>
+    <label class:filled={filled.includes('titles')}>Job titles<input bind:value={form.titles} oninput={() => touched('titles')} /></label>
+    <label class:filled={filled.includes('keywords')}>Words the posting should mention<input bind:value={form.keywords} oninput={() => touched('keywords')} /></label>
+    <label class:filled={filled.includes('locations')}>Places<input bind:value={form.locations} oninput={() => touched('locations')} /></label>
+    <label class:filled={filled.includes('avoid')}>Words to avoid<input bind:value={form.avoid} oninput={() => touched('avoid')} /></label>
+    <div class="line" class:filled={filled.includes('remote_ok')}><Toggle bind:checked={form.remote_ok} label="Remote jobs are fine" onchange={() => touched('remote_ok')} /><span>Remote jobs are fine</span></div>
+    <div class="line" class:filled={filled.includes('remote_only')}><Toggle bind:checked={form.remote_only} label="Only remote jobs" onchange={() => touched('remote_only')} /><span>Only remote jobs</span></div>
+    <label class:filled={filled.includes('min_pay')}>Lowest yearly pay<input placeholder="For example 120k" bind:value={form.min_pay} oninput={() => touched('min_pay')} /></label>
+    {#if open === 'new'}
       <div class="row">
-        {#if open === 'new'}
-          <button onclick={save} disabled={form.name.trim() === ''} title={form.name.trim() === '' ? 'Give the job type a name first' : ''}>{saveLabel}</button>
-          <button class="ghost" onclick={() => (open = null)}>Cancel</button>
-        {:else}
-          <button onclick={closeEdit} title="Your changes are already saved">Done</button>
-          <SaveStatus save={autosave} />
-          {#if form.name.trim() === ''}<span class="note" role="status">Give the job type a name to save changes.</span>{/if}
-        {/if}
+        <button class="primary" onclick={save} disabled={form.name.trim() === ''} title={form.name.trim() === '' ? 'Give the job type a name first' : ''}>Create job type</button>
       </div>
-    </section>
-    <FormChat
-      form="job_type"
-      values={() => jobTypeValues(form)}
-      onfill={fromChat}
-      intro="Describe the job you want, such as: product manager jobs in Denver or remote, at least 120k. I fill in the form. {open === 'new' ? `Nothing is saved until you choose ${saveLabel}.` : 'Changes save themselves.'}"
-      placeholder="Describe the job you want"
-      chips={['Product manager jobs in Denver or remote, at least 120k']}
-      remember={false}
-      start={open === 'new' ? start : ''} />
-  </div>
+    {:else if form.name.trim() === ''}
+      <span class="note" role="status">Give the job type a name to save changes.</span>
+    {/if}
+  </section>
+  <FormChat
+    form="job_type"
+    values={() => jobTypeValues(form)}
+    onfill={fromChat}
+    intro="Describe the job you want, such as: product manager jobs in Denver or remote, at least 120k. I fill in the form. {open === 'new' ? 'Nothing is created until you choose Create job type.' : 'Changes save themselves.'}"
+    placeholder="Describe the job you want"
+    chips={['Product manager jobs in Denver or remote, at least 120k']}
+    remember={false}
+    compact
+    start={open === 'new' ? start : ''} />
 {/snippet}
 
 <header class="head">
   <span class="label">Job types</span>
-  <button class="primary" onclick={startNew}>{open === 'new' ? 'Cancel' : 'New job type'}</button>
+  <button class="primary" onclick={startNew}>New job type</button>
 </header>
-<p class="note lede">Each job type is a saved search. CeeVee sorts new postings into Strong, Possible and Skip against its titles, words and places, and says why. Only remote jobs and lowest pay are hard rules: a job that breaks one is always Skip. Describe a job type in the chat, or fill in the form yourself. Separate several entries with commas.</p>
+<p class="note lede">Each job type is a saved search. CeeVee sorts new postings into Strong, Possible and Skip against its titles, words and places, and says why. Only remote jobs and lowest pay are hard rules: a job that breaks one is always Skip.</p>
 
 {#if loaded && open !== 'new'}<JobTypeSuggestions onadded={load} />{/if}
-{#if open === 'new'}{@render editor('New job type', 'Create')}{/if}
 {#if error}<p role="alert">{error}</p>{/if}
 
-{#if loaded && !error && items.length === 0 && open !== 'new'}
+{#if loaded && !error && items.length === 0}
   <EmptyState title="No job types yet">
-    <p>A job type says what you are looking for, such as Product jobs in Denver. Choose New job type and describe it in the chat.</p>
+    <p>A job type says what you are looking for, such as Product jobs in Denver. <TbGoLink to="New job type" onclick={startNew}>Start a new job type</TbGoLink> and describe it in the chat.</p>
   </EmptyState>
 {:else if items.length > 0}
-  <ul class="list" aria-label="Job types">
-    {#each items as c (c.id)}
-      <li class:off={!c.active && open !== c.id} class:edit={open === c.id}>
-        {#if open === c.id}
-          {@render editor(`Edit ${c.name}`, 'Save')}
-        {:else}
-          <div class="text">
-            <b>{c.name}</b>
-            <span class="note">{describeCategory(c)}</span>
-          </div>
-          <div class="acts">
-            {#if removing === c.id}
-              <span class="note">Remove it? Jobs already found stay.</span>
-              <button onclick={() => remove(c)}>Remove</button>
-              <button class="ghost" onclick={() => (removing = null)}>Keep</button>
-            {:else}
-              <button class="ghost" onclick={() => startEdit(c)}>Edit</button>
-              <button class="ghost" onclick={() => (removing = c.id)}>Remove</button>
-            {/if}
+  {#each [{ title: 'Watching', rows: items.filter((c) => c.active) }, { title: 'Paused', rows: items.filter((c) => !c.active) }].filter((g) => g.rows.length) as g (g.title)}
+    <section class="group" aria-label={g.title}>
+      <header><b>{g.title}</b><span class="note">{g.rows.length === 1 ? '1 job type' : `${g.rows.length} job types`}</span></header>
+      <ul class="list" aria-label={`${g.title} job types`}>
+        {#each g.rows as c (c.id)}
+          <li class:off={!c.active}>
+            <span class="med" aria-hidden="true"><TbIcon name="target" weight="duotone" size={22} /></span>
+            <button class="hit" onclick={() => startEdit(c)} aria-label={`Edit ${c.name}`}>
+              <b>{c.name}</b>
+              <span class="note">{describeCategory(c)}</span>
+            </button>
             <Toggle checked={c.active} label={`${c.name} is on`} onchange={(v) => setActive(c, v)} />
-          </div>
-        {/if}
-      </li>
-    {/each}
-  </ul>
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/each}
+{/if}
+
+{#if open === 'new'}
+  <TbSheet title={form.name || 'New job type'} sub="Describe it in chat or fill in the form" icon="target" onclose={() => (open = null)} testid="job-type-sheet">
+    {@render fields()}
+  </TbSheet>
+{:else if typeof open === 'number'}
+  {@const cur = items.find((c) => c.id === open)}
+  <TbSheet title={form.name || cur?.name || 'Job type'} sub="Changes save as you type" icon="target" saveState={autosave.state === 'pending' ? 'saving' : autosave.state} error={autosave.error} onretry={() => autosave.flush()} onclose={closeEdit} testid="job-type-sheet">
+    {@render fields()}
+    {#snippet footer()}
+      {#if cur && removing === cur.id}
+        <span class="note">Remove it? Jobs already found stay.</span>
+        <span class="row"><button onclick={() => remove(cur)}>Remove</button><button class="ghost" onclick={() => (removing = null)}>Keep</button></span>
+      {:else if cur}
+        <button class="link danger" onclick={() => (removing = cur.id)}>Remove this job type</button>
+      {/if}
+    {/snippet}
+  </TbSheet>
 {/if}
 
 <style>
   .head { display: flex; align-items: center; justify-content: space-between; }
   .lede { max-width: 60ch; margin: 0; }
-  .list { list-style: none; margin: 0; padding: 0; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--surface); }
-  .list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
-  .list li:last-child { border-bottom: 0; }
-  .list li.off .text { opacity: 0.6; }
-  .list li.edit { display: block; }
-  .acts { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-  .text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  b { color: var(--ink); font-weight: 500; }
-  .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-  @media (max-width: 900px) { .pair { grid-template-columns: minmax(0, 1fr); } }
-  .form { display: flex; flex-direction: column; gap: 8px; max-width: 520px; padding: 12px; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--surface); }
+  .group { background: var(--raised); border-radius: 16px; box-shadow: var(--sheen), var(--elev-1); padding: 6px 20px 14px; }
+  .group > header { display: flex; justify-content: space-between; padding: 12px 0 6px; }
+  .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .list li { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 12px; transition: transform .15s, box-shadow .15s, background .15s; }
+  .list li:hover { background: var(--raised-2); box-shadow: var(--sheen), var(--elev-2); transform: translateY(-1px); }
+  .list li.off { opacity: 0.7; }
+  .med { flex: none; width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; color: #fff; background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 85%, #fff), color-mix(in srgb, var(--accent) 80%, #000)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 4px 10px rgba(0, 0, 0, .16); }
+  .hit { all: unset; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; cursor: pointer; }
+  .hit:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+  b { color: var(--ink); font-weight: 550; }
+  .form { display: flex; flex-direction: column; gap: 8px; }
   .form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
   .line { display: flex; align-items: center; gap: 8px; }
   .row { display: flex; gap: 8px; }
   .filled { border-radius: var(--r-sm, 4px); box-shadow: -3px 0 0 var(--accent); padding-left: 6px; }
+  .danger { color: var(--danger); cursor: pointer; }
 </style>

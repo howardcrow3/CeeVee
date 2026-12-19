@@ -100,3 +100,26 @@ select.tb-list-edit{appearance:auto;padding-right:2px}
 
 /* Narrow windows: the detail panel goes under the list. */
 @media (max-width:900px){.tb-list-split[data-detail="true"]{grid-template-columns:minmax(0,1fr)}.tb-list-detail{position:static}}
+
+/* Group headers (days, months): a quiet label row above each run of rows, with an optional total. */
+.tb-list-group th{position:static;height:auto;padding:14px 10px 6px;text-align:left;font-weight:600;font-size:12.5px;color:var(--ink);background:transparent;border-bottom:1px solid var(--line);text-transform:none;letter-spacing:0}
+.tb-list-group th{display:table-cell}
+.tb-list-group-label{display:inline}
+.tb-list-group td{height:auto;padding:14px 10px 6px;border-bottom:1px solid var(--line);background:transparent}
+.tb-list-group .tb-list-group-total{font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tb-list-float{float:right}
+.tb-list-group:first-child :is(th,td){padding-top:8px}
+/* Design 2.0 makes every text box a sunken well; inline cell editors stay quiet until hovered or focused. */
+.tb-list .tb-list-edit{height:24px;padding:0 6px;background:transparent;box-shadow:none;border:1px solid transparent;border-radius:8px}
+.tb-list .tb-list-row:hover .tb-list-edit,.tb-list .tb-list-edit:hover{background:var(--sunken,var(--surface));box-shadow:none;border-color:transparent}
+.tb-list .tb-list-edit:focus,.tb-list .tb-list-edit:focus-visible{background:var(--sunken,var(--surface));box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent);border-color:transparent}
+/* Blank row to type a new item into (docs/DATA-ENTRY.md): its cells line up with the columns,
+   plain text on a thin accent underline, a thicker one on the focused cell. */
+.tb-list-new td{background:var(--raised-2,var(--surface));padding-top:8px;padding-bottom:8px;box-shadow:inset 0 2px 0 -1px color-mix(in srgb,var(--accent) 60%,transparent),inset 0 -2px 0 -1px color-mix(in srgb,var(--accent) 60%,transparent)}
+.tb-list-new .tb-list-new-in{width:100%;min-width:0;font:inherit;color:var(--ink);background:none!important;border:0;border-radius:0!important;box-shadow:none!important;padding:3px 0;border-bottom:1px solid color-mix(in srgb,var(--accent) 45%,transparent)}
+.tb-list-new .tb-list-new-in:focus{outline:none;border-bottom:2px solid var(--accent);padding-bottom:2px}
+.tb-list-new .tb-list-new-in::placeholder{color:var(--muted)}
+.tb-list-new .tb-list-r .tb-list-new-in{text-align:right;font-variant-numeric:tabular-nums}
+.tb-list-row.tb-list-just td{animation:tb-list-just 1.6s ease-out}
+@keyframes tb-list-just{from{background:color-mix(in srgb,var(--ok,#2f7a4a) 18%,transparent)}}
+@media (prefers-reduced-motion:reduce){.tb-list-row.tb-list-just td{animation:none}}

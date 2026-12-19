@@ -16,6 +16,8 @@
   import PracticePanel from '$lib/components/PracticePanel.svelte';
   import IntroPanel from '$lib/components/IntroPanel.svelte';
   import TbList from '$lib/turtlebox/TbList.svelte';
+  import TbStatTiles, { type StatTile } from '$lib/turtlebox/TbStatTiles.svelte';
+  import TbSheet from '$lib/turtlebox/TbSheet.svelte';
   import type { Column, Key } from '$lib/turtlebox/tb-list';
   import { ai, loadAi } from '$lib/ai-ui.svelte';
   import { costNote } from '$lib/ai';
@@ -48,6 +50,17 @@
     typeId = null;
     foundWin = 'any';
   }
+  const jobTiles: StatTile[] = $derived.by(() => {
+    const strong = jobs.filter((j) => j.fit === 'strong').length;
+    const savedN = jobs.filter((j) => j.state === 'saved').length;
+    const fresh = jobs.filter((j) => j.state !== 'saved' && !seen.has(j.id)).length;
+    return [
+      { key: 'showing', icon: 'briefcase', tone: 'accent', value: String(jobs.length), label: 'Jobs', note: `Matched to ${types.filter((t) => t.active).length} job types` },
+      { key: 'strong', icon: 'lightning', tone: 'ok', value: String(strong), label: 'Strong fits', note: strong ? 'Worth a look first' : 'None yet', noteTone: strong ? 'ok' : undefined },
+      { key: 'new', icon: 'sparkle', tone: 'info', value: String(fresh), label: 'Not opened yet', note: '' },
+      { key: 'saved', icon: 'star', tone: 'warn', value: String(savedN), label: 'Saved', note: 'Ready to apply', inverse: true }
+    ];
+  });
   const open = $derived(jobs.find((j) => j.id === openId) ?? null);
   const chips: { value: 'all' | 'new' | 'saved'; label: string }[] = [
     { value: 'all', label: 'All' },
@@ -274,6 +287,25 @@
     if (addForm.url !== '' && addForm.url !== before && addForm.title === '' && addForm.company === '') readLink();
   }
 
+  /** The blank row: a pasted link is read, anything else becomes the title. Enter opens the new job in the side sheet. */
+  let quick = $state('');
+  function quickKey(e: KeyboardEvent) {
+    if (e.key === 'Escape') {
+      quick = '';
+      return;
+    }
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const typed = quick.trim();
+    if (typed === '') return;
+    const link = jobLinkIn(typed);
+    addForm = { url: link ?? '', company: '', title: link ? '' : typed, location: '', pay: '' };
+    addFilled = [];
+    adding = true;
+    quick = '';
+    if (link) readLink();
+  }
+
   async function readLink() {
     const url = addForm.url.trim();
     if (url === '' || reading) return;
@@ -425,10 +457,10 @@
   <span class="label">Jobs</span>
   <span class="spacer"></span>
   <button class="primary" onclick={search} disabled={searching || (loaded && types.length === 0)} aria-busy={searching} title={loaded && types.length === 0 ? 'Add a job type first' : ''}>{searching ? 'Searching…' : 'Search now'}</button>
-  <button class="ghost" onclick={() => (adding = !adding)}>{adding ? 'Cancel' : 'Add job'}</button>
   <a class="btn" href={resolve('/jobs/import')}>Import spreadsheet</a>
 {/snippet}
 
+<TbStatTiles tiles={jobTiles} />
 {#if tidied > 0}
   <p class="note" role="status">Removed {tidied} {tidied === 1 ? 'job' : 'jobs'} that did not fit any of your job types. Jobs only show up when they fit a job type.</p>
 {/if}
@@ -442,7 +474,7 @@
   </div>
 {/if}
 {#if adding}
-  <div class="pair">
+  <TbSheet title={addForm.title || 'New job'} sub={addForm.company || 'Paste a link or type what you know'} icon="briefcase" onclose={() => (adding = false)} testid="job-sheet">
     <form class="add" onsubmit={(e) => { e.preventDefault(); addJob(); }}>
       <label class:filled={addFilled.includes('url')}>Link to the job posting
         <span class="row">
@@ -465,8 +497,27 @@
       intro="Paste a link to a job and I read the posting and fill in the form. You can correct anything here or by telling me. Nothing is added until you choose Add job."
       placeholder="Paste a link or describe the job"
       chips={['Paste a job link']}
+      compact
       remember={false} />
-  </div>
+  </TbSheet>
+{/if}
+{#if open}
+  <TbSheet title={open.title} sub={`${open.company ?? 'Company not listed'} · ${placeText(open)}`} icon="briefcase" onclose={() => (openId = null)} testid="job-detail">
+    <div class="note"><span class="dot {statusOf(open.state, true)}"></span>{statusLabel(statusOf(open.state, true))} · {fitWord(open.fit)}</div>
+    {#if open.why}<div class="note">{open.why}</div>{/if}
+    <div class="note">Source: {sourceText(open.source)} · found {foundText(open.found)}</div>
+    <ResumeGapPanel job={open.id} />
+    <IntroPanel job={open.id} />
+    <PracticePanel job={open.id} />
+    <div class="acts">
+      <button class="ghost" onclick={() => openPosting(open.url)}>Open posting</button>
+      <button class="ghost" disabled={drafting !== null} aria-busy={drafting === `${open.id}:cover_letter`} onclick={() => writeDraft(open.id, 'cover_letter')}>{drafting === `${open.id}:cover_letter` ? 'Writing…' : 'Write cover letter'}</button>
+      <button class="ghost" disabled={drafting !== null} aria-busy={drafting === `${open.id}:tailored_resume`} onclick={() => writeDraft(open.id, 'tailored_resume')}>{drafting === `${open.id}:tailored_resume` ? 'Writing…' : 'Tailor resume'}</button>
+      <button class="primary" disabled={preparing !== null} aria-busy={preparing === open.id} onclick={() => prepare(open.id)}>{preparing === open.id ? 'Opening…' : 'Prepare application'}</button>
+    </div>
+    {#if writingCost}<p class="note">Cover letters and tailored resumes: {writingCost.charAt(0).toLowerCase()}{writingCost.slice(1)}</p>{/if}
+    {#snippet footer()}<button class="link danger" onclick={() => { const id = open.id; openId = null; remove([id]); }}>Remove this job</button>{/snippet}
+  </TbSheet>
 {/if}
 {#if startNotes.length > 0 || summary || applyError || draftMessage}
   <!-- Pinned to the window so the result of an action is seen however far down the list the person is. -->
@@ -487,7 +538,7 @@
     <p class="note">{draftNote(draft.data.flagged)}</p>
     <textarea aria-label="Draft" rows="14" bind:value={draft.data.content}></textarea>
     <div class="row">
-      <button onclick={saveDraft}>Save to Documents</button>
+      <button onclick={saveDraft}>Keep in Documents</button>
       <button class="ghost" onclick={() => (draft = null)}>Throw away</button>
     </div>
   </section>
@@ -509,6 +560,7 @@
     selectable
     bind:selected={picked}
     bind:open={openId}
+    onopen={(j) => (openId = j.id)}
     loading={!loaded}
     rowLabel={(j) => j.title}
     detailTitle={(j) => j.title}
@@ -554,22 +606,14 @@
       <b>Jobs CeeVee finds will appear here</b>
       <p>Jobs only show up when they fit one of your <a href={resolve('/job-types')}>job types</a>. Tell CeeVee in chat what job you want, or add one of the suggestions above. Each job shows where it was found.</p>
     {/snippet}
-    {#snippet detail(open: JobLine, close: () => void)}
-      <div class="note">{open.company ?? 'Company not listed'} · {placeText(open)}</div>
-      <div class="note"><span class="dot {statusOf(open.state, true)}"></span>{statusLabel(statusOf(open.state, true))} · {fitWord(open.fit)}</div>
-      {#if open.why}<div class="note">{open.why}</div>{/if}
-      <div class="note">Source: {sourceText(open.source)} · found {foundText(open.found)}</div>
-      <ResumeGapPanel job={open.id} />
-      <IntroPanel job={open.id} />
-      <PracticePanel job={open.id} />
-      <div class="acts">
-        <button class="ghost" onclick={() => openPosting(open.url)}>Open posting</button>
-        <button class="ghost" disabled={drafting !== null} aria-busy={drafting === `${open.id}:cover_letter`} onclick={() => writeDraft(open.id, 'cover_letter')}>{drafting === `${open.id}:cover_letter` ? 'Writing…' : 'Write cover letter'}</button>
-        <button class="ghost" disabled={drafting !== null} aria-busy={drafting === `${open.id}:tailored_resume`} onclick={() => writeDraft(open.id, 'tailored_resume')}>{drafting === `${open.id}:tailored_resume` ? 'Writing…' : 'Tailor resume'}</button>
-        <button disabled={preparing !== null} aria-busy={preparing === open.id} onclick={() => prepare(open.id)}>{preparing === open.id ? 'Opening…' : 'Prepare application'}</button>
-        <button class="ghost" onclick={() => { const id = open.id; close(); remove([id]); }}>Delete</button>
-      </div>
-      {#if writingCost}<p class="note">Cover letters and tailored resumes: {writingCost.charAt(0).toLowerCase()}{writingCost.slice(1)}</p>{/if}
+    {#snippet newRow(ids: string[])}
+      {#each ids as id (id)}
+        <td>
+          {#if id === 'title'}
+            <input class="tb-list-new-in" aria-label="Add a job" placeholder="Add a job: paste a link or type a title" bind:value={quick} onkeydown={quickKey} />
+          {/if}
+        </td>
+      {/each}
     {/snippet}
   </TbList>
 {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TbGoLink from '$lib/turtlebox/TbGoLink.svelte';
   import { onMount } from 'svelte';
   import { commands, type DueLine, type PersonLine } from '$lib/bindings';
   import { importSummary, silenceText, tiers, workLine } from '$lib/people';
@@ -93,11 +94,11 @@
 <div class="row">
   <label class="button" class:disabled={busy}>
     Import contacts
-    <input type="file" accept=".vcf,.csv,text/vcard,text/csv" bind:files={contactFiles} onchange={importContacts} disabled={busy} hidden />
+    <input id="net-contacts" type="file" accept=".vcf,.csv,text/vcard,text/csv" bind:files={contactFiles} onchange={importContacts} disabled={busy} hidden />
   </label>
   <label class="button ghost" class:disabled={busy}>
     Import LinkedIn Connections.csv
-    <input type="file" accept=".csv,text/csv" bind:files={linkedinFiles} onchange={importLinkedin} disabled={busy} hidden />
+    <input id="net-linkedin" type="file" accept=".csv,text/csv" bind:files={linkedinFiles} onchange={importLinkedin} disabled={busy} hidden />
   </label>
 </div>
 {#if result}<p role="status">{result}</p>{/if}
@@ -129,7 +130,7 @@
 
 {#if people.length === 0 && !query && !tier && loaded && !error}
   <EmptyState title="Who you know">
-    <p>Import a contacts file (.vcf or .csv from Google, Outlook or your phone) or your LinkedIn Connections.csv. CeeVee reads it on this computer and shows the people you know next to each job.</p>
+    <p><TbGoLink to="Import contacts" onclick={() => document.getElementById('net-contacts')?.click()}>Import a contacts file</TbGoLink> (.vcf or .csv from Google, Outlook or your phone) or <TbGoLink to="Import LinkedIn" onclick={() => document.getElementById('net-linkedin')?.click()}>your LinkedIn Connections.csv</TbGoLink>. CeeVee reads it on this computer and shows the people you know next to each job.</p>
   </EmptyState>
 {:else}
   <div class="row filters">
