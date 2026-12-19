@@ -2,6 +2,9 @@
   import { page } from '$app/state';
   import { resolve } from '$app/paths';
   import { sections, isCurrent } from '$lib/nav';
+  import TbIcon from '$lib/turtlebox/TbIcon.svelte';
+  import ChatPane from './ChatPane.svelte';
+  import { chatPane, toggleChatPane, chatFocus } from '$lib/chat-ui.svelte';
   import CrashNotice from './CrashNotice.svelte';
   import UpdateBanner from './UpdateBanner.svelte';
   import AnalyticsPanel from './AnalyticsPanel.svelte';
@@ -30,17 +33,21 @@
   });
 </script>
 
-<div class="shell">
+<div class="shell" class:chat={chatPane.open}>
   <nav class="side" aria-label="Sections">
     <div class="mark">CeeVee</div>
     <div class="scroll">
       {#each sections as s (s.href)}
-        <a href={resolve(s.href)} class:cur={isCurrent(s.href, page.url.pathname)} aria-current={isCurrent(s.href, page.url.pathname) ? 'page' : undefined}>{s.label}</a>
+        <a href={resolve(s.href)} class:cur={isCurrent(s.href, page.url.pathname)} aria-current={isCurrent(s.href, page.url.pathname) ? 'page' : undefined}><TbIcon name={s.icon} weight={isCurrent(s.href, page.url.pathname) ? 'duotone' : 'regular'} size={16} />{s.label}</a>
       {/each}
     </div>
-    <div class="foot"><AccountMenu {canFeedback} onfeedback={() => (feedbackOpen = true)} /></div>
+    <div class="foot">
+      <button class="ghost chatbtn" aria-pressed={chatPane.open} onclick={toggleChatPane} title="Open or close the chat panel"><TbIcon name="chat-circle" weight={chatPane.open ? 'duotone' : 'regular'} size={16} />{chatPane.open ? 'Hide chat' : 'Ask CeeVee'}</button>
+      <AccountMenu {canFeedback} onfeedback={() => (feedbackOpen = true)} />
+    </div>
   </nav>
   <main class="content"><DownloadsPanel /><UpdateBanner /><CrashNotice /><AnalyticsPanel mode="ask" />{@render children()}</main>
+  {#if chatPane.open}<aside class="chatcol" aria-label="Chat"><ChatPane focus={chatFocus.text} compact /></aside>{/if}
 </div>
 <SettingsModal />
 {#if canFeedback}<FeedbackDialog bind:open={feedbackOpen} />{/if}
@@ -54,5 +61,8 @@
   .side a { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: 10px; color: var(--body); text-decoration: none; font-size: 13px; }
   .side a:hover { background: var(--hover); color: var(--ink); }
   .side a.cur { background: var(--raised-2); box-shadow: var(--sheen), var(--elev-1); color: var(--ink); font-weight: 600; }
+  .shell.chat { grid-template-columns: 220px minmax(0, 1fr) 340px; }
+  .chatcol { margin: 12px 12px 12px 0; border-radius: 18px; background: var(--raised); box-shadow: var(--sheen), var(--elev-1); padding: 14px; height: calc(100vh - 24px); overflow-y: auto; min-width: 0; }
+  .chatbtn { width: 100%; justify-content: flex-start; gap: 10px; margin-bottom: 6px; }
   .content { padding: 24px 32px; display: flex; flex-direction: column; gap: 20px; min-width: 0; min-height: 0; overflow-y: auto; }
 </style>

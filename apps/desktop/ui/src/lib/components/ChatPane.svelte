@@ -260,8 +260,8 @@
   .composer textarea { border: 0; background: transparent; resize: none; padding: 4px; font: inherit; color: var(--ink); width: 100%; box-sizing: border-box; }
   .composer textarea:focus { outline: none; }
   .composer:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-  .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .bar .note { flex: 1; min-width: 0; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .bar .note { flex: 1 1 100%; min-width: 0; }
   .engine { background: var(--paper); color: var(--body); border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: var(--r-pill); font-weight: 400; font-size: 12px; white-space: nowrap; }
   .engine .dot { margin-right: 6px; }
   .engine:hover:not(:disabled) { background: var(--hover); border-color: var(--line); color: var(--ink); }

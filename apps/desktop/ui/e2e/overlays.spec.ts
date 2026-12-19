@@ -110,7 +110,7 @@ test('every side-nav link goes to its page', async ({ page }) => {
 });
 
 test('chat: typing enables Send, and sending asks the assistant', async ({ page }) => {
-  await openApp(page, '/', 'licensed', { chat_act: { reply: 'Hello there', did: [], waiting: 0 }, ask_model: 'Hello there', chat_edit_document: null });
+  await openApp(page, '/', 'licensed', { chat_act: { reply: 'Hello there', did: [], waiting: 0 }, ask_model: 'Hello there', chat_edit_document: null }, { 'ceevee.chatPane': 'open' });
   const box = page.getByRole('textbox').last();
   const send = page.getByRole('button', { name: 'Send' }).last();
   await expect(send).toBeDisabled();

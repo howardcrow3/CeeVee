@@ -1,14 +1,14 @@
 /** The sections in the left navigation, in order. Settings is in the account menu. */
 export const sections = [
-  { href: '/', label: 'Chat' },
-  { href: '/profile', label: 'Profile' },
-  { href: '/job-types', label: 'Job types' },
-  { href: '/companies', label: 'Companies' },
-  { href: '/jobs', label: 'Jobs' },
-  { href: '/applications', label: 'Applications' },
-  { href: '/inbox', label: 'Inbox' },
-  { href: '/network', label: 'Network' },
-  { href: '/documents', label: 'Documents' }
+  { href: '/', label: 'Home', icon: 'house' },
+  { href: '/profile', label: 'Profile', icon: 'user' },
+  { href: '/job-types', label: 'Job types', icon: 'target' },
+  { href: '/companies', label: 'Companies', icon: 'buildings' },
+  { href: '/jobs', label: 'Jobs', icon: 'briefcase' },
+  { href: '/applications', label: 'Applications', icon: 'kanban' },
+  { href: '/inbox', label: 'Inbox', icon: 'envelope' },
+  { href: '/network', label: 'Network', icon: 'users-three' },
+  { href: '/documents', label: 'Documents', icon: 'files' }
 ] as const;
 
 /** True when `path` is inside the section at `href`. */
