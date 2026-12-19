@@ -32,3 +32,6 @@ export function openChatOnce() {
   }
   if (!chatPane.open) toggleChatPane();
 }
+
+/** What the page on screen is about, so the chat panel can say so. Pages set it; leaving a page clears it. */
+export const chatFocus = $state({ text: '' });

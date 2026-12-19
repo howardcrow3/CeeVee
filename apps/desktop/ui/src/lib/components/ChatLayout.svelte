@@ -1,28 +1,23 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import ChatPane from './ChatPane.svelte';
-  import { chatPane, toggleChatPane } from '$lib/chat-ui.svelte';
+  import { chatFocus } from '$lib/chat-ui.svelte';
 
+  /** The chat lives in the app shell now. This only tells it what the page is about. */
   let { focus = '', bar, children }: { focus?: string; bar?: Snippet; children: Snippet } = $props();
+  $effect(() => {
+    chatFocus.text = focus;
+    return () => {
+      chatFocus.text = '';
+    };
+  });
 </script>
 
-<div class="layout" class:open={chatPane.open}>
-  <div class="main">
-    <div class="tog">
-      {#if bar}{@render bar()}{/if}
-      <button class="ghost" aria-pressed={chatPane.open} onclick={toggleChatPane}>{chatPane.open ? 'Hide chat' : 'Ask CeeVee'}</button>
-    </div>
-    {@render children()}
-  </div>
-  {#if chatPane.open}
-    <aside class="pane" aria-label="Chat"><ChatPane {focus} compact /></aside>
-  {/if}
+<div class="main">
+  {#if bar}<div class="tog">{@render bar()}</div>{/if}
+  {@render children()}
 </div>
 
 <style>
-  .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
-  .layout.open { grid-template-columns: minmax(0, 1fr) 320px; }
   .main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   .tog { display: flex; align-items: flex-start; justify-content: flex-end; gap: 8px; }
-  .pane { position: sticky; top: 0; border-left: 1px solid var(--line); padding-left: 16px; }
 </style>

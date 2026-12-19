@@ -3,10 +3,10 @@ import { isCurrent, sections } from './nav';
 
 describe('nav', () => {
   it('marks only the home section current on /', () => {
-    expect(sections.filter((s) => isCurrent(s.href, '/')).map((s) => s.label)).toEqual(['Chat']);
+    expect(sections.filter((s) => isCurrent(s.href, '/')).map((s) => s.label)).toEqual(['Home']);
   });
-  it('puts Profile at the top of the list, right under Chat', () => {
-    expect(sections.slice(0, 2).map((x) => x.label)).toEqual(['Chat', 'Profile']);
+  it('puts Profile at the top of the list, right under Home', () => {
+    expect(sections.slice(0, 2).map((x) => x.label)).toEqual(['Home', 'Profile']);
   });
   it('lists Job types before Jobs', () => {
     const labels = sections.map((x) => x.label);
