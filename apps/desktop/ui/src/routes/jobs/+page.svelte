@@ -5,7 +5,7 @@
   import { commands, type CategoryLine, type JobDraft, type JobLine, type JobTypeMatch } from '$lib/bindings';
   import { startSummary, filterJobs, foundText, foundWithin, sortJobs, type FoundWindow, type JobSort, jobsOfType, draftLabel, draftNote, fitWord, placeCell, placeText, prepareSummary, sourceText, sourcesSummary, statusLabel, statusOf, titleNeedsCheck, fitCell, OPEN_LIMIT, jobsCsv, companyNames, loadSeen, saveSeen } from '$lib/jobs';
   import { searchSummary } from '$lib/boards';
-  import FormChat from '$lib/components/FormChat.svelte';
+  import FormChatBinding from '$lib/components/FormChatBinding.svelte';
   import { addJobFormFrom, addJobValues, type AddJobForm, type FormUpdate } from '$lib/formchat';
   import { handoff, takeHandoff } from '$lib/formchat-handoff.svelte';
   import { jobLinkIn } from '$lib/chat';
@@ -491,7 +491,7 @@
       <label class="startcheck"><input type="checkbox" bind:checked={addStart} /> Start the application: write a cover letter and tailored resume, then fill in the form for you to check</label>
       <div class="row"><button class="primary" type="submit" disabled={savingJob || reading} aria-busy={savingJob}>{savingJob ? 'Adding…' : addStart ? 'Add job and apply' : 'Add job'}</button></div>
     </form>
-    <FormChat
+    <FormChatBinding
       form="add_job"
       values={() => addJobValues(addForm)}
       onfill={fromChat}

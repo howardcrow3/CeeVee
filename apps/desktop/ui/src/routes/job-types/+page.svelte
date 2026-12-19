@@ -8,7 +8,7 @@
   import TbGoLink from '$lib/turtlebox/TbGoLink.svelte';
   import JobTypeSuggestions from '$lib/components/JobTypeSuggestions.svelte';
   import { handoff, takeHandoff } from '$lib/formchat-handoff.svelte';
-  import FormChat from '$lib/components/FormChat.svelte';
+  import FormChatBinding from '$lib/components/FormChatBinding.svelte';
   import TbSheet from '$lib/turtlebox/TbSheet.svelte';
   import TbIcon from '$lib/turtlebox/TbIcon.svelte';
   import { Autosave } from '$lib/autosave.svelte';
@@ -145,7 +145,7 @@
       <span class="note" role="status">Give the job type a name to save changes.</span>
     {/if}
   </section>
-  <FormChat
+  <FormChatBinding
     form="job_type"
     values={() => jobTypeValues(form)}
     onfill={fromChat}

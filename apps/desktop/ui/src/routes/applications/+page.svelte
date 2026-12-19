@@ -3,7 +3,7 @@
   import { commands, type ApplicationLine, type ProposalLine } from '$lib/bindings';
   import { agoText, appliedText, applicationName, boardColumns, cardTitle, columnHint, dropStatus, hasNoRole, importedText, isDue, needsConfirm, needsYou, nextStep, isControlClick, sourceText, starsText, statusTone, statuses } from '$lib/applications';
   import { actionWords } from '$lib/approvals';
-  import FormChat from '$lib/components/FormChat.svelte';
+  import FormChatBinding from '$lib/components/FormChatBinding.svelte';
   import { applicationFormFrom, applicationValues, type FormUpdate } from '$lib/formchat';
   import { handoff, takeHandoff } from '$lib/formchat-handoff.svelte';
   import TbStatTiles, { type StatTile } from '$lib/turtlebox/TbStatTiles.svelte';
@@ -309,7 +309,7 @@
       </label>
       <div class="row"><button class="primary" type="submit">Add application</button></div>
     </form>
-    <FormChat
+    <FormChatBinding
       form="application"
       values={() => applicationValues({ company, title, status })}
       onfill={fromChat}

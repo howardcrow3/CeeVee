@@ -81,3 +81,38 @@ test('import: each list has one Import menu, no row of import buttons', async ({
   await page.getByRole('menuitem', { name: /Spreadsheet/ }).click();
   await expect(page).toHaveURL(/jobs\/import/);
 });
+
+test('chat panel fills the form on the page: Profile, then a job sheet', async ({ page }, info) => {
+  const errors = await openApp(page, '/profile', 'signedIn', { form_chat: { reply: 'Added your phone.', values_json: JSON.stringify({ phone: '614-555-0100' }), changed: ['phone'], notes: [] } }, { 'ceevee.chatPane': 'open' });
+  const panel = page.getByRole('complementary', { name: 'Chat' });
+  await expect(panel.getByText('Filling in your profile')).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Chat' }).getByRole('region', { name: 'Chat' })).toHaveCount(0);
+  await panel.getByRole('textbox', { name: 'Message CeeVee' }).fill('My phone is 614-555-0100');
+  await panel.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(panel.getByText('Added your phone.')).toBeVisible();
+  await expect(page.getByLabel('Phone')).toHaveValue('614-555-0100');
+  expect((await calls(page)).filter((c) => c.cmd === 'form_chat').length).toBe(1);
+  await expectUsable(page, errors, 'profile / chat fills form', info);
+  await panel.getByRole('button', { name: 'Ask something else' }).click();
+  await expect(panel.getByText('Filling in your profile')).toHaveCount(0);
+});
+
+test('chat panel fills a new job from the add sheet, and opens itself for it', async ({ page }) => {
+  await openApp(page, '/jobs', 'signedIn', { form_chat: { reply: 'Filled it in.', values_json: JSON.stringify({ company: 'Acme', title: 'Designer' }), changed: ['company', 'title'], notes: [] } });
+  await page.getByLabel('Add a job').fill('x');
+  await page.getByLabel('Add a job').press('Enter');
+  const panel = page.getByRole('complementary', { name: 'Chat' });
+  await expect(panel.getByText('Filling in a job')).toBeVisible();
+  await panel.getByRole('textbox', { name: 'Message CeeVee' }).fill('Designer at Acme');
+  await panel.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByRole('dialog').getByLabel('Company', { exact: true })).toHaveValue('Acme');
+});
+
+test('chat panel fills the company row', async ({ page }) => {
+  await openApp(page, '/companies', 'signedIn', { form_chat: { reply: 'Ready to watch Stripe.', values_json: JSON.stringify({ name: 'Stripe', link: 'https://stripe.com/jobs' }), changed: ['name', 'link'], notes: [] } }, { 'ceevee.chatPane': 'open' });
+  const panel = page.getByRole('complementary', { name: 'Chat' });
+  await expect(panel.getByText('Filling in a company to watch')).toBeVisible();
+  await panel.getByRole('textbox', { name: 'Message CeeVee' }).fill('Watch Stripe');
+  await panel.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByLabel('Company name or careers link')).toHaveValue('Stripe');
+});

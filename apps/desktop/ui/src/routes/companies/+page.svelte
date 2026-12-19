@@ -4,6 +4,7 @@
   import { addedMessage, boardLine, captureNote, captureSupported, boardSystems, isLink, needsLookup } from '$lib/companies';
   import AddBoard from '$lib/components/AddBoard.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
+  import FormChatBinding from '$lib/components/FormChatBinding.svelte';
   import TbGoLink from '$lib/turtlebox/TbGoLink.svelte';
   import StarterToggle from '$lib/components/StarterToggle.svelte';
 
@@ -13,6 +14,10 @@
   let message = $state('');
   let name = $state('');
   let link = $state('');
+  function fromChat(u: { values: Record<string, unknown> }) {
+    if (typeof u.values.name === 'string') name = u.values.name;
+    if (typeof u.values.link === 'string') link = u.values.link;
+  }
   let busy = $state(false);
   let looking = $state(false);
   let pasteFor = $state<number | null>(null);
@@ -86,6 +91,15 @@
     else error = r.error;
   }
 </script>
+
+<FormChatBinding
+  form="company"
+  values={() => ({ name: name.trim(), link: link.trim() })}
+  onfill={fromChat}
+  intro="Tell me which company to watch, such as: Watch Stripe, their careers page is stripe.com/jobs. I fill in the row; press Watch to add it."
+  placeholder="Which company should I watch?"
+  chips={['Watch Stripe']}
+  remember={false} />
 
 <header class="head"><span class="label">Companies</span></header>
 <p class="note lede">Job types say what you want. Companies say where to look. CeeVee reads the job board of every company you watch on each search, sorts what it finds against your job types, and marks jobs from these companies Watching. You can also tell CeeVee in chat, such as "watch Stripe and Figma".</p>
