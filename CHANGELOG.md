@@ -2,6 +2,18 @@
 
 User-facing notes, one section per release. The release workflow copies the section whose heading matches the tag (for example `## 1.0.0`).
 
+## Unreleased
+
+## 0.2.8
+
+- CeeVee has a new look. Panels are raised, fields sit in soft wells, the main button is gold, and every page in the sidebar has an icon. Light and dark both follow it.
+- Chat is now a panel on the right of every page. Open it with Ask CeeVee in the sidebar and keep it beside whatever you are doing. The first page is now Home, with your new jobs, applications and job types at a glance.
+- You add a job, company or application by typing in the blank row at the top of the list. Details open in a panel that slides in from the right, so you never leave the page. Job types are cards.
+- There are no Save buttons any more. What you type in documents, reply drafts, job types and applications is kept as you go.
+- Where a message tells you what to do, such as add a company or import contacts, the words themselves are now links.
+- Setup now has three stages: bring in your story, choose what to look for, start searching. Anything you skip waits under Left for later. Setup sits at the top of the sidebar until you finish or skip it, and you can run it again from Settings.
+- Send feedback opens in a side panel.
+
 ## 0.2.7
 
 - Settings > General now has a Version and updates section with a Check for updates button.
