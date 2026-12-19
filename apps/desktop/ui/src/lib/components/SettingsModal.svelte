@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { restartSetup } from '$lib/setup-ui.svelte';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { settingsTabs, type SettingsTab } from '$lib/settings';
@@ -22,6 +23,7 @@
     settingsUi.tab = id;
   }
   function runSetup() {
+    restartSetup();
     closeSettings();
     void goto(resolve('/welcome'));
   }

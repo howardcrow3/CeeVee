@@ -48,3 +48,22 @@ test('job types: a card opens its side sheet and autosaves, with no Save button'
   await expect(sheet.getByRole('button', { name: /^Save/ })).toHaveCount(0);
   await expectUsable(page, errors, 'job types / edit sheet', info, '.tb-sheet');
 });
+
+test('setup: three stages, Setup at the top of the sidebar while live, later answers keep a way back', async ({ page }, info) => {
+  const errors = await openApp(page, '/welcome', 'componentsPresent');
+  const nav = page.getByRole('navigation', { name: 'Sections' });
+  await expect(nav.getByRole('link').first()).toHaveText('Setup');
+  await expect(page.getByRole('list', { name: 'Setup stages' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Stage 1 · Bring in your story/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Stage 2 · Choose what to look for/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Stage 3 · Start searching/ })).toBeVisible();
+  await expectUsable(page, errors, 'setup / stages', info);
+  await page.locator('#step-gmail').getByRole('button', { name: 'Do it later' }).click();
+  const later = page.getByTestId('left-for-later');
+  await expect(later.getByText('Sign in with Gmail')).toBeVisible();
+  await later.getByRole('button', { name: 'Answer Sign in with Gmail now' }).click();
+  await expect(later.getByText('Sign in with Gmail')).toHaveCount(0);
+  // Skipping ends setup: the Setup item leaves the sidebar.
+  await page.getByRole('link', { name: 'Skip for now' }).click();
+  await expect(nav.getByRole('link', { name: 'Setup' })).toHaveCount(0);
+});

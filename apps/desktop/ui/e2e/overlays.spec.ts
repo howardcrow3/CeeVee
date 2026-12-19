@@ -99,7 +99,9 @@ test('every side-nav link goes to its page', async ({ page }) => {
   await openApp(page, '/', 'signedIn');
   const links = page.getByRole('navigation', { name: 'Sections' }).getByRole('link');
   const n = await links.count();
-  expect(n).toBe(9);
+  // Setup sits above Home while it is live, so nine sections plus Setup.
+  expect(n).toBe(10);
+  await expect(links.first()).toHaveText('Setup');
   for (let i = 0; i < n; i++) {
     const link = links.nth(i);
     await link.click();

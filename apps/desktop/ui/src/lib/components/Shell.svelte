@@ -17,6 +17,7 @@
   import { commands } from '$lib/bindings';
   import { goto } from '$app/navigation';
   import { syncTerms } from '$lib/terms';
+  import { setup } from '$lib/setup-ui.svelte';
   import { setGoHandler } from '$lib/turtlebox/tb-go.js';
   let { children } = $props();
   let canFeedback = $state(false);
@@ -42,6 +43,9 @@
   <nav class="side" aria-label="Sections">
     <div class="mark">CeeVee</div>
     <div class="scroll">
+      {#if !setup.finished}
+        <a href={resolve('/welcome')} class="setup" class:cur={isCurrent('/welcome', page.url.pathname)} aria-current={isCurrent('/welcome', page.url.pathname) ? 'page' : undefined}><TbIcon name="rocket" weight={isCurrent('/welcome', page.url.pathname) ? 'duotone' : 'regular'} size={16} />Setup</a>
+      {/if}
       {#each sections as s (s.href)}
         <a href={resolve(s.href)} class:cur={isCurrent(s.href, page.url.pathname)} aria-current={isCurrent(s.href, page.url.pathname) ? 'page' : undefined}><TbIcon name={s.icon} weight={isCurrent(s.href, page.url.pathname) ? 'duotone' : 'regular'} size={16} />{s.label}</a>
       {/each}
@@ -64,6 +68,7 @@
   .foot { flex: none; padding-top: 6px; margin-top: 2px; }
   .mark { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; color: var(--ink); padding: 4px 8px 12px; }
   .side a { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: 10px; color: var(--body); text-decoration: none; font-size: 13px; }
+  .side a.setup { color: var(--ink); font-weight: 600; margin-bottom: 4px; }
   .side a:hover { background: var(--hover); color: var(--ink); }
   .side a.cur { background: var(--raised-2); box-shadow: var(--sheen), var(--elev-1); color: var(--ink); font-weight: 600; }
   .shell.chat { grid-template-columns: 220px minmax(0, 1fr) 340px; }
