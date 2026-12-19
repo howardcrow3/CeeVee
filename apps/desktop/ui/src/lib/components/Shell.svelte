@@ -46,13 +46,13 @@
 {#if canFeedback}<FeedbackDialog bind:open={feedbackOpen} />{/if}
 
 <style>
-  .shell { display: grid; grid-template-columns: 208px minmax(0, 1fr); height: 100vh; overflow: hidden; }
-  .side { background: var(--sidebar); border-right: 1px solid var(--line); padding: 12px 8px 8px; display: flex; flex-direction: column; gap: 1px; height: 100vh; min-height: 0; }
-  .scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; }
-  .foot { flex: none; padding-top: 6px; margin-top: 2px; border-top: 1px solid var(--line); }
+  .shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); height: 100vh; overflow: hidden; background: var(--canvas); }
+  .side { margin: 12px 0 12px 12px; border-radius: 18px; background: var(--raised); box-shadow: var(--sheen), var(--elev-1); padding: 12px 10px 10px; display: flex; flex-direction: column; gap: 2px; height: calc(100vh - 24px); min-height: 0; }
+  .scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+  .foot { flex: none; padding-top: 6px; margin-top: 2px; }
   .mark { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; color: var(--ink); padding: 4px 8px 12px; }
-  .side a { display: flex; align-items: center; height: 28px; padding: 0 8px; border-radius: var(--r-sm); color: var(--body); text-decoration: none; font-size: 13px; }
+  .side a { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: 10px; color: var(--body); text-decoration: none; font-size: 13px; }
   .side a:hover { background: var(--hover); color: var(--ink); }
-  .side a.cur { background: var(--selected); color: var(--ink); font-weight: 500; }
+  .side a.cur { background: var(--raised-2); box-shadow: var(--sheen), var(--elev-1); color: var(--ink); font-weight: 600; }
   .content { padding: 24px 32px; display: flex; flex-direction: column; gap: 20px; min-width: 0; min-height: 0; overflow-y: auto; }
 </style>

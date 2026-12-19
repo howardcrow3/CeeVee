@@ -272,7 +272,7 @@
       <input type="file" accept=".csv,text/csv" bind:files={importFiles} onchange={importList} disabled={importing} hidden />
     </label>
     <button class="ghost" onclick={exportList} disabled={apps.length === 0} title={apps.length === 0 ? 'Add an application first' : ''}>Export CSV</button>
-    <button onclick={() => (adding = !adding)}>{adding ? 'Cancel' : 'Add application'}</button>
+    <button class="primary" onclick={() => (adding = !adding)}>{adding ? 'Cancel' : 'Add application'}</button>
   </div>
 </header>
 {/snippet}
@@ -297,7 +297,7 @@
           {#each statuses as st (st.value)}<option value={st.value}>{st.label}</option>{/each}
         </select>
       </label>
-      <div class="row"><button type="submit">Add application</button></div>
+      <div class="row"><button class="primary" type="submit">Add application</button></div>
     </form>
     <FormChat
       form="application"
@@ -435,8 +435,8 @@
   .titles { display: flex; flex-direction: column; gap: 2px; }
   .sub { margin: 0; color: var(--muted); font-size: 12.5px; }
   .tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
-  .needs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border: 1px solid var(--accent); background: var(--accent-soft); border-radius: var(--r-md); padding: 8px 12px; font-size: 13px; }
-  .chip { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 2px 10px; color: var(--ink); }
+  .needs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 14px; padding: 8px 12px; font-size: 13px; }
+  .chip { background: var(--surface); border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: var(--r-pill); padding: 2px 10px; color: var(--ink); }
   .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   @media (max-width: 900px) { .pair { grid-template-columns: minmax(0, 1fr); } }
   .filled { box-shadow: -3px 0 0 var(--accent); padding-left: 6px; }
@@ -449,16 +449,16 @@
   .top { display: flex; justify-content: space-between; gap: 6px; align-items: flex-start; }
   .titlebtn { background: none; border: 0; padding: 0; height: auto; text-align: left; cursor: pointer; font: inherit; }
   .unknown { color: var(--muted); font-style: italic; }
-  .found { font-size: 11.5px; color: var(--ink); background: var(--accent-soft); border-radius: var(--r-sm); padding: 2px 6px; }
+  .found { font-size: 11.5px; color: var(--ink); background: var(--accent-soft); border-radius: 10px; padding: 2px 6px; }
   .next { font-size: 12.5px; color: var(--body); }
   .meta { font-size: 11.5px; color: var(--muted); }
   .fix { display: flex; gap: 6px; flex-wrap: wrap; }
   .fix input { flex: 1; min-width: 120px; }
   .menu { position: relative; }
-  .menu summary { list-style: none; cursor: pointer; padding: 0 6px; border-radius: var(--r-sm); color: var(--muted); }
+  .menu summary { list-style: none; cursor: pointer; padding: 0 6px; border-radius: 10px; color: var(--muted); }
   .menu summary::-webkit-details-marker { display: none; }
   .menu summary:hover { background: var(--hover); }
-  .pop { position: absolute; right: 0; top: 100%; z-index: 20; min-width: 150px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-pop); padding: 6px; }
+  .pop { position: absolute; right: 0; top: 100%; z-index: 20; min-width: 150px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; box-shadow: var(--shadow-pop); padding: 6px; }
   .pop button { justify-content: flex-start; text-align: left; }
   .pop hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
   .cards li { border-left: 3px solid var(--line); }
@@ -476,16 +476,16 @@
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 4px 8px; border-bottom: 1px solid var(--line); }
   td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  .col { background: var(--sidebar); border: 1px solid var(--line); border-radius: var(--r-md); padding: 8px; min-width: 0; }
+  .col { background: var(--sidebar); border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; padding: 8px; min-width: 0; }
   .cards { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
-  .cards li { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-sm); padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+  .cards li { border: 0; box-shadow: var(--sheen), var(--elev-1); background: var(--surface); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
   .cards select { width: 100%; }
   .col.over { outline: 2px dashed var(--focus-ring); outline-offset: -2px; }
   .cards li[draggable='true'] { cursor: pointer; }
   tr.openable { cursor: pointer; }
   .cards li.drag { opacity: 0.5; }
   .more { width: 100%; margin-top: 6px; }
-  .waiting { border: 1px solid var(--line); border-radius: var(--r-md); padding: 8px; background: var(--surface); }
+  .waiting { border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; padding: 8px; background: var(--surface); }
   .waiting .cards { flex-direction: row; flex-wrap: wrap; }
   .waiting .cards li { min-width: 220px; flex: 1; }
   .plan { display: flex; gap: 8px; align-items: center; margin-left: auto; font-size: 12px; color: var(--muted); }
@@ -493,6 +493,6 @@
   .due { color: var(--accent); font-weight: 500; }
   b { color: var(--ink); font-weight: 500; }
   .row { display: flex; gap: 8px; }
-  .add { max-width: 480px; display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); padding: 12px; }
+  .add { max-width: 480px; display: flex; flex-direction: column; gap: 8px; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--surface); padding: 12px; }
   .add label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
 </style>

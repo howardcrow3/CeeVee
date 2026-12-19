@@ -424,7 +424,7 @@
 {#snippet bar()}
   <span class="label">Jobs</span>
   <span class="spacer"></span>
-  <button onclick={search} disabled={searching || (loaded && types.length === 0)} aria-busy={searching} title={loaded && types.length === 0 ? 'Add a job type first' : ''}>{searching ? 'Searching…' : 'Search now'}</button>
+  <button class="primary" onclick={search} disabled={searching || (loaded && types.length === 0)} aria-busy={searching} title={loaded && types.length === 0 ? 'Add a job type first' : ''}>{searching ? 'Searching…' : 'Search now'}</button>
   <button class="ghost" onclick={() => (adding = !adding)}>{adding ? 'Cancel' : 'Add job'}</button>
   <a class="btn" href={resolve('/jobs/import')}>Import spreadsheet</a>
 {/snippet}
@@ -456,7 +456,7 @@
       <label class:filled={addFilled.includes('location')}>Place <input bind:value={addForm.location} oninput={() => (addFilled = addFilled.filter((k) => k !== 'location'))} /></label>
       <label class:filled={addFilled.includes('pay')}>Pay <input bind:value={addForm.pay} oninput={() => (addFilled = addFilled.filter((k) => k !== 'pay'))} /></label>
       <label class="startcheck"><input type="checkbox" bind:checked={addStart} /> Start the application: write a cover letter and tailored resume, then fill in the form for you to check</label>
-      <div class="row"><button type="submit" disabled={savingJob || reading} aria-busy={savingJob}>{savingJob ? 'Adding…' : addStart ? 'Add job and apply' : 'Add job'}</button></div>
+      <div class="row"><button class="primary" type="submit" disabled={savingJob || reading} aria-busy={savingJob}>{savingJob ? 'Adding…' : addStart ? 'Add job and apply' : 'Add job'}</button></div>
     </form>
     <FormChat
       form="add_job"
@@ -577,10 +577,10 @@
 
 <style>
   .eye { font-size: 10px; color: var(--accent); margin-left: 4px; opacity: 0.55; }
-  .check { font-size: 11px; color: var(--accent); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 0 6px; margin-left: 4px; white-space: nowrap; }
+  .check { font-size: 11px; color: var(--accent); border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: var(--r-pill); padding: 0 6px; margin-left: 4px; white-space: nowrap; }
   .dash { color: var(--muted); }
   .spacer { flex: 1; }
-  .btn { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border: 1px solid var(--border-control); border-radius: var(--r-sm); color: var(--ink); text-decoration: none; font-size: 12.5px; white-space: nowrap; }
+  .btn { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 10px; color: var(--ink); text-decoration: none; font-size: 12.5px; white-space: nowrap; }
   .bulk span { flex: 1; }
   .dot.new { background: var(--accent); border-color: var(--accent); }
   .dot.saved { background: var(--ok); border-color: var(--ok); }
@@ -590,7 +590,7 @@
   .count { margin-left: auto; white-space: nowrap; }
   .split { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
   .split.with-detail { grid-template-columns: minmax(0, 1fr) 300px; }
-  .plate { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); overflow-x: auto; }
+  .plate { border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--surface); overflow-x: auto; }
   .t { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .jr { cursor: pointer; }
   .jr:hover { background: var(--hover); }
@@ -598,27 +598,27 @@
   .jr:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
   .none { color: var(--muted); }
   .pick { width: 28px; padding-right: 0; }
-  .toast { position: fixed; right: 16px; bottom: 16px; z-index: 30; width: min(420px, calc(100vw - 32px)); max-height: 50vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-pop); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .toast { position: fixed; right: 16px; bottom: 16px; z-index: 30; width: min(420px, calc(100vw - 32px)); max-height: 50vh; overflow-y: auto; background: var(--surface); border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; box-shadow: var(--shadow-pop); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
   .toast p, .toast ul { margin: 0; }
   .toast .thead { display: flex; justify-content: space-between; align-items: center; }
   .toast .notes { padding-left: 18px; font-size: 12.5px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .menu { position: relative; }
-  .menu summary { list-style: none; cursor: pointer; padding: 0 6px; border-radius: var(--r-sm); color: var(--muted); }
+  .menu summary { list-style: none; cursor: pointer; padding: 0 6px; border-radius: 10px; color: var(--muted); }
   .menu summary::-webkit-details-marker { display: none; }
   .menu summary:hover { background: var(--hover); }
-  .pop { position: absolute; right: 0; top: 100%; z-index: 20; min-width: 150px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-pop); padding: 6px; }
+  .pop { position: absolute; right: 0; top: 100%; z-index: 20; min-width: 150px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; box-shadow: var(--shadow-pop); padding: 6px; }
   .pop button { justify-content: flex-start; text-align: left; }
   .pop hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
   .confirm { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .bulk { flex-wrap: wrap; }
-  .bulk { display: flex; align-items: center; gap: 8px; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--selected); }
+  .bulk { display: flex; align-items: center; gap: 8px; padding: 4px 12px; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--selected); }
   b { color: var(--ink); font-weight: 500; }
-  .detail { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .detail { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--surface); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
   .dhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
   .acts { display: flex; flex-direction: column; gap: 6px; align-items: stretch; margin-top: 4px; }
   .draft { display: flex; flex-direction: column; gap: 12px; max-width: 760px; margin: 16px 0; }
-  .draft textarea { font: inherit; background: var(--paper); color: var(--ink); border: 1px solid var(--border-control); border-radius: var(--r-sm); padding: 8px 12px; }
+  .draft textarea { font: inherit; background: var(--paper); color: var(--ink); border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 10px; padding: 8px 12px; }
   .row { display: flex; gap: 8px; }
   .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   .add { display: flex; flex-direction: column; gap: 8px; }

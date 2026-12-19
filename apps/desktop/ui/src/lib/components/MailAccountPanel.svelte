@@ -124,7 +124,7 @@
 
 <style>
   section { display: flex; flex-direction: column; gap: 16px; max-width: 760px; margin-top: 24px; }
-  .item { display: flex; justify-content: space-between; gap: 16px; align-items: center; border: 1px solid var(--line); background: var(--surface); padding: 16px; }
+  .item { display: flex; justify-content: space-between; gap: 16px; align-items: center; border: 0; box-shadow: var(--sheen), var(--elev-1); background: var(--surface); padding: 16px; }
   .form { display: flex; flex-direction: column; gap: 8px; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; }
   .row input { flex: 1; min-width: 140px; }

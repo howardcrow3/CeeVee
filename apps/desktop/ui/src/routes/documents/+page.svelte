@@ -326,10 +326,10 @@
   .item:hover:not(:disabled) { background: var(--hover); border-color: transparent; color: var(--ink); }
   .item.cur { background: var(--hover); border-color: var(--border-control); font-weight: 500; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; }
-  textarea { font: 400 14px/1.6 var(--font-body, inherit); background: var(--paper); color: var(--ink); border: 1px solid var(--border-control); padding: 16px; width: 100%; resize: vertical; }
-  select { font: inherit; background: var(--paper); color: var(--ink); border: 1px solid var(--border-control); padding: 12px 16px; }
+  textarea { font: 400 14px/1.6 var(--font-body, inherit); background: var(--paper); color: var(--ink); border: 0; box-shadow: var(--sheen), var(--elev-1); padding: 16px; width: 100%; resize: vertical; }
+  select { font: inherit; background: var(--paper); color: var(--ink); border: 0; box-shadow: var(--sheen), var(--elev-1); padding: 12px 16px; }
   p { margin: 0; }
   .paper { display: flex; gap: 8px; align-items: center; font-size: 13px; }
   .chat { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border-control); padding-top: 16px; }
-  .held { white-space: pre-wrap; font: 400 13px/1.5 var(--font-body, inherit); color: var(--body); border: 1px solid var(--border-control); padding: 12px; margin: 0; }
+  .held { white-space: pre-wrap; font: 400 13px/1.5 var(--font-body, inherit); color: var(--body); border: 0; box-shadow: var(--sheen), var(--elev-1); padding: 12px; margin: 0; }
 </style>

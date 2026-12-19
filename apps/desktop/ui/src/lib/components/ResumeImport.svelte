@@ -113,7 +113,7 @@
 
 <div class="import">
   <div class="row">
-    <button onclick={() => input?.click()} disabled={loadingFile || reading} aria-busy={loadingFile}>{loadingFile ? 'Opening…' : 'Upload resume'}</button>
+    <button class="primary" onclick={() => input?.click()} disabled={loadingFile || reading} aria-busy={loadingFile}>{loadingFile ? 'Opening…' : 'Upload resume'}</button>
     <span class="note">PDF, Word, text or Markdown. It is read on this computer.</span>
   </div>
   <input class="hidden" type="file" accept={RESUME_ACCEPT} aria-label="Choose a resume file" bind:this={input} onchange={onFile} />
@@ -154,9 +154,9 @@
   .import { display: flex; flex-direction: column; gap: 10px; }
   .hidden { display: none; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  textarea { font: inherit; width: 100%; box-sizing: border-box; background: var(--paper); color: var(--ink); border: 1px solid var(--border-control); padding: 12px 16px; margin-top: 8px; }
+  textarea { font: inherit; width: 100%; box-sizing: border-box; background: var(--paper); color: var(--ink); border: 0; box-shadow: var(--sheen), var(--elev-1); padding: 12px 16px; margin-top: 8px; }
   ul.plain { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
-  .payoff { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px 16px; background: var(--selected); }
+  .payoff { display: flex; flex-direction: column; gap: 8px; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; padding: 12px 16px; background: var(--selected); }
   .payoff p { margin: 0; }
   .feedback { white-space: pre-wrap; }
 </style>

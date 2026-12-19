@@ -161,7 +161,7 @@
 
 <header class="head">
   <span class="label">Job types</span>
-  <button onclick={startNew}>{open === 'new' ? 'Cancel' : 'New job type'}</button>
+  <button class="primary" onclick={startNew}>{open === 'new' ? 'Cancel' : 'New job type'}</button>
 </header>
 <p class="note lede">Each job type is a saved search. CeeVee sorts new postings into Strong, Possible and Skip against its titles, words and places, and says why. Only remote jobs and lowest pay are hard rules: a job that breaks one is always Skip. Describe a job type in the chat, or fill in the form yourself. Separate several entries with commas.</p>
 
@@ -204,7 +204,7 @@
 <style>
   .head { display: flex; align-items: center; justify-content: space-between; }
   .lede { max-width: 60ch; margin: 0; }
-  .list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+  .list { list-style: none; margin: 0; padding: 0; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--surface); }
   .list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
   .list li:last-child { border-bottom: 0; }
   .list li.off .text { opacity: 0.6; }
@@ -214,7 +214,7 @@
   b { color: var(--ink); font-weight: 500; }
   .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   @media (max-width: 900px) { .pair { grid-template-columns: minmax(0, 1fr); } }
-  .form { display: flex; flex-direction: column; gap: 8px; max-width: 520px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+  .form { display: flex; flex-direction: column; gap: 8px; max-width: 520px; padding: 12px; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--surface); }
   .form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
   .line { display: flex; align-items: center; gap: 8px; }
   .row { display: flex; gap: 8px; }

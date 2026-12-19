@@ -81,10 +81,10 @@
   .line { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .goal { display: inline-flex; align-items: center; gap: 6px; }
   .muted { opacity: 0.8; }
-  ul { list-style: none; padding: 0; margin: 0; border: 1px solid var(--line); background: var(--surface); }
+  ul { list-style: none; padding: 0; margin: 0; border: 0; box-shadow: var(--sheen), var(--elev-1); background: var(--surface); }
   li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
   li:last-child { border-bottom: none; }
   .who { display: flex; flex-direction: column; min-width: 0; }
   b { color: var(--ink); font-weight: 500; }
-  select { font: inherit; background: var(--paper); color: var(--ink); border: 1px solid var(--border-control); padding: 4px 8px; }
+  select { font: inherit; background: var(--paper); color: var(--ink); border: 0; box-shadow: var(--sheen), var(--elev-1); padding: 4px 8px; }
 </style>

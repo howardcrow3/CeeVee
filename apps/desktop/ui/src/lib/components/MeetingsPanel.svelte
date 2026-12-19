@@ -134,7 +134,7 @@
 <style>
   section { margin-top: 24px; max-width: 760px; }
   h2 { margin: 0 0 8px; }
-  ul { list-style: none; padding: 0; margin: 12px 0 0; border: 1px solid var(--line); background: var(--surface); }
+  ul { list-style: none; padding: 0; margin: 12px 0 0; border: 0; box-shadow: var(--sheen), var(--elev-1); background: var(--surface); }
   ul:empty { display: none; }
   li { padding: 8px 12px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
   li:last-child { border-bottom: none; }
@@ -145,5 +145,5 @@
   pre { margin: 0; white-space: pre-wrap; font: inherit; }
   b { color: var(--ink); font-weight: 500; }
   .muted { opacity: 0.8; }
-  input, select { font: inherit; background: var(--paper); color: var(--ink); border: 1px solid var(--border-control); padding: 6px 10px; }
+  input, select { font: inherit; background: var(--paper); color: var(--ink); border: 0; box-shadow: var(--sheen), var(--elev-1); padding: 6px 10px; }
 </style>

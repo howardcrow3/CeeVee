@@ -79,7 +79,7 @@
 <style>
   .choices { display: flex; flex-direction: column; gap: 10px; }
   .choice { all: unset; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: start;
-    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px 16px; cursor: pointer; color: var(--body); }
+    background: var(--surface); border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 18px; padding: 14px 16px; cursor: pointer; color: var(--body); }
   .choice:hover:not(:disabled) { background: var(--surface); border-color: var(--border-control); }
   .choice.sel { border: 2px solid var(--accent); padding: 13px 15px; }
   .choice:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
@@ -95,6 +95,6 @@
   .check { display: flex; gap: 8px; align-items: center; font-size: 13px; cursor: pointer; }
   .check input { accent-color: var(--ink); }
   p { margin: 0; }
-  .warn { padding: 8px 12px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--ink); font-size: 13px; }
+  .warn { padding: 8px 12px; border-radius: 14px; background: var(--accent-soft); color: var(--ink); font-size: 13px; }
   @media (max-width: 560px) { .choice { grid-template-columns: auto minmax(0, 1fr); } .side { grid-column: 2; } }
 </style>

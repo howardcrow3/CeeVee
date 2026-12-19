@@ -108,7 +108,7 @@
         <span><strong>{view.pending_browser || 'A browser'}</strong> wants to connect to CeeVee.</span>
         <span class="row">
           <button class="ghost" onclick={deny}>Not now</button>
-          <button onclick={approve}>Connect</button>
+          <button class="primary" onclick={approve}>Connect</button>
         </span>
       </div>
     {/if}
@@ -168,8 +168,8 @@
 {/if}
 
 <style>
-  .ask { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; border: 1px solid var(--line); background: var(--surface); padding: 12px 16px; margin: 8px 0; }
-  .status { border: 1px solid var(--line); background: var(--surface); padding: 12px 16px; margin: 12px 0; display: grid; gap: 2px; }
+  .ask { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; border: 0; box-shadow: var(--sheen), var(--elev-1); background: var(--surface); padding: 12px 16px; margin: 8px 0; }
+  .status { border: 0; box-shadow: var(--sheen), var(--elev-1); background: var(--surface); padding: 12px 16px; margin: 12px 0; display: grid; gap: 2px; }
   .status.ok { border-color: var(--ok, #2f7d4f); }
   .steps { padding-left: 20px; display: grid; gap: 12px; }
   .steps li { display: grid; gap: 6px; }

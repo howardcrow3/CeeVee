@@ -80,11 +80,11 @@
   .scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 30; }
   .modal { position: fixed; z-index: 31; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(860px, calc(100vw - 48px));
     height: min(620px, calc(100vh - 48px)); display: grid; grid-template-columns: 180px 1fr; background: var(--surface);
-    border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-pop); overflow: hidden; outline: none; }
+    border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 18px; box-shadow: var(--shadow-pop); overflow: hidden; outline: none; }
   .tabs { background: var(--sidebar); border-right: 1px solid var(--line); padding: 12px 8px; display: flex; flex-direction: column; gap: 1px; }
   .tabs h2 { font-size: 15px; padding: 4px 8px 12px; margin: 0; }
   .tabs button { height: 28px; padding: 0 8px; border: 0; background: transparent; color: var(--body); text-align: left; justify-content: flex-start;
-    font-size: 13px; border-radius: var(--r-sm); }
+    font-size: 13px; border-radius: 10px; }
   .tabs button:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
   .tabs button.on { background: var(--selected); color: var(--ink); font-weight: 500; }
   .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -94,6 +94,6 @@
   /* One rhythm for every tab: the same width, gap and top edge, whichever panel is showing. */
   .body > :global(section) { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; max-width: 760px; margin: 0; }
   .body > :global(section) :global(h3) { margin-top: 6px; }
-  .body :global(pre), .body :global(.item) { border-radius: var(--r-md); }
+  .body :global(pre), .body :global(.item) { border-radius: 14px; }
   .body :global(.row), .body :global(.line) { margin: 0; }
 </style>

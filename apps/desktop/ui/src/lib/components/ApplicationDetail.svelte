@@ -188,8 +188,8 @@
 </dialog>
 
 <style>
-  dialog { width: min(760px, calc(100vw - 32px)); height: min(860px, calc(100vh - 32px)); border: 1px solid var(--line); background: var(--paper); color: var(--body);
-    padding: 0; border-radius: var(--r-lg); box-shadow: var(--shadow-pop); }
+  dialog { width: min(760px, calc(100vw - 32px)); height: min(860px, calc(100vh - 32px)); border: 0; box-shadow: var(--sheen), var(--elev-1); background: var(--paper); color: var(--body);
+    padding: 0; border-radius: 18px; box-shadow: var(--shadow-pop); }
   dialog.chat { width: min(1240px, calc(100vw - 32px)); }
   dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
   dialog::backdrop { background: rgb(28 28 28 / 0.45); }
@@ -204,13 +204,13 @@
   h3 { margin: 0 0 6px; font-size: 13px; display: flex; gap: 6px; align-items: baseline; }
   .unknown { color: var(--muted); font-style: italic; }
   .note { font-size: 12.5px; color: var(--muted); margin: 0; }
-  .found { margin: 0; font-size: 13px; color: var(--ink); background: var(--accent-soft); border-radius: var(--r-sm); padding: 6px 10px; }
+  .found { margin: 0; font-size: 13px; color: var(--ink); background: var(--accent-soft); border-radius: 10px; padding: 6px 10px; }
   dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; font-size: 13px; }
   dt { color: var(--muted); }
   dd { margin: 0; overflow-wrap: anywhere; }
   ul, ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
   .plain li { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; overflow-wrap: anywhere; }
-  .mail li { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px; background: var(--surface); }
+  .mail li { display: flex; flex-direction: column; gap: 2px; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 10px; padding: 8px; background: var(--surface); }
   .mail li.out { border-left: 3px solid var(--accent); }
   .excerpt, .full { white-space: pre-wrap; }
   .row { display: flex; gap: 12px; }

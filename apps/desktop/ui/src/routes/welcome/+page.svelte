@@ -291,23 +291,23 @@
 
 <style>
   .steps { display: flex; flex-direction: column; gap: 16px; max-width: 760px; padding: 0; list-style: none; }
-  .step { display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--line); border-radius: var(--r-md); padding: 16px; background: var(--surface); }
+  .step { display: flex; flex-direction: column; gap: 10px; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; padding: 16px; background: var(--surface); }
   .step[data-state='todo'] { opacity: 0.6; }
   .step[inert] { opacity: 0.45; }
-  .lock { max-width: 760px; margin: 0; padding: 10px 14px; border: 1px solid var(--border-control); border-radius: var(--r-md); background: var(--selected); }
+  .lock { max-width: 760px; margin: 0; padding: 10px 14px; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--selected); }
   .step[data-state='current'] { border-color: var(--border-control); }
   header { display: flex; align-items: center; gap: 10px; }
   header h2 { margin: 0; }
-  .num { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border-control); font-size: 12px; }
+  .num { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; border: 0; box-shadow: var(--sheen), var(--elev-1); font-size: 12px; }
   .step[data-state='done'] .num { background: var(--selected); }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .foot { max-width: 760px; margin-top: 8px; }
   ul.plain { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
   ul.plain li { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
-  .payoff { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px 16px; background: var(--selected); }
+  .payoff { display: flex; flex-direction: column; gap: 8px; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; padding: 12px 16px; background: var(--selected); }
   .payoff p { margin: 0; }
   ul.terms { gap: 6px; }
   .agree { display: flex; gap: 8px; align-items: center; font-size: 13px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { height: 22px; line-height: 22px; padding: 0 10px; border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--line); font-size: 12px; }
+  .chip { height: 22px; line-height: 22px; padding: 0 10px; border-radius: var(--r-pill); background: var(--surface); border: 0; box-shadow: var(--sheen), var(--elev-1); font-size: 12px; }
 </style>

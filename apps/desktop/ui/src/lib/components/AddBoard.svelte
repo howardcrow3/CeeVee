@@ -88,15 +88,15 @@
 {/if}
 
 <style>
-  .form { display: flex; flex-direction: column; gap: 8px; max-width: 520px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+  .form { display: flex; flex-direction: column; gap: 8px; max-width: 520px; padding: 12px; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--surface); }
   .form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
   .form p { margin: 0; }
   .row { display: flex; gap: 8px; }
-  .result { display: flex; flex-direction: column; gap: 6px; max-width: 520px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+  .result { display: flex; flex-direction: column; gap: 6px; max-width: 520px; padding: 12px; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--surface); }
   .result p, .result ol { margin: 0; }
   .result ol { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
   .result.no { border-style: dashed; }
-  .list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+  .list { list-style: none; margin: 0; padding: 0; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--surface); }
   .list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
   .list li:last-child { border-bottom: 0; }
   .text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
