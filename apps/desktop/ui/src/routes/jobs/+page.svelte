@@ -17,6 +17,7 @@
   import IntroPanel from '$lib/components/IntroPanel.svelte';
   import TbList from '$lib/turtlebox/TbList.svelte';
   import TbStatTiles, { type StatTile } from '$lib/turtlebox/TbStatTiles.svelte';
+  import ImportMenu from '$lib/components/ImportMenu.svelte';
   import TbSheet from '$lib/turtlebox/TbSheet.svelte';
   import type { Column, Key } from '$lib/turtlebox/tb-list';
   import { ai, loadAi } from '$lib/ai-ui.svelte';
@@ -457,7 +458,7 @@
   <span class="label">Jobs</span>
   <span class="spacer"></span>
   <button class="primary" onclick={search} disabled={searching || (loaded && types.length === 0)} aria-busy={searching} title={loaded && types.length === 0 ? 'Add a job type first' : ''}>{searching ? 'Searching…' : 'Search now'}</button>
-  <a class="btn" href={resolve('/jobs/import')}>Import spreadsheet</a>
+  <ImportMenu items={[{ label: 'Spreadsheet (.xlsx or .csv)', href: '/jobs/import' }]} />
 {/snippet}
 
 <TbStatTiles tiles={jobTiles} />

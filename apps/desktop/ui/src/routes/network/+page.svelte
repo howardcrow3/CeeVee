@@ -1,4 +1,6 @@
 <script lang="ts">
+  import TbStatTiles, { type StatTile } from '$lib/turtlebox/TbStatTiles.svelte';
+  import ImportMenu from '$lib/components/ImportMenu.svelte';
   import TbGoLink from '$lib/turtlebox/TbGoLink.svelte';
   import { onMount } from 'svelte';
   import { commands, type DueLine, type PersonLine } from '$lib/bindings';
@@ -16,10 +18,6 @@
   let busy = $state(false);
   let loaded = $state(false);
 
-  // eslint-disable-next-line no-undef
-  let linkedinFiles = $state<FileList | null>(null);
-  // eslint-disable-next-line no-undef
-  let contactFiles = $state<FileList | null>(null);
 
   async function load() {
     try {
@@ -38,8 +36,13 @@
   }
   onMount(load);
 
-  async function importLinkedin() {
-    const file = linkedinFiles?.[0];
+  const tiles: StatTile[] = $derived([
+    { key: 'people', icon: 'users-three', tone: 'accent', value: String(people.length), label: 'People', note: 'You know at these companies' },
+    { key: 'due', icon: 'envelope', tone: due.length ? 'warn' : 'ok', value: String(due.length), label: 'To reach out to', note: due.length ? 'Gone quiet' : 'Nobody is waiting', inverse: true }
+  ]);
+
+  async function importLinkedin(files: ArrayLike<File>) {
+    const file = files[0];
     if (!file) return;
     busy = true;
     result = '';
@@ -54,8 +57,8 @@
     }
   }
 
-  async function importContacts() {
-    const file = contactFiles?.[0];
+  async function importContacts(files: ArrayLike<File>) {
+    const file = files[0];
     if (!file) return;
     busy = true;
     result = '';
@@ -91,15 +94,12 @@
 
 <span class="label">Network</span>
 {#if error}<p role="alert">{error}</p>{/if}
+<TbStatTiles {tiles} />
 <div class="row">
-  <label class="button" class:disabled={busy}>
-    Import contacts
-    <input id="net-contacts" type="file" accept=".vcf,.csv,text/vcard,text/csv" bind:files={contactFiles} onchange={importContacts} disabled={busy} hidden />
-  </label>
-  <label class="button ghost" class:disabled={busy}>
-    Import LinkedIn Connections.csv
-    <input id="net-linkedin" type="file" accept=".csv,text/csv" bind:files={linkedinFiles} onchange={importLinkedin} disabled={busy} hidden />
-  </label>
+  <ImportMenu busy={busy} items={[
+    { label: 'Contacts file (.vcf or .csv)', accept: '.vcf,.csv,text/vcard,text/csv', id: 'net-contacts', onfiles: importContacts },
+    { label: 'LinkedIn Connections.csv', accept: '.csv,text/csv', id: 'net-linkedin', onfiles: importLinkedin }
+  ]} />
 </div>
 {#if result}<p role="status">{result}</p>{/if}
 
@@ -160,14 +160,13 @@
 <style>
   .row { display: flex; gap: 8px; margin-top: 16px; align-items: center; }
   .filters input { flex: 1; max-width: 360px; }
-  ul { list-style: none; padding: 0; margin: 16px 0 0; max-width: 760px; border: 0; box-shadow: var(--sheen), var(--elev-1); background: var(--surface); }
-  li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
-  li:last-child { border-bottom: none; }
+  ul { list-style: none; padding: 6px; margin: 16px 0 0; max-width: 760px; border: 0; border-radius: 14px; box-shadow: var(--sheen), var(--elev-1); background: var(--raised); }
+  li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px; }
+  li:hover { background: var(--hover); }
   .who { display: flex; flex-direction: column; min-width: 0; }
   b { color: var(--ink); font-weight: 500; }
   .muted { color: var(--ink-muted, inherit); opacity: 0.8; }
-  .due { margin-top: 24px; max-width: 760px; }
+  .due { margin-top: 24px; max-width: 760px; padding: 14px 16px; border-radius: 14px; background: var(--raised); box-shadow: var(--sheen), var(--elev-1); }
   .due h2 { margin: 0; }
-  .disabled { opacity: 0.5; }
   input, select { font: inherit; background: var(--paper); color: var(--ink); border: 0; box-shadow: var(--sheen), var(--elev-1); padding: 6px 10px; }
 </style>

@@ -277,7 +277,7 @@
 <style>
   .signin { display: flex; flex-direction: column; gap: 8px; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--surface); padding: 12px 16px; margin-bottom: 12px; }
   .signin p { margin: 0; }
-  .found { border: 0; box-shadow: var(--sheen), var(--elev-1); background: var(--surface); padding: 24px; margin-bottom: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .found { border: 0; box-shadow: var(--sheen), var(--elev-1); background: var(--raised); border-radius: 14px; padding: 20px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 16px; }
   .found h2 { margin: 0; }
   .found ul { list-style: none; padding: 0; margin: 0; }
   .found li { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 16px 0; }
@@ -285,11 +285,11 @@
   .what { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
   .split { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 24px; align-items: start; }
-  .list { list-style: none; padding: 0; margin: 0; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; overflow: hidden; background: var(--surface); }
+  .list { list-style: none; padding: 4px; margin: 0; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; overflow: hidden; background: var(--surface); }
   .list li + li { border-top: 1px solid var(--line); }
   .row { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; width: 100%; cursor: pointer; }
   .row:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; }
-  .row.cur { background: var(--paper); }
+  .row.cur { background: var(--raised-2); box-shadow: var(--sheen), var(--elev-1); border-radius: 10px; }
   .top { display: flex; gap: 8px; align-items: center; }
   .when { margin-left: auto; font-size: 12px; }
   .unread { color: var(--ink); }

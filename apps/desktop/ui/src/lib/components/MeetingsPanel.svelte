@@ -132,7 +132,7 @@
 </section>
 
 <style>
-  section { margin-top: 24px; max-width: 760px; }
+  section { margin-top: 16px; max-width: 760px; padding: 14px 16px; border-radius: 14px; background: var(--raised); box-shadow: var(--sheen), var(--elev-1); }
   h2 { margin: 0 0 8px; }
   ul { list-style: none; padding: 0; margin: 12px 0 0; border: 0; box-shadow: var(--sheen), var(--elev-1); background: var(--surface); }
   ul:empty { display: none; }

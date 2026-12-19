@@ -4,6 +4,11 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+## Unreleased
+
+- Every list now has one Import button with a menu, instead of a row of import buttons: Jobs, Applications, Network and Documents.
+- Network shows how many people you know and who to reach out to, and its panels match the rest of the app. Inbox and Documents got the same raised panels.
+
 ## 0.2.8
 
 - CeeVee has a new look. Panels are raised, fields sit in soft wells, the main button is gold, and every page in the sidebar has an icon. Light and dark both follow it.

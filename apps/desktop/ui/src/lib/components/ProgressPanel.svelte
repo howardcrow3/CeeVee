@@ -74,7 +74,7 @@
 {/if}
 
 <style>
-  section { margin-top: 24px; max-width: 760px; }
+  section { margin-top: 16px; max-width: 760px; padding: 14px 16px; border-radius: 14px; background: var(--raised); box-shadow: var(--sheen), var(--elev-1); }
   h2 { margin: 0 0 8px; }
   h3 { margin: 16px 0 8px; font-size: 13px; }
   p { margin: 0 0 4px; }

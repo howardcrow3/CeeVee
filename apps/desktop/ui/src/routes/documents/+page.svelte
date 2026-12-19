@@ -7,6 +7,7 @@
   import ResumeReview from '$lib/components/ResumeReview.svelte';
   import ResumeForm from '$lib/components/ResumeForm.svelte';
   import { resolve } from '$app/paths';
+  import ImportMenu from '$lib/components/ImportMenu.svelte';
   import ResumeImport from '$lib/components/ResumeImport.svelte';
   import SaveStatus from '$lib/components/SaveStatus.svelte';
   import { Autosave } from '$lib/autosave.svelte';
@@ -220,7 +221,7 @@
     <button onclick={() => { mode = 'write'; open = null; jobDraft = null; }}>{tab === 'cover_letter' ? 'Write a cover letter with AI' : 'Tailor my resume to a job'}</button>
   {/if}
   {#if tab === 'resume'}
-    <button class="ghost" onclick={() => { mode = 'upload'; open = null; }}>Upload a resume file</button>
+    <ImportMenu items={[{ label: 'A resume file', onselect: () => { mode = 'upload'; open = null; } }]} />
   {/if}
   <button class="ghost" onclick={startBlank}>Start from a blank page</button>
 </div>
@@ -337,17 +338,17 @@
   .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
   .layout { display: grid; grid-template-columns: 280px 1fr; gap: 24px; margin-top: 24px; }
   @media (max-width: 700px) { .layout { grid-template-columns: 1fr; } }
-  aside { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-  section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  aside { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px; border-radius: 14px; background: var(--raised); box-shadow: var(--sheen), var(--elev-1); align-self: start; }
+  section { display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 16px 20px; border-radius: 14px; background: var(--raised); box-shadow: var(--sheen), var(--elev-1); align-self: start; }
   ul { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-  .item { display: block; width: 100%; min-height: 30px; padding: 6px 10px; text-align: left; line-height: 1.35; font-weight: 400; background: transparent; color: var(--ink); border: 1px solid transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .item:hover:not(:disabled) { background: var(--hover); border-color: transparent; color: var(--ink); }
-  .item.cur { background: var(--hover); border-color: var(--border-control); font-weight: 500; }
+  .item { display: block; width: 100%; min-height: 30px; padding: 6px 10px; text-align: left; line-height: 1.35; font-weight: 400; background: transparent; box-shadow: none; color: var(--ink); border: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+  .item.cur { background: var(--raised-2); box-shadow: var(--sheen), var(--elev-1); font-weight: 600; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; }
   textarea { font: 400 14px/1.6 var(--font-body, inherit); background: var(--paper); color: var(--ink); border: 0; box-shadow: var(--sheen), var(--elev-1); padding: 16px; width: 100%; resize: vertical; }
   select { font: inherit; background: var(--paper); color: var(--ink); border: 0; box-shadow: var(--sheen), var(--elev-1); padding: 12px 16px; }
   p { margin: 0; }
   .paper { display: flex; gap: 8px; align-items: center; font-size: 13px; }
-  .chat { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border-control); padding-top: 16px; }
+  .chat { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 16px; }
   .held { white-space: pre-wrap; font: 400 13px/1.5 var(--font-body, inherit); color: var(--body); border: 0; box-shadow: var(--sheen), var(--elev-1); padding: 12px; margin: 0; }
 </style>

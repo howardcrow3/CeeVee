@@ -7,6 +7,7 @@
   import { applicationFormFrom, applicationValues, type FormUpdate } from '$lib/formchat';
   import { handoff, takeHandoff } from '$lib/formchat-handoff.svelte';
   import TbStatTiles, { type StatTile } from '$lib/turtlebox/TbStatTiles.svelte';
+  import ImportMenu from '$lib/components/ImportMenu.svelte';
   import TbSheet from '$lib/turtlebox/TbSheet.svelte';
   import ApplicationDetail from '$lib/components/ApplicationDetail.svelte';
   import ChatLayout from '$lib/components/ChatLayout.svelte';
@@ -16,8 +17,6 @@
   let waiting = $state<ProposalLine[]>([]);
   let apps = $state<ApplicationLine[]>([]);
   let error = $state('');
-  // eslint-disable-next-line no-undef
-  let importFiles = $state<FileList | null>(null);
   let importResult = $state('');
   let importing = $state(false);
 
@@ -78,8 +77,8 @@
     URL.revokeObjectURL(url);
   }
 
-  async function importList() {
-    const file = importFiles?.[0];
+  async function importList(files: ArrayLike<File>) {
+    const file = files[0];
     if (!file) return;
     importing = true;
     importResult = '';
@@ -280,10 +279,7 @@
       <button class:on={view === 'board'} aria-pressed={view === 'board'} onclick={() => (view = 'board')}>Board</button>
       <button class:on={view === 'table'} aria-pressed={view === 'table'} onclick={() => (view = 'table')}>Table</button>
     </div>
-    <label class="button ghost" class:disabled={importing} title="Add applications from a CSV file, such as a spreadsheet you kept">
-      Import from spreadsheet
-      <input type="file" accept=".csv,text/csv" bind:files={importFiles} onchange={importList} disabled={importing} hidden />
-    </label>
+    <ImportMenu busy={importing} items={[{ label: 'Spreadsheet (.csv)', accept: '.csv,text/csv', onfiles: importList }]} />
     <button class="ghost" onclick={exportList} disabled={apps.length === 0} title={apps.length === 0 ? 'Add an application first' : ''}>Export CSV</button>
     <button class="primary" onclick={() => (adding = !adding)}>Add application</button>
   </div>
