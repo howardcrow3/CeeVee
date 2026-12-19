@@ -45,7 +45,7 @@ describe('profile', () => {
     expect(profileGaps({ ...full, experience: [] })).toMatch(/recent job/);
     expect(profileGaps({ ...full, skills: [] })).toMatch(/skills/);
     expect(profileGaps(full)).toBeNull();
-    expect(profileOpening(p)).toMatch(/nothing is saved/);
+    expect(profileOpening(p)).toMatch(/kept as you go/);
     expect(profileOpening(full)).toMatch(/complete/);
   });
 });

@@ -1,6 +1,8 @@
 <script lang="ts">
   import { openSettings } from '$lib/settings-ui.svelte';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
+  import SaveStatus from '$lib/components/SaveStatus.svelte';
+  import { Autosave } from '$lib/autosave.svelte';
   import {
     commands,
     type ApplicationChoice,
@@ -26,6 +28,7 @@
   let filter = $state<InboxFilter>('all');
   let open = $state<MessageView | null>(null);
   let draft = $state('');
+  let draftSent = '';
   let change = $state('');
   let loaded = $state(false);
   let busy = $state(false);
@@ -63,7 +66,7 @@
       return;
     }
     open = r.data;
-    draft = r.data.draft ?? '';
+    draft = draftSent = r.data.draft ?? '';
     change = '';
     lines = lines.map((l) => (l.id === id ? { ...l, unread: false } : l));
   }
@@ -118,12 +121,17 @@
     await load();
   }
 
-  async function saveDraft() {
-    if (!open?.draft_id) return;
+  const draftSave = new Autosave(async () => {
+    if (!open?.draft_id) return null;
     const r = await commands.saveDocument(open.draft_id, draft);
-    if (r.status === 'ok') message = 'Saved.';
-    else error = r.error;
-  }
+    if (r.status !== 'ok') return r.error;
+    draftSent = draft;
+    return null;
+  });
+  $effect(() => {
+    const d = draft;
+    if (open?.draft_id && d !== draftSent) untrack(() => draftSave.touch());
+  });
 
   async function chatChange() {
     if (!open?.draft_id || change.trim() === '') return;
@@ -136,7 +144,7 @@
       return;
     }
     if (r.data.applied) {
-      draft = r.data.doc.content;
+      draft = draftSent = r.data.doc.content;
       change = '';
     } else {
       message = `Not changed. The new text mentions things you have not said: ${r.data.flagged.join(', ')}.`;
@@ -246,7 +254,7 @@
           {#if open.draft_id}
             <textarea aria-label="Reply draft" rows="8" bind:value={draft}></textarea>
             <div class="row2">
-              <button onclick={saveDraft}>Save changes</button>
+              <SaveStatus save={draftSave} />
               <button class="ghost" onclick={copy}>Copy reply</button>
               <button class="ghost" onclick={() => write(true)} disabled={busy}>Write a new draft</button>
             </div>

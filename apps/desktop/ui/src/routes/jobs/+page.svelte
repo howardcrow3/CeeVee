@@ -538,7 +538,7 @@
     <p class="note">{draftNote(draft.data.flagged)}</p>
     <textarea aria-label="Draft" rows="14" bind:value={draft.data.content}></textarea>
     <div class="row">
-      <button onclick={saveDraft}>Save to Documents</button>
+      <button onclick={saveDraft}>Keep in Documents</button>
       <button class="ghost" onclick={() => (draft = null)}>Throw away</button>
     </div>
   </section>
