@@ -67,3 +67,17 @@ test('setup: three stages, Setup at the top of the sidebar while live, later ans
   await page.getByRole('link', { name: 'Skip for now' }).click();
   await expect(nav.getByRole('link', { name: 'Setup' })).toHaveCount(0);
 });
+
+test('import: each list has one Import menu, no row of import buttons', async ({ page }, info) => {
+  const errors = await openApp(page, '/network', 'signedIn');
+  await expect(page.getByRole('button', { name: 'Import contacts' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: 'LinkedIn Connections.csv' })).toBeVisible();
+  await expectUsable(page, errors, 'network / import menu', info);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu', { name: 'Import' })).toHaveCount(0);
+  await openApp(page, '/jobs', 'signedIn');
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await page.getByRole('menuitem', { name: /Spreadsheet/ }).click();
+  await expect(page).toHaveURL(/jobs\/import/);
+});
