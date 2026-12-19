@@ -17,10 +17,15 @@
   import { commands } from '$lib/bindings';
   import { goto } from '$app/navigation';
   import { syncTerms } from '$lib/terms';
+  import { setGoHandler } from '$lib/turtlebox/tb-go.js';
   let { children } = $props();
   let canFeedback = $state(false);
   let feedbackOpen = $state(false);
   onMount(async () => {
+    // Links inside empty states and hints go to a page by its path.
+    setGoHandler((to: string) => {
+      if (to.startsWith('/')) void goto(resolve(to as '/'));
+    });
     // First run: the setup wizard opens first, and everything else waits for the license terms.
     if (!(await syncTerms()) && page.url.pathname !== resolve('/welcome')) void goto(resolve('/welcome'));
     // Pick up a model download already running (started before this window opened).

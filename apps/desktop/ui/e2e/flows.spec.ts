@@ -4,7 +4,7 @@ import { openApp, expectUsable, calls } from './usability';
 test('job types: an empty page explains itself, and a name makes Create work', async ({ page }, info) => {
   const errors = await openApp(page, '/job-types', 'componentsPresent');
   await expectUsable(page, errors, 'job types / empty', info);
-  await page.getByRole('button', { name: 'New job type' }).click();
+  await page.getByRole('button', { name: 'New job type', exact: true }).click();
   const save = page.getByRole('button', { name: 'Create job type' });
   await expect(save).toBeDisabled();
   await expect(save).toHaveAttribute('title', /name/);

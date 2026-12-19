@@ -5,6 +5,7 @@
   import { jobTypeFormFrom, jobTypeValues, type FormUpdate } from '$lib/formchat';
   import Toggle from '$lib/components/Toggle.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
+  import TbGoLink from '$lib/turtlebox/TbGoLink.svelte';
   import JobTypeSuggestions from '$lib/components/JobTypeSuggestions.svelte';
   import { handoff, takeHandoff } from '$lib/formchat-handoff.svelte';
   import FormChat from '$lib/components/FormChat.svelte';
@@ -167,7 +168,7 @@
 
 {#if loaded && !error && items.length === 0}
   <EmptyState title="No job types yet">
-    <p>A job type says what you are looking for, such as Product jobs in Denver. Choose New job type and describe it in the chat.</p>
+    <p>A job type says what you are looking for, such as Product jobs in Denver. <TbGoLink to="New job type" onclick={startNew}>Start a new job type</TbGoLink> and describe it in the chat.</p>
   </EmptyState>
 {:else if items.length > 0}
   {#each [{ title: 'Watching', rows: items.filter((c) => c.active) }, { title: 'Paused', rows: items.filter((c) => !c.active) }].filter((g) => g.rows.length) as g (g.title)}

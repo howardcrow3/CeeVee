@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { resolve } from '$app/paths';
   import { onMount } from 'svelte';
   import { commands, type ApplicationLine, type ProposalLine } from '$lib/bindings';
   import { agoText, appliedText, applicationName, boardColumns, cardTitle, columnHint, dropStatus, hasNoRole, importedText, isDue, needsConfirm, needsYou, nextStep, isControlClick, sourceText, starsText, statusTone, statuses } from '$lib/applications';
@@ -12,6 +11,7 @@
   import ApplicationDetail from '$lib/components/ApplicationDetail.svelte';
   import ChatLayout from '$lib/components/ChatLayout.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
+  import TbGoLink from '$lib/turtlebox/TbGoLink.svelte';
 
   let waiting = $state<ProposalLine[]>([]);
   let apps = $state<ApplicationLine[]>([]);
@@ -438,7 +438,7 @@
   </div>
 {/if}
 {#if waiting.length === 0 && apps.length === 0 && !error && !adding}
-  <EmptyState title="No applications yet"><p>Applications you start appear here with their status. Press Add application to track one you applied to elsewhere, or <a href={resolve('/inbox')}>sign in with Gmail</a> and CeeVee finds the ones already in your mail.</p></EmptyState>
+  <EmptyState title="No applications yet"><p>Applications you start appear here with their status. <TbGoLink to="Add application" onclick={() => (adding = true)}>Add an application</TbGoLink> you applied to elsewhere, or <TbGoLink to="/inbox">sign in with Gmail</TbGoLink> and CeeVee finds the ones already in your mail.</p></EmptyState>
 {/if}
 {#if openApp}
   <ApplicationDetail app={openApp} {today} onclose={() => (openId = null)} onchanged={load} />

@@ -4,6 +4,7 @@
   import { addedMessage, boardLine, captureNote, captureSupported, boardSystems, isLink, needsLookup } from '$lib/companies';
   import AddBoard from '$lib/components/AddBoard.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
+  import TbGoLink from '$lib/turtlebox/TbGoLink.svelte';
   import StarterToggle from '$lib/components/StarterToggle.svelte';
 
   let items = $state<CompanyLine[]>([]);
@@ -102,7 +103,7 @@
 
 {#if loaded && !error && items.length === 0}
   <EmptyState title="No companies yet">
-    <p>Add the companies you would like to work for. CeeVee finds their job boards and checks them on every search. Companies you keep from email appear here too.</p>
+    <p><TbGoLink to="Add a company" onclick={() => document.querySelector<HTMLInputElement>('[aria-label^="Company name"]')?.focus()}>Add the companies</TbGoLink> you would like to work for. CeeVee finds their job boards and checks them on every search. Companies you keep from email appear here too.</p>
   </EmptyState>
 {:else if items.length > 0}
   <ul class="list" aria-label="Watched companies">
