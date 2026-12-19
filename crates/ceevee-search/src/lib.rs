@@ -7,6 +7,7 @@ pub mod boards;
 pub mod captured;
 pub mod categories;
 pub mod companies;
+pub mod connectors;
 pub mod directory;
 pub mod discover;
 pub mod fit;

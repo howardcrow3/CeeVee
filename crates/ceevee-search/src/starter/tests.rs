@@ -12,6 +12,12 @@ impl Fetcher for Fake {
             .unwrap_or_else(|| Err("not found".into()));
         Box::pin(async move { r.map_err(ceevee_core::Error::Other) })
     }
+    fn post_mcp(&self, _url: String, _body: String) -> sources::FetchFuture {
+        // The job-site connectors find nothing here; they have their own tests.
+        Box::pin(async {
+            Ok(r#"{"result":{"content":[{"type":"text","text":"{}"}]}}"#.to_string())
+        })
+    }
 }
 
 fn gh_feed(url_id: u32, title: &str) -> String {

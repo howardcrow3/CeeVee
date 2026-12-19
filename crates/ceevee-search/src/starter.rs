@@ -134,6 +134,14 @@ pub async fn run_all(db: &Db, fetcher: &dyn Fetcher, now: &str) -> Result<Search
             tracing::info!("starter board skipped: {f}");
         }
     }
+    // Dice and ZipRecruiter answer through their own connectors.
+    let c = crate::connectors::run_all(db, fetcher, now).await?;
+    total.boards_ok += c.boards_ok;
+    total.new += c.new;
+    total.duplicates += c.duplicates;
+    total.blocked += c.blocked;
+    total.filtered += c.filtered;
+    total.failures.extend(c.failures);
     Ok(total)
 }
 

@@ -599,6 +599,11 @@ pub trait Fetcher: Send + Sync {
     fn post_json(&self, url: String, _body: String) -> FetchFuture {
         Box::pin(async move { Err(Error::Other(format!("{url}: posting is not supported"))) })
     }
+    /// Send one MCP request (JSON-RPC) to a job site's connector. The answer is plain JSON or a
+    /// server-sent event stream; the caller reads either.
+    fn post_mcp(&self, url: String, _body: String) -> FetchFuture {
+        Box::pin(async move { Err(Error::Other(format!("{url}: connectors are not supported"))) })
+    }
 }
 
 /// Read one page of a board: a GET for most boards, a POST for Workday.
@@ -738,6 +743,26 @@ impl Fetcher for HttpFetcher {
         })
     }
 
+    fn post_mcp(&self, url: String, body: String) -> FetchFuture {
+        let client = self.client.clone();
+        Box::pin(async move {
+            let res = client
+                .post(&url)
+                .header("Content-Type", "application/json")
+                .header("Accept", "application/json, text/event-stream")
+                .body(body)
+                .send()
+                .await
+                .map_err(|e| Error::Other(format!("fetching {url}: {e}")))?;
+            if !res.status().is_success() {
+                return Err(Error::Other(format!("{url} answered {}", res.status())));
+            }
+            read_capped(res, MAX_BODY)
+                .await
+                .map_err(|e| Error::Other(format!("reading {url}: {e}")))
+        })
+    }
+
     fn get(&self, url: String) -> FetchFuture {
         let client = self.client.clone();
         Box::pin(async move {
@@ -789,29 +814,43 @@ pub async fn run(
             }
         };
         s.boards_ok += 1;
-        for p in items {
-            if !categories::fits_any(
-                &cats,
-                &p.title,
-                p.location.as_deref(),
-                p.pay.as_deref(),
-                p.body.as_deref(),
-            ) {
-                s.filtered += 1;
-                continue;
-            }
-            match postings::ingest(db, &p, now).await {
-                Ok(Ingest::New(id)) => {
-                    s.new += 1;
-                    categories::score_posting(db, id).await?;
-                }
-                Ok(Ingest::Duplicate(_)) => s.duplicates += 1,
-                Ok(Ingest::Blocked) => s.blocked += 1,
-                Err(e) => s.failures.push(format!("{}: {e}", b.company)),
-            }
-        }
+        store_postings(db, &cats, items, &b.company, now, &mut s).await?;
     }
     Ok(s)
+}
+
+/// Keep the postings that fit a job type and store the new ones. `label` names the source in
+/// failure lines.
+pub(crate) async fn store_postings(
+    db: &Db,
+    cats: &[categories::Category],
+    items: Vec<NewPosting>,
+    label: &str,
+    now: &str,
+    s: &mut SearchSummary,
+) -> Result<()> {
+    for p in items {
+        if !categories::fits_any(
+            cats,
+            &p.title,
+            p.location.as_deref(),
+            p.pay.as_deref(),
+            p.body.as_deref(),
+        ) {
+            s.filtered += 1;
+            continue;
+        }
+        match postings::ingest(db, &p, now).await {
+            Ok(Ingest::New(id)) => {
+                s.new += 1;
+                categories::score_posting(db, id).await?;
+            }
+            Ok(Ingest::Duplicate(_)) => s.duplicates += 1,
+            Ok(Ingest::Blocked) => s.blocked += 1,
+            Err(e) => s.failures.push(format!("{label}: {e}")),
+        }
+    }
+    Ok(())
 }
 
 /// The current time as ISO-8601 UTC, such as `2026-11-13T09:46:00Z`.

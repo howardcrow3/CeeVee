@@ -326,7 +326,12 @@ fn every_app_command_has_a_tool_or_a_reason() {
 #[tokio::test]
 async fn new_reads_work_and_job_and_search_requests_only_queue() {
     let (mcp, db) = start().await;
-    for t in ["list_documents", "list_job_types", "suggest_job_types"] {
+    for t in [
+        "list_documents",
+        "list_job_types",
+        "suggest_job_types",
+        "list_job_site_connectors",
+    ] {
         let r = call(mcp.port(), t, json!({})).await;
         assert_eq!(r["isError"], false, "{t}: {r}");
     }
