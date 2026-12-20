@@ -5,7 +5,7 @@ What the code does is in `.github/workflows/release.yml`; the one-time account s
 ## Needs Howard (accounts and content)
 
 - [ ] Environments and secrets from `RELEASE_SETUP.md` (Apple, updater key, later Azure). Until Azure is set up the Windows installer is unsigned and SmartScreen will warn.
-- [ ] AWS: `AWS_ROLE_ARN`, `AWS_REGION`, `DOWNLOAD_BUCKET` variables, and `dl.turtlebox.studio` pointing at the bucket (CloudFront). Without them a release is only a draft on GitHub and installed apps cannot update.
+- [ ] AWS: `AWS_ROLE_ARN`, `AWS_REGION`, `DOWNLOAD_BUCKET` variables, and `dl.turtlebox.studio` pointing at the bucket (CloudFront). Without them a release is only files on GitHub and installed apps cannot update.
 - [ ] Model files hosted on `dl.turtlebox.studio` (Q10) and `crates/ceevee-ai/catalog.json` updated with those URLs and hashes. Until then the app downloads from Hugging Face.
 - [ ] Website pages: `turtlebox.studio/ceevee`, `/buy`, `/license`, `/privacy`, `/terms`, `/help` (text in `docs/customer/`). Terms need legal review.
 - [ ] License backend live in highturtle (`docs/LICENSE_API.md`) and FastSpring connected.
@@ -17,8 +17,8 @@ We release in small steps, often, so what we ship is tested on real machines. In
 
 1. `node scripts/prepare-release.mjs patch` (or `minor`, or an explicit `X.Y.Z`). It sets the version everywhere and moves the `## Unreleased` notes in `CHANGELOG.md` under the new version.
 2. Commit, open a PR "Release X.Y.Z", merge it once checks pass.
-3. Actions, Release, Run workflow on `main`, version `X.Y.Z`. The run makes the tag itself, builds and signs Windows and macOS, checks the signatures, attaches everything to a draft GitHub release, and uploads the files and update manifest when AWS is set up. Use `X.Y.Z-beta.1` first when a change is risky: Beta needs no approval and does not reach installed apps.
-4. A stable run waits for approval in the `release` environment. Approve it, then publish the draft GitHub release.
+3. Actions, Release, Run workflow on `main`, version `X.Y.Z`. The run makes the tag itself, builds and signs Windows and macOS, checks the signatures, attaches everything to a GitHub release, uploads the files and update manifest when AWS is set up, and publishes the release as its last step. Use `X.Y.Z-beta.1` first when a change is risky: Beta needs no approval and does not reach installed apps.
+4. A stable run waits for approval in the `release` environment. Approve it; the run then publishes the GitHub release itself.
 5. On a test machine, open the previous version and check that "Check for updates" finds and installs the new one.
 
 Pushing a `vX.Y.Z` tag by hand still works the same way.
