@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { onMount } from 'svelte';
   import { commands, type MeetingLine, type PersonLine } from '$lib/bindings';
   import { localToUtc, whenText } from '$lib/people';
@@ -20,7 +21,7 @@
     try {
       const r = await commands.listMeetings();
       if (r.status === 'ok') meetings = r.data;
-      else error = r.error;
+      else error = plainError(r.error).text;
     } catch (e) {
       error = String(e);
     }
@@ -39,7 +40,7 @@
       adding = false;
       when = '';
       await load();
-    } else error = r.error;
+    } else error = plainError(r.error).text;
   }
 
   async function showPrep(id: number) {
@@ -49,13 +50,13 @@
     }
     const r = await commands.meetingPrep(id);
     if (r.status === 'ok') prep = { id, text: r.data };
-    else error = r.error;
+    else error = plainError(r.error).text;
   }
 
   async function calendar(id: number) {
     const r = await commands.meetingCalendarFile(id);
     if (r.status !== 'ok') {
-      error = r.error;
+      error = plainError(r.error).text;
       return;
     }
     // eslint-disable-next-line no-undef
@@ -72,13 +73,13 @@
     const r = await commands.finishMeeting(id, notes);
     notesFor = null;
     notes = '';
-    if (r.status !== 'ok') error = r.error;
+    if (r.status !== 'ok') error = plainError(r.error).text;
     await load();
   }
 
   async function cancel(id: number) {
     const r = await commands.cancelMeeting(id);
-    if (r.status !== 'ok') error = r.error;
+    if (r.status !== 'ok') error = plainError(r.error).text;
     await load();
   }
 </script>

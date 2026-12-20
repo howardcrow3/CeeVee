@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { onMount } from 'svelte';
   import { commands, type BoardResult, type FollowedBoard } from '$lib/bindings';
   import { addLabel, methodLine, resultTitle } from '$lib/jobboards';
@@ -24,7 +25,7 @@
     const r = await commands.addJobBoard(input.trim());
     busy = false;
     if (r.status !== 'ok') {
-      error = r.error;
+      error = plainError(r.error).text;
       return;
     }
     result = r.data;
@@ -36,7 +37,7 @@
   async function stop(f: FollowedBoard) {
     const r = await commands.removeJobBoard(f.domain);
     if (r.status === 'ok') await load();
-    else error = r.error;
+    else error = plainError(r.error).text;
   }
 
   function open(url: string) {

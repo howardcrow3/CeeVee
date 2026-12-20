@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { onMount } from 'svelte';
   import { commands, type AnalyticsView } from '$lib/bindings';
   import { sentSummary, shouldAsk, whyLine } from '$lib/analytics';
@@ -21,11 +22,11 @@
     error = '';
     const r = await commands.setAnalyticsConsent(true);
     if (r.status === 'ok') await load();
-    else error = r.error;
+    else error = plainError(r.error).text;
   }
   async function open(which: 'terms' | 'privacy') {
     const r = await commands.openInfoPage(which);
-    if (r.status !== 'ok') error = r.error;
+    if (r.status !== 'ok') error = plainError(r.error).text;
   }
 
   onMount(load);

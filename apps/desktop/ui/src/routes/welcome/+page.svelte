@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { onMount } from 'svelte';
   import { resolve } from '$app/paths';
   import { commands, type FoundJob, type MailAccountLine } from '$lib/bindings';
@@ -112,7 +113,7 @@
     scanError = '';
     try {
       const r = await commands.syncMail();
-      if (r.status !== 'ok') scanError = r.error;
+      if (r.status !== 'ok') scanError = plainError(r.error).text;
       await loadFound();
       scanned = true;
     } catch (e) {
@@ -130,7 +131,7 @@
   async function decide(j: FoundJob, keep: boolean) {
     const r = keep ? await commands.confirmFoundJob(j.application_id) : await commands.dismissFoundJob(j.application_id);
     if (r.status === 'ok') found = found.filter((f) => f.application_id !== j.application_id);
-    else scanError = r.error;
+    else scanError = plainError(r.error).text;
   }
 
   /** Keep every job still waiting. Jobs already marked Not mine are gone from the list, so they stay out. */
@@ -141,7 +142,7 @@
       if (r.status === 'ok') {
         keptCount = r.data;
         found = [];
-      } else scanError = r.error;
+      } else scanError = plainError(r.error).text;
     } finally {
       keepingAll = false;
     }

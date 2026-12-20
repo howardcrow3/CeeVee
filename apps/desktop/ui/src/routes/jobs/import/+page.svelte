@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { resolve } from '$app/paths';
   import { onDestroy, onMount } from 'svelte';
   import { commands, type SheetAdded, type SheetCompany, type SheetView, type SheetWatched } from '$lib/bindings';
@@ -107,7 +108,7 @@
       const bytes = Array.from(new Uint8Array(await file.arrayBuffer()));
       const r = await commands.sheetOpen(file.name, bytes);
       if (r.status !== 'ok') {
-        error = r.error;
+        error = plainError(r.error).text;
         return;
       }
       view = r.data;
@@ -129,7 +130,7 @@
     error = '';
     const r = await commands.sheetCheck();
     if (r.status !== 'ok') {
-      error = r.error;
+      error = plainError(r.error).text;
       return;
     }
     flyToDownloads(fileInput ?? null);
@@ -152,7 +153,7 @@
         added = r.data;
         await refresh();
         picked = new Set();
-      } else error = r.error;
+      } else error = plainError(r.error).text;
     } finally {
       adding = false;
     }
@@ -167,7 +168,7 @@
       if (r.status === 'ok') {
         watched = r.data;
         await loadCompanies();
-      } else error = r.error;
+      } else error = plainError(r.error).text;
     } finally {
       watching = false;
     }
@@ -195,7 +196,7 @@
     if (r.status === 'ok') {
       view = r.data;
       if (r.data.columns_ok && r.data.jobs.length > 0) await check();
-    } else error = r.error;
+    } else error = plainError(r.error).text;
   }
 
   const running = $derived(view?.running ?? false);

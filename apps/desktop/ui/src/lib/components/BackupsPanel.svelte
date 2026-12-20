@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   // Settings, Backups: a copy of the CeeVee database on a schedule (weekly on Sunday at 2 AM by
   // default, keeping 10), when it last ran and whether it worked, and Back up now.
   import { onMount } from 'svelte';
@@ -14,7 +15,7 @@
     try {
       const r = await commands.backupStatus();
       if (r.status === 'ok') view = r.data;
-      else error = r.error;
+      else error = plainError(r.error).text;
     } catch {
       // Running outside the desktop app.
     }
@@ -28,7 +29,7 @@
     if (r.status === 'ok') {
       view = r.data;
       saved = 'Saved.';
-    } else error = r.error;
+    } else error = plainError(r.error).text;
   }
 
   async function now() {
@@ -38,7 +39,7 @@
     const r = await commands.backUpNow();
     if (r.status === 'ok') view = r.data;
     else {
-      error = r.error;
+      error = plainError(r.error).text;
       const again = await commands.backupStatus();
       if (again.status === 'ok') view = again.data;
     }
@@ -47,13 +48,13 @@
 
   async function choose() {
     const r = await commands.chooseBackupFolder();
-    if (r.status === 'error') error = r.error;
+    if (r.status === 'error') error = plainError(r.error).text;
     else if (r.data) await save({ folder: r.data });
   }
 
   async function reveal() {
     const r = await commands.openBackupFolder();
-    if (r.status === 'error') error = r.error;
+    if (r.status === 'error') error = plainError(r.error).text;
   }
 
   function setTime(value: string) {

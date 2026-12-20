@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { onMount } from 'svelte';
   import { commands, type McpView } from '$lib/bindings';
   import Toggle from './Toggle.svelte';
@@ -18,13 +19,13 @@
   async function toggle(on: boolean) {
     error = '';
     const r = await commands.setMcpEnabled(on);
-    if (r.status === 'error') error = r.error;
+    if (r.status === 'error') error = plainError(r.error).text;
     else view = r.data;
   }
   async function reset() {
     error = '';
     const r = await commands.resetMcpToken();
-    if (r.status === 'error') error = r.error;
+    if (r.status === 'error') error = plainError(r.error).text;
     else view = r.data;
   }
   async function copy(text: string, what: string) {

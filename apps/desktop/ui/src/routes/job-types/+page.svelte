@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { onMount, untrack } from 'svelte';
   import { commands, type CategoryLine } from '$lib/bindings';
   import { blankForm, describeCategory, edited, formFrom, newCategory, type JobTypeForm } from '$lib/categories';
@@ -21,7 +22,7 @@
     try {
       const r = await commands.listCategories();
       if (r.status === 'ok') items = r.data;
-      else error = r.error;
+      else error = plainError(r.error).text;
     } catch (e) {
       error = `Running outside the desktop app: ${String(e)}`;
     } finally {
@@ -79,7 +80,7 @@
     error = '';
     const r = await commands.createCategory(newCategory(form));
     if (r.status !== 'ok') {
-      error = r.error;
+      error = plainError(r.error).text;
       return;
     }
     open = null;
@@ -92,7 +93,7 @@
     const old = items.find((c) => c.id === id);
     if (typeof id !== 'number' || !old) return null;
     const r = await commands.updateCategory(edited(old, form));
-    if (r.status !== 'ok') return r.error;
+    if (r.status !== 'ok') return plainError(r.error).text;
     items = items.map((c) => (c.id === id ? r.data : c));
     savedForm = JSON.stringify(form);
     filled = [];
@@ -117,13 +118,13 @@
     const r = await commands.deleteCategory(c.id);
     removing = null;
     if (r.status === 'ok') await load();
-    else error = r.error;
+    else error = plainError(r.error).text;
   }
 
   async function setActive(c: CategoryLine, on: boolean) {
     const r = await commands.setCategoryActive(c.id, on);
     if (r.status === 'ok') await load();
-    else error = r.error;
+    else error = plainError(r.error).text;
   }
 </script>
 

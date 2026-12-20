@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { onMount } from 'svelte';
   import { commands, type JobTypeSuggestion } from '$lib/bindings';
 
@@ -30,14 +31,14 @@
     if (r.status === 'ok') {
       items = items.filter((i) => i.title !== s.title);
       onadded?.();
-    } else error = r.error;
+    } else error = plainError(r.error).text;
   }
 
   async function dismiss(s: JobTypeSuggestion) {
     error = '';
     const r = await commands.dismissJobTypeSuggestion(s.title);
     if (r.status === 'ok') items = items.filter((i) => i.title !== s.title);
-    else error = r.error;
+    else error = plainError(r.error).text;
   }
 </script>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   /* global sessionStorage */
   import { onMount } from 'svelte';
   import { commands, type DocLine, type DocView, type JobDraft, type JobLine } from '$lib/bindings';
@@ -46,7 +47,7 @@
     try {
       const r = await commands.listDocuments();
       if (r.status === 'ok') docs = r.data;
-      else error = r.error;
+      else error = plainError(r.error).text;
     } catch (e) {
       error = `Running outside the desktop app: ${String(e)}`;
     } finally {
@@ -87,7 +88,7 @@
     try {
       const r = await commands.draftForJob(jobId, aiKind, promptEdited ? prompt : '');
       if (r.status === 'ok') jobDraft = r.data;
-      else error = r.error;
+      else error = plainError(r.error).text;
     } finally {
       writing = false;
     }
@@ -101,7 +102,7 @@
       mode = 'view';
       await loadList();
       await pick(r.data);
-    } else error = r.error;
+    } else error = plainError(r.error).text;
   }
 
   async function startBlank() {
@@ -111,7 +112,7 @@
     if (r.status === 'ok') {
       await loadList();
       await pick(r.data);
-    } else error = r.error;
+    } else error = plainError(r.error).text;
   }
 
   async function fromProfile() {
@@ -120,7 +121,7 @@
     if (r.status === 'ok') {
       await loadList();
       await pick(r.data);
-    } else error = r.error;
+    } else error = plainError(r.error).text;
   }
 
   // Typing is kept as you go: a new version is stored a moment after you pause.
@@ -129,7 +130,7 @@
     const sent = draft;
     if (sent === open.content) return null;
     const r = await commands.saveDocument(open.id, sent);
-    if (r.status !== 'ok') return r.error;
+    if (r.status !== 'ok') return plainError(r.error).text;
     open = r.data;
     return null;
   });
@@ -147,7 +148,7 @@
     message = '';
     const r = await commands.getDocument(id);
     if (r.status === 'ok') show(r.data);
-    else error = r.error;
+    else error = plainError(r.error).text;
   }
 
   async function run(action: 'save' | 'undo' | 'redo') {
@@ -164,7 +165,7 @@
     if (r.status === 'ok') {
       show(r.data);
       message = action === 'save' ? 'Saved.' : action === 'undo' ? 'Went back one version.' : 'Went forward one version.';
-    } else error = r.error;
+    } else error = plainError(r.error).text;
   }
 
   async function keepHeld() {
@@ -182,8 +183,8 @@
     {
       const r = await commands.chatEditDocument(open.id, text.trim(), false);
       if (r.status !== 'ok') {
-        error = r.error;
-        return r.error;
+        error = plainError(r.error).text;
+        return plainError(r.error).text;
       }
       show(r.data.doc);
       message = describeEdit(r.data);
@@ -201,7 +202,7 @@
     if (r.status === 'ok') {
       message = `Saved a PDF to ${r.data}`;
       savedPath = r.data;
-    } else error = r.error;
+    } else error = plainError(r.error).text;
   }
 </script>
 

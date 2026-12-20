@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { commands, type ResumeGap } from '$lib/bindings';
   import { gapGroups } from '$lib/jobs';
 
@@ -24,7 +25,7 @@
     const r = await commands.resumeGap(job);
     busy = false;
     if (r.status === 'ok') gap = r.data;
-    else error = r.error;
+    else error = plainError(r.error).text;
   }
   const groups = $derived(gap ? gapGroups(gap.terms) : null);
 </script>

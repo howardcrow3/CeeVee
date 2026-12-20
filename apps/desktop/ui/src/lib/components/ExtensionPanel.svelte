@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { onMount } from 'svelte';
   import { commands, type ExtensionView } from '$lib/bindings';
 
@@ -47,12 +48,12 @@
   async function openFolder() {
     error = '';
     const r = await commands.extensionOpenFolder();
-    if (r.status === 'error') error = r.error;
+    if (r.status === 'error') error = plainError(r.error).text;
     else folder = r.data;
   }
   async function openStore() {
     const r = await commands.extensionOpenStore();
-    if (r.status === 'error') error = r.error;
+    if (r.status === 'error') error = plainError(r.error).text;
   }
 
   async function load() {
@@ -66,7 +67,7 @@
     if (!view) return;
     error = '';
     const r = await commands.extensionApprove(view.pending_id);
-    if (r.status === 'error') error = r.error;
+    if (r.status === 'error') error = plainError(r.error).text;
     await load();
   }
   async function deny() {

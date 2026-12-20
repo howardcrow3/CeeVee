@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { onMount, onDestroy } from 'svelte';
   import { listen, type UnlistenFn } from '@tauri-apps/api/event';
   import { commands } from '$lib/bindings';
@@ -16,7 +17,7 @@
     if (r.status === 'ok') {
       view = r.data;
       licenseUi.view = r.data;
-    } else error = r.error;
+    } else error = plainError(r.error).text;
   }
 
   async function activate() {
@@ -36,7 +37,7 @@
       licenseUi.view = r.data; // the Account pill follows right away
       input = '';
       message = 'Activated. Thank you!';
-    } else error = r.error;
+    } else error = plainError(r.error).text;
     busy = false;
   }
 
@@ -49,13 +50,13 @@
       view = r.data;
       licenseUi.view = r.data;
       message = 'This computer was removed from your license. You can use the seat on another computer.';
-    } else error = r.error;
+    } else error = plainError(r.error).text;
     busy = false;
   }
 
   async function open(which: 'buy' | 'manage') {
     const r = await commands.openLicensePage(which);
-    if (r.status !== 'ok') error = r.error;
+    if (r.status !== 'ok') error = plainError(r.error).text;
   }
 
   let unlisten: UnlistenFn | undefined;

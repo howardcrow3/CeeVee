@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import Busy from './Busy.svelte';
   import { commands, type ProfileChange } from '$lib/bindings';
   import { accepted, savedSummary, resumeFeedbackPrompt } from '$lib/onboarding';
@@ -39,7 +40,7 @@
         text = r.data;
         fileName = file.name;
         await read();
-      } else error = r.error;
+      } else error = plainError(r.error).text;
     } catch (err) {
       error = `Could not open that file: ${String(err)}`;
     } finally {
@@ -62,7 +63,7 @@
         }
       } else {
         const f = friendlyError(r.error);
-        error = f.needsModel ? 'Reading your resume needs the additional components. Let them finish installing (see the download button at the top right), then try again.' : r.error;
+        error = f.needsModel ? 'Reading your resume needs the additional components. Let them finish installing (see the download button at the top right), then try again.' : plainError(r.error).text;
       }
     } catch (e) {
       error = String(e);
@@ -76,7 +77,7 @@
     saved = true;
     try {
       const r = await commands.saveBaseResume();
-      if (r.status !== 'ok') error = r.error;
+      if (r.status !== 'ok') error = plainError(r.error).text;
     } catch {
       // Outside the desktop app there is no store to write to.
     }
@@ -92,7 +93,7 @@
       ticked = [];
       await markSaved();
       await review();
-    } else error = r.error;
+    } else error = plainError(r.error).text;
   }
 
   /** The payoff: ask the local AI how to make the resume better. */

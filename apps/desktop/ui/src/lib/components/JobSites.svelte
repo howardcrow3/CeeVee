@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { onMount } from 'svelte';
   import { commands, type JobSiteLine } from '$lib/bindings';
   import Toggle from './Toggle.svelte';
@@ -20,7 +21,7 @@
   async function setOn(s: JobSiteLine, on: boolean) {
     error = '';
     const r = await commands.setJobSiteOn(s.source, on);
-    if (r.status !== 'ok') error = r.error;
+    if (r.status !== 'ok') error = plainError(r.error).text;
     await load();
   }
   async function signIn(s: JobSiteLine) {
@@ -28,7 +29,7 @@
     error = '';
     try {
       const r = await commands.connectJobSite(s.source);
-      if (r.status !== 'ok') error = r.error;
+      if (r.status !== 'ok') error = plainError(r.error).text;
     } catch (e) {
       error = `Sign-in stopped unexpectedly: ${String(e)}`;
     } finally {
@@ -42,7 +43,7 @@
   async function signOut(s: JobSiteLine) {
     error = '';
     const r = await commands.disconnectJobSite(s.source);
-    if (r.status !== 'ok') error = r.error;
+    if (r.status !== 'ok') error = plainError(r.error).text;
     await load();
   }
 </script>

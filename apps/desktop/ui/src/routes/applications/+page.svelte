@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { onMount } from 'svelte';
   import { commands, type ApplicationLine, type ProposalLine } from '$lib/bindings';
   import { agoText, appliedText, applicationName, boardColumns, cardTitle, columnHint, dropStatus, hasNoRole, importedText, isDue, needsConfirm, needsYou, nextStep, isControlClick, sourceText, starsText, statusTone, statuses } from '$lib/applications';
@@ -23,7 +24,7 @@
   async function calendar(id: number) {
     const r = await commands.interviewCalendarFile(id);
     if (r.status !== 'ok') {
-      error = r.error;
+      error = plainError(r.error).text;
       return;
     }
     // eslint-disable-next-line no-undef
@@ -56,7 +57,7 @@
     error = '';
     const next = { deadline: a.deadline, follow_up_on: a.follow_up_on, excitement: a.excitement, ...change };
     const r = await commands.setApplicationPlan(a.id, next.deadline, next.follow_up_on, next.excitement);
-    if (r.status !== 'ok') error = r.error;
+    if (r.status !== 'ok') error = plainError(r.error).text;
     await load();
   }
 
@@ -64,7 +65,7 @@
     error = '';
     const r = await commands.exportApplicationsCsv();
     if (r.status !== 'ok') {
-      error = r.error;
+      error = plainError(r.error).text;
       return;
     }
     // eslint-disable-next-line no-undef
@@ -86,7 +87,7 @@
     try {
       const r = await commands.importApplications(await file.text());
       if (r.status === 'ok') importResult = importedText(r.data);
-      else error = r.error;
+      else error = plainError(r.error).text;
       await load();
     } catch (e) {
       error = `Could not read the file: ${String(e)}`;
@@ -101,10 +102,10 @@
     try {
       const r = await commands.listProposals();
       if (r.status === 'ok') waiting = r.data;
-      else error = r.error;
+      else error = plainError(r.error).text;
       const a = await commands.listApplications();
       if (a.status === 'ok') apps = a.data;
-      else error = a.error;
+      else error = plainError(a.error).text;
       const want = deepLinked ? 0 : Number(new globalThis.URLSearchParams(globalThis.location.search).get('open'));
       if (want && apps.some((x) => x.id === want)) { openId = want; deepLinked = true; }
     } catch (e) {
@@ -117,13 +118,13 @@
     error = '';
     const r = await commands.approveProposal(id);
     if (r.status === 'ok') await load();
-    else error = r.error;
+    else error = plainError(r.error).text;
   }
 
   async function skip(id: number) {
     const r = await commands.skipProposal(id);
     if (r.status === 'ok') await load();
-    else error = r.error;
+    else error = plainError(r.error).text;
   }
 
   let view = $state<'board' | 'table'>('board');
@@ -166,7 +167,7 @@
       start = '';
       filled = [];
       await load();
-    } else error = r.error;
+    } else error = plainError(r.error).text;
   }
 
   let dragging = $state<ApplicationLine | null>(null);
@@ -189,7 +190,7 @@
     error = '';
     const r = await commands.setApplicationStatus(id, status);
     await load();
-    if (r.status !== 'ok') error = r.error;
+    if (r.status !== 'ok') error = plainError(r.error).text;
   }
   const attention = $derived(needsYou(apps, today));
   const flat = $derived(statuses.flatMap((st) => apps.filter((a) => a.status === st.value)));
@@ -206,7 +207,7 @@
     if (t === '') return;
     error = '';
     const r = await commands.setApplicationTitle(a.id, t);
-    if (r.status !== 'ok') error = r.error;
+    if (r.status !== 'ok') error = plainError(r.error).text;
     editing = null;
     await load();
   }
@@ -214,14 +215,14 @@
   async function keep(id: number) {
     error = '';
     const r = await commands.confirmFoundJob(id);
-    if (r.status !== 'ok') error = r.error;
+    if (r.status !== 'ok') error = plainError(r.error).text;
     await load();
   }
 
   async function remove(id: number) {
     error = '';
     const r = await commands.dismissFoundJob(id);
-    if (r.status !== 'ok') error = r.error;
+    if (r.status !== 'ok') error = plainError(r.error).text;
     await load();
   }
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import TbStatTiles, { type StatTile } from '$lib/turtlebox/TbStatTiles.svelte';
   import ImportMenu from '$lib/components/ImportMenu.svelte';
   import TbGoLink from '$lib/turtlebox/TbGoLink.svelte';
@@ -25,7 +26,7 @@
       if (r.status === 'ok') {
         people = r.data;
         error = '';
-      } else error = r.error;
+      } else error = plainError(r.error).text;
       const d = await commands.peopleDue();
       if (d.status === 'ok') due = d.data;
     } catch (e) {
@@ -48,7 +49,7 @@
     result = '';
     try {
       const r = await commands.importLinkedinConnections(await file.text());
-      result = r.status === 'ok' ? `Added ${r.data.added} people and updated ${r.data.updated}.` : r.error;
+      result = r.status === 'ok' ? `Added ${r.data.added} people and updated ${r.data.updated}.` : plainError(r.error).text;
       await load();
     } catch (err) {
       result = `Could not read the file: ${String(err)}`;
@@ -64,7 +65,7 @@
     result = '';
     try {
       const r = await commands.importContacts(file.name, await file.text());
-      result = r.status === 'ok' ? importSummary(r.data) : r.error;
+      result = r.status === 'ok' ? importSummary(r.data) : plainError(r.error).text;
       await load();
     } catch (err) {
       result = `Could not read the file: ${String(err)}`;
@@ -75,19 +76,19 @@
 
   async function reachedOut(id: number) {
     const r = await commands.logContact(id, 'message', 'Got in touch');
-    if (r.status !== 'ok') error = r.error;
+    if (r.status !== 'ok') error = plainError(r.error).text;
     await load();
   }
 
   async function notNow(id: number) {
     const r = await commands.snoozePerson(id, 30);
-    if (r.status !== 'ok') error = r.error;
+    if (r.status !== 'ok') error = plainError(r.error).text;
     await load();
   }
 
   async function setTier(id: number, value: string) {
     const r = await commands.setPersonTier(id, value);
-    if (r.status !== 'ok') error = r.error;
+    if (r.status !== 'ok') error = plainError(r.error).text;
     await load();
   }
 </script>

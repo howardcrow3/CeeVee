@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   /* global sessionStorage */
   // The whole story of one application in the side sheet: the facts, every link, every
   // document and all the correspondence. The chat is the panel on the right of the app. The actions are the same as on the card (move, fix the title, remove, open the email).
@@ -23,7 +24,7 @@
     try {
       const r = await commands.applicationDetail(id);
       if (r.status === 'ok') detail = r.data;
-      else error = r.error;
+      else error = plainError(r.error).text;
     } catch (e) {
       error = String(e);
     }
@@ -38,7 +39,7 @@
     error = '';
     const r = await p;
     if (r.status !== 'ok') {
-      error = r.error ?? 'That did not work.';
+      error = plainError(r.error ?? '').text;
       return;
     }
     onchanged();

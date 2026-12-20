@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { onMount } from 'svelte';
   import { commands, type Diagnostics } from '$lib/bindings';
 
@@ -17,7 +18,7 @@
     foundNotes = '';
     try {
       const r = await commands.checkForUpdate();
-      if (r.status !== 'ok') error = r.error;
+      if (r.status !== 'ok') error = plainError(r.error).text;
       else if (r.data) {
         found = r.data.version;
         foundNotes = r.data.notes ?? '';
@@ -35,7 +36,7 @@
     const r = await commands.installUpdate();
     if (r.status !== 'ok') {
       message = '';
-      error = `The update did not install: ${r.error}`;
+      error = `The update did not install. ${plainError(r.error).text}`;
     }
     busy = false;
   }

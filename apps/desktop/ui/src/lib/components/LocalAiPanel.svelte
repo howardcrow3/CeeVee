@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { onMount } from 'svelte';
   import { commands } from '$lib/bindings';
   import { sizeText } from '$lib/models';
@@ -19,7 +20,7 @@
     error = '';
     const r = await commands.askModel(ask, null);
     if (r.status === 'ok') answer = r.data;
-    else error = r.error;
+    else error = plainError(r.error).text;
     asking = false;
   }
 

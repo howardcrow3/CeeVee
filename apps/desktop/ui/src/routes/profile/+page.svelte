@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { onDestroy, onMount, untrack } from 'svelte';
   import { resolve } from '$app/paths';
   import { commands, type ProfileEntryView, type ProfileUse, type ProfileView } from '$lib/bindings';
@@ -42,7 +43,7 @@
       const r = await commands.getProfileView();
       if (r.status === 'ok') {
         show(r.data);
-      } else error = r.error;
+      } else error = plainError(r.error).text;
       const u = await commands.profileUsage();
       if (u.status === 'ok') usage = u.data;
     } catch (e) {
@@ -102,7 +103,7 @@
   async function save(): Promise<string | null> {
     const sent = current();
     const r = await commands.saveProfileView(sent);
-    if (r.status !== 'ok') return r.error;
+    if (r.status !== 'ok') return plainError(r.error).text;
     saved = JSON.stringify(sent);
     filled = [];
     const u = await commands.profileUsage();
@@ -126,7 +127,7 @@
       message = 'Your base resume in Documents now matches this profile.';
       const u = await commands.profileUsage();
       if (u.status === 'ok') usage = u.data;
-    } else error = r.error;
+    } else error = plainError(r.error).text;
   }
 
   function addEntry(list: ProfileEntryView[]) {

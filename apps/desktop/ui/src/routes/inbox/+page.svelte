@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { openSettings } from '$lib/settings-ui.svelte';
   import { onMount, untrack } from 'svelte';
   import FormChatBinding from '$lib/components/FormChatBinding.svelte';
@@ -50,7 +51,7 @@
       if (a.status === 'ok') accounts = a.data.length;
       if (c.status === 'ok') choices = c.data;
       if (l.status === 'ok') lines = l.data;
-      else error = l.error;
+      else error = plainError(l.error).text;
     } catch (e) {
       error = `Running outside the desktop app: ${String(e)}`;
     }
@@ -62,7 +63,7 @@
     error = message = '';
     const r = await commands.openMessage(id);
     if (r.status !== 'ok') {
-      error = r.error;
+      error = plainError(r.error).text;
       return;
     }
     open = r.data;
@@ -76,7 +77,7 @@
       ? await commands.confirmFoundJob(j.application_id)
       : await commands.dismissFoundJob(j.application_id);
     if (r.status !== 'ok') {
-      error = r.error;
+      error = plainError(r.error).text;
       return;
     }
     message = keep
@@ -91,7 +92,7 @@
     const r = await commands.syncMail();
     busy = false;
     if (r.status === 'ok') message = syncSummary(r.data);
-    else error = r.error;
+    else error = plainError(r.error).text;
     await load();
   }
 
@@ -100,7 +101,7 @@
     const v = e.currentTarget.value;
     const r = await commands.linkMessage(open.line.id, v === '' ? null : Number(v));
     if (r.status === 'ok') await load();
-    else error = r.error;
+    else error = plainError(r.error).text;
   }
 
   async function write(again: boolean) {
@@ -110,7 +111,7 @@
     const r = await commands.draftMailReply(open.line.id, '', again);
     busy = false;
     if (r.status !== 'ok') {
-      error = r.error;
+      error = plainError(r.error).text;
       return;
     }
     if (r.data.unverified.length > 0) {
@@ -123,7 +124,7 @@
   const draftSave = new Autosave(async () => {
     if (!open?.draft_id) return null;
     const r = await commands.saveDocument(open.draft_id, draft);
-    if (r.status !== 'ok') return r.error;
+    if (r.status !== 'ok') return plainError(r.error).text;
     draftSent = draft;
     return null;
   });
@@ -140,8 +141,8 @@
     const r = await commands.chatEditDocument(open.draft_id, text, false);
     busy = false;
     if (r.status !== 'ok') {
-      error = r.error;
-      return r.error;
+      error = plainError(r.error).text;
+      return plainError(r.error).text;
     }
     if (r.data.applied) {
       draft = draftSent = r.data.doc.content;
