@@ -63,6 +63,8 @@ test('jobs: ticking jobs shows bulk actions; Delete asks first; Clear selection 
   await expect.poll(async () => (await calls(page)).some((c) => c.cmd === 'save_jobs')).toBe(true);
   await bar.getByRole('button', { name: 'Mark applied' }).click();
   await expect.poll(async () => (await calls(page)).filter((c) => c.cmd === 'add_application').length).toBe(2);
+  // Applied jobs leave the list, so the selection is cleared; pick the rows again.
+  await page.getByRole('checkbox', { name: 'Select all shown' }).check();
   await bar.getByRole('button', { name: 'Delete selected' }).click();
   const confirm = page.getByRole('alertdialog', { name: 'Confirm delete' });
   await expect(confirm).toBeVisible();
