@@ -22,6 +22,8 @@
   import type { Column, Key } from '$lib/turtlebox/tb-list';
   import { ai, loadAi } from '$lib/ai-ui.svelte';
   import { costNote } from '$lib/ai';
+  import { plainError, type PlainError } from '$lib/errors';
+  import { openSettings } from '$lib/settings-ui.svelte';
 
   let jobs = $state<JobLine[]>([]);
   let loaded = $state(false);
@@ -93,7 +95,7 @@
     for (const id of ids) {
       const r = await commands.dismissJob(id);
       if (r.status !== 'ok') {
-        applyError = r.error;
+        fail(r.error);
         break;
       }
     }
@@ -109,7 +111,7 @@
   async function saveSel(ids: number[], saved: boolean) {
     applyError = '';
     const r = await commands.saveJobs(ids, saved);
-    if (r.status !== 'ok') applyError = r.error;
+    if (r.status !== 'ok') fail(r.error);
     else summary = saved ? `Saved ${plural(ids.length, 'job')}.` : `Unsaved ${plural(ids.length, 'job')}.`;
     await load();
   }
@@ -118,7 +120,7 @@
     for (const j of byId(ids)) {
       const r = await commands.addApplication(j.company ?? 'Company not listed', j.title, 'sent', j.url);
       if (r.status !== 'ok') {
-        applyError = r.error;
+        fail(r.error);
         return;
       }
     }
@@ -134,7 +136,7 @@
       return;
     }
     const r = await commands.sheetWatch(names);
-    if (r.status !== 'ok') applyError = r.error;
+    if (r.status !== 'ok') fail(r.error);
     else summary = names.length === 1 ? 'Watching 1 company.' : `Watching ${names.length} companies.`;
     await load();
   }
@@ -164,8 +166,8 @@
         summary = `Starting ${ids.length === 1 ? 'the application' : `application ${n + 1} of ${ids.length}`} for ${label}. CeeVee is writing your cover letter and resume, then opening the form. This can take a minute.`;
         const s = await commands.startApplication(j.id);
         if (s.status !== 'ok') {
-          lines.push(`${label}: could not start. ${s.error}`);
-          applyError = s.error;
+          lines.push(`${label}: could not start.`);
+          fail(s.error, () => startMany(ids));
           continue;
         }
         n += 1;
@@ -221,6 +223,21 @@
   let tidied = $state(0);
   let preparing = $state<number | null>(null);
   let applyError = $state('');
+  let applyFix = $state<PlainError | null>(null);
+  let retry: (() => void) | null = null;
+  /** Show a plain sentence and a fix; the raw error goes to the log only. */
+  function fail(raw: string, again?: () => void) {
+    applyFix = plainError(raw);
+    applyError = applyFix.text;
+    retry = again ?? null;
+  }
+  function runFix() {
+    const f = applyFix?.fix;
+    clearFeedback();
+    if (f === 'retry') retry?.();
+    else if (f === 'reconnect') openSettings();
+    else if (f === 'install-browser') void openPosting('https://www.google.com/chrome/');
+  }
 
   async function prepare(id: number) {
     preparing = id;
@@ -229,7 +246,7 @@
     try {
       const r = await commands.prepareApplication(id);
       if (r.status === 'ok') summary = prepareSummary(r.data);
-      else applyError = r.error;
+      else fail(r.error, () => prepare(id));
     } finally {
       preparing = null;
     }
@@ -246,7 +263,7 @@
     try {
       const r = await commands.draftForJob(job, kind, '');
       if (r.status === 'ok') draft = { job, data: r.data };
-      else applyError = r.error;
+      else fail(r.error);
     } finally {
       drafting = null;
     }
@@ -258,7 +275,7 @@
     if (r.status === 'ok') {
       draftMessage = `Saved the ${draftLabel(draft.data.kind)} in Documents.`;
       draft = null;
-    } else applyError = r.error;
+    } else fail(r.error);
   }
 
   // Add a job from a link: read the page, let the person (or chat) correct it, keep it, and
@@ -322,7 +339,7 @@
         addBody = r.data.body;
         addFilled = ['url', 'company', 'title', 'location', 'pay'].filter((k) => addForm[k as keyof AddJobForm] !== '');
         readNote = r.data.read_by === 'ai' ? 'The local AI read the posting. Check the details.' : 'Read from the posting. Check the details.';
-      } else applyError = r.error;
+      } else fail(r.error);
     } finally {
       reading = false;
     }
@@ -338,7 +355,7 @@
       const f = addForm;
       const r = await commands.addJob(f.url.trim(), f.title, f.company, f.location, f.pay, addBody);
       if (r.status !== 'ok') {
-        applyError = r.error;
+        fail(r.error);
         return;
       }
       const id = r.data.id;
@@ -358,7 +375,7 @@
         if (s.status === 'ok') {
           startNotes = startSummary(s.data);
           summary = r.data.duplicate ? `${label} was already in your list.` : `Added ${label}.`;
-        } else applyError = s.error;
+        } else fail(s.error, () => startMany([id]));
         preparing = null;
       }
     } finally {
@@ -368,7 +385,7 @@
 
   async function openPosting(url: string) {
     const r = await commands.openPosting(url);
-    if (r.status !== 'ok') applyError = r.error;
+    if (r.status !== 'ok') fail(r.error);
   }
 
   /** Jobs have to fit a job type. Once, remove older board jobs that fit none, and say how many. */
@@ -388,12 +405,13 @@
       const r = await commands.listJobs();
       // Jobs you have applied to live in Applications, so they are not listed here.
       if (r.status === 'ok') jobs = r.data.filter((j) => !j.applied);
-      else error = r.error;
+      else error = plainError(r.error).text;
       const [t, m] = await Promise.all([commands.listCategories(), commands.listJobTypeMatches()]);
       if (t.status === 'ok') types = t.data;
       if (m.status === 'ok') matches = m.data;
     } catch (e) {
-      error = `Running outside the desktop app: ${String(e)}`;
+      error = 'This page needs the CeeVee desktop app.';
+      globalThis.console.warn(`Running outside the desktop app: ${String(e)}`);
     } finally {
       loaded = true;
       const want = deepLinked ? 0 : Number(new globalThis.URLSearchParams(globalThis.location.search).get('open'));
@@ -430,7 +448,7 @@
     if (r.status === 'ok') {
       summary = searchSummary(r.data);
       await load();
-    } else error = r.error;
+    } else error = plainError(r.error).text;
     searching = false;
   }
   const jobColumns: Column<JobLine>[] = [
@@ -534,7 +552,7 @@
     {#if summary}<p role="status">{summary}</p>{/if}
     {#if startNotes.length > 0}<ul class="notes" role="status">{#each startNotes as n, i (i)}<li>{n}</li>{/each}</ul>{/if}
     {#if draftMessage}<p role="status">{draftMessage}</p>{/if}
-    {#if applyError}<p role="alert">{applyError}</p>{/if}
+    {#if applyError}<p role="alert">{applyError}</p>{#if applyFix?.fix && (applyFix.fix !== 'retry' || retry)}<button onclick={runFix}>{applyFix.fixLabel}</button>{/if}{/if}
     {#if started > 0 && !busy}<p class="note">Next: read the drafts in Documents, check the form that opened, then press Submit yourself. <a href={resolve('/applications')}>See it in Applications</a></p>{/if}
   </div>
 {/if}
