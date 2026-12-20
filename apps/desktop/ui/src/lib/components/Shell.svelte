@@ -77,7 +77,9 @@
   .side a.cur { background: var(--raised-2); box-shadow: var(--sheen), var(--elev-1); color: var(--ink); font-weight: 600; }
   .rest { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100vh; }
   /* The chat button sits at the top right, right beside the panel it opens and closes. */
-  .topbar { flex: none; display: flex; justify-content: flex-end; padding: 12px 16px 0; }
+  .topbar { flex: none; display: flex; justify-content: flex-end; padding: 12px 32px 0; }
+  /* Same size and right edge as the page's own action buttons below it. */
+  .chatbtn { height: 30px; padding: 0 14px; border-radius: 10px; font-size: 12.5px; font-weight: 500; gap: 6px; }
   .body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
   .shell.chat .body { grid-template-columns: minmax(0, 1fr) 340px; }
   .chatcol { margin: 8px 12px 12px 0; border-radius: 18px; background: var(--raised); box-shadow: var(--sheen), var(--elev-1); padding: 14px; min-height: 0; overflow-y: auto; min-width: 0; }

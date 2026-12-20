@@ -39,3 +39,28 @@ for (const scheme of ['light', 'dark'] as const) {
     }
   });
 }
+
+test.describe('Ask CeeVee button', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+  for (const path of ['/jobs', '/job-types', '/companies']) {
+    test(`${path}: matches the page buttons in height and right edge`, async ({ page }) => {
+      await openApp(page, path, 'signedIn');
+      const m = await page.evaluate(() => {
+        const ask = document.querySelector('.chatbtn')!.getBoundingClientRect();
+        const main = document.querySelector('main.content') as HTMLElement;
+        const top0 = main.getBoundingClientRect().top;
+        let right = 0, height = 0;
+        for (const el of main.querySelectorAll('button, .button')) {
+          if (el.closest('[role=dialog], [role=menu], aside[aria-label=Chat], .seg')) continue;
+          const r = el.getBoundingClientRect();
+          if (!r.width || r.top - top0 > 40 || r.right < right) continue;
+          right = r.right; height = r.height;
+        }
+        return { askRight: ask.right, askHeight: ask.height, right, height };
+      });
+      if (!m.right) return;
+      expect(Math.abs(m.askRight - m.right), JSON.stringify(m)).toBeLessThanOrEqual(1);
+      expect(Math.abs(m.askHeight - m.height), JSON.stringify(m)).toBeLessThanOrEqual(1);
+    });
+  }
+});
