@@ -77,6 +77,7 @@ test('the feedback sheet opens from the account menu and closes on Escape', asyn
 
 test('an application card opens its details, and its menu closes on an outside click', async ({ page }, info) => {
   const errors = await openApp(page, '/applications', 'signedIn');
+  await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Board' }).click();
   const menu = page.locator('details.menu').first();
   await menu.locator('summary').click();
   await expect(menu).toHaveAttribute('open', '');
@@ -120,4 +121,13 @@ test('chat: typing enables Send, and sending asks the assistant', async ({ page 
   await expect(send).toBeEnabled();
   await send.click();
   await expect.poll(async () => (await calls(page)).some((c) => ['chat_act', 'ask_model'].includes(c.cmd))).toBe(true);
+});
+
+test('applications: opens as a list, and as the board only after the board was last chosen', async ({ page }) => {
+  await openApp(page, '/applications', 'signedIn');
+  const view = page.getByRole('group', { name: 'View' });
+  await expect(view.getByRole('button', { name: 'Table' })).toHaveAttribute('aria-pressed', 'true');
+  await view.getByRole('button', { name: 'Board' }).click();
+  await page.reload();
+  await expect(page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Board' })).toHaveAttribute('aria-pressed', 'true');
 });

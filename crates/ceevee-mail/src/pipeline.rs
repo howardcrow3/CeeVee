@@ -170,7 +170,9 @@ pub async fn process(
     // No job matches: this mail may be the first sign of one. It is created for the user to
     // confirm, and a job they already dismissed is left alone.
     let mut created = false;
-    if application.is_none() {
+    let names_no_role = lab.job_title.as_deref().is_none_or(|t| t.trim().is_empty());
+    let headhunter = application.is_none() && create::note_recruiter(db, &mail, &lab).await?;
+    if application.is_none() && !(headhunter && names_no_role) {
         if let Some(c) = create::from_mail(db, &mail, &lab, now).await? {
             application = Some(c.application_id);
             created = c.new;

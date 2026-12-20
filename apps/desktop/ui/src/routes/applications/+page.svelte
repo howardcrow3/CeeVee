@@ -126,7 +126,13 @@
     else error = r.error;
   }
 
-  let view = $state<'board' | 'table'>('board');
+  // The list is the default; the board only when that was the last view chosen.
+  const VIEW_KEY = 'ceevee.applications.view';
+  let view = $state<'board' | 'table'>(globalThis.localStorage?.getItem(VIEW_KEY) === 'board' ? 'board' : 'table');
+  function setView(v: 'board' | 'table') {
+    view = v;
+    try { globalThis.localStorage?.setItem(VIEW_KEY, v); } catch { /* storage unavailable: keep the choice for this visit */ }
+  }
   let expanded = $state<Set<string>>(new Set());
   const columns = $derived(boardColumns(apps, 5, expanded));
   function expand(key: string) {
@@ -158,7 +164,7 @@
 
   async function add() {
     error = '';
-    const r = await commands.addApplication(company, title, status);
+    const r = await commands.addApplication(company, title, status, null);
     if (r.status === 'ok') {
       company = '';
       title = '';
@@ -280,8 +286,8 @@
   </div>
   <div class="tools">
     <div class="seg" role="group" aria-label="View">
-      <button class:on={view === 'board'} aria-pressed={view === 'board'} onclick={() => (view = 'board')}>Board</button>
-      <button class:on={view === 'table'} aria-pressed={view === 'table'} onclick={() => (view = 'table')}>Table</button>
+      <button class:on={view === 'board'} aria-pressed={view === 'board'} onclick={() => setView('board')}>Board</button>
+      <button class:on={view === 'table'} aria-pressed={view === 'table'} onclick={() => setView('table')}>Table</button>
     </div>
     <ImportMenu busy={importing} items={[{ label: 'Spreadsheet (.csv)', accept: '.csv,text/csv', onfiles: importList }]} />
     <button class="ghost" onclick={exportList} disabled={apps.length === 0} title={apps.length === 0 ? 'Add an application first' : ''}>Export CSV</button>

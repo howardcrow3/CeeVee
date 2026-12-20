@@ -94,6 +94,8 @@ pub struct Person {
     pub tier: Tier,
     pub source: String,
     pub last_contacted: Option<String>,
+    /// A headhunter or recruiter at a placement firm.
+    pub is_recruiter: bool,
     /// Where they work now, if known.
     pub company: Option<String>,
     pub title: Option<String>,
@@ -127,7 +129,7 @@ fn clean_tags(tags: &[String]) -> Vec<String> {
 
 const SELECT: &str =
     "SELECT c.id, c.full_name, c.email, c.phone, c.profile_url, c.how_met, c.notes, \
-     c.tags, c.tier, c.source, c.last_contacted, \
+     c.tags, c.tier, c.source, c.last_contacted, c.is_recruiter, \
      (SELECT co.name FROM contact_role r JOIN company co ON co.id = r.company_id \
         WHERE r.contact_id = c.id AND r.is_current = 1 ORDER BY r.id DESC LIMIT 1) AS company, \
      (SELECT r.title FROM contact_role r WHERE r.contact_id = c.id AND r.is_current = 1 \
@@ -148,6 +150,7 @@ fn person(r: &sqlx::sqlite::SqliteRow) -> Person {
         tier: Tier::parse(&r.get::<String, _>("tier")),
         source: r.get("source"),
         last_contacted: r.get("last_contacted"),
+        is_recruiter: r.get::<i64, _>("is_recruiter") == 1,
         company: r.get("company"),
         title: r.get("title"),
     }
@@ -284,6 +287,21 @@ pub async fn list(db: &Db, query: Option<&str>, tier: Option<Tier>) -> Result<Ve
 pub async fn set_tier(db: &Db, id: i64, tier: Tier) -> Result<()> {
     let n = sqlx::query("UPDATE contact SET tier = ? WHERE id = ?")
         .bind(tier.as_str())
+        .bind(id)
+        .execute(db.pool())
+        .await
+        .map_err(db_err)?
+        .rows_affected();
+    if n == 0 {
+        return Err(Error::NotFound(format!("person {id}")));
+    }
+    Ok(())
+}
+
+/// Mark a person as a headhunter or recruiter, or take the mark off.
+pub async fn set_recruiter(db: &Db, id: i64, recruiter: bool) -> Result<()> {
+    let n = sqlx::query("UPDATE contact SET is_recruiter = ? WHERE id = ?")
+        .bind(recruiter as i64)
         .bind(id)
         .execute(db.pool())
         .await
