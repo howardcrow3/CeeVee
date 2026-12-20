@@ -4,6 +4,11 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+## 0.2.15
+
+- Start application no longer fails with a browser lock error; if the browser profile was left locked, CeeVee clears it or joins the open browser.
+- Errors on every page are now one plain sentence with a way to fix it (Try again, Open Settings, Get Chrome), not raw backend text.
+
 ## 0.2.14
 
 - Jobs no longer lists jobs you have applied to; they are in Applications.
