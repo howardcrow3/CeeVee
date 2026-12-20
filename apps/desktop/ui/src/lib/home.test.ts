@@ -4,13 +4,13 @@ import type { ChatContext } from './chat';
 
 const c: ChatContext = {
   jobs: [
-    { title: 'A', company: 'X', score: 90, state: 'new' },
-    { title: 'B', company: 'Y', score: 40, state: 'new' },
-    { title: 'C', company: 'Z', score: 75, state: 'saved' }
+    { id: 1, title: 'A', company: 'X', score: 90, state: 'new' },
+    { id: 2, title: 'B', company: 'Y', score: 40, state: 'new' },
+    { id: 3, title: 'C', company: 'Z', score: 75, state: 'saved' }
   ],
   applications: [
-    { title: 'P', company: 'Q', status: 'interview' },
-    { title: 'R', company: 'S', status: 'rejected' }
+    { id: 4, title: 'P', company: 'Q', status: 'interview' },
+    { id: 5, title: 'R', company: 'S', status: 'rejected' }
   ],
   jobTypes: [{ name: 'Design', active: true }, { name: 'Old', active: false }],
   waiting: 2

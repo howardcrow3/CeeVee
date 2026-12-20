@@ -129,3 +129,17 @@ test('chat panel rewrites the open document, with no ask-for-a-change box on the
   await expect(panel.getByText(/Done\. It is saved as a new version/)).toBeVisible();
   expect((await calls(page)).some((c) => c.cmd === 'chat_edit_document')).toBe(true);
 });
+
+test('home: clicking a best match opens that job, and an application opens that application', async ({ page }) => {
+  await openApp(page, '/', 'signedIn');
+  await page.getByRole('button', { name: /Senior Product Designer/ }).click();
+  await expect(page).toHaveURL(/\/jobs\?open=1/);
+  await expect(page.getByTestId('job-detail')).toBeVisible();
+});
+
+test('home: clicking an application opens its details', async ({ page }) => {
+  await openApp(page, '/', 'signedIn');
+  await page.getByRole('button', { name: /UX Researcher/ }).click();
+  await expect(page).toHaveURL(/\/applications\?open=2/);
+  await expect(page.getByRole('dialog', { name: /UX Researcher/ })).toBeVisible();
+});

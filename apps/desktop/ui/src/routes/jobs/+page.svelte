@@ -379,6 +379,8 @@
     }
   }
 
+  /** Home links here with ?open=<id>; open that one once, not again after each reload. */
+  let deepLinked = false;
   async function load() {
     try {
       const r = await commands.listJobs();
@@ -391,6 +393,8 @@
       error = `Running outside the desktop app: ${String(e)}`;
     } finally {
       loaded = true;
+      const want = deepLinked ? 0 : Number(new globalThis.URLSearchParams(globalThis.location.search).get('open'));
+      if (want && jobs.some((j) => j.id === want)) { openId = want; deepLinked = true; }
     }
   }
   /** Quietly fix weak titles from the job links and score fit; reload when something changed. */

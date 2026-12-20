@@ -95,6 +95,8 @@
     }
   }
 
+  /** Home links here with ?open=<id>; open that one once, not again after each reload. */
+  let deepLinked = false;
   async function load() {
     try {
       const r = await commands.listProposals();
@@ -103,6 +105,8 @@
       const a = await commands.listApplications();
       if (a.status === 'ok') apps = a.data;
       else error = a.error;
+      const want = deepLinked ? 0 : Number(new globalThis.URLSearchParams(globalThis.location.search).get('open'));
+      if (want && apps.some((x) => x.id === want)) { openId = want; deepLinked = true; }
     } catch (e) {
       error = `Running outside the desktop app: ${String(e)}`;
     }
