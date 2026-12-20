@@ -170,17 +170,30 @@ export function nextStep(a: ApplicationLine, today: string): string {
 
 export type Attention = { key: string; label: string; count: number };
 
+/** Whether an application belongs under one of the "Needs you" chips. */
+export function matchesAttention(a: ApplicationLine, key: string, today: string): boolean {
+  const open = (openStages as readonly string[]).includes(a.status);
+  const weekOut = new Date(Date.parse(`${today}T00:00:00Z`) + 7 * DAY).toISOString().slice(0, 10);
+  switch (key) {
+    case 'confirm': return needsConfirm(a);
+    case 'followup': return open && isDue(a.follow_up_on, today);
+    case 'interview': return open && a.interview_at !== '' && a.interview_at.slice(0, 10) >= today && a.interview_at.slice(0, 10) <= weekOut;
+    case 'deadline': return open && /^\d{4}-\d{2}-\d{2}$/.test(a.deadline) && a.deadline <= weekOut;
+    default: return true;
+  }
+}
+
 /** What needs the person today: follow-ups due, interviews in the next week, jobs to confirm. */
 export function needsYou(items: ApplicationLine[], today: string): Attention[] {
-  const open = items.filter((a) => (openStages as readonly string[]).includes(a.status));
-  const weekOut = new Date(Date.parse(`${today}T00:00:00Z`) + 7 * DAY).toISOString().slice(0, 10);
-  const out: Attention[] = [
-    { key: 'confirm', label: 'found in your email, to check', count: items.filter(needsConfirm).length },
-    { key: 'followup', label: 'to follow up on', count: open.filter((a) => isDue(a.follow_up_on, today)).length },
-    { key: 'interview', label: 'interviews this week', count: open.filter((a) => a.interview_at !== '' && a.interview_at.slice(0, 10) >= today && a.interview_at.slice(0, 10) <= weekOut).length },
-    { key: 'deadline', label: 'answers due soon', count: open.filter((a) => /^\d{4}-\d{2}-\d{2}$/.test(a.deadline) && a.deadline <= weekOut).length }
+  const defs = [
+    { key: 'confirm', label: 'found in your email, to check' },
+    { key: 'followup', label: 'to follow up on' },
+    { key: 'interview', label: 'interviews this week' },
+    { key: 'deadline', label: 'answers due soon' }
   ];
-  return out.filter((x) => x.count > 0);
+  return defs
+    .map((d) => ({ ...d, count: items.filter((a) => matchesAttention(a, d.key, today)).length }))
+    .filter((x) => x.count > 0);
 }
 
 /** One line telling an empty board column what belongs in it. */

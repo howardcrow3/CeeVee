@@ -104,7 +104,7 @@ describe('plan fields', () => {
   });
 });
 
-import { agoText, appliedText, cardTitle, columnHint, daysSince, needsConfirm, needsYou, nextStep, sourceText, statusTone } from './applications';
+import { agoText, appliedText, cardTitle, columnHint, daysSince, matchesAttention, needsConfirm, needsYou, nextStep, sourceText, statusTone } from './applications';
 
 describe('applications page helpers', () => {
   const now = new Date(2026, 11, 14, 12, 0, 0);
@@ -149,6 +149,8 @@ describe('applications page helpers', () => {
     const n = needsYou(items, '2026-12-14');
     expect(n.map((x) => [x.key, x.count])).toEqual([['confirm', 1], ['followup', 1], ['interview', 1]]);
     expect(needsYou([a(1, 'sent')], '2026-12-14')).toEqual([]);
+    // Each chip picks out exactly the applications it counted.
+    for (const x of n) expect(items.filter((i) => matchesAttention(i, x.key, '2026-12-14')).length).toBe(x.count);
   });
   it('hints at what each column holds and tints statuses', () => {
     expect(columnHint('offer')).toBe('Offers to weigh');

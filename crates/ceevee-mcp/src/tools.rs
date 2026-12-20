@@ -126,7 +126,7 @@ pub fn list() -> Vec<Value> {
         }),
         json!({
             "name": "list_people",
-            "description": "People in the user's network: name, where they work, tier (close, warm, weak), tags and when last contacted. Contact details and notes are not included.",
+            "description": "People in the user's network: name, where they work, tier (close, warm, weak), whether they are a headhunter or recruiter, tags and when last contacted. Contact details and notes are not included.",
             "inputSchema": { "type": "object", "properties": {
                 "query": { "type": "string", "description": "Part of a name or company." },
                 "tier": { "type": "string", "enum": ["close", "warm", "weak"] } } },
@@ -424,7 +424,8 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
                     .map(|p| {
                         json!({ "id": p.id, "name": p.full_name, "company": p.company,
                         "title": p.title, "tier": p.tier.as_str(), "tags": p.tags,
-                        "how_met": p.how_met, "last_contacted": p.last_contacted })
+                        "how_met": p.how_met, "last_contacted": p.last_contacted,
+                        "recruiter": p.is_recruiter })
                     })
                     .collect(),
             ))
