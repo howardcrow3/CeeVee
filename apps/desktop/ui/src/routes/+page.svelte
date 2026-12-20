@@ -16,6 +16,8 @@
   });
   const go = (p: string) => {
     const [path, query] = p.split('?');
+    // The path goes through resolve(); only the ?open=<id> query is added after it.
+    // eslint-disable-next-line svelte/no-navigation-without-resolve
     void goto(resolve(path as '/') + (query ? `?${query}` : ''));
   };
   let tiles = $derived(homeTiles(c, go));
