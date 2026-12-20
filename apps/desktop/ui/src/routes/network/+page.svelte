@@ -13,6 +13,7 @@
   let due = $state<DueLine[]>([]);
   let query = $state('');
   let tier = $state('');
+  let kind = $state('');
   let result = $state('');
   let error = $state('');
   let busy = $state(false);
@@ -35,6 +36,8 @@
     }
   }
   onMount(load);
+
+  const shown = $derived(people.filter((p) => (kind === 'recruiter' ? p.recruiter : kind === 'person' ? !p.recruiter : true)));
 
   const tiles: StatTile[] = $derived([
     { key: 'people', icon: 'users-three', tone: 'accent', value: String(people.length), label: 'People', note: 'You know at these companies' },
@@ -139,12 +142,17 @@
       <option value="">Everyone</option>
       {#each tiers as t (t.value)}<option value={t.value}>{t.label}</option>{/each}
     </select>
+    <select aria-label="Kind of contact" bind:value={kind}>
+      <option value="">People and recruiters</option>
+      <option value="recruiter">Headhunters and recruiters</option>
+      <option value="person">People you know</option>
+    </select>
   </div>
   <ul>
-    {#each people as p (p.id)}
+    {#each shown as p (p.id)}
       <li>
         <div class="who">
-          <b>{p.name}</b>
+          <b>{p.name}{#if p.recruiter} <span class="badge">Recruiter</span>{/if}</b>
           <span class="muted">{workLine(p.title, p.company)}</span>
         </div>
         <select aria-label="Closeness of {p.name}" value={p.tier} onchange={(e) => setTier(p.id, e.currentTarget.value)}>
@@ -165,6 +173,7 @@
   li:hover { background: var(--hover); }
   .who { display: flex; flex-direction: column; min-width: 0; }
   b { color: var(--ink); font-weight: 500; }
+  .badge { font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 999px; background: var(--hover); color: var(--ink-muted, inherit); }
   .muted { color: var(--ink-muted, inherit); opacity: 0.8; }
   .due { margin-top: 24px; max-width: 760px; padding: 14px 16px; border-radius: 14px; background: var(--raised); box-shadow: var(--sheen), var(--elev-1); }
   .due h2 { margin: 0; }
