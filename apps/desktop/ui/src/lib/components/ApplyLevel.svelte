@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { onMount } from 'svelte';
   import { commands } from '$lib/bindings';
   import Toggle from './Toggle.svelte';
@@ -19,7 +20,7 @@
     error = '';
     const r = await commands.setAutoApply(v);
     if (r.status !== 'ok') {
-      error = r.error;
+      error = plainError(r.error).text;
       on = !v;
     }
   }

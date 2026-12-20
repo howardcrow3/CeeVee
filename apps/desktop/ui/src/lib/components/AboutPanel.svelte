@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { onMount } from 'svelte';
   import { commands, type Diagnostics } from '$lib/bindings';
 
@@ -7,12 +8,12 @@
 
   async function openPage(which: 'help' | 'privacy' | 'terms') {
     const r = await commands.openInfoPage(which);
-    if (r.status !== 'ok') error = r.error;
+    if (r.status !== 'ok') error = plainError(r.error).text;
   }
 
   async function openLogs() {
     const r = await commands.openLogFolder();
-    if (r.status !== 'ok') error = r.error;
+    if (r.status !== 'ok') error = plainError(r.error).text;
   }
 
   onMount(async () => {

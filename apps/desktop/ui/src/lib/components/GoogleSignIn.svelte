@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { onDestroy, onMount } from 'svelte';
   import { commands, type MailAccountLine } from '$lib/bindings';
   import { googleAccount } from '$lib/inbox';
@@ -42,7 +43,7 @@
     error = '';
     try {
       const r = await commands.connectGoogle();
-      if (r.status !== 'ok') error = r.error;
+      if (r.status !== 'ok') error = plainError(r.error).text;
     } catch (e) {
       error = `Google sign-in stopped unexpectedly: ${String(e)}`;
     } finally {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { onMount } from 'svelte';
   import { commands, type CompanyLine } from '$lib/bindings';
   import { addedMessage, boardLine, captureNote, captureSupported, boardSystems, isLink, needsLookup } from '$lib/companies';
@@ -28,7 +29,7 @@
     try {
       const r = await commands.listCompanies();
       if (r.status === 'ok') items = r.data;
-      else error = r.error;
+      else error = plainError(r.error).text;
     } catch (e) {
       error = `Running outside the desktop app: ${String(e)}`;
     } finally {
@@ -60,7 +61,7 @@
     const r = await commands.addCompany(c.name, l);
     fixing = null;
     if (r.status !== 'ok') {
-      error = r.error;
+      error = plainError(r.error).text;
       return;
     }
     message = addedMessage(r.data);
@@ -76,7 +77,7 @@
     const r = await commands.addCompany(typed, isLink(typed) || link.trim() === '' ? null : link.trim());
     busy = false;
     if (r.status !== 'ok') {
-      error = r.error;
+      error = plainError(r.error).text;
       return;
     }
     message = addedMessage(r.data);
@@ -88,7 +89,7 @@
     error = message = '';
     const r = await commands.unwatchCompany(c.id);
     if (r.status === 'ok') await load();
-    else error = r.error;
+    else error = plainError(r.error).text;
   }
 </script>
 

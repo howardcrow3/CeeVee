@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   // "Send feedback": stars, a category, the user's words, an optional reply address (prefilled from the
   // profile or a connected mail account) and "Send anonymously", which keeps the address from being sent.
   // The Rust side signs and sends it to the High Turtle feedback service.
@@ -50,7 +51,7 @@
         rating = 0;
         message = '';
         anonymous = false;
-      } else error = r.error;
+      } else error = plainError(r.error).text;
     } catch (e) {
       error = String(e);
     }

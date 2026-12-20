@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { onMount } from 'svelte';
   import { commands, type ProgressView } from '$lib/bindings';
   import { funnelText, goalText, moveText } from '$lib/people';
@@ -13,7 +14,7 @@
     try {
       const r = await commands.networkProgress();
       if (r.status === 'ok') view = r.data;
-      else error = r.error;
+      else error = plainError(r.error).text;
     } catch (e) {
       error = String(e);
     }
@@ -26,14 +27,14 @@
 
   async function setGoal(value: string) {
     const r = await commands.setNetworkGoal(Number(value));
-    if (r.status !== 'ok') error = r.error;
+    if (r.status !== 'ok') error = plainError(r.error).text;
     await load();
   }
 
   async function congratulated(id: number) {
     const r = await commands.logContact(id, 'message', 'Congratulated on the new job');
     if (r.status !== 'ok') {
-      error = r.error;
+      error = plainError(r.error).text;
       return;
     }
     thanked = new Set([...thanked, id]);

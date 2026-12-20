@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { commands, type PracticeNote } from '$lib/bindings';
 
   let { job }: { job: number } = $props();
@@ -40,7 +41,7 @@
       picked = r.data[0] ?? '';
       answer = '';
       feedback = '';
-    } else error = r.error;
+    } else error = plainError(r.error).text;
   }
 
   async function getFeedback() {
@@ -49,7 +50,7 @@
     const r = await commands.practiceFeedback(job, picked, answer);
     busy = '';
     if (r.status === 'ok') feedback = r.data;
-    else error = r.error;
+    else error = plainError(r.error).text;
   }
 
   async function keep() {
@@ -58,13 +59,13 @@
       answer = '';
       feedback = '';
       await loadNotes(job);
-    } else error = r.error;
+    } else error = plainError(r.error).text;
   }
 
   async function remove(id: number) {
     const r = await commands.practiceDelete(id);
     if (r.status === 'ok') await loadNotes(job);
-    else error = r.error;
+    else error = plainError(r.error).text;
   }
 </script>
 

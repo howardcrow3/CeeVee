@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { onDestroy, onMount } from 'svelte';
   import { commands, type MailAccountLine } from '$lib/bindings';
   import { looksLikeAddress, syncSummary } from '$lib/inbox';
@@ -16,7 +17,7 @@
   async function load() {
     const r = await commands.listMailAccounts();
     if (r.status === 'ok') accounts = r.data;
-    else error = r.error;
+    else error = plainError(r.error).text;
   }
   // While waiting for Google, and whenever the window comes back to the front, read the accounts
   // again so Settings never shows a stale "Sign in with Google" after the browser step finished.
@@ -50,7 +51,7 @@
     const r = await commands.connectImap(address, host, port, password);
     busy = false;
     if (r.status !== 'ok') {
-      error = r.error;
+      error = plainError(r.error).text;
       return;
     }
     password = '';
@@ -63,7 +64,7 @@
     error = message = '';
     const r = await commands.disconnectMailAccount(a.id);
     if (r.status === 'ok') message = `Disconnected ${a.address}.`;
-    else error = r.error;
+    else error = plainError(r.error).text;
     // The account is gone locally even when Google could not be reached, so always refresh.
     await load();
   }
@@ -74,7 +75,7 @@
     const r = await commands.syncMail();
     busy = false;
     if (r.status === 'ok') message = syncSummary(r.data);
-    else error = r.error;
+    else error = plainError(r.error).text;
     await load();
   }
 </script>

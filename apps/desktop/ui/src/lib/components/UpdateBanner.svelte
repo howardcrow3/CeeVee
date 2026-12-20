@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { onMount } from 'svelte';
   import { commands, type UpdateInfo } from '$lib/bindings';
 
@@ -21,7 +22,7 @@
     busy = true;
     error = '';
     const r = await commands.installUpdate();
-    if (r.status !== 'ok') error = `The update did not install: ${r.error}`;
+    if (r.status !== 'ok') error = `The update did not install. ${plainError(r.error).text}`;
     busy = false;
   }
 

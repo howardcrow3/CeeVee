@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plainError } from '$lib/errors';
   import { commands, type IntroLine } from '$lib/bindings';
   import { tierLabel } from '$lib/people';
 
@@ -21,14 +22,14 @@
   async function find() {
     const r = await commands.introPaths(job);
     if (r.status === 'ok') paths = r.data;
-    else error = r.error;
+    else error = plainError(r.error).text;
   }
 
   async function write(p: IntroLine, ask: string) {
     sent = '';
     const r = await commands.introDraft(job, p.id, ask);
     if (r.status === 'ok') message = { person: p.id, name: p.name, text: r.data };
-    else error = r.error;
+    else error = plainError(r.error).text;
   }
 
   async function copyAndRecord() {
@@ -44,7 +45,7 @@
       sent = `Copied. Marked as asked, so ${message.name} moves down the list.`;
       message = null;
       await find();
-    } else error = r.error;
+    } else error = plainError(r.error).text;
   }
 
   function note(p: IntroLine): string {
