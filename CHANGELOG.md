@@ -4,6 +4,13 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+## 0.2.14
+
+- Jobs no longer lists jobs you have applied to; they are in Applications.
+- Applications opens as a list, and as the board only if the board was the last view you chose.
+- Mark applied on Jobs now works and links the real job instead of failing.
+- Network: headhunters and recruiting firms are identified.
+
 ## 0.2.13
 
 - Home: click a job under Best new matches to open it, or an application under Your applications to see its details.
