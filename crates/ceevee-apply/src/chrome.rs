@@ -21,6 +21,69 @@ fn err(e: impl std::fmt::Display) -> Error {
     Error::Other(format!("browser: {e}"))
 }
 
+/// The files Chrome leaves in a profile folder to say "this profile is in use".
+const SINGLETON_FILES: [&str; 3] = ["SingletonLock", "SingletonSocket", "SingletonCookie"];
+
+/// What a person is told when the browser cannot start. The raw reason goes to the log only.
+pub const BROWSER_BUSY: &str =
+    "CeeVee's browser window is already open somewhere else. Close it, then try again.";
+pub const BROWSER_FAILED: &str =
+    "CeeVee could not open its browser. Close any Chrome or Edge window CeeVee opened, then try again.";
+
+/// The process id in a Chrome `SingletonLock`, which is a link whose target reads `host-pid`.
+pub fn lock_owner_pid(profile_dir: &Path) -> Option<u32> {
+    let target = std::fs::read_link(profile_dir.join("SingletonLock")).ok()?;
+    target
+        .to_string_lossy()
+        .rsplit('-')
+        .next()?
+        .trim()
+        .parse()
+        .ok()
+}
+
+fn process_alive(pid: u32) -> bool {
+    if cfg!(unix) {
+        std::process::Command::new("kill")
+            .args(["-0", &pid.to_string()])
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false)
+    } else {
+        // Chrome on Windows does not leave these files, so there is no owner to look for.
+        false
+    }
+}
+
+/// True when a browser that CeeVee (or anyone) started is still running on this profile.
+pub fn profile_in_use(profile_dir: &Path) -> bool {
+    lock_owner_pid(profile_dir).is_some_and(process_alive)
+}
+
+/// Remove the lock files a crashed browser left behind. Returns how many were removed.
+/// Never call this while [`profile_in_use`] is true.
+pub fn clear_stale_locks(profile_dir: &Path) -> usize {
+    SINGLETON_FILES
+        .iter()
+        .filter(|f| {
+            let p = profile_dir.join(f);
+            // The lock is a dangling link, so `exists()` would say no; check the link itself.
+            p.symlink_metadata().is_ok() && std::fs::remove_file(&p).is_ok()
+        })
+        .count()
+}
+
+/// The debugging address a running browser wrote into its profile, when it has one.
+fn running_endpoint(profile_dir: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(profile_dir.join("DevToolsActivePort")).ok()?;
+    let port: u16 = text.lines().next()?.trim().parse().ok()?;
+    (port != 0).then(|| format!("http://127.0.0.1:{port}"))
+}
+
+fn is_singleton_error(e: &str) -> bool {
+    e.contains("ProcessSingleton") || e.contains("SingletonLock")
+}
+
 /// Where Chrome or Edge usually lives on the two supported systems.
 pub fn find_browser() -> Option<PathBuf> {
     let candidates: &[&str] = &[
@@ -73,6 +136,8 @@ const LIST_FIELDS: &str = r#"(() => {
 /// A running browser with one page.
 pub struct ChromeDriver {
     browser: Browser,
+    /// True when this joined a browser that was already running, so closing must leave it open.
+    attached: bool,
     page: Page,
     pump: JoinHandle<()>,
 }
@@ -80,6 +145,58 @@ pub struct ChromeDriver {
 impl ChromeDriver {
     /// Start the browser. `profile_dir` keeps the person's logins to job sites between runs.
     pub async fn launch(executable: &Path, profile_dir: &Path, headless: bool) -> Result<Self> {
+        // A live browser on this profile is reused; a dead one's leftover locks are cleared.
+        if profile_in_use(profile_dir) {
+            if let Some(url) = running_endpoint(profile_dir) {
+                match Self::attach(&url).await {
+                    Ok(d) => return Ok(d),
+                    Err(e) => tracing::warn!("could not join the running browser: {e}"),
+                }
+            }
+            return Err(Error::Other(BROWSER_BUSY.into()));
+        }
+        let cleared = clear_stale_locks(profile_dir);
+        if cleared > 0 {
+            tracing::info!("cleared {cleared} stale browser lock files");
+        }
+        match Self::start(executable, profile_dir, headless).await {
+            Ok(d) => Ok(d),
+            Err(e) => {
+                tracing::warn!("browser did not start: {e}");
+                // One retry after clearing locks, for a lock that appeared between the checks.
+                if is_singleton_error(&e.to_string()) && !profile_in_use(profile_dir) {
+                    clear_stale_locks(profile_dir);
+                    if let Ok(d) = Self::start(executable, profile_dir, headless).await {
+                        return Ok(d);
+                    }
+                }
+                let busy = is_singleton_error(&e.to_string());
+                Err(Error::Other(
+                    if busy { BROWSER_BUSY } else { BROWSER_FAILED }.into(),
+                ))
+            }
+        }
+    }
+
+    async fn attach(url: &str) -> Result<Self> {
+        let (browser, mut handler) = Browser::connect(url).await.map_err(err)?;
+        let pump = tokio::spawn(async move {
+            while let Some(event) = handler.next().await {
+                if event.is_err() {
+                    break;
+                }
+            }
+        });
+        let page = browser.new_page("about:blank").await.map_err(err)?;
+        Ok(Self {
+            browser,
+            attached: true,
+            page,
+            pump,
+        })
+    }
+
+    async fn start(executable: &Path, profile_dir: &Path, headless: bool) -> Result<Self> {
         let mut cfg = BrowserConfig::builder()
             .chrome_executable(executable)
             .user_data_dir(profile_dir);
@@ -102,6 +219,7 @@ impl ChromeDriver {
         let page = browser.new_page("about:blank").await.map_err(err)?;
         Ok(Self {
             browser,
+            attached: false,
             page,
             pump,
         })
@@ -116,7 +234,12 @@ impl ChromeDriver {
     }
 
     pub async fn close(mut self) -> Result<()> {
-        self.browser.close().await.map_err(err)?;
+        if self.attached {
+            // Someone else's window: close only our tab.
+            let _ = self.page.clone().close().await;
+        } else {
+            self.browser.close().await.map_err(err)?;
+        }
         self.pump.abort();
         Ok(())
     }
@@ -267,5 +390,61 @@ impl BrowserDriver for ChromeDriver {
             .map_err(err)?;
         self.page.execute(params).await.map_err(err)?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("ceevee-lock-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn stale_lock_is_cleared_and_live_lock_is_kept_in_use() {
+        use std::os::unix::fs::symlink;
+        let d = temp("stale");
+        // A pid that cannot be running.
+        symlink("host-4000000000", d.join("SingletonLock")).unwrap();
+        symlink("/nowhere", d.join("SingletonSocket")).unwrap();
+        std::fs::write(d.join("keep.txt"), "x").unwrap();
+        assert_eq!(lock_owner_pid(&d), Some(4_000_000_000));
+        assert!(!profile_in_use(&d));
+        assert_eq!(clear_stale_locks(&d), 2);
+        assert!(d.join("keep.txt").exists());
+        assert!(d.join("SingletonLock").symlink_metadata().is_err());
+
+        let live = temp("live");
+        symlink(
+            format!("host-{}", std::process::id()),
+            live.join("SingletonLock"),
+        )
+        .unwrap();
+        assert!(profile_in_use(&live));
+    }
+
+    #[test]
+    fn running_browser_address_is_read_from_the_profile() {
+        let d = temp("port");
+        assert_eq!(running_endpoint(&d), None);
+        std::fs::write(d.join("DevToolsActivePort"), "9222\n/devtools/browser/abc").unwrap();
+        assert_eq!(
+            running_endpoint(&d).as_deref(),
+            Some("http://127.0.0.1:9222")
+        );
+    }
+
+    #[test]
+    fn the_singleton_error_is_recognised_and_the_message_is_plain() {
+        assert!(is_singleton_error(
+            "browser: ProcessSingleton ... SingletonLock: File exists"
+        ));
+        assert!(!BROWSER_BUSY.contains("Singleton"));
+        assert!(!BROWSER_FAILED.contains("browser:"));
     }
 }
