@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { commands, type ApplicationLine, type ProposalLine } from '$lib/bindings';
-  import { agoText, appliedText, applicationName, boardColumns, cardTitle, columnHint, dropStatus, hasNoRole, importedText, isDue, needsConfirm, needsYou, nextStep, isControlClick, sourceText, starsText, statusTone, statuses } from '$lib/applications';
+  import { agoText, appliedText, applicationName, boardColumns, cardTitle, columnHint, dropStatus, hasNoRole, importedText, isDue, matchesAttention, needsConfirm, needsYou, nextStep, isControlClick, sourceText, starsText, statusTone, statuses } from '$lib/applications';
   import { actionWords } from '$lib/approvals';
   import FormChatBinding from '$lib/components/FormChatBinding.svelte';
   import { applicationFormFrom, applicationValues, type FormUpdate } from '$lib/formchat';
@@ -128,7 +128,9 @@
 
   let view = $state<'board' | 'table'>('board');
   let expanded = $state<Set<string>>(new Set());
-  const columns = $derived(boardColumns(apps, 5, expanded));
+  let focus = $state<string | null>(null);
+  const shown = $derived(focus ? apps.filter((a) => matchesAttention(a, focus!, today)) : apps);
+  const columns = $derived(boardColumns(shown, 5, expanded));
   function expand(key: string) {
     expanded = new Set([...expanded, key]);
   }
@@ -192,7 +194,7 @@
     if (r.status !== 'ok') error = r.error;
   }
   const attention = $derived(needsYou(apps, today));
-  const flat = $derived(statuses.flatMap((st) => apps.filter((a) => a.status === st.value)));
+  const flat = $derived(statuses.flatMap((st) => shown.filter((a) => a.status === st.value)));
 
   /** Fixing a title in place, for jobs CeeVee could not read the role of. */
   let editing = $state<number | null>(null);
@@ -296,7 +298,10 @@
 {#if attention.length > 0}
   <section class="needs" aria-label="Needs you">
     <b>Needs you</b>
-    {#each attention as n (n.key)}<span class="chip">{n.count} {n.label}</span>{/each}
+    {#each attention as n (n.key)}
+      <button class="chip" class:on={focus === n.key} aria-pressed={focus === n.key} title={focus === n.key ? 'Show everything again' : 'Show only these'} onclick={() => (focus = focus === n.key ? null : n.key)}>{n.count} {n.label}</button>
+    {/each}
+    {#if focus}<button class="ghost clear" onclick={() => (focus = null)}>Show all</button>{/if}
   </section>
 {/if}
 <TbStatTiles tiles={tiles} />
@@ -360,9 +365,6 @@
           {#each c.cards as a (a.id)}
             <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
             <li class={`tone-${statusTone(a.status)}`} draggable="true" class:drag={dragging?.id === a.id} ondragstart={() => (dragging = a)} ondragend={() => { dragging = null; over = null; }} onclick={(e) => openCard(e, a)}>
-              {#if needsConfirm(a)}
-                <span class="found">Found in your email. Is this right?</span>
-              {/if}
               <div class="top">
                 <button class="titlebtn" onclick={() => (openId = a.id)} aria-label={`Details of ${applicationName(a)}`}><b class:unknown={hasNoRole(a)}>{cardTitle(a)}</b></button>
                 {@render menu(a)}
@@ -372,8 +374,9 @@
               {#if appliedText(a, now)}<span class="note">{appliedText(a, now)}</span>{/if}
               {#if nextStep(a, today)}<span class="next" class:due={isDue(a.follow_up_on, today)}>{nextStep(a, today)}{#if starsText(a.excitement)} · {starsText(a.excitement)}{/if}</span>{/if}
               {#if a.interview_at}<button class="link" onclick={() => calendar(a.id)}>Add to calendar</button>{/if}
-              <span class="meta">{sourceText(a)} · active {agoText(a.last_activity, now)}</span>
+              <span class="meta">{needsConfirm(a) ? '' : `${sourceText(a)} · `}active {agoText(a.last_activity, now)}</span>
               {#if needsConfirm(a)}
+                <p class="ask">Found in your email. Is this right?</p>
                 <div class="row">
                   <button onclick={() => keep(a.id)}>Looks right</button>
                   <button class="ghost" onclick={() => startEdit(a)}>Fix</button>
@@ -451,7 +454,11 @@
   .sub { margin: 0; color: var(--muted); font-size: 12.5px; }
   .tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
   .needs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 14px; padding: 8px 12px; font-size: 13px; }
-  .chip { background: var(--surface); border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: var(--r-pill); padding: 2px 10px; color: var(--ink); }
+  .chip { cursor: pointer; font: inherit; background: var(--surface); border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: var(--r-pill); padding: 2px 10px; color: var(--ink); }
+  .chip:hover { background: var(--hover); }
+  .chip.on { outline: 2px solid var(--accent); }
+  .clear { margin-left: auto; }
+  .ask { margin: 2px 0 0; font-size: 12px; color: var(--accent); }
   .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   @media (max-width: 900px) { .pair { grid-template-columns: minmax(0, 1fr); } }
   .filled { box-shadow: -3px 0 0 var(--accent); padding-left: 6px; }
@@ -462,9 +469,8 @@
   .col.empty { background: transparent; border-style: dashed; }
   .hint { margin: 0; font-size: 11.5px; color: var(--muted); }
   .top { display: flex; justify-content: space-between; gap: 6px; align-items: flex-start; }
-  .titlebtn { background: none; border: 0; padding: 0; height: auto; text-align: left; cursor: pointer; font: inherit; }
+  .titlebtn { background: none; border: 0; box-shadow: none; padding: 0; height: auto; text-align: left; cursor: pointer; font: inherit; }
   .unknown { color: var(--muted); font-style: italic; }
-  .found { font-size: 11.5px; color: var(--ink); background: var(--accent-soft); border-radius: 10px; padding: 2px 6px; }
   .next { font-size: 12.5px; color: var(--body); }
   .meta { font-size: 11.5px; color: var(--muted); }
   .fix { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -507,7 +513,8 @@
   .plan label { display: flex; gap: 4px; align-items: center; }
   .due { color: var(--accent); font-weight: 500; }
   b { color: var(--ink); font-weight: 500; }
-  .row { display: flex; gap: 8px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .row button { white-space: nowrap; padding: 0 10px; flex: 0 0 auto; }
   .add { max-width: 480px; display: flex; flex-direction: column; gap: 8px; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 14px; background: var(--surface); padding: 12px; }
   .add label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
 </style>
