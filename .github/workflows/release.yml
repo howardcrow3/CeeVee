@@ -238,7 +238,7 @@ jobs:
           else
             echo "::warning::no update signatures; no update manifest made"
           fi
-      - name: Draft GitHub Release
+      - name: Create GitHub Release (as a draft)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -271,4 +271,11 @@ jobs:
           fi
       - name: Note
         if: vars.AWS_ROLE_ARN == ''
-        run: echo "::warning::AWS_ROLE_ARN not set; files were attached to the draft GitHub Release only. The update manifest was not published."
+        run: echo "::warning::AWS_ROLE_ARN not set; files were attached to the GitHub Release only. The update manifest was not published."
+      # Last, so a release only goes public after its files and update manifest are up.
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=""; [ "${{ needs.check.outputs.channel }}" = "stable" ] && flags="--latest"
+          gh release edit "${{ needs.check.outputs.tag }}" --draft=false $flags
