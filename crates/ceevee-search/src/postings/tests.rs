@@ -161,19 +161,34 @@ async fn recent_lists_newest_first_and_hides_dismissed() {
 async fn recent_marks_jobs_you_applied_to() {
     use crate::tracking::{add_manual_with, Status};
     let db = Db::open_in_memory().await.unwrap();
-    let Ingest::New(a) = ingest(&db, &p("x", "https://a/1", "Acme", "Engineer", "Columbus"), T0)
-        .await
-        .unwrap()
-    else {
+    let Ingest::New(a) = ingest(
+        &db,
+        &p("x", "https://a/1", "Acme", "Engineer", "Columbus"),
+        T0,
+    )
+    .await
+    .unwrap() else {
         panic!()
     };
-    ingest(&db, &p("x", "https://a/2", "Acme", "Designer", "Columbus"), T0)
-        .await
-        .unwrap();
+    ingest(
+        &db,
+        &p("x", "https://a/2", "Acme", "Designer", "Columbus"),
+        T0,
+    )
+    .await
+    .unwrap();
     // Marking applied with the job's own address links the existing posting, not a new one.
-    add_manual_with(&db, "Acme", "Engineer", Status::Sent, T0, Some("https://a/1"), None)
-        .await
-        .unwrap();
+    add_manual_with(
+        &db,
+        "Acme",
+        "Engineer",
+        Status::Sent,
+        T0,
+        Some("https://a/1"),
+        None,
+    )
+    .await
+    .unwrap();
     let rows = recent(&db, 10).await.unwrap();
     assert_eq!(rows.len(), 2);
     assert!(rows.iter().find(|r| r.id == a).unwrap().applied);
