@@ -51,6 +51,8 @@ pub struct JobLine {
     pub found: String,
     /// Its company is on the watched list.
     pub watching: bool,
+    /// You have applied to it, so the Jobs list hides it; it is in Applications.
+    pub applied: bool,
 }
 
 /// A job that fits a job type well enough to be listed under it.
@@ -110,6 +112,7 @@ pub async fn list_jobs(db: tauri::State<'_, ceevee_db::Db>) -> Result<Vec<JobLin
             fit,
             why,
             watching: r.watching,
+            applied: r.applied,
             found: r.first_seen,
             source: match r.source.as_str() {
                 "greenhouse" => "Greenhouse job board".into(),
@@ -1825,15 +1828,18 @@ pub async fn add_application(
     company: String,
     title: String,
     status: String,
+    url: Option<String>,
 ) -> Result<(), String> {
     crate::license_cmd::require_write(&lic).await?;
     let status = ceevee_search::tracking::Status::parse(&status).map_err(|e| e.to_string())?;
-    ceevee_search::tracking::add_manual(
+    ceevee_search::tracking::add_manual_with(
         &db,
         &company,
         &title,
         status,
         &ceevee_search::sources::now_iso(),
+        url.as_deref(),
+        None,
     )
     .await
     .map_err(|e| e.to_string())?;
