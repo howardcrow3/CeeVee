@@ -903,6 +903,7 @@ dependencies = [
  "ceevee-db",
  "ceevee-docs",
  "ceevee-google",
+ "ceevee-network",
  "ceevee-profile",
  "ceevee-search",
  "futures-util",

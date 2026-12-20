@@ -1306,3 +1306,37 @@ fn job_context_needs_a_job_word_for_interviews() {
         Kind::Rejection
     ));
 }
+
+#[tokio::test]
+async fn a_headhunters_receipt_goes_to_the_network_not_the_job_list() {
+    let (db, account) = empty_world().await;
+    let mut ctx = Context::load(&db).await.unwrap();
+    let body = "Thank you for your application. Russell Reynolds Associates acknowledges receipt of your resume and will contact you if an opportunity matches your qualifications.\n\nRussell Reynolds Associates";
+    let r = process(
+        &db,
+        &mut ctx,
+        None,
+        account,
+        &raw(
+            "noreply-engage@russellreynolds.com",
+            "Thank you for your application to Russell Reynolds Associates",
+            body,
+            "rr1@x",
+            "",
+        ),
+        NOW,
+    )
+    .await
+    .unwrap();
+    let created = r.map(|p| p.created).unwrap_or(false);
+    assert!(!created, "a headhunter's receipt must not become a job");
+    assert!(crate::create::pending(&db).await.unwrap().is_empty());
+    let people = ceevee_network::people::list(&db, None, None).await.unwrap();
+    assert_eq!(people.len(), 1);
+    assert!(people[0].is_recruiter);
+    assert!(
+        ceevee_network::recruiters::is_firm(&db, "Russell Reynolds Associates")
+            .await
+            .unwrap()
+    );
+}

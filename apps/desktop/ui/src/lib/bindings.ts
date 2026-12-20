@@ -1480,6 +1480,8 @@ export type PersonLine = {
 	tier: string,
 	/**  The date you last were in touch, or empty. */
 	last_contacted: string,
+	/**  A headhunter or recruiter at a placement firm. */
+	recruiter: boolean,
 };
 
 /**  A saved practice answer with its feedback. */

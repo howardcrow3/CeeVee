@@ -147,6 +147,50 @@ async fn sender_is_not_a_job(db: &Db, mail: &ParsedMail) -> Result<bool> {
     Ok(not_job_senders(db).await?.contains(&from))
 }
 
+/// Is this mail from a headhunter or placement firm? If so, the firm and the person join the
+/// Network list as recruiters. They are a person to know, not an employer, so the caller starts
+/// no job from a note that names no role (a "we got your resume" receipt).
+pub async fn note_recruiter(db: &Db, mail: &ParsedMail, lab: &Label) -> Result<bool> {
+    let domain = mail.from_domain();
+    // A well-known firm named in the text beats the company a guess pulled from the sender.
+    let firm_guess =
+        ceevee_network::recruiters::firm_in_text(&format!("{} {}", mail.subject, mail.body))
+            .or_else(|| {
+                lab.company
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|c| !c.is_empty())
+                    .map(str::to_string)
+            })
+            .or_else(|| mail.from_name.clone().filter(|n| !n.contains('@')))
+            .or_else(|| {
+                domain
+                    .as_deref()
+                    .and_then(crate::extract::company_from_domain)
+            });
+    if let Some(reason) = ceevee_network::recruiters::classify(
+        firm_guess.as_deref(),
+        domain.as_deref(),
+        None,
+        &mail.body,
+    ) {
+        let person = mail
+            .from_name
+            .as_deref()
+            .filter(|n| firm_guess.as_deref().is_none_or(|f| key(n) != key(f)) && !n.contains('@'));
+        ceevee_network::recruiters::record(
+            db,
+            firm_guess.as_deref(),
+            person,
+            mail.from_address.as_deref(),
+            reason,
+        )
+        .await?;
+        return Ok(true);
+    }
+    Ok(false)
+}
+
 /// Title shown when an email names the company but not the job.
 pub const UNKNOWN_TITLE: &str = "Role not stated in email";
 

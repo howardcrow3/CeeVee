@@ -2026,6 +2026,8 @@ pub struct PersonLine {
     pub tier: String,
     /// The date you last were in touch, or empty.
     pub last_contacted: String,
+    /// A headhunter or recruiter at a placement firm.
+    pub recruiter: bool,
 }
 
 /// What an import of contacts did.
@@ -2068,6 +2070,7 @@ pub async fn list_people(
             email: p.email.unwrap_or_default(),
             tier: p.tier.as_str().to_string(),
             last_contacted: p.last_contacted.unwrap_or_default(),
+            recruiter: p.is_recruiter,
         })
         .collect())
 }
