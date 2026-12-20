@@ -6,14 +6,14 @@ import { stripThink, buildPrompt, contextChip, contextSummary, friendlyError, su
 
 const ctx: ChatContext = {
   jobs: [
-    { title: 'PM', company: 'Acme', score: 90, state: 'new' },
-    { title: 'Designer', company: null, score: 70, state: 'saved' },
-    { title: 'Writer', company: 'Globex', score: null, state: 'new' }
+    { id: 1, title: 'PM', company: 'Acme', score: 90, state: 'new' },
+    { id: 2, title: 'Designer', company: null, score: 70, state: 'saved' },
+    { id: 3, title: 'Writer', company: 'Globex', score: null, state: 'new' }
   ],
   applications: [
-    { title: 'PM', company: 'Acme', status: 'sent' },
-    { title: 'Dev', company: 'Initech', status: 'sent' },
-    { title: 'Lead', company: 'Hooli', status: 'interview' }
+    { id: 4, title: 'PM', company: 'Acme', status: 'sent' },
+    { id: 5, title: 'Dev', company: 'Initech', status: 'sent' },
+    { id: 6, title: 'Lead', company: 'Hooli', status: 'interview' }
   ],
   jobTypes: [
     { name: 'Product', active: true },
@@ -68,9 +68,9 @@ describe('focus', () => {
   it('adds nothing when nothing is open', () => expect(focusLine('  ')).toBe(''));
   it('names what the person is looking at', () => expect(focusLine('the job PM')).toContain('looking at: the job PM'));
   it('describes a job with company and match', () =>
-    expect(jobFocus({ title: 'PM', company: 'Acme', score: 89.6, state: 'new' })).toBe('the job PM at Acme (new, 90% match)'));
+    expect(jobFocus({ id: 1, title: 'PM', company: 'Acme', score: 89.6, state: 'new' })).toBe('the job PM at Acme (new, 90% match)'));
   it('copes with a missing company and score', () =>
-    expect(jobFocus({ title: 'PM', company: null, score: null, state: 'saved' })).toBe('the job PM (saved)'));
+    expect(jobFocus({ id: 2, title: 'PM', company: null, score: null, state: 'saved' })).toBe('the job PM (saved)'));
 });
 
 import { actionNotes, wantsAction, wantsNewApplication, wantsNewJobType, wantsProfileUpdate, profileEntryKind } from './chat';

@@ -14,7 +14,10 @@
     c = await loadChatContext();
     loaded = true;
   });
-  const go = (p: string) => void goto(resolve(p as '/'));
+  const go = (p: string) => {
+    const [path, query] = p.split('?');
+    void goto(resolve(path as '/') + (query ? `?${query}` : ''));
+  };
   let tiles = $derived(homeTiles(c, go));
   let best = $derived(bestMatches(c));
   let pipeline = $derived(pipelineLine(c));
@@ -33,7 +36,7 @@
     {#if best.length}
       <ul class="list">
         {#each best as j, i (i)}
-          <li><b>{j.title}</b><small>{j.company ?? ''}{j.score != null ? ` · ${Math.round(j.score)}% fit` : ''}</small></li>
+          <li><button class="row" onclick={() => go(`/jobs?open=${j.id}`)}><b>{j.title}</b><small>{j.company ?? ''}{j.score != null ? ` · ${Math.round(j.score)}% fit` : ''}</small></button></li>
         {/each}
       </ul>
     {:else if loaded}
@@ -47,7 +50,7 @@
     {#if c.applications.length}
       <ul class="list">
         {#each c.applications.slice(0, 4) as a, i (i)}
-          <li><b>{a.title}</b><small>{a.company ?? ''} · {statusLabel(a.status)}</small></li>
+          <li><button class="row" onclick={() => go(`/applications?open=${a.id}`)}><b>{a.title}</b><small>{a.company ?? ''} · {statusLabel(a.status)}</small></button></li>
         {/each}
       </ul>
     {:else if loaded}
@@ -62,7 +65,9 @@
   .sub, .mut { color: var(--muted); }
   .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
   .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-  .list li { display: grid; padding: 8px 10px; border-radius: 12px; }
+  .list li { display: grid; border-radius: 12px; }
+  .row { all: unset; box-sizing: border-box; display: grid; padding: 8px 10px; border-radius: 12px; cursor: pointer; }
+  .row:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
   .list li:hover { background: var(--raised-2); box-shadow: var(--sheen), var(--elev-1); }
   .list b { color: var(--ink); font-weight: 550; }
   .list small { color: var(--muted); font-size: 12px; }

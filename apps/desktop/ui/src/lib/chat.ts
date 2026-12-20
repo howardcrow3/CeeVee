@@ -5,8 +5,8 @@ import systemPrompt from '../../../../../crates/ceevee-ai/prompts/chat_system.md
 export type Turn = { role: 'user' | 'assistant'; text: string };
 
 export type ChatContext = {
-  jobs: Pick<JobLine, 'title' | 'company' | 'score' | 'state'>[];
-  applications: Pick<ApplicationLine, 'title' | 'company' | 'status'>[];
+  jobs: Pick<JobLine, 'id' | 'title' | 'company' | 'score' | 'state'>[];
+  applications: Pick<ApplicationLine, 'id' | 'title' | 'company' | 'status'>[];
   jobTypes: { name: string; active: boolean }[];
   waiting: number;
 };
@@ -98,7 +98,7 @@ export function focusLine(focus: string): string {
 }
 
 /** One job, described for the assistant. */
-export function jobFocus(j: Pick<JobLine, 'title' | 'company' | 'score' | 'state'>): string {
+export function jobFocus(j: Pick<JobLine, 'id' | 'title' | 'company' | 'score' | 'state'>): string {
   const at = j.company ? ` at ${j.company}` : '';
   const m = j.score != null ? `, ${Math.round(j.score)}% match` : '';
   return `the job ${j.title}${at} (${j.state}${m})`;
