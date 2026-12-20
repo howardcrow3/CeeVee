@@ -113,7 +113,7 @@ test('jobs: a suggestion can be dismissed and stays gone', async ({ page }) => {
 test('jobs: opening a job far down a long list opens its side sheet in view', async ({ page }) => {
   const many = Array.from({ length: 80 }, (_, i) => ({
     id: i + 1, title: `Role number ${i + 1}`, company: 'OpenAI', location: 'Remote', state: 'new', score: 80, url: `https://example.com/jobs/${i + 1}`, known: 0,
-    fit: 'strong', why: 'Matches.', source: 'Ashby job board', found: '2026-12-14T10:00:00Z', watching: false
+    fit: 'strong', why: 'Matches.', source: 'Ashby job board', found: '2026-12-14T10:00:00Z', watching: false, applied: false
   }));
   await openApp(page, '/jobs', 'signedIn', { list_jobs: many });
   const row = page.locator('[data-key="70"]');
@@ -128,7 +128,7 @@ test('jobs: opening a job far down a long list opens its side sheet in view', as
 
 const manyJobs = Array.from({ length: 80 }, (_, i) => ({
   id: i + 1, title: `Role number ${i + 1}`, company: 'OpenAI', location: 'Remote', state: 'new', score: 80, url: `https://example.com/jobs/${i + 1}`, known: 0,
-  fit: 'strong', why: 'Matches.', source: 'Ashby job board', found: '2026-12-14T10:00:00Z', watching: false
+  fit: 'strong', why: 'Matches.', source: 'Ashby job board', found: '2026-12-14T10:00:00Z', watching: false, applied: false
 }));
 
 test('jobs: Start application far down the list says what happened, in view, with a next step', async ({ page }) => {

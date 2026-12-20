@@ -284,7 +284,7 @@ export const commands = {
 	/**  Every application you are tracking, in board order. */
 	listApplications: () => typedError<ApplicationLine_Serialize[], string>(__TAURI_INVOKE("list_applications")),
 	/**  Add an application by hand: a job you applied to outside CeeVee. */
-	addApplication: (company: string, title: string, status: string) => typedError<null, string>(__TAURI_INVOKE("add_application", { company, title, status })),
+	addApplication: (company: string, title: string, status: string, url: string | null) => typedError<null, string>(__TAURI_INVOKE("add_application", { company, title, status, url })),
 	/**
 	 *  Bring in a list of applications from a CSV: Simplify's tracker export, a spreadsheet or any
 	 *  job tracker. Nothing already tracked is changed.
@@ -1227,6 +1227,8 @@ export type JobLine_Deserialize = {
 	found: string,
 	/**  Its company is on the watched list. */
 	watching: boolean,
+	/**  You have applied to it, so the Jobs list hides it; it is in Applications. */
+	applied: boolean,
 };
 
 /**  One line of the jobs list. */
@@ -1250,6 +1252,8 @@ export type JobLine_Serialize = {
 	found: string,
 	/**  Its company is on the watched list. */
 	watching: boolean,
+	/**  You have applied to it, so the Jobs list hides it; it is in Applications. */
+	applied: boolean,
 };
 
 export type JobSiteLine = {

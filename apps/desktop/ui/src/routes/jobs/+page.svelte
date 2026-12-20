@@ -116,13 +116,15 @@
   async function markApplied(ids: number[]) {
     applyError = '';
     for (const j of byId(ids)) {
-      const r = await commands.addApplication(j.company ?? 'Company not listed', j.title, 'applied');
+      const r = await commands.addApplication(j.company ?? 'Company not listed', j.title, 'sent', j.url);
       if (r.status !== 'ok') {
         applyError = r.error;
         return;
       }
     }
     summary = `Marked ${plural(ids.length, 'job')} as applied. They are in Applications.`;
+    picked = new Set();
+    await load();
   }
   async function watchCompanies(ids: number[]) {
     applyError = '';
@@ -384,7 +386,8 @@
   async function load() {
     try {
       const r = await commands.listJobs();
-      if (r.status === 'ok') jobs = r.data;
+      // Jobs you have applied to live in Applications, so they are not listed here.
+      if (r.status === 'ok') jobs = r.data.filter((j) => !j.applied);
       else error = r.error;
       const [t, m] = await Promise.all([commands.listCategories(), commands.listJobTypeMatches()]);
       if (t.status === 'ok') types = t.data;
