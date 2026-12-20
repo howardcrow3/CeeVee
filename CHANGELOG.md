@@ -4,6 +4,10 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+## 0.2.13
+
+- Home: click a job under Best new matches to open it, or an application under Your applications to see its details.
+
 ## 0.2.12
 
 - The chat button now sits at the top right, beside the chat panel it opens and closes.
