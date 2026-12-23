@@ -129,11 +129,7 @@ async fn answers_from_profile(db: &Db) -> Result<Answers> {
         ));
     }
     let links = repo::get_links(db).await?;
-    let facts: Vec<(String, String)> = repo::list_facts(db)
-        .await?
-        .into_iter()
-        .map(|f| (f.question_key, f.answer))
-        .collect();
+    let facts = ceevee_profile::answers::for_forms(&repo::list_facts(db).await?);
     Ok(Answers::from_parts(
         &basics.full_name,
         basics.email.as_deref(),

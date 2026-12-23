@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use ceevee_core::{Error, Result};
 
 use crate::ats::{detect, Ats};
+use crate::choice::{pick, pick_saved};
 use crate::fields::{classify_field, FieldKind};
 use crate::guard::check_navigation;
 
@@ -41,7 +42,8 @@ pub trait BrowserDriver {
     /// Visible text of the page, used to spot CAPTCHA and sign-up pages.
     async fn page_text(&mut self) -> Result<String>;
     async fn fields(&mut self) -> Result<Vec<FormField>>;
-    async fn fill(&mut self, field_id: &str, value: &str) -> Result<()>;
+    /// Put a value in a field. `false` when the page did not take it.
+    async fn fill(&mut self, field_id: &str, value: &str) -> Result<bool>;
     async fn upload(&mut self, field_id: &str, path: &str) -> Result<()>;
     /// Press the final submit button, if the page has one, and wait for the page to settle. `false`
     /// when there is none. Drivers that cannot submit leave this as it is.
@@ -115,11 +117,35 @@ impl Answers {
 
     /// A saved answer whose key appears in the question.
     pub fn saved_for(&self, label: &str) -> Option<&str> {
-        let l = label.to_ascii_lowercase();
+        self.saved_entry(label).map(|(_, v)| v)
+    }
+
+    /// The same, with the key it was saved under.
+    fn saved_entry(&self, label: &str) -> Option<(&str, &str)> {
+        let l = label.to_lowercase();
+        // About someone else.
+        if l.contains("spouse") {
+            return None;
+        }
+        // From the start of a word: "embrace" does not ask about race.
+        let asks = |key: &str| {
+            !key.is_empty()
+                && l.match_indices(key)
+                    .any(|(i, _)| !l[..i].ends_with(char::is_alphanumeric))
+        };
+        // "Authorized to work without sponsorship" is two questions in one: yes only when both say so.
+        if l.contains("without") && l.contains("sponsor") {
+            let find = |part: &str| self.saved.iter().find(|(k, _)| k.contains(part));
+            let (key, authorized) = find("to work")?;
+            let (_, sponsor) = find("sponsor")?;
+            let plain = authorized.trim().eq_ignore_ascii_case("yes")
+                && sponsor.trim().eq_ignore_ascii_case("no");
+            return plain.then_some((key.as_str(), authorized.as_str()));
+        }
         self.saved
             .iter()
-            .find(|(k, _)| !k.is_empty() && l.contains(k.as_str()))
-            .map(|(_, v)| v.as_str())
+            .find(|(k, _)| asks(k))
+            .map(|(k, v)| (k.as_str(), v.as_str()))
     }
 }
 
@@ -182,14 +208,27 @@ pub async fn fill_application<D: BrowserDriver>(
     };
     let fields = driver.fields().await?;
     let plan = plan_fields(&fields, answers);
-    for step in &plan.steps {
-        match &step.action {
+    report.skipped = plan.skipped;
+    // Each step has its own line in `filled`, in the same order.
+    for (step, line) in plan.steps.iter().zip(plan.filled) {
+        let took = match &step.action {
             Action::Fill(value) => driver.fill(&step.field_id, value).await?,
-            Action::Upload(path) => driver.upload(&step.field_id, path).await?,
+            Action::Upload(path) => {
+                driver.upload(&step.field_id, path).await?;
+                true
+            }
+        };
+        if took {
+            report.filled.push(line);
+        } else {
+            // Required whatever the form says: it may hold half an answer, so a person looks first.
+            report.skipped.push(Skipped {
+                label: line.label,
+                required: true,
+                reason: "the page did not accept it, please fill this one in".into(),
+            });
         }
     }
-    report.filled = plan.filled;
-    report.skipped = plan.skipped;
     Ok(report)
 }
 
@@ -277,7 +316,11 @@ pub fn plan_fields(fields: &[FormField], answers: &Answers) -> Plan {
         };
         // A dropdown only accepts one of its options.
         if let Input::Select(options) = &field.input {
-            match pick_option(options, &value) {
+            let picked = match answers.saved_entry(&field.label).filter(|_| review) {
+                Some((key, saved)) => pick_saved(options, &field.label, key, saved, answers),
+                None => pick(options, &value),
+            };
+            match picked {
                 Some(o) => value = o,
                 None => {
                     skipped.push(skip("no matching choice in the list"));
@@ -306,27 +349,6 @@ pub fn plan_fields(fields: &[FormField], answers: &Answers) -> Plan {
 fn non_empty(s: &str) -> Option<String> {
     let t = s.trim();
     (!t.is_empty()).then(|| t.to_string())
-}
-
-/// The option that equals the value, or failing that the only one that has it as whole words,
-/// ignoring case. Two that fit are a real choice ("Yes, a citizen", "Yes, on a visa"), so it is left
-/// to the person. Whole words, because "Male" is inside "Female".
-fn pick_option(options: &[String], value: &str) -> Option<String> {
-    let v = value.trim().to_lowercase();
-    if let Some(o) = options.iter().find(|o| o.trim().to_lowercase() == v) {
-        return Some(o.clone());
-    }
-    let mut fits = options.iter().filter(|o| has_words(&o.to_lowercase(), &v));
-    let first = fits.next()?;
-    fits.next().is_none().then(|| first.clone())
-}
-
-fn has_words(text: &str, words: &str) -> bool {
-    !words.is_empty()
-        && text.match_indices(words).any(|(i, m)| {
-            let edge = |c: Option<char>| c.is_none_or(|c| !c.is_alphanumeric());
-            edge(text[..i].chars().next_back()) && edge(text[i + m.len()..].chars().next())
-        })
 }
 
 #[cfg(test)]

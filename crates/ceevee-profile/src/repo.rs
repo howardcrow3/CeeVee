@@ -314,6 +314,16 @@ pub async fn set_fact(db: &Db, f: &Fact) -> Result<()> {
     Ok(())
 }
 
+/// Forget one saved question answer. Nothing happens if there is none.
+pub async fn delete_fact(db: &Db, key: &str) -> Result<()> {
+    sqlx::query("DELETE FROM fact WHERE question_key = ?")
+        .bind(key)
+        .execute(db.pool())
+        .await
+        .map_err(db_err)?;
+    Ok(())
+}
+
 /// Every saved question answer.
 pub async fn list_facts(db: &Db) -> Result<Vec<Fact>> {
     let rows =

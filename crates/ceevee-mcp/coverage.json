@@ -455,6 +455,12 @@
  "profile_cmd::profile_usage": {
   "tool": "get_profile"
  },
+ "profile_cmd::get_profile_answers": {
+  "exempt": "Race, veteran, disability, visa and similar answers are sensitive. They stay on this computer, used only to fill forms, and are never given to outside AI apps."
+ },
+ "profile_cmd::save_profile_answers": {
+  "exempt": "Sensitive answers are only set by the person, on the Profile page or by chat, never proposed by an outside AI app."
+ },
  "profile_cmd::save_profile_view": {
   "tool": "propose_profile_change"
  },

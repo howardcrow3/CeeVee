@@ -37,7 +37,7 @@ fill.onclick = async () => {
   try {
     const [tab] = await api.tabs.query({ active: true, currentWindow: true });
     const target = { tabId: tab.id, allFrames: true };
-    await api.scripting.executeScript({ target, files: ['lib.js', 'content.js'] });
+    await api.scripting.executeScript({ target, files: ['lib.js', 'choices.js', 'content.js'] });
     const found = await api.scripting.executeScript({ target, func: () => globalThis.CeeVeeFill.show() });
     if (found.some((r) => r.result)) window.close();
     else msg.textContent = 'There is no form on this page yet. Open the application, then press this again.';

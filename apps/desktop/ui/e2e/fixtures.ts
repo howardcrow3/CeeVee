@@ -102,6 +102,11 @@ export function fixtures(persona: Persona): { fixtures: Fixtures; storage: Recor
       ? { full_name: 'Pat Example', headline: 'Product designer', email: 'person@example.com', phone: '', location: 'Remote', summary: 'Designer.', links: [], experience: [], education: [], skills: ['Figma'] }
       : { full_name: '', headline: '', email: '', phone: '', location: '', summary: '', links: [], experience: [], education: [], skills: [] },
     profile_usage: [],
+    get_profile_answers: [
+      { id: 'work_authorization', label: 'Authorized to work in the United States', hint: '', options: ['Yes', 'No'], value: '' },
+      { id: 'race', label: 'Race', hint: '', options: ['Asian', 'White', 'Prefer not to answer'], value: '' }
+    ],
+    save_profile_answers: [],
     list_documents: populated ? [{ id: 1, kind: 'resume', title: 'Base resume', for_job: false }] : [],
     network_progress: { goal: 5, this_week: 0, asked: 0, replied: 0, referred: 0, moves: [] },
     list_meetings: [],

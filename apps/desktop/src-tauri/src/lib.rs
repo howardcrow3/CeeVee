@@ -119,6 +119,8 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             profile_cmd::get_profile_view,
             profile_cmd::save_profile_view,
             profile_cmd::profile_usage,
+            profile_cmd::get_profile_answers,
+            profile_cmd::save_profile_answers,
             commands::list_categories,
             commands::create_category,
             commands::update_category,
