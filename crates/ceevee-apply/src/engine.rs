@@ -41,7 +41,8 @@ pub trait BrowserDriver {
     /// Visible text of the page, used to spot CAPTCHA and sign-up pages.
     async fn page_text(&mut self) -> Result<String>;
     async fn fields(&mut self) -> Result<Vec<FormField>>;
-    async fn fill(&mut self, field_id: &str, value: &str) -> Result<()>;
+    /// Put a value in a field. `false` when the page did not take it.
+    async fn fill(&mut self, field_id: &str, value: &str) -> Result<bool>;
     async fn upload(&mut self, field_id: &str, path: &str) -> Result<()>;
     /// Press the final submit button, if the page has one, and wait for the page to settle. `false`
     /// when there is none. Drivers that cannot submit leave this as it is.
@@ -182,14 +183,27 @@ pub async fn fill_application<D: BrowserDriver>(
     };
     let fields = driver.fields().await?;
     let plan = plan_fields(&fields, answers);
-    for step in &plan.steps {
-        match &step.action {
+    report.skipped = plan.skipped;
+    // Each step has its own line in `filled`, in the same order.
+    for (step, line) in plan.steps.iter().zip(plan.filled) {
+        let took = match &step.action {
             Action::Fill(value) => driver.fill(&step.field_id, value).await?,
-            Action::Upload(path) => driver.upload(&step.field_id, path).await?,
+            Action::Upload(path) => {
+                driver.upload(&step.field_id, path).await?;
+                true
+            }
+        };
+        if took {
+            report.filled.push(line);
+        } else {
+            // Required whatever the form says: it may hold half an answer, so a person looks first.
+            report.skipped.push(Skipped {
+                label: line.label,
+                required: true,
+                reason: "the page did not accept it, please fill this one in".into(),
+            });
         }
     }
-    report.filled = plan.filled;
-    report.skipped = plan.skipped;
     Ok(report)
 }
 

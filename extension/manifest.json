@@ -75,6 +75,7 @@
       "all_frames": true,
       "js": [
         "lib.js",
+        "choices.js",
         "content.js"
       ],
       "run_at": "document_idle"

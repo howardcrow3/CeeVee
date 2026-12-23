@@ -6,6 +6,7 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 - Browser extension: "Fill with CeeVee" now appears on every address of every job system CeeVee knows, including applications that open as a pop-up in MyGreenhouse or in place on jobs.workable.com, European Greenhouse and Lever boards, and Indeed, ZipRecruiter and Dice applications. It also attaches your resume and picks from dropdowns on new Greenhouse forms.
 - Browser extension: radio buttons and Yes / No buttons are now filled from your saved answers, and ones CeeVee has no answer for are listed for you.
+- Start application now fills radio buttons and Yes / No buttons too, waits for forms that appear a moment after the page (Ashby), and hands back any answer the page did not accept instead of listing it as filled.
 - An answer is only picked from a list when exactly one choice fits, so "Male" can no longer match "Female".
 - Browser extension: on any other site, click the CeeVee icon and press "Fill this page".
 - Browser extension: the LinkedIn "Send jobs" button no longer goes missing when you reach Jobs from another LinkedIn page.
