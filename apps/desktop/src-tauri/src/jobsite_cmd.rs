@@ -132,8 +132,7 @@ async fn feed_line(db: &Db, feed: Feed) -> Result<JobSiteLine, String> {
     })
 }
 
-/// Every connector job site and open remote-job feed, whether it is searched, and whether you are
-/// signed in to it.
+/// Every connector job site, whether it is searched, and whether you are signed in to it.
 #[tauri::command]
 #[specta::specta]
 pub async fn list_job_sites(db: tauri::State<'_, Db>) -> Result<Vec<JobSiteLine>, String> {
