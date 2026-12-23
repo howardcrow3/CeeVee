@@ -69,13 +69,22 @@ pub const QUESTIONS: &[Question] = &[
         label: "Served in the U.S. military",
         hint: "Some employers and the government ask.",
         options: &["Yes", "No", DECLINE],
-        phrases: &["military service", "served in the military", "military status", "military experience"],
+        phrases: &[
+            "military service",
+            "served in the military",
+            "military status",
+            "military experience",
+        ],
     },
     Question {
         id: "veteran_status",
         label: "Protected veteran status",
         hint: "A voluntary equal-opportunity question.",
-        options: &["I am a protected veteran", "I am not a protected veteran", DECLINE],
+        options: &[
+            "I am a protected veteran",
+            "I am not a protected veteran",
+            DECLINE,
+        ],
         phrases: &["veteran"],
     },
     Question {
@@ -105,7 +114,13 @@ pub const QUESTIONS: &[Question] = &[
             "Two or more races",
             DECLINE,
         ],
-        phrases: &["race/ethnicity", "race or ethnicity", "race and ethnicity", "your race", "ethnic"],
+        phrases: &[
+            "race/ethnicity",
+            "race or ethnicity",
+            "race and ethnicity",
+            "your race",
+            "ethnic",
+        ],
     },
     Question {
         id: "disability",
@@ -167,14 +182,23 @@ pub async fn store(db: &Db, answers: &[AnswerSet]) -> Result<(), String> {
     for a in answers {
         let q = question(&a.id).ok_or_else(|| format!("There is no question called {}.", a.id))?;
         if !a.value.is_empty() && !q.options.contains(&a.value.as_str()) {
-            return Err(format!("\"{}\" is not a choice for \"{}\".", a.value, q.label));
+            return Err(format!(
+                "\"{}\" is not a choice for \"{}\".",
+                a.value, q.label
+            ));
         }
     }
     for a in answers {
         if a.value.is_empty() {
-            repo::delete_fact(db, &a.id).await.map_err(|e: Error| e.to_string())?;
+            repo::delete_fact(db, &a.id)
+                .await
+                .map_err(|e: Error| e.to_string())?;
         } else {
-            let fact = Fact { question_key: a.id.clone(), answer: a.value.clone(), sensitive: true };
+            let fact = Fact {
+                question_key: a.id.clone(),
+                answer: a.value.clone(),
+                sensitive: true,
+            };
             repo::set_fact(db, &fact).await.map_err(|e| e.to_string())?;
         }
     }
@@ -188,7 +212,11 @@ pub fn for_forms(facts: &[Fact]) -> Vec<(String, String)> {
     let mut out = vec![];
     for f in facts {
         match question(&f.question_key) {
-            Some(q) => out.extend(q.phrases.iter().map(|p| ((*p).to_string(), f.answer.clone()))),
+            Some(q) => out.extend(
+                q.phrases
+                    .iter()
+                    .map(|p| ((*p).to_string(), f.answer.clone())),
+            ),
             None => out.push((f.question_key.clone(), f.answer.clone())),
         }
     }
@@ -203,8 +231,16 @@ mod tests {
     async fn answers_start_empty_save_and_clear() {
         let db = Db::open_in_memory().await.unwrap();
         assert!(load(&db).await.unwrap().iter().all(|a| a.value.is_empty()));
-        let set = |id: &str, v: &str| AnswerSet { id: id.into(), value: v.into() };
-        store(&db, &[set("work_authorization", "Yes"), set("race", DECLINE)]).await.unwrap();
+        let set = |id: &str, v: &str| AnswerSet {
+            id: id.into(),
+            value: v.into(),
+        };
+        store(
+            &db,
+            &[set("work_authorization", "Yes"), set("race", DECLINE)],
+        )
+        .await
+        .unwrap();
         let got = load(&db).await.unwrap();
         let v = |id: &str| got.iter().find(|a| a.id == id).unwrap().value.clone();
         assert_eq!(v("work_authorization"), "Yes");
@@ -212,14 +248,26 @@ mod tests {
         assert_eq!(v("gender"), "");
         store(&db, &[set("work_authorization", "")]).await.unwrap();
         let again = load(&db).await.unwrap();
-        assert_eq!(again.iter().find(|a| a.id == "work_authorization").unwrap().value, "");
+        assert_eq!(
+            again
+                .iter()
+                .find(|a| a.id == "work_authorization")
+                .unwrap()
+                .value,
+            ""
+        );
     }
 
     #[tokio::test]
     async fn a_value_that_is_not_a_choice_saves_nothing() {
         let db = Db::open_in_memory().await.unwrap();
-        let set = |id: &str, v: &str| AnswerSet { id: id.into(), value: v.into() };
-        assert!(store(&db, &[set("gender", "Woman"), set("race", "Purple")]).await.is_err());
+        let set = |id: &str, v: &str| AnswerSet {
+            id: id.into(),
+            value: v.into(),
+        };
+        assert!(store(&db, &[set("gender", "Woman"), set("race", "Purple")])
+            .await
+            .is_err());
         assert!(store(&db, &[set("nope", "Yes")]).await.is_err());
         assert!(load(&db).await.unwrap().iter().all(|a| a.value.is_empty()));
     }
@@ -227,7 +275,15 @@ mod tests {
     #[tokio::test]
     async fn saved_answers_are_flagged_sensitive_and_matched_by_phrase() {
         let db = Db::open_in_memory().await.unwrap();
-        store(&db, &[AnswerSet { id: "veteran_status".into(), value: DECLINE.into() }]).await.unwrap();
+        store(
+            &db,
+            &[AnswerSet {
+                id: "veteran_status".into(),
+                value: DECLINE.into(),
+            }],
+        )
+        .await
+        .unwrap();
         let facts = repo::list_facts(&db).await.unwrap();
         assert!(facts.iter().all(|f| f.sensitive));
         let pairs = for_forms(&facts);
