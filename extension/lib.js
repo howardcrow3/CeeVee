@@ -4,7 +4,8 @@
   function cleanLabel(s) {
     return String(s || '')
       .replace(/\s+/g, ' ')
-      .replace(/\(required\)/gi, '')
+      .replace(/\((required|optional)\)/gi, '')
+      .replace(/^\s*[*✱]+/u, '')
       .replace(/[*✱]+\s*$/u, '')
       .trim();
   }
@@ -116,11 +117,11 @@
     /^https:\/\/[^/]*\.icims\.com\/jobs\/\d{3,}\//i,
     /^https:\/\/jobs\.jobvite\.com\/[^/]+\/job\/[\w-]+/i,
     /^https:\/\/[^/]*\.taleo\.net\/.*jobdetail\.ftl\?.*\bjob=/i,
-    /^https:\/\/[^/]*\.successfactors\.(com|eu)\/.*career_job_req_id=/i,
-    /^https:\/\/recruiting2?\.ultipro\.com\/.*opportunitydetail.*opportunityid=/i,
+    /^https:\/\/[^/]*\.(successfactors|sapsf)\.(com|eu)\/.*career_job_req_id=/i,
+    /^https:\/\/(recruiting2?\.ultipro\.(com|ca)|[^/]*\.rec\.pro\.ukg\.net)\/.*opportunitydetail.*opportunityid=/i,
     /^https:\/\/[^/]*\.applytojob\.com\/apply\/[\w-]+/i,
     /^https:\/\/recruiting\.paylocity\.com\/recruiting\/jobs\/details\/\d+/i,
-    /^https:\/\/(workforcenow|myjobs)\.adp\.com\/.*(jobid|reqid)=/i,
+    /^https:\/\/(workforcenow|myjobs|recruiting)\.adp\.com\/.*(jobid|reqid)=/i,
     /^https:\/\/[^/]*\.oraclecloud\.com\/hcmUI\/CandidateExperience\/.*\/job\/\d+/i
   ];
   const NOT_A_TITLE = /^(apply( now)?|view( job)?|learn more|details|read more|share|save|email|print)$/i;
@@ -138,12 +139,72 @@
     const h = String(hostname || '').toLowerCase();
     if (h === 'indeed.com' || h.endsWith('.indeed.com')) return 'indeed';
     if (h === 'linkedin.com' || h.endsWith('.linkedin.com')) return 'linkedin';
-    const careers = ['icims.com', 'jobvite.com', 'taleo.net', 'successfactors.com', 'successfactors.eu', 'ultipro.com', 'applytojob.com', 'paylocity.com', 'adp.com', 'oraclecloud.com'];
+    const careers = ['icims.com', 'jobvite.com', 'taleo.net', 'successfactors.com', 'successfactors.eu', 'sapsf.com', 'sapsf.eu', 'ultipro.com', 'ultipro.ca', 'ukg.net', 'applytojob.com', 'paylocity.com', 'adp.com', 'oraclecloud.com'];
     if (careers.some((d) => h === d || h.endsWith('.' + d))) return 'careers';
     return null;
   }
 
-  const lib = { cleanLabel, pickLabel, humanize, displayLabel, controlKind, summarize, summaryText, candidatePorts, cleanText, buildListing, siteOf, companyFromHost };
+  /**
+   * Hosts that serve application forms and little else, where any form of three fields is worth
+   * filling (Workday asks its questions over several steps with no name or email in sight). Every
+   * other page also holds searches, sign-ins and settings, so there the form must look like an
+   * application first.
+   */
+  const FORM_HOSTS = [
+    'boards.greenhouse.io', 'job-boards.greenhouse.io', 'boards.eu.greenhouse.io', 'job-boards.eu.greenhouse.io',
+    'jobs.lever.co', 'jobs.eu.lever.co', 'jobs.ashbyhq.com', 'jobs.smartrecruiters.com', 'apply.workable.com',
+    'smartapply.indeed.com', 'apply.indeed.com'
+  ];
+  const FORM_DOMAINS = ['myworkdayjobs.com', 'myworkdaysite.com', 'bamboohr.com', 'recruitee.com'];
+  function isFormHost(hostname) {
+    const h = String(hostname || '').toLowerCase();
+    return FORM_HOSTS.includes(h) || FORM_DOMAINS.some((d) => h.endsWith('.' + d));
+  }
+
+  /** Which part of an applicant's details a field asks for, or null. */
+  function identityKind(label, kind) {
+    const t = humanize(label).toLowerCase() || String(label || '').toLowerCase();
+    if (kind === 'file') return 'file';
+    if (kind !== 'text') return null;
+    if (/\b(first|given|last|family|full|legal|your) ?name\b|\bsurname\b|^name\b/.test(t)) return 'name';
+    if (/\be-? ?mail\b/.test(t)) return 'email';
+    if (/\b(phone|mobile|telephone)\b/.test(t)) return 'phone';
+    if (/\blinked ?in\b/.test(t)) return 'linkedin';
+    return null;
+  }
+
+  /** Whether fields (`{label, kind}`) look like a job application: two different personal details. */
+  function looksLikeApplication(fields) {
+    return new Set((fields || []).map((f) => identityKind(f.label, f.kind)).filter(Boolean)).size >= 2;
+  }
+
+  /** LinkedIn moves between pages without loading them, so the script is there on all of them but works only on Jobs. */
+  function isCapturePage(site, pathname) {
+    return site !== 'linkedin' || /^\/jobs(\/|$)/.test(String(pathname || ''));
+  }
+
+  /** The person's own list, with fields that did not take their value handed back to them. */
+  function markFailed(checklist, failedLabels) {
+    const left = [...failedLabels];
+    return checklist.map((i) => {
+      const at = i.state === 'filled' || i.state === 'check_this' ? left.indexOf(i.label) : -1;
+      if (at < 0) return i;
+      left.splice(at, 1);
+      return { ...i, state: 'needs_you', detail: 'The page did not accept it. Please fill this one in.' };
+    });
+  }
+
+  /** The option a plan value means, ignoring case and extra spaces; null when none fits. */
+  function matchOption(options, value) {
+    const norm = (s) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const want = norm(value);
+    if (!want) return null;
+    const list = Array.from(options || []);
+    const hit = list.find((o) => norm(o) === want);
+    return hit === undefined ? null : hit;
+  }
+
+  const lib = { isFormHost, identityKind, looksLikeApplication, isCapturePage, markFailed, matchOption, cleanLabel, pickLabel, humanize, displayLabel, controlKind, summarize, summaryText, candidatePorts, cleanText, buildListing, siteOf, companyFromHost };
   if (typeof module !== 'undefined' && module.exports) module.exports = lib;
   else root.CeeVeeLib = lib;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

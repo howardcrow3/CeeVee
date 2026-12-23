@@ -4,6 +4,11 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- Browser extension: "Fill with CeeVee" now appears on every address of every job system CeeVee knows, including applications that open as a pop-up in MyGreenhouse or in place on jobs.workable.com, European Greenhouse and Lever boards, and Indeed, ZipRecruiter and Dice applications. It also attaches your resume and picks from dropdowns on new Greenhouse forms.
+- Browser extension: on any other site, click the CeeVee icon and press "Fill this page".
+- Browser extension: the LinkedIn "Send jobs" button no longer goes missing when you reach Jobs from another LinkedIn page.
+- Companies on Lever's European servers, Workday's myworkdaysite.com and boards embedded in a company's own site can now be watched from a pasted link.
+
 ## 0.2.15
 
 - Start application no longer fails with a browser lock error; if the browser profile was left locked, CeeVee clears it or joins the open browser.

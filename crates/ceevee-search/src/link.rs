@@ -83,10 +83,15 @@ pub fn first_link(text: &str) -> Option<String> {
 pub fn api_url(u: &Url) -> Option<(Api, String)> {
     let host = u.host_str()?.to_ascii_lowercase();
     let seg: Vec<&str> = u.path_segments()?.filter(|s| !s.is_empty()).collect();
-    if (host == "boards.greenhouse.io" || host == "job-boards.greenhouse.io")
-        && seg.len() >= 3
-        && seg[1] == "jobs"
-    {
+    // European boards answer on the same public API.
+    let greenhouse = matches!(
+        host.as_str(),
+        "boards.greenhouse.io"
+            | "job-boards.greenhouse.io"
+            | "boards.eu.greenhouse.io"
+            | "job-boards.eu.greenhouse.io"
+    );
+    if greenhouse && seg.len() >= 3 && seg[1] == "jobs" {
         return Some((
             Api::Greenhouse,
             format!(
@@ -95,10 +100,15 @@ pub fn api_url(u: &Url) -> Option<(Api, String)> {
             ),
         ));
     }
-    if host == "jobs.lever.co" && seg.len() >= 2 {
+    let lever = match host.as_str() {
+        "jobs.lever.co" => Some("api.lever.co"),
+        "jobs.eu.lever.co" => Some("api.eu.lever.co"),
+        _ => None,
+    };
+    if let Some(api) = lever.filter(|_| seg.len() >= 2) {
         return Some((
             Api::Lever,
-            format!("https://api.lever.co/v0/postings/{}/{}", seg[0], seg[1]),
+            format!("https://{api}/v0/postings/{}/{}", seg[0], seg[1]),
         ));
     }
     None

@@ -58,6 +58,8 @@ What every screen has to satisfy (`usability.ts`, `expectUsable`):
 
 Starting states covered (`fixtures.ts`): fresh install (terms not accepted), components already installed by another Turtlebox app, signed out, signed in, licensed, trial expired. Overlays (account menu, every Settings tab, feedback sheet) must open, pass the audit, and close on Escape, outside click and Close. The setup wizard has its own spec (`wizard.spec.ts`): the terms are on screen, locked steps say why, accepting unlocks every step. Design 2.0 rules are guarded by unit tests: no button says Save (`no-save-buttons.test.ts`), only the listed screens make their own dialog (`dialogs.test.ts`), and empty-state actions are links (`go-links.test.ts`).
 
+**The browser extension** has its own spec, `extension.spec.ts`: it loads `extension/` into Chromium with a stand-in for the app and checks that "Fill with CeeVee" shows only where an application is (pop-up, in-place view, web components, unknown site) and fills it. When a job board adds an address, add it to `every job board CeeVee knows has its button` in `extension/test/lib.test.mjs` first, then to `extension/manifest.json` and `resolve.rs`.
+
 **Forms save themselves.** Editing an existing record has no Save button: use `Autosave` (`lib/autosave.svelte.ts`) with `<SaveStatus>`, which saves about 0.8 s after the last change, shows Saving… / Saved, and on failure keeps the change and offers Try again. Creating a new record keeps an explicit button. Dates are month and year only (`MonthPicker`). A new form must have a spec like the profile ones in `flows.spec.ts` (edit, wait for `[data-state=saved]`, check the command was called).
 
 **Rule for new work:** a new screen, dialog, wizard step or Tauri command is not done until

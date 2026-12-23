@@ -31,7 +31,9 @@ pub fn board_from_url(url: &str) -> Option<(BoardKind, String)> {
         .strip_prefix("https://")
         .or_else(|| u.strip_prefix("http://"))
         .unwrap_or(u);
-    let mut parts = u.split(['/', '?', '#']);
+    let query = u.split('#').next()?.split_once('?').map_or("", |(_, q)| q);
+    let path = u.split(['?', '#']).next()?;
+    let mut parts = path.split('/');
     let host = parts.next()?.to_lowercase();
     let host = host.strip_prefix("www.").unwrap_or(&host).to_string();
     if let Some(prefix) = host.strip_suffix(".myworkdayjobs.com") {
@@ -43,7 +45,20 @@ pub fn board_from_url(url: &str) -> Option<(BoardKind, String)> {
         let ok = sources::workday_parts(&token).is_some();
         return ok.then_some((BoardKind::Workday, token));
     }
+    // Workday's other address: wdN.myworkdaysite.com/recruiting/tenant/site.
+    if let Some(n) = host
+        .strip_suffix(".myworkdaysite.com")
+        .and_then(|h| h.strip_prefix("wd"))
+    {
+        if first_segment(&mut parts)? != "recruiting" {
+            return None;
+        }
+        let token = format!("{}:{n}:{}", parts.next()?, parts.next()?);
+        let ok = sources::workday_parts(&token).is_some();
+        return ok.then_some((BoardKind::Workday, token));
+    }
     // Boards that give each company its own subdomain: name.recruitee.com.
+    let own_path = host == "apply.workable.com";
     for (suffix, kind) in [
         (".recruitee.com", BoardKind::Recruitee),
         (".bamboohr.com", BoardKind::Bamboohr),
@@ -52,29 +67,54 @@ pub fn board_from_url(url: &str) -> Option<(BoardKind, String)> {
         (".teamtailor.com", BoardKind::Teamtailor),
         (".jobs.personio.de", BoardKind::Personio),
         (".jobs.personio.com", BoardKind::Personio),
+        (".workable.com", BoardKind::Workable),
     ] {
-        if let Some(name) = host.strip_suffix(suffix) {
-            let shared = ["www", "api", "app", "careers", "support", "help"];
+        if let Some(name) = host.strip_suffix(suffix).filter(|_| !own_path) {
+            let shared = [
+                "www",
+                "api",
+                "app",
+                "careers",
+                "support",
+                "help",
+                "jobs",
+                "career",
+                "resources",
+            ];
             return (safe_token(name) && !shared.contains(&name)).then(|| (kind, name.to_string()));
         }
     }
     // Boards that keep the company name first in the path: boards.greenhouse.io/stripe.
     let kind = match host.as_str() {
-        "boards.greenhouse.io" | "job-boards.greenhouse.io" | "boards.eu.greenhouse.io" => {
-            BoardKind::Greenhouse
-        }
-        "jobs.lever.co" => BoardKind::Lever,
+        "boards.greenhouse.io"
+        | "job-boards.greenhouse.io"
+        | "boards.eu.greenhouse.io"
+        | "job-boards.eu.greenhouse.io" => BoardKind::Greenhouse,
+        "jobs.lever.co" | "jobs.eu.lever.co" => BoardKind::Lever,
         "jobs.ashbyhq.com" => BoardKind::Ashby,
         "jobs.smartrecruiters.com" | "careers.smartrecruiters.com" => BoardKind::SmartRecruiters,
         "apply.workable.com" => BoardKind::Workable,
-        "ats.rippling.com" => BoardKind::Rippling,
+        "ats.rippling.com" | "ats.us1.rippling.com" | "ats.eu1.rippling.com" => BoardKind::Rippling,
         _ => return None,
     };
-    let first = first_segment(parts)?;
-    if kind == BoardKind::Workable && first == "api" {
-        return None;
+    let mut first = first_segment(&mut parts)?;
+    match (kind, first) {
+        (BoardKind::Workable, "api") => return None,
+        // A board shown inside a company's own site names the company in the query.
+        (BoardKind::Greenhouse, "embed") => {
+            first = query.split('&').find_map(|kv| kv.strip_prefix("for="))?;
+        }
+        // The application form: /oneclick-ui/company/<name>/publication/<id>.
+        (BoardKind::SmartRecruiters, "oneclick-ui") => first = parts.nth(1)?,
+        _ => {}
     }
-    safe_token(first).then(|| (kind, first.to_string()))
+    // Lever keeps European companies on servers of their own.
+    let region = if host == "jobs.eu.lever.co" {
+        sources::LEVER_EU
+    } else {
+        ""
+    };
+    safe_token(first).then(|| (kind, format!("{region}{first}")))
 }
 
 /// Board names worth trying for a company name, most likely first.
@@ -161,6 +201,29 @@ const NOT_A_SITE: &[&str] = &[
     "workable.com",
     "icims.com",
     "jobvite.com",
+    "myworkdaysite.com",
+    "recruitee.com",
+    "bamboohr.com",
+    "breezy.hr",
+    "pinpointhq.com",
+    "rippling.com",
+    "teamtailor.com",
+    "teamtailor-mail.com",
+    "personio.de",
+    "personio.com",
+    "taleo.net",
+    "successfactors.com",
+    "successfactors.eu",
+    "sapsf.com",
+    "sapsf.eu",
+    "ultipro.com",
+    "ukg.com",
+    "ukg.net",
+    "applytojob.com",
+    "paylocity.com",
+    "adp.com",
+    "oraclecloud.com",
+    "dice.com",
 ];
 
 fn site_of(domain: &str) -> Option<String> {
@@ -338,6 +401,7 @@ pub struct Added {
 /// Name made from a board token, for when only a link was given: `scale-ai` becomes `Scale Ai`.
 fn name_from_token(token: &str) -> String {
     token
+        .trim_start_matches(sources::LEVER_EU)
         .split(['-', '_'])
         .filter(|w| !w.is_empty())
         .map(|w| {

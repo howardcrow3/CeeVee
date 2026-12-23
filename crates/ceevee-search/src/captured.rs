@@ -189,9 +189,20 @@ pub fn no_feed_system(href: &str) -> Option<NoFeed> {
         NoFeed::Jobvite
     } else if on("taleo.net") {
         NoFeed::Taleo
-    } else if on("successfactors.com") || on("successfactors.eu") {
+    } else if [
+        "successfactors.com",
+        "successfactors.eu",
+        "sapsf.com",
+        "sapsf.eu",
+    ]
+    .iter()
+    .any(|d| on(d))
+    {
         NoFeed::SuccessFactors
-    } else if on("ultipro.com") || on("ukg.com") {
+    } else if ["ultipro.com", "ultipro.ca", "ukg.com", "ukg.net"]
+        .iter()
+        .any(|d| on(d))
+    {
         NoFeed::Ukg
     } else if on("applytojob.com") {
         NoFeed::JazzHr

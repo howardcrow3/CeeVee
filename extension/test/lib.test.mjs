@@ -63,7 +63,8 @@ test('the background script looks on the same ports as the app and the helpers',
 test('the manifest asks only for the job sites and this computer', async () => {
   const { readFile } = await import('node:fs/promises');
   const m = JSON.parse(await readFile(new URL('../manifest.json', import.meta.url), 'utf8'));
-  assert.deepEqual(m.permissions, ['storage']);
+  // activeTab and scripting reach only the page in front of the person, only when they press the toolbar button.
+  assert.deepEqual(m.permissions, ['storage', 'activeTab', 'scripting']);
   assert.deepEqual(m.host_permissions, ['http://127.0.0.1/*', 'http://localhost/*']);
   for (const pattern of m.content_scripts[0].matches) assert.match(pattern, /^https:\/\//);
 });
@@ -123,4 +124,81 @@ test('a UKG job link is kept and an ADP list row (no link) is not', () => {
   const u = L.buildListing('careers', { url: 'https://recruiting.ultipro.com/ABC1000XYZ/JobBoard/e3674ed3-2699-442b-aa28-c0b8436281b9/OpportunityDetail?opportunityId=11111111-2222-3333-4444-555555555555', title: 'Cashier', company: 'Acme' });
   assert.ok(u && u.url.includes('OpportunityDetail'));
   assert.equal(L.buildListing('careers', { url: 'https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html#', title: 'Cashier', company: 'Acme' }), null);
+});
+
+test('pages that hold more than forms need an application on them', () => {
+  assert.equal(L.isFormHost('jobs.eu.lever.co'), true);
+  assert.equal(L.isFormHost('acme.wd5.myworkdayjobs.com'), true);
+  for (const h of ['my.greenhouse.io', 'jobs.workable.com', 'www.dice.com', 'jobs.lever.co.evil.com']) assert.equal(L.isFormHost(h), false, h);
+  const text = (...labels) => labels.map((label) => ({ label, kind: 'text' }));
+  assert.equal(L.looksLikeApplication(text('First name', 'Last name', 'Email', 'Phone')), true);
+  assert.equal(L.looksLikeApplication([...text('LinkedIn Profile'), { label: 'Resume', kind: 'file' }]), true);
+  assert.equal(L.looksLikeApplication(text('Job title, skill or company', 'Location', 'Email me jobs like this')), false);
+  assert.equal(L.looksLikeApplication(text('First name', 'Last name')), false);
+  assert.equal(L.looksLikeApplication(text('Company name', 'Search')), false);
+});
+
+test('LinkedIn is read only on its Jobs pages', () => {
+  assert.equal(L.isCapturePage('linkedin', '/jobs/search/'), true);
+  assert.equal(L.isCapturePage('linkedin', '/feed/'), false);
+  assert.equal(L.isCapturePage('linkedin', '/jobsearch'), false);
+  assert.equal(L.isCapturePage('careers', '/'), true);
+});
+
+test('a field the page refused goes back to the person', () => {
+  const list = [{ label: 'City', state: 'filled' }, { label: 'Email', state: 'filled' }];
+  assert.deepEqual(L.markFailed(list, ['City']).map((i) => i.state), ['needs_you', 'filled']);
+});
+
+test('dropdown choices match ignoring case and spacing', () => {
+  const opts = ['Select...', 'Yes', 'No', 'US  Citizen'];
+  assert.equal(L.matchOption(opts, ' yes '), 'Yes');
+  assert.equal(L.matchOption(opts, 'us citizen'), 'US  Citizen');
+  assert.equal(L.matchOption(opts, 'Maybe'), null);
+  assert.equal(L.matchOption(opts, ''), null);
+});
+
+/** Whether a Chrome match pattern covers an address. */
+function covers(pattern, address) {
+  const [, host, path] = /^https:\/\/([^/]+)(\/.*)$/.exec(pattern);
+  const u = new URL(address);
+  const hostOk = host.startsWith('*.') ? u.hostname === host.slice(2) || u.hostname.endsWith(host.slice(1)) : u.hostname === host;
+  const re = new RegExp(`^${path.split('*').map((s) => s.replace(/[.?+^$()[\]{}|\\]/g, '\\$&')).join('.*')}$`);
+  return hostOk && re.test(u.pathname + u.search);
+}
+
+test('every job board CeeVee knows has its button, on every address it uses', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const m = JSON.parse(await readFile(new URL('../manifest.json', import.meta.url), 'utf8'));
+  const [fill, capture] = m.content_scripts;
+  const on = (script, url) => script.matches.some((p) => covers(p, url));
+  const applications = `
+    https://boards.greenhouse.io/acme/jobs/1 https://boards.greenhouse.io/embed/job_app?for=acme&token=1
+    https://job-boards.greenhouse.io/acme/jobs/1 https://boards.eu.greenhouse.io/acme/jobs/1
+    https://job-boards.eu.greenhouse.io/acme/jobs/1 https://my.greenhouse.io/dashboard
+    https://jobs.lever.co/acme/1/apply https://jobs.eu.lever.co/acme/1/apply https://jobs.ashbyhq.com/acme/1/application
+    https://acme.wd5.myworkdayjobs.com/en-US/x/job/1/apply https://wd5.myworkdaysite.com/recruiting/acme/x
+    https://jobs.smartrecruiters.com/oneclick-ui/company/Acme/publication/1 https://careers.smartrecruiters.com/Acme
+    https://apply.workable.com/acme/j/1/apply/ https://jobs.workable.com/search?query=x&selectedJobId=1
+    https://acme.bamboohr.com/careers/1 https://acme.recruitee.com/o/x/c/new https://acme.breezy.hr/p/1/apply
+    https://acme.pinpointhq.com/postings/1/applications/new https://ats.rippling.com/acme/jobs/1/apply
+    https://ats.us1.rippling.com/acme/jobs/1 https://ats.eu1.rippling.com/acme/jobs/1
+    https://acme.teamtailor.com/jobs/1/applications/new https://acme.jobs.personio.de/job/1 https://acme.jobs.personio.com/job/1
+    https://smartapply.indeed.com/beta/indeedapply/form https://www.ziprecruiter.com/jobs/x https://www.dice.com/job-applications/1/wizard`;
+  const both = `
+    https://careers-acme.icims.com/jobs/1/x/job https://jobs.jobvite.com/acme/job/1/apply https://acme.taleo.net/careersection/x
+    https://career5.successfactors.com/career https://career5.successfactors.eu/career https://career5.sapsf.com/career https://career5.sapsf.eu/career
+    https://recruiting.ultipro.com/A/JobBoard/1 https://recruiting2.ultipro.com/A/JobBoard/1 https://recruiting.ultipro.ca/A/JobBoard/1
+    https://acme.rec.pro.ukg.net/A/JobBoard/1 https://acme.applytojob.com/apply/1 https://recruiting.paylocity.com/Recruiting/Jobs/Apply/1
+    https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html https://myjobs.adp.com/acme/cx https://recruiting.adp.com/srccar/public/x
+    https://a.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX/job/1/apply`;
+  const list = (s) => s.trim().split(/\s+/);
+  for (const u of [...list(applications), ...list(both)]) assert.ok(on(fill, u), `fill: ${u}`);
+  for (const u of [...list(both), 'https://www.indeed.com/jobs?q=x', 'https://www.linkedin.com/feed/']) {
+    assert.ok(on(capture, u), `capture: ${u}`);
+    assert.ok(L.siteOf(new URL(u).hostname), `site: ${u}`);
+  }
+  // CeeVee never fills LinkedIn's own forms, and stays off the hiring side of these systems.
+  for (const u of ['https://www.linkedin.com/jobs/view/1', 'https://app.greenhouse.io/people', 'https://hire.lever.co/x']) assert.ok(!on(fill, u), u);
+  assert.ok(fill.all_frames, 'company sites embed these forms in a frame');
 });

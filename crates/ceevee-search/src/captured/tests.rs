@@ -180,3 +180,23 @@ fn browser_listings_from_these_systems_are_stored_with_their_system() {
         "https://careers-acme.icims.com/jobs/1234/staff-nurse/job"
     );
 }
+
+#[test]
+fn newer_addresses_of_the_no_feed_systems_are_known() {
+    for (url, sys) in [
+        (
+            "https://acme.rec.pro.ukg.net/A/JobBoard/1/OpportunityDetail?opportunityId=11-22",
+            NoFeed::Ukg,
+        ),
+        (
+            "https://recruiting.ultipro.ca/A/JobBoard/1/OpportunityDetail?opportunityId=11-22",
+            NoFeed::Ukg,
+        ),
+        (
+            "https://career5.sapsf.eu/career?career_job_req_id=9",
+            NoFeed::SuccessFactors,
+        ),
+    ] {
+        assert_eq!(no_feed_job_url(url).map(|j| j.0), Some(sys), "{url}");
+    }
+}

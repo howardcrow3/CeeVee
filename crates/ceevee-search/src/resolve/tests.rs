@@ -335,3 +335,89 @@ async fn a_stale_directory_entry_falls_through_to_the_other_routes() {
     let a = add_watched(&db, &Fake(m), "NVIDIA", None).await.unwrap();
     assert_eq!(a.company.ats.as_deref(), Some("greenhouse"));
 }
+
+#[test]
+fn reads_every_address_a_board_uses() {
+    for (url, kind, token) in [
+        (
+            "https://job-boards.eu.greenhouse.io/zenrows/jobs/1",
+            BoardKind::Greenhouse,
+            "zenrows",
+        ),
+        (
+            "https://boards.greenhouse.io/embed/job_app?token=1&for=acme",
+            BoardKind::Greenhouse,
+            "acme",
+        ),
+        (
+            "https://job-boards.greenhouse.io/embed/job_board?for=acme#x",
+            BoardKind::Greenhouse,
+            "acme",
+        ),
+        (
+            "https://jobs.eu.lever.co/prima/1/apply",
+            BoardKind::Lever,
+            "eu:prima",
+        ),
+        (
+            "https://wd5.myworkdaysite.com/en-US/recruiting/acme/Careers/job/1",
+            BoardKind::Workday,
+            "acme:5:Careers",
+        ),
+        (
+            "https://wd5.myworkdaysite.com/recruiting/acme/Careers",
+            BoardKind::Workday,
+            "acme:5:Careers",
+        ),
+        (
+            "https://jobs.smartrecruiters.com/oneclick-ui/company/Acme/publication/1",
+            BoardKind::SmartRecruiters,
+            "Acme",
+        ),
+        (
+            "https://ats.us1.rippling.com/acme/jobs/1",
+            BoardKind::Rippling,
+            "acme",
+        ),
+        (
+            "https://apply.workable.com/acme/j/1/apply",
+            BoardKind::Workable,
+            "acme",
+        ),
+        (
+            "https://acme.workable.com/jobs/1",
+            BoardKind::Workable,
+            "acme",
+        ),
+        (
+            "https://acme.jobs.personio.com/job/1",
+            BoardKind::Personio,
+            "acme",
+        ),
+    ] {
+        assert_eq!(board_from_url(url), Some((kind, token.into())), "{url}");
+    }
+    // Pages that belong to the job system, not to one company.
+    for url in [
+        "https://jobs.workable.com/search?query=x",
+        "https://my.greenhouse.io/dashboard",
+        "https://boards.greenhouse.io/embed/job_app?token=1",
+        "https://wd5.myworkdaysite.com/other/acme/Careers",
+    ] {
+        assert_eq!(board_from_url(url), None, "{url}");
+    }
+}
+
+#[tokio::test]
+async fn a_european_lever_board_is_read_from_its_own_servers() {
+    let db = ceevee_db::Db::open_in_memory().await.unwrap();
+    let m = HashMap::from([(
+        "https://api.eu.lever.co/v0/postings/prima?mode=json".to_string(),
+        r#"[{"text":"PM","hostedUrl":"https://jobs.eu.lever.co/prima/1"}]"#.to_string(),
+    )]);
+    let a = add_watched(&db, &Fake(m), "https://jobs.eu.lever.co/prima", None)
+        .await
+        .unwrap();
+    assert_eq!(a.company.name, "Prima");
+    assert_eq!(a.company.board_token.as_deref(), Some("eu:prima"));
+}
