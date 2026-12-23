@@ -6,17 +6,23 @@ import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-type Field = { id: string; label: string; kind: string; options: string[] };
+type Field = { id: string; label: string; kind: string; options: string[]; required: boolean };
+let asked: Field[] = [];
 const ANSWERS: [RegExp, string][] = [
   [/first name/i, 'Ada'],
   [/last name/i, 'Lovelace'],
   [/email/i, 'ada@example.com'],
   [/linkedin/i, 'https://linkedin.com/in/ada'],
-  [/on-site/i, 'Yes']
+  [/on-site/i, 'Yes'],
+  [/authorized/i, 'Yes'],
+  [/sponsorship/i, 'No'],
+  [/veteran/i, 'Decline to answer'],
+  [/relocate/i, 'No']
 ];
 
 /** What the app would answer: known fields filled, the resume attached. */
 function planFor(fields: Field[]) {
+  asked = fields;
   const steps = [];
   for (const f of fields) {
     const value = ANSWERS.find(([re]) => re.test(f.label))?.[1];
@@ -63,6 +69,28 @@ const components = `<x-field label="First name"></x-field><x-field label="Last n
   });
 </script>`;
 
+// The ways live forms ask a question with a fixed set of answers.
+const choices = `${fields}
+  <!-- Lever: words in a plain block above the list, the label around each choice -->
+  <div><div class="application-label"><div class="text">Are you legally authorized to work here?<span>✱</span></div></div>
+    <ul><li><label><input type="radio" name="auth" value="Yes" required><span>Yes</span></label></li><li><label><input type="radio" name="auth" value="No"><span>No</span></label></li></ul></div>
+  <!-- Ashby: a pair of buttons over a hidden checkbox -->
+  <div><label for="spon" class="_heading_1 _required_2">Will you require sponsorship?</label><div role="group" id="spon-group"><button type="button" aria-pressed="false">Yes</button><button type="button" aria-pressed="false">No</button><input type="checkbox" id="spon" tabindex="-1"></div></div>
+  <!-- A fieldset with the round buttons hidden behind their labels -->
+  <fieldset><legend>Veteran status</legend><input type="radio" name="vet" id="v1" style="position:absolute;width:0;height:0;opacity:0"><label for="v1">I am a veteran</label><input type="radio" name="vet" id="v2" style="position:absolute;width:0;height:0;opacity:0"><label for="v2">Decline to answer</label></fieldset>
+  <!-- Built by script, no form controls at all -->
+  <div role="radiogroup" aria-labelledby="rel"><span id="rel">Would you relocate?</span><div role="radio" aria-checked="false" tabindex="0">Yes</div><div role="radio" aria-checked="false" tabindex="0">No</div></div>
+  <!-- One CeeVee has no answer for -->
+  <fieldset><legend>Do you like tea?</legend><label><input type="radio" name="tea">Yes</label><label><input type="radio" name="tea">No</label></fieldset>
+  <script>
+    for (const [sel, attr] of [['#spon-group button', 'aria-pressed'], ['[role=radio]', 'aria-checked']])
+      for (const b of document.querySelectorAll(sel)) b.onclick = () => {
+        const on = b.getAttribute(attr) === 'true';
+        for (const x of document.querySelectorAll(sel)) x.setAttribute(attr, 'false');
+        b.setAttribute(attr, String(!on));
+      };
+  </script>`;
+
 const signIn = `<label for="n">Full name</label><input id="n"><label for="e">Email</label><input id="e"><input type="password">`;
 
 test.describe.configure({ mode: 'serial' });
@@ -97,11 +125,12 @@ test.beforeAll(async () => {
     'my.greenhouse.io': portal,
     'jobs.workable.com': search,
     'jobs.smartrecruiters.com': components,
+    'jobs.lever.co': choices,
     'acme.icims.com': signIn,
     'careers.acme.example': fields
   };
   await context.route(/^https:/, (r) =>
-    r.fulfill({ contentType: 'text/html', body: `<!doctype html><title>Jobs</title><body>${pages[new URL(r.request().url()).hostname] ?? ''}` })
+    r.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><title>Jobs</title><body>${pages[new URL(r.request().url()).hostname] ?? ''}` })
   );
   page = await context.newPage();
 });
@@ -152,6 +181,33 @@ test('fills fields inside web components', async () => {
   await pressFill();
   await expect(page.locator('x-field input').first()).toHaveValue('Ada');
   await expect(page.locator('x-field input').last()).toHaveValue('ada@example.com');
+});
+
+test('answers radio buttons and Yes / No buttons, once per question', async () => {
+  await page.goto('https://jobs.lever.co/acme/1/apply');
+  await expect(button()).toBeVisible();
+  const check = async () => {
+    await expect(page.locator('[role=radio]').last()).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('input[name=auth][value=Yes]')).toBeChecked();
+    await expect(page.locator('#spon-group button').last()).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#v2')).toBeChecked();
+    await expect(page.locator('input[name=tea]:checked')).toHaveCount(0);
+  };
+  await pressFill();
+  await check();
+  expect(asked.filter((f) => f.kind === 'select').map((f) => [f.label, f.options, f.required])).toEqual([
+    ['Are you legally authorized to work here?', ['Yes', 'No'], true],
+    ['Will you require sponsorship?', ['Yes', 'No'], true],
+    ['Veteran status', ['I am a veteran', 'Decline to answer'], false],
+    ['Would you relocate?', ['Yes', 'No'], false],
+    ['Do you like tea?', ['Yes', 'No'], false]
+  ]);
+  expect(asked.some((f) => f.kind === 'checkbox')).toBe(false);
+  // Filling again must not clear a button that is already pressed.
+  await settle();
+  await pressFill();
+  await settle();
+  await check();
 });
 
 test('leaves sign-in pages alone', async () => {

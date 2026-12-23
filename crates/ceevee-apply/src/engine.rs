@@ -308,14 +308,25 @@ fn non_empty(s: &str) -> Option<String> {
     (!t.is_empty()).then(|| t.to_string())
 }
 
-/// The option that equals the value, or failing that contains it, ignoring case.
+/// The option that equals the value, or failing that the only one that has it as whole words,
+/// ignoring case. Two that fit are a real choice ("Yes, a citizen", "Yes, on a visa"), so it is left
+/// to the person. Whole words, because "Male" is inside "Female".
 fn pick_option(options: &[String], value: &str) -> Option<String> {
-    let v = value.trim().to_ascii_lowercase();
-    options
-        .iter()
-        .find(|o| o.trim().to_ascii_lowercase() == v)
-        .or_else(|| options.iter().find(|o| o.to_ascii_lowercase().contains(&v)))
-        .cloned()
+    let v = value.trim().to_lowercase();
+    if let Some(o) = options.iter().find(|o| o.trim().to_lowercase() == v) {
+        return Some(o.clone());
+    }
+    let mut fits = options.iter().filter(|o| has_words(&o.to_lowercase(), &v));
+    let first = fits.next()?;
+    fits.next().is_none().then(|| first.clone())
+}
+
+fn has_words(text: &str, words: &str) -> bool {
+    !words.is_empty()
+        && text.match_indices(words).any(|(i, m)| {
+            let edge = |c: Option<char>| c.is_none_or(|c| !c.is_alphanumeric());
+            edge(text[..i].chars().next_back()) && edge(text[i + m.len()..].chars().next())
+        })
 }
 
 #[cfg(test)]
