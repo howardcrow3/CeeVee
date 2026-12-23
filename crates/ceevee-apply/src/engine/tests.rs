@@ -8,6 +8,8 @@ struct Scripted {
     filled: Vec<(String, String)>,
     uploaded: Vec<(String, String)>,
     visited: Vec<String>,
+    /// A field the page will not take an answer for.
+    stubborn: String,
 }
 
 impl BrowserDriver for Scripted {
@@ -27,9 +29,9 @@ impl BrowserDriver for Scripted {
     async fn fields(&mut self) -> Result<Vec<FormField>> {
         Ok(self.fields.clone())
     }
-    async fn fill(&mut self, id: &str, value: &str) -> Result<()> {
+    async fn fill(&mut self, id: &str, value: &str) -> Result<bool> {
         self.filled.push((id.into(), value.into()));
-        Ok(())
+        Ok(id != self.stubborn)
     }
     async fn upload(&mut self, id: &str, path: &str) -> Result<()> {
         self.uploaded.push((id.into(), path.into()));
@@ -272,7 +274,7 @@ fn a_plan_needs_no_browser_and_leaves_sensitive_and_unknown_fields_alone() {
 fn a_choice_is_picked_only_when_one_clearly_fits() {
     let pick = |options: &[&str], value: &str| {
         let o: Vec<String> = options.iter().map(|s| s.to_string()).collect();
-        pick_option(&o, value)
+        crate::choice::pick(&o, value)
     };
     assert_eq!(pick(&["Female", "Male"], "male").as_deref(), Some("Male"));
     assert_eq!(
@@ -289,4 +291,22 @@ fn a_choice_is_picked_only_when_one_clearly_fits() {
         pick(&["Yes, a citizen", "Yes, on a visa", "No"], "Yes"),
         None
     );
+}
+
+#[tokio::test]
+async fn an_answer_the_page_did_not_take_is_handed_back_and_blocks_submitting() {
+    let yes_no = || Input::Select(vec!["Yes".into(), "No".into()]);
+    let mut d = Scripted {
+        fields: vec![
+            field("q", "Are you authorized to work here?", yes_no(), false),
+            field("e", "Email", Input::Text, true),
+        ],
+        stubborn: "q".into(),
+        ..Scripted::default()
+    };
+    let r = fill_application(&mut d, URL, &answers()).await.unwrap();
+    assert_eq!(r.filled.len(), 1, "the rest of the form is still filled");
+    assert_eq!(r.filled[0].label, "Email");
+    assert_eq!(r.missing_required(), ["Are you authorized to work here?"]);
+    assert!(!r.checklist().ready_to_submit);
 }

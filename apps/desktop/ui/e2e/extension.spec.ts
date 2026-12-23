@@ -74,8 +74,8 @@ const choices = `${fields}
   <!-- Lever: words in a plain block above the list, the label around each choice -->
   <div><div class="application-label"><div class="text">Are you legally authorized to work here?<span>✱</span></div></div>
     <ul><li><label><input type="radio" name="auth" value="Yes" required><span>Yes</span></label></li><li><label><input type="radio" name="auth" value="No"><span>No</span></label></li></ul></div>
-  <!-- Ashby: a pair of buttons over a hidden checkbox -->
-  <div><label for="spon" class="_heading_1 _required_2">Will you require sponsorship?</label><div role="group" id="spon-group"><button type="button" aria-pressed="false">Yes</button><button type="button" aria-pressed="false">No</button><input type="checkbox" id="spon" tabindex="-1"></div></div>
+  <!-- Ashby: a pair of buttons over a hidden checkbox. With no type they would also submit the form, which would reload this page. -->
+  <div><label for="spon" class="_heading_1 _required_2">Will you require sponsorship?</label><form><div role="group" id="spon-group"><button aria-pressed="false">Yes</button><button aria-pressed="false">No</button><input type="checkbox" id="spon" tabindex="-1"></div></form></div>
   <!-- A fieldset with the round buttons hidden behind their labels -->
   <fieldset><legend>Veteran status</legend><input type="radio" name="vet" id="v1" style="position:absolute;width:0;height:0;opacity:0"><label for="v1">I am a veteran</label><input type="radio" name="vet" id="v2" style="position:absolute;width:0;height:0;opacity:0"><label for="v2">Decline to answer</label></fieldset>
   <!-- Built by script, no form controls at all -->
@@ -227,7 +227,7 @@ test('the toolbar puts the button on a site CeeVee does not know', async () => {
     const { tabs, scripting } = (globalThis as any).chrome;
     const [tab] = await tabs.query({ url: 'https://careers.acme.example/*' });
     const target = { tabId: tab.id, allFrames: true };
-    await scripting.executeScript({ target, files: ['lib.js', 'content.js'] });
+    await scripting.executeScript({ target, files: ['lib.js', 'choices.js', 'content.js'] });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await scripting.executeScript({ target, func: () => (globalThis as any).CeeVeeFill.show() });
   });
