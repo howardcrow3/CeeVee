@@ -5,6 +5,7 @@
 //! never writes to it directly: an import is turned into [`Change`]s, the user reviews them, and
 //! only accepted changes are applied.
 
+pub mod answers;
 pub mod extract;
 pub mod import;
 pub mod repo;

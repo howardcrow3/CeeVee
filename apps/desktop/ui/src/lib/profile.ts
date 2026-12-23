@@ -1,4 +1,4 @@
-import type { ProfileEntryView, ProfileUse, ProfileView } from './bindings';
+import type { AnswerView, ProfileEntryView, ProfileUse, ProfileView } from './bindings';
 
 /** The parts of the profile, in the order the page shows them. */
 export const sectionIds = ['contact', 'headline', 'summary', 'experience', 'education', 'skills', 'links'] as const;
@@ -144,4 +144,23 @@ export function profileOpening(p: ProfileView): string {
   const next = profileGaps(p);
   if (next === null) return 'Your profile looks complete. Tell me anything you want to add or change, and I will update the form. Your changes are kept as you go.';
   return `I will help you fill in your profile by chatting. I fill in the form as we go, and your changes are kept as you go. ${next}`;
+}
+
+/** What the chat calls a common question the person has not answered. */
+export const NOT_ANSWERED = 'Not answered';
+
+/** The common application questions as chat values: `answer_<id>`, "Not answered" until given. */
+export function answerValues(list: AnswerView[]): Record<string, unknown> {
+  return Object.fromEntries(list.map((a) => [`answer_${a.id}`, a.value === '' ? NOT_ANSWERED : a.value]));
+}
+
+/** The chat's values put back into the answers. Only a real choice counts; anything else, and
+ * anything the chat did not mention, stays as it is, so a question is never answered by a guess. */
+export function answersFrom(values: Record<string, unknown>, now: AnswerView[]): AnswerView[] {
+  return now.map((a) => {
+    const v = values[`answer_${a.id}`];
+    if (typeof v !== 'string') return a;
+    if (v === NOT_ANSWERED) return { ...a, value: '' };
+    return a.options.includes(v) ? { ...a, value: v } : a;
+  });
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blankEntry, blankProfile, chatEntryValues, entryFrom, isEmpty, joinNames, profileFrom, profileGaps, profileOpening, profileValues, splitNames, usedBy } from './profile';
+import { answersFrom, answerValues, blankEntry, blankProfile, chatEntryValues, entryFrom, isEmpty, joinNames, profileFrom, profileGaps, profileOpening, profileValues, splitNames, usedBy } from './profile';
 
 describe('profile', () => {
   it('splits and joins names', () => {
@@ -47,5 +47,21 @@ describe('profile', () => {
     expect(profileGaps(full)).toBeNull();
     expect(profileOpening(p)).toMatch(/kept as you go/);
     expect(profileOpening(full)).toMatch(/complete/);
+  });
+});
+
+describe('common application questions', () => {
+  const list = [
+    { id: 'race', label: 'Race', hint: '', options: ['Asian', 'Prefer not to answer'], value: '' },
+    { id: 'gender', label: 'Gender', hint: '', options: ['Man', 'Woman'], value: 'Woman' }
+  ];
+  it('reads unanswered as Not answered for the chat', () => {
+    expect(answerValues(list)).toEqual({ answer_race: 'Not answered', answer_gender: 'Woman' });
+  });
+  it('takes only real choices from the chat and never invents one', () => {
+    const out = answersFrom({ answer_race: 'Prefer not to answer', answer_gender: 'Purple' }, list);
+    expect(out.map((a) => a.value)).toEqual(['Prefer not to answer', 'Woman']);
+    expect(answersFrom({ answer_gender: 'Not answered' }, list)[1].value).toBe('');
+    expect(answersFrom({}, list)).toEqual(list);
   });
 });
