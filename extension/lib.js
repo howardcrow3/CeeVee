@@ -143,7 +143,25 @@
     return null;
   }
 
-  const lib = { cleanLabel, pickLabel, humanize, displayLabel, controlKind, summarize, summaryText, candidatePorts, cleanText, buildListing, siteOf, companyFromHost };
+  /**
+   * Candidate portals show the application as a pop-up over a page full of other controls, so there
+   * the form is the open dialog and nothing else on the page.
+   */
+  function needsDialog(hostname) {
+    return String(hostname || '').toLowerCase() === 'my.greenhouse.io';
+  }
+
+  /** The option a plan value means, ignoring case and extra spaces; null when none fits. */
+  function matchOption(options, value) {
+    const norm = (s) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const want = norm(value);
+    if (!want) return null;
+    const list = Array.from(options || []);
+    const exact = list.find((o) => norm(o) === want);
+    return exact !== undefined ? exact : null;
+  }
+
+  const lib = { needsDialog, matchOption, cleanLabel, pickLabel, humanize, displayLabel, controlKind, summarize, summaryText, candidatePorts, cleanText, buildListing, siteOf, companyFromHost };
   if (typeof module !== 'undefined' && module.exports) module.exports = lib;
   else root.CeeVeeLib = lib;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

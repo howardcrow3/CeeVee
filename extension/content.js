@@ -58,20 +58,66 @@
 
   let counter = 0;
   const byId = new Map();
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  function readFields() {
+  /** Where the form is: the page, or on a candidate portal the open pop-up. */
+  function scope() {
+    if (!L.needsDialog(location.hostname)) return document;
+    const dialogs = Array.from(document.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog[open]'));
+    return dialogs.find((d) => visible(d) && d.querySelectorAll('input, textarea, select').length >= 3) || null;
+  }
+
+  /** Script-built dropdowns (react-select and the like): a text input that opens a list. */
+  function isCombobox(el) {
+    return el.tagName === 'INPUT' && (el.getAttribute('role') === 'combobox' || el.hasAttribute('aria-haspopup'));
+  }
+
+  function listOptions(el) {
+    const id = el.getAttribute('aria-controls') || el.getAttribute('aria-owns');
+    const list = (id && document.getElementById(id)) || document.querySelector('[role="listbox"]');
+    return list ? Array.from(list.querySelectorAll('[role="option"]')) : [];
+  }
+
+  function press(el, key) {
+    for (const type of ['keydown', 'keyup']) {
+      el.dispatchEvent(new KeyboardEvent(type, { key, code: key, bubbles: true, cancelable: true }));
+    }
+  }
+
+  /** Open a script-built dropdown so its choices exist in the page. */
+  async function openCombobox(el) {
+    el.focus();
+    el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    press(el, 'ArrowDown');
+    for (let i = 0; i < 10 && !listOptions(el).length; i += 1) await pause(50);
+    return listOptions(el);
+  }
+
+  function closeCombobox(el) {
+    press(el, 'Escape');
+    el.blur();
+  }
+
+  async function readFields() {
     byId.clear();
     const out = [];
-    for (const el of document.querySelectorAll('input, textarea, select')) {
+    const area = scope() || document;
+    for (const el of area.querySelectorAll('input, textarea, select')) {
       const kind = L.controlKind(el.tagName, el.getAttribute('type'));
       if (!kind || !visible(el)) continue;
+      const combo = kind === 'text' && isCombobox(el);
+      let options = kind === 'select' ? Array.from(el.options).map((o) => o.text.trim()) : [];
+      if (combo) {
+        options = (await openCombobox(el)).map((o) => o.textContent.trim());
+        closeCombobox(el);
+      }
       const id = `c${(counter += 1)}`;
       byId.set(id, el);
       out.push({
         id,
         label: labelFor(el),
-        kind,
-        options: kind === 'select' ? Array.from(el.options).map((o) => o.text.trim()) : [],
+        kind: combo ? 'select' : kind,
+        options,
         required: el.required || el.getAttribute('aria-required') === 'true'
       });
     }
@@ -79,9 +125,18 @@
   }
 
   /** Set a value the way a person typing would, so the page's own scripts notice. */
-  function setValue(el, value) {
+  async function setValue(el, value) {
+    if (isCombobox(el)) {
+      const options = await openCombobox(el);
+      const hit = L.matchOption(options.map((o) => o.textContent.trim()), value);
+      const opt = hit === null ? null : options.find((o) => o.textContent.trim() === hit);
+      if (opt) opt.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      else closeCombobox(el);
+      return;
+    }
     if (el.tagName === 'SELECT') {
-      const opt = Array.from(el.options).find((o) => o.text.trim() === value);
+      const hit = L.matchOption(Array.from(el.options).map((o) => o.text), value);
+      const opt = hit === null ? null : Array.from(el.options).find((o) => o.text === hit);
       if (!opt) return;
       el.value = opt.value;
     } else {
@@ -109,8 +164,8 @@
       type: 'plan',
       request: {
         url: location.href,
-        page_text: (document.body.innerText || '').slice(0, 20000),
-        fields: readFields()
+        page_text: ((scope() || document.body).innerText || '').slice(0, 20000),
+        fields: await readFields()
       }
     });
     if (reply.error) return { error: reply.error };
@@ -119,7 +174,7 @@
     for (const step of plan.steps) {
       const el = byId.get(step.field_id);
       if (!el) continue;
-      if (step.action === 'fill') setValue(el, step.value);
+      if (step.action === 'fill') await setValue(el, step.value);
       else await attach(el, step.value);
     }
     return { plan };
@@ -211,9 +266,14 @@
 
   // Offer the button only on pages that look like a form worth filling.
   function offer() {
-    if (host.isConnected) return;
-    const inputs = document.querySelectorAll('input, textarea, select');
-    if (inputs.length >= 3) document.documentElement.append(host);
+    const area = scope();
+    const worth = area && area.querySelectorAll('input, textarea, select').length >= 3;
+    if (worth && !host.isConnected) document.documentElement.append(host);
+    // A pop-up form goes away when it is closed, and the button goes with it.
+    else if (!worth && host.isConnected && L.needsDialog(location.hostname)) {
+      panel.hidden = true;
+      host.remove();
+    }
   }
   offer();
   new MutationObserver(offer).observe(document.documentElement, { childList: true, subtree: true });

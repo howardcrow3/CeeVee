@@ -124,3 +124,27 @@ test('a UKG job link is kept and an ADP list row (no link) is not', () => {
   assert.ok(u && u.url.includes('OpportunityDetail'));
   assert.equal(L.buildListing('careers', { url: 'https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html#', title: 'Cashier', company: 'Acme' }), null);
 });
+
+test('candidate portal pop-ups are read from the dialog only', () => {
+  assert.equal(L.needsDialog('my.greenhouse.io'), true);
+  assert.equal(L.needsDialog('MY.GREENHOUSE.IO'), true);
+  assert.equal(L.needsDialog('boards.greenhouse.io'), false);
+  assert.equal(L.needsDialog('my.greenhouse.io.evil.com'), false);
+});
+
+test('dropdown choices match ignoring case and spacing', () => {
+  const opts = ['Select...', 'Yes', 'No', 'US  Citizen'];
+  assert.equal(L.matchOption(opts, ' yes '), 'Yes');
+  assert.equal(L.matchOption(opts, 'us citizen'), 'US  Citizen');
+  assert.equal(L.matchOption(opts, 'Maybe'), null);
+  assert.equal(L.matchOption(opts, ''), null);
+});
+
+test('the manifest covers the Greenhouse candidate portal and EU boards', async () => {
+  const { readFileSync } = await import('node:fs');
+  const m = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'));
+  const first = m.content_scripts[0].matches;
+  for (const u of ['https://my.greenhouse.io/*', 'https://boards.eu.greenhouse.io/*', 'https://job-boards.eu.greenhouse.io/*']) {
+    assert.ok(first.includes(u), u);
+  }
+});

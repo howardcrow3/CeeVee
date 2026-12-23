@@ -4,6 +4,8 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- Browser extension 0.1.1: "Fill with CeeVee" now appears on the application pop-up inside the Greenhouse candidate portal (my.greenhouse.io), fills its dropdowns, and also works on Greenhouse EU boards, Lever EU and Workable job pages. Reload the unpacked extension to get it.
+
 ## 0.2.15
 
 - Start application no longer fails with a browser lock error; if the browser profile was left locked, CeeVee clears it or joins the open browser.
