@@ -11,6 +11,8 @@
       api.runtime.sendMessage(msg, (r) => resolve(r || { error: 'No answer from CeeVee.' }))
     );
 
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
   function visible(el) {
     if (el.getAttribute('aria-hidden') === 'true') return false; // a script's own helper field
     const r = el.getBoundingClientRect();
@@ -41,13 +43,86 @@
   const CONTROLS = 'input, textarea, select';
 
   /** Every form control in an area, including inside web components (SmartRecruiters builds its form from them). */
-  function controls(area) {
+  function controls(area, selector = CONTROLS) {
     const out = [];
     for (const el of area.querySelectorAll('*')) {
-      if (el.matches(CONTROLS)) out.push(el);
-      if (el.shadowRoot) out.push(...controls(el.shadowRoot));
+      if (el.matches(selector)) out.push(el);
+      if (el.shadowRoot) out.push(...controls(el.shadowRoot, selector));
     }
     return out;
+  }
+
+  // --- Questions answered by picking one of a set: radio buttons, script-built ones, and Yes / No button pairs. ---
+  const CHOICES = 'input[type="radio"], [role="radio"], [role="group"] button';
+
+  /** Every choice of the question `el` belongs to, or [] when it is not one (a toolbar, a lone button). */
+  function choiceSet(el) {
+    const tree = el.getRootNode();
+    if (el.matches('input')) {
+      if (!el.name) return [el];
+      return Array.from(tree.querySelectorAll('input[type="radio"]')).filter((x) => x.name === el.name && x.form === el.form);
+    }
+    if (el.getAttribute('role') === 'radio') {
+      const group = el.closest('[role="radiogroup"]') || el.parentElement;
+      return Array.from(group.querySelectorAll('[role="radio"]'));
+    }
+    const buttons = Array.from(el.closest('[role="group"]').querySelectorAll('button'));
+    return L.isYesNo(buttons.map((b) => b.textContent)) ? buttons : [];
+  }
+
+  function choiceText(el) {
+    const named = (el.getAttribute('aria-labelledby') || '')
+      .split(/\s+/)
+      .map((id) => (el.getRootNode().getElementById(id) || {}).textContent || '')
+      .join(' ');
+    const label = el.labels && el.labels[0] ? el.labels[0].textContent : '';
+    return L.cleanLabel(label || named || el.getAttribute('aria-label') || el.textContent || el.value);
+  }
+
+  /** Often the round button itself is hidden and only its label is drawn. */
+  const choiceVisible = (el) => visible(el) || Array.from(el.labels || []).some(visible);
+
+  const chosen = (el) => el.checked === true || el.getAttribute('aria-checked') === 'true' || el.getAttribute('aria-pressed') === 'true';
+
+  /** The question a set of choices answers, as written on the page (the words above it that are not a choice), and whether it is marked required. */
+  function questionFor(set) {
+    // Some forms draw the mark with a style, so it is in the class name and not in the words.
+    const found = (text, el) => ({ text, required: L.marksRequired(text) || /(^|[\s_-])required/i.test((el && el.getAttribute('class')) || '') });
+    const own = new Set(set.flatMap((el) => Array.from(el.labels || [])));
+    const isChoice = (n) => set.includes(n) || own.has(n) || set.some((el) => n.contains(el)) || [...own].some((l) => l.contains(n));
+    const tree = set[0].getRootNode();
+    let node = set[0].parentElement;
+    for (let depth = 0; node && depth < 9; depth += 1, node = node.parentElement) {
+      if (!set.every((el) => node.contains(el))) continue;
+      const others = Array.from(node.querySelectorAll('input:not([type="hidden"]), textarea, select, [role="radio"]'));
+      // Another question is in here too, so any words found would be a guess. (Ashby keeps a hidden checkbox beside its buttons.)
+      if (others.some((el) => !set.includes(el) && !(el.type === 'checkbox' && set[0].tagName === 'BUTTON'))) return found('');
+      const ids = (node.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean);
+      const named = ids.map((id) => (tree.getElementById(id) || {}).textContent || '').join(' ') || node.getAttribute('aria-label') || '';
+      if (named.trim()) return found(named, tree.getElementById(ids[0]));
+      for (const n of node.querySelectorAll('legend, label, h2, h3, h4, h5, p, [class*="label" i], [class*="question" i], [class*="title" i]')) {
+        if (isChoice(n) || !(n.compareDocumentPosition(set[0]) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+        const t = (n.textContent || '').trim();
+        if (t && t.length <= 1000) return found(t, n);
+      }
+      // Plain text with nothing to mark it as a label.
+      for (const n of node.childNodes) {
+        if (n.nodeType === Node.ELEMENT_NODE && set.some((el) => n.contains(el))) break;
+        const t = (n.textContent || '').trim();
+        if (t && n.nodeType !== Node.COMMENT_NODE && t.length <= 1000) return found(t);
+      }
+    }
+    return found((tree.host && tree.host.getAttribute('label')) || '');
+  }
+
+  async function choose(set, value) {
+    const texts = set.map(choiceText);
+    const el = set[texts.indexOf(L.matchOption(texts, value))];
+    if (!el) return false;
+    if (chosen(el)) return true; // pressing a chosen button again can clear it
+    el.click();
+    for (let i = 0; i < 6 && !chosen(el); i += 1) await pause(50);
+    return chosen(el);
   }
 
   function labelFor(el) {
@@ -80,8 +155,7 @@
   }
 
   let counter = 0;
-  const byId = new Map();
-  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  const byId = new Map(); // a control, or the array of choices that make up one question
 
   let forced = false; // the person asked for the button on this page
 
@@ -145,9 +219,30 @@
     byId.clear();
     const out = [];
     const area = scope() || document.body;
-    for (const el of controls(area)) {
+    const seen = new Set();
+    for (const el of controls(area, `${CONTROLS}, ${CHOICES}`)) {
+      if (el.matches(CHOICES)) {
+        if (seen.has(el)) continue;
+        const set = choiceSet(el).filter((x) => !x.disabled && choiceVisible(x));
+        set.forEach((x) => seen.add(x));
+        if (set.length < 2) continue;
+        const id = `c${(counter += 1)}`;
+        byId.set(id, set);
+        const question = questionFor(set);
+        out.push({
+          id,
+          label: L.cleanLabel(question.text),
+          // To the app this is a list to pick one answer from, the same as a dropdown.
+          kind: 'select',
+          options: set.map(choiceText),
+          required: question.required || set.some((x) => x.required) || !!set[0].closest('[aria-required="true"]')
+        });
+        continue;
+      }
       const kind = L.controlKind(el.tagName, el.getAttribute('type'));
       if (!kind || !visible(el)) continue;
+      // The hidden half of a Yes / No button pair.
+      if (kind === 'checkbox' && el.closest('[role="group"]') && L.isYesNo(Array.from(el.closest('[role="group"]').querySelectorAll('button'), (b) => b.textContent))) continue;
       const combo = kind === 'text' && isCombobox(el);
       let options = kind === 'select' ? Array.from(el.options).map((o) => o.text.trim()) : [];
       if (combo) {
@@ -169,6 +264,7 @@
 
   /** Set a value the way a person typing would, so the page's own scripts notice. False when it did not take. */
   async function setValue(el, value) {
+    if (Array.isArray(el)) return choose(el, value);
     if (isCombobox(el)) {
       const options = await openCombobox(el);
       const hit = L.matchOption(options.map((o) => o.textContent), value);

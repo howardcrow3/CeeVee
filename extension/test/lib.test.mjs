@@ -202,3 +202,14 @@ test('every job board CeeVee knows has its button, on every address it uses', as
   for (const u of ['https://www.linkedin.com/jobs/view/1', 'https://app.greenhouse.io/people', 'https://hire.lever.co/x']) assert.ok(!on(fill, u), u);
   assert.ok(fill.all_frames, 'company sites embed these forms in a frame');
 });
+
+test('Yes / No button pairs are questions; other button groups are not', () => {
+  assert.equal(L.isYesNo([' Yes ', 'No']), true);
+  assert.equal(L.isYesNo(['Yes', 'No', 'N/A']), true);
+  for (const t of [['Attach', 'Dropbox'], ['Yes'], ['Bold', 'No'], []]) assert.equal(L.isYesNo(t), false, String(t));
+});
+
+test('the required mark is noticed before it is tidied away', () => {
+  for (const t of ['Can you travel? *', '* Can you travel?', 'Can you travel?✱', 'Can you travel? (required)']) assert.equal(L.marksRequired(t), true, t);
+  assert.equal(L.marksRequired('Can you travel?'), false);
+});
