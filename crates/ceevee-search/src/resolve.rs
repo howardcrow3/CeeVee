@@ -57,6 +57,18 @@ pub fn board_from_url(url: &str) -> Option<(BoardKind, String)> {
         let ok = sources::workday_parts(&token).is_some();
         return ok.then_some((BoardKind::Workday, token));
     }
+    // Oracle Recruiting Cloud: host/hcmUI/CandidateExperience/<lang>/sites/<site>/...
+    if host.ends_with(".oraclecloud.com") && path.contains("/CandidateExperience/") {
+        let site = path
+            .split("/sites/")
+            .nth(1)?
+            .split('/')
+            .next()
+            .filter(|s| !s.is_empty())?;
+        let token = format!("{host}:{site}");
+        let ok = sources::oracle_parts(&token).is_some();
+        return ok.then_some((BoardKind::Oracle, token));
+    }
     // Boards that give each company its own subdomain: name.recruitee.com.
     let own_path = host == "apply.workable.com";
     for (suffix, kind) in [
@@ -92,6 +104,7 @@ pub fn board_from_url(url: &str) -> Option<(BoardKind, String)> {
         | "job-boards.eu.greenhouse.io" => BoardKind::Greenhouse,
         "jobs.lever.co" | "jobs.eu.lever.co" => BoardKind::Lever,
         "jobs.ashbyhq.com" => BoardKind::Ashby,
+        "jobs.gem.com" => BoardKind::Gem,
         "jobs.smartrecruiters.com" | "careers.smartrecruiters.com" => BoardKind::SmartRecruiters,
         "apply.workable.com" => BoardKind::Workable,
         "ats.rippling.com" | "ats.us1.rippling.com" | "ats.eu1.rippling.com" => BoardKind::Rippling,

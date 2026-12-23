@@ -388,3 +388,84 @@ async fn run_keeps_only_jobs_that_fit_a_job_type() {
     let b = run(&db, &f, &[gh()], "2026-11-02T10:00:00Z").await.unwrap();
     assert_eq!(b.new, 0);
 }
+
+#[test]
+fn gem_feed_parses_and_reads_the_public_api() {
+    let b = board(BoardKind::Gem, "acme");
+    assert_eq!(
+        b.feed_url(),
+        "https://api.gem.com/job_board/v0/acme/job_posts/"
+    );
+    let v = parse_feed(
+        &b,
+        r#"[{"title":"Engineering Manager","absolute_url":"https://jobs.gem.com/acme/abc",
+            "location":{"name":"San Francisco, United States"},"content_plain":"Lead the team."},
+            {"title":"","absolute_url":"https://jobs.gem.com/acme/def"}]"#,
+    )
+    .unwrap();
+    assert_eq!(v.len(), 1);
+    assert_eq!(v[0].url, "https://jobs.gem.com/acme/abc");
+    assert_eq!(
+        v[0].location.as_deref(),
+        Some("San Francisco, United States")
+    );
+    assert_eq!(v[0].body.as_deref(), Some("Lead the team."));
+    assert_eq!(v[0].source, "gem");
+    assert!(parse_feed(&b, "{}").is_err());
+}
+
+#[test]
+fn oracle_tokens_are_checked() {
+    assert_eq!(
+        oracle_parts("acme.fa.us2.oraclecloud.com:CX_1001"),
+        Some(("acme.fa.us2.oraclecloud.com", "CX_1001"))
+    );
+    assert_eq!(oracle_parts("evil.example.com:CX_1"), None);
+    assert_eq!(oracle_parts("acme.oraclecloud.com:CX/1"), None);
+    assert_eq!(oracle_parts("acme.oraclecloud.com"), None);
+    assert_eq!(oracle_parts("acme.oraclecloud.com/x:CX_1"), None);
+}
+
+const ORACLE: &str = r#"{"items":[{"TotalJobsCount":1,"requisitionList":[
+ {"Id":"342835","Title":"Network Developer","PrimaryLocation":"Nashville, TN, United States",
+  "ShortDescriptionStr":"Build networks."},{"Id":"","Title":"No id"}]}],"hasMore":false}"#;
+
+#[test]
+fn oracle_feed_parses_into_job_pages() {
+    let b = board(BoardKind::Oracle, "acme.fa.us2.oraclecloud.com:CX_1001");
+    let v = parse_feed(&b, ORACLE).unwrap();
+    assert_eq!(v.len(), 1);
+    assert_eq!(
+        v[0].url,
+        "https://acme.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/job/342835"
+    );
+    assert_eq!(
+        v[0].location.as_deref(),
+        Some("Nashville, TN, United States")
+    );
+    assert!(b
+        .feed_url()
+        .contains("siteNumber=CX_1001,limit=100,offset=0"));
+    let bad = board(BoardKind::Oracle, "nope");
+    assert!(parse_feed(&bad, ORACLE).is_err());
+    assert_eq!(bad.feed_url(), "");
+}
+
+struct OraclePages;
+impl Fetcher for OraclePages {
+    fn get(&self, url: String) -> FetchFuture {
+        let more = url.contains("offset=0");
+        let id = if more { "1" } else { "2" };
+        let out = format!(
+            r#"{{"items":[{{"requisitionList":[{{"Id":"{id}","Title":"Job {id}"}}]}}],"hasMore":{more}}}"#
+        );
+        Box::pin(async move { Ok(out) })
+    }
+}
+
+#[tokio::test]
+async fn an_oracle_board_is_read_page_by_page() {
+    let b = board(BoardKind::Oracle, "acme.fa.us2.oraclecloud.com:CX_1001");
+    let all = fetch_board(&OraclePages, &b).await.unwrap();
+    assert_eq!(all.len(), 2);
+}

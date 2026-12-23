@@ -352,6 +352,13 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
                     .map_err(e)?;
                 out.push(json!({ "site": site.name(), "source": site.source(), "on": on, "needs_sign_in": site.auth() == ceevee_search::connectors::Auth::SignIn }));
             }
+            // The open remote-job feeds are listed alongside: no sign-in, credit to the site.
+            for feed in ceevee_search::remote_feeds::FEEDS {
+                let on = ceevee_search::remote_feeds::is_enabled(db, feed)
+                    .await
+                    .map_err(e)?;
+                out.push(json!({ "site": feed.name(), "source": feed.source(), "on": on, "needs_sign_in": false }));
+            }
             to_json(&out)
         }
         "suggest_job_types" => to_json(

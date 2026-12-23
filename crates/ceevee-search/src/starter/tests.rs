@@ -5,11 +5,21 @@ use std::collections::{HashMap, HashSet};
 struct Fake(HashMap<String, std::result::Result<String, String>>);
 impl Fetcher for Fake {
     fn get(&self, url: String) -> sources::FetchFuture {
-        let r = self
-            .0
-            .get(&url)
-            .cloned()
-            .unwrap_or_else(|| Err("not found".into()));
+        // The open remote-job feeds find nothing here; they have their own tests.
+        let remote = match url.as_str() {
+            "https://remoteok.com/api" => Some("[]"),
+            "https://weworkremotely.com/remote-jobs.rss" => Some("<rss></rss>"),
+            u if u.starts_with("https://himalayas.app/") => Some(r#"{"jobs":[]}"#),
+            _ => None,
+        };
+        let r = match remote {
+            Some(body) => Ok(body.to_string()),
+            None => self
+                .0
+                .get(&url)
+                .cloned()
+                .unwrap_or_else(|| Err("not found".into())),
+        };
         Box::pin(async move { r.map_err(ceevee_core::Error::Other) })
     }
     fn post_mcp(

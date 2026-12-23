@@ -183,6 +183,14 @@ export const commands = {
 	saveProfileView: (profile: ProfileView) => typedError<ProfileView, string>(__TAURI_INVOKE("save_profile_view", { profile })),
 	/**  Which resumes and letters use each part of the profile. */
 	profileUsage: () => typedError<ProfileUse[], string>(__TAURI_INVOKE("profile_usage")),
+	/**
+	 *  The common application questions (work authorization, visa, military, equal opportunity) and
+	 *  the answers saved for them. These stay on this computer and are not part of the profile that
+	 *  resumes, cloud models or outside apps see.
+	 */
+	getProfileAnswers: () => typedError<AnswerView[], string>(__TAURI_INVOKE("get_profile_answers")),
+	/**  Save answers to the common application questions. An empty value clears one. */
+	saveProfileAnswers: (answers: AnswerSet[]) => typedError<AnswerView[], string>(__TAURI_INVOKE("save_profile_answers", { answers })),
 	/**  The kinds of job you are looking for, highest priority first. */
 	listCategories: () => typedError<CategoryLine[], string>(__TAURI_INVOKE("list_categories")),
 	/**  Add a kind of job to look for. The id in `line` is ignored. */
@@ -512,6 +520,21 @@ export type AnalyticsView = {
 	consent: string,
 	/**  Always true: every release build sends. */
 	available: boolean,
+};
+
+/**  An answer to save. An empty `value` clears it. */
+export type AnswerSet = {
+	id: string,
+	value: string,
+};
+
+/**  One question and the answer saved for it. An empty `value` means not answered. */
+export type AnswerView = {
+	id: string,
+	label: string,
+	hint: string,
+	options: string[],
+	value: string,
 };
 
 /**  Basic facts about the running app, returned to the UI at start-up. */

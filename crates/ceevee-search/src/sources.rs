@@ -42,11 +42,16 @@ pub enum BoardKind {
     Teamtailor,
     /// Token is the subdomain in `<name>.jobs.personio.de`; read from its public XML feed.
     Personio,
+    /// Token is the board name in `jobs.gem.com/<name>`; read from Gem's public job board API.
+    Gem,
+    /// Token is `host:site`, as in `host/hcmUI/CandidateExperience/en/sites/site`; read from Oracle
+    /// Recruiting Cloud's public candidate-experience service.
+    Oracle,
 }
 
 impl BoardKind {
     /// Every board system CeeVee reads.
-    pub const ALL: [BoardKind; 13] = [
+    pub const ALL: [BoardKind; 15] = [
         Self::Greenhouse,
         Self::Lever,
         Self::Ashby,
@@ -60,6 +65,8 @@ impl BoardKind {
         Self::Rippling,
         Self::Teamtailor,
         Self::Personio,
+        Self::Gem,
+        Self::Oracle,
     ];
 }
 
@@ -92,6 +99,8 @@ impl BoardKind {
             Self::Rippling => "rippling",
             Self::Teamtailor => "teamtailor",
             Self::Personio => "personio",
+            Self::Gem => "gem",
+            Self::Oracle => "oracle",
         }
     }
     pub fn parse(s: &str) -> Option<Self> {
@@ -132,7 +141,29 @@ impl Board {
             }
             BoardKind::Teamtailor => format!("https://{t}.teamtailor.com/jobs.rss"),
             BoardKind::Personio => format!("https://{t}.jobs.personio.de/xml"),
+            BoardKind::Gem => format!("https://api.gem.com/job_board/v0/{t}/job_posts/"),
+            BoardKind::Oracle => self.oracle_url(0),
         }
+    }
+
+    /// One page of an Oracle Recruiting Cloud board, or an empty address for a bad token.
+    fn oracle_url(&self, offset: usize) -> String {
+        match oracle_parts(&self.token) {
+            Some((host, site)) => format!(
+                "https://{host}/hcmRestApi/resources/latest/recruitingCEJobRequisitions\
+                 ?onlyData=true&expand=requisitionList\
+                 &finder=findReqs;siteNumber={site},limit={ORACLE_PAGE},offset={offset}"
+            ),
+            None => String::new(),
+        }
+    }
+
+    /// The address of a job on an Oracle board, which is also where the person applies.
+    pub fn oracle_job_url(&self, id: &str) -> Option<String> {
+        let (host, site) = oracle_parts(&self.token)?;
+        Some(format!(
+            "https://{host}/hcmUI/CandidateExperience/en/sites/{site}/job/{id}"
+        ))
     }
     fn source(&self) -> &'static str {
         self.kind.as_str()
@@ -150,6 +181,25 @@ impl Board {
 const WORKDAY_PAGE: usize = 20;
 /// Pages read per search, so one huge employer cannot stall it.
 const WORKDAY_MAX_PAGES: usize = 10;
+
+/// Jobs read per Oracle page, which its service allows up to 200.
+const ORACLE_PAGE: usize = 100;
+/// Pages read per search, so one huge employer cannot stall it.
+const ORACLE_MAX_PAGES: usize = 10;
+
+/// Split an Oracle token `host:site` into its parts, checking each is safe in a web address.
+pub fn oracle_parts(token: &str) -> Option<(&str, &str)> {
+    let (host, site) = token.split_once(':')?;
+    let host_ok = host.ends_with(".oraclecloud.com")
+        && host
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.');
+    let site_ok = !site.is_empty()
+        && site
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    (host_ok && site_ok).then_some((host, site))
+}
 
 /// Split a Workday token `tenant:N:site` into its parts, checking each is safe in a web address.
 pub fn workday_parts(token: &str) -> Option<(&str, &str, &str)> {
@@ -430,6 +480,53 @@ pub fn parse_feed(board: &Board, json: &str) -> Result<Vec<NewPosting>> {
         }
         // Read by `parse_xml_feed` before the JSON is looked at.
         BoardKind::Teamtailor | BoardKind::Personio => {}
+        BoardKind::Gem => {
+            let jobs = v
+                .as_array()
+                .ok_or_else(|| Error::Invalid("Gem feed is not a list".into()))?;
+            for j in jobs {
+                let (Some(title), Some(url)) = (text(j, "title"), text(j, "absolute_url")) else {
+                    continue;
+                };
+                out.push(NewPosting {
+                    source: board.source().into(),
+                    url,
+                    company: board.company.clone(),
+                    title,
+                    location: j.get("location").and_then(|l| text(l, "name")),
+                    body: text(j, "content_plain"),
+                    ..NewPosting::default()
+                });
+            }
+        }
+        BoardKind::Oracle => {
+            let page = v
+                .get("items")
+                .and_then(Value::as_array)
+                .and_then(|i| i.first())
+                .ok_or_else(|| Error::Invalid("Oracle feed has no jobs list".into()))?;
+            let jobs = page
+                .get("requisitionList")
+                .and_then(Value::as_array)
+                .ok_or_else(|| Error::Invalid("Oracle feed has no jobs list".into()))?;
+            for j in jobs {
+                let (Some(title), Some(id)) = (text(j, "Title"), text(j, "Id")) else {
+                    continue;
+                };
+                let Some(url) = board.oracle_job_url(&id) else {
+                    return Err(Error::Invalid("Oracle board name is not valid".into()));
+                };
+                out.push(NewPosting {
+                    source: board.source().into(),
+                    url,
+                    company: board.company.clone(),
+                    title,
+                    location: text(j, "PrimaryLocation"),
+                    body: text(j, "ShortDescriptionStr"),
+                    ..NewPosting::default()
+                });
+            }
+        }
         BoardKind::Rippling => {
             let jobs = v
                 .as_array()
@@ -627,6 +724,23 @@ pub async fn fetch_page(fetcher: &dyn Fetcher, board: &Board, offset: usize) -> 
 
 /// Read a whole board: one request, or for Workday a few pages joined into one list.
 pub async fn fetch_board(fetcher: &dyn Fetcher, board: &Board) -> Result<Vec<NewPosting>> {
+    if board.kind == BoardKind::Oracle {
+        let mut out = Vec::new();
+        for page in 0..ORACLE_MAX_PAGES {
+            let body = fetcher.get(board.oracle_url(page * ORACLE_PAGE)).await?;
+            let items = parse_feed(board, &body)?;
+            let more = serde_json::from_str::<Value>(&body)
+                .ok()
+                .and_then(|v| v.get("hasMore").and_then(Value::as_bool))
+                .unwrap_or(false);
+            let got = items.len();
+            out.extend(items);
+            if got == 0 || !more {
+                break;
+            }
+        }
+        return Ok(out);
+    }
     if board.kind != BoardKind::Workday {
         return parse_feed(board, &fetcher.get(board.feed_url()).await?);
     }

@@ -2,8 +2,8 @@
   import { plainError } from '$lib/errors';
   import { onDestroy, onMount, untrack } from 'svelte';
   import { resolve } from '$app/paths';
-  import { commands, type ProfileEntryView, type ProfileUse, type ProfileView } from '$lib/bindings';
-  import { blankEntry, blankProfile, chatEntryValues, entryForm, entryFrom, joinNames, profileFrom, profileGaps, profileOpening, profileValues, sectionInfo, splitNames, usedBy, type EntryKind, type SectionId } from '$lib/profile';
+  import { commands, type AnswerView, type ProfileEntryView, type ProfileUse, type ProfileView } from '$lib/bindings';
+  import { answersFrom, answerValues, blankEntry, blankProfile, chatEntryValues, entryForm, entryFrom, joinNames, profileFrom, profileGaps, profileOpening, profileValues, sectionInfo, splitNames, usedBy, type EntryKind, type SectionId } from '$lib/profile';
   import type { FormUpdate } from '$lib/formchat';
   import { handoff, takeHandoff } from '$lib/formchat-handoff.svelte';
   import FormChatBinding from '$lib/components/FormChatBinding.svelte';
@@ -26,6 +26,12 @@
   let linksText = $state('');
   const current = (): ProfileView => ({ ...p, skills: splitNames(skillsText), links: splitNames(linksText.replace(/\n/g, ',')) });
 
+  // The common application questions: saved on their own, and kept on this computer.
+  let answers = $state<AnswerView[]>([]);
+  let savedAnswers = $state('[]');
+  const answerKey = $derived(JSON.stringify(answers.map((a) => [a.id, a.value])));
+  const answerSave = new Autosave(saveAnswers);
+
   const autosave = new Autosave(save);
   const snapshot = $derived(JSON.stringify(current()));
   const dirty = $derived(loaded && snapshot !== saved);
@@ -46,6 +52,11 @@
       } else error = plainError(r.error).text;
       const u = await commands.profileUsage();
       if (u.status === 'ok') usage = u.data;
+      const a = await commands.getProfileAnswers();
+      if (a.status === 'ok') {
+        answers = a.data;
+        savedAnswers = JSON.stringify(a.data.map((x) => [x.id, x.value]));
+      }
     } catch (e) {
       error = `Running outside the desktop app: ${String(e)}`;
     } finally {
@@ -87,8 +98,21 @@
   }
 
 
+  async function saveAnswers(): Promise<string | null> {
+    const sent = answers.map((a) => ({ id: a.id, value: a.value }));
+    const r = await commands.saveProfileAnswers(sent);
+    if (r.status !== 'ok') return plainError(r.error).text;
+    savedAnswers = JSON.stringify(sent.map((a) => [a.id, a.value]));
+    return null;
+  }
+
+  $effect(() => {
+    if (loaded && answerKey !== savedAnswers) untrack(() => answerSave.touch());
+  });
+
   function fromChat(u: FormUpdate) {
     p = profileFrom(u.values, p);
+    answers = answersFrom(u.values, answers);
     skillsText = joinNames(p.skills);
     linksText = p.links.join('\n');
     filled = u.changed;
@@ -116,6 +140,7 @@
     if (loaded && snapshot !== saved) untrack(() => autosave.touch());
   });
   onDestroy(() => {
+    if (answerKey !== savedAnswers) void answerSave.flush();
     if (dirty) void autosave.flush();
   });
 
@@ -264,11 +289,27 @@
       {@render head('links')}
       <label class:filled={filled.includes('links')}>Links <span class="hint">(one on each line)</span><textarea rows="3" bind:value={linksText} oninput={() => touched('links')}></textarea></label>
     </section>
+    <section aria-label="Common application questions">
+      <header class="sec">
+        <h2>Common application questions</h2>
+        <p class="note">Work authorization, visa, military and the voluntary equal-opportunity questions that most applications ask. Every one is optional. CeeVee only uses what you pick here and never guesses: a question you leave blank is left for you. These stay on this computer and are never put in a resume or shared with other apps. <SaveStatus save={answerSave} /></p>
+      </header>
+      <div class="two">
+        {#each answers as a (a.id)}
+          <label>{a.label}
+            <select aria-label={a.label} bind:value={a.value}>
+              <option value="">Not answered</option>
+              {#each a.options as o (o)}<option value={o}>{o}</option>{/each}
+            </select>
+          </label>
+        {/each}
+      </div>
+    </section>
     <p class="note">Job preferences, such as roles, places and pay, live on <a href={resolve('/job-types')}>Job types</a>, one set for each kind of job you want.</p>
   </div>
   <FormChatBinding
       form="profile"
-      values={() => profileValues({ ...p, skills: splitNames(skillsText), links: splitNames(linksText.replace(/\n/g, ',')) })}
+      values={() => ({ ...profileValues({ ...p, skills: splitNames(skillsText), links: splitNames(linksText.replace(/\n/g, ',')) }), ...answerValues(answers) })}
       onfill={fromChat}
       opening={() => profileOpening(p)}
       followUp={() => profileGaps(current())}

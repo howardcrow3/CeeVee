@@ -159,7 +159,7 @@ Each category searches three kinds of source: company career sites, job boards, 
 
 | Kind | Sources | How CeeVee reads them | Cost and limits |
 | --- | --- | --- | --- |
-| Company career sites | Greenhouse, Lever, Ashby, SmartRecruiters, Workable and Recruitee job boards; Workday career sites; any careers page that publishes schema.org JobPosting data | The public job-board feeds these systems publish for each employer, polled for every watchlisted company and every company seen in past results. A plain careers page is read for its JobPosting data, following robots.txt | Free. Best source: postings are fresh and apply links go straight to the employer |
+| Company career sites | Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Recruitee, Gem and Oracle Recruiting job boards; Workday career sites; any careers page that publishes schema.org JobPosting data | The public job-board feeds these systems publish for each employer, polled for every watchlisted company and every company seen in past results. A plain careers page is read for its JobPosting data, following robots.txt | Free. Best source: postings are fresh and apply links go straight to the employer |
 | Job boards | Indeed, LinkedIn, Glassdoor, ZipRecruiter, Dice, Wellfound; free ones such as USAJOBS, Remotive, We Work Remotely, Hacker News "Who is hiring" | Free boards through their official API or RSS. The big boards have no open API and forbid scraping, so CeeVee reads their **job alert emails** through the connected inbox: the person sets alerts on those sites (CeeVee suggests the search terms for each category) and every alert becomes postings in CeeVee | Free; the alert route is allowed by the boards' terms |
 | Job posting services | JSearch (Google for Jobs, which covers LinkedIn, Indeed and others), Adzuna, TheirStack | Their search APIs, one query per active category per day | Paid per search; see below |
 
@@ -199,7 +199,7 @@ The v1 five (Workday, Greenhouse, Lever, iCIMS, Ashby) together cover roughly tw
 | 4 | Glassdoor | Over 7.5 million monthly US visitors; shares listings with Indeed | Job alert emails | v1 |
 | 5 | USAJOBS | Every US federal job | Official free API | v1 |
 | 6 | Adzuna | Large US aggregator | Official API with a free tier | v1 |
-| 7 | Dice, Wellfound, remote boards (Remotive, We Work Remotely) | Tech, startup and remote niches | Alert emails, APIs or RSS | v1.x |
+| 7 | Dice, Wellfound, remote boards (We Work Remotely, Remote OK, Himalayas; Remotive left out because its free feed is delayed and bars reposting) | Tech, startup and remote niches | Alert emails, APIs or RSS. The three remote boards are read from their open feeds, each job credited to its site and linked back to its page | v1.x |
 
 Google for Jobs (through JSearch) stays an optional bring-your-own-key source.
 

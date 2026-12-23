@@ -41,6 +41,17 @@ test('profile: no Save button; typing saves itself and says so', async ({ page }
   await expectUsable(page, errors, 'profile / autosaved', info);
 });
 
+test('profile: common application questions save themselves and can be left blank', async ({ page }) => {
+  await openApp(page, '/profile', 'signedIn', { save_profile_view: null, save_profile_answers: [] });
+  const q = page.getByRole('combobox', { name: 'Race' });
+  await expect(q).toHaveValue('');
+  await expect(q.locator('option', { hasText: 'Prefer not to answer' })).toHaveCount(1);
+  await q.selectOption('Prefer not to answer');
+  await expect.poll(async () => (await calls(page)).filter((c) => c.cmd === 'save_profile_answers').length).toBeGreaterThan(0);
+  const last = (await calls(page)).filter((c) => c.cmd === 'save_profile_answers').at(-1)!;
+  expect(JSON.stringify(last.args)).toContain('Prefer not to answer');
+});
+
 test('profile: job dates are a month and year picker, no day', async ({ page }) => {
   await openApp(page, '/profile', 'signedIn', { save_profile_view: null });
   await page.getByRole('button', { name: 'Add a job by hand' }).click();

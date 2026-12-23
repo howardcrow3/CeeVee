@@ -31,7 +31,7 @@ describe('companies', () => {
   it('lists every supported system', () => {
     expect(boardSystems.map((b) => b.name)).toEqual([
       'Greenhouse', 'Lever', 'Ashby', 'Workday', 'SmartRecruiters', 'Workable',
-      'Recruitee', 'BambooHR', 'Breezy', 'Pinpoint', 'Rippling', 'Teamtailor', 'Personio'
+      'Recruitee', 'BambooHR', 'Breezy', 'Pinpoint', 'Rippling', 'Teamtailor', 'Personio', 'Gem', 'Oracle Recruiting'
     ]);
     expect(boardSystems.every((b) => b.ready)).toBe(true);
   });
