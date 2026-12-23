@@ -284,6 +284,12 @@ pub fn parse_usajobs(body: &str, today: &str) -> Result<Vec<NewPosting>> {
             continue;
         };
         // Only the official announcement is ever linked, never a rewritten address.
+        // (The API sometimes writes the address with an explicit :443 port; it is the same address.)
+        let url = url.replacen(
+            "https://www.usajobs.gov:443/",
+            "https://www.usajobs.gov/",
+            1,
+        );
         if !url.starts_with("https://www.usajobs.gov/") {
             continue;
         }

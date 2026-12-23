@@ -24,7 +24,7 @@ const HIMALAYAS_2: &str = r#"{"nextCursor":null,"jobs":[{"title":"Welder","compa
 
 const USAJOBS: &str = r#"{"source":"USAJOBS","retrieved":"2026-12-23T18:17:00Z","total":3,"jobs":[
  {"id":"A-1","title":"Project Manager","org":"Space Command","dept":"Department of the Navy","loc":"San Diego, California",
-  "url":"https://www.usajobs.gov/job/111","apply":"https://www.usajobs.gov/job/111/apply","pay_min":90000.0,"pay_max":120000.0,
+  "url":"https://www.usajobs.gov:443/job/111","apply":"https://www.usajobs.gov/job/111/apply","pay_min":90000.0,"pay_max":120000.0,
   "pay_per":"Per Year","posted":"2026-12-01","closes":"2026-12-31","cats":["Management"],"summary":"Lead projects."},
  {"id":"A-2","title":"Project Manager (closed)","org":"Old Agency","url":"https://www.usajobs.gov/job/222","closes":"2026-12-01"},
  {"id":"A-3","title":"Project Manager (odd link)","org":"X","url":"https://example.com/job/333","closes":"2027-01-01"},
