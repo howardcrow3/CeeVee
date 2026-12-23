@@ -11,9 +11,7 @@
       api.runtime.sendMessage(msg, (r) => resolve(r || { error: 'No answer from CeeVee.' }))
     );
 
-  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
-
-  const { CHOICES, visible, choiceSet, choiceText, choiceVisible, isYesNoGroup, questionFor, choose } = L.choices;
+  const { CHOICES, visible, choiceSet, choiceText, choiceVisible, isYesNoGroup, questionFor, choose, isCombobox, comboboxOptions, pickFromCombobox } = L.choices;
 
   /**
    * Question text near a field on pages that do not use <label>: the closest label-like element
@@ -106,37 +104,6 @@
     return L.looksLikeApplication(describe(document)) ? document.body : null;
   }
 
-  /** Script-built dropdowns (react-select and the like): a text input that opens a list. */
-  function isCombobox(el) {
-    return el.tagName === 'INPUT' && (el.getAttribute('role') === 'combobox' || el.hasAttribute('aria-haspopup'));
-  }
-
-  function listOptions(el) {
-    const id = el.getAttribute('aria-controls') || el.getAttribute('aria-owns');
-    const list = id && el.getRootNode().getElementById(id);
-    return list ? Array.from(list.querySelectorAll('[role="option"]')) : [];
-  }
-
-  /** Open a script-built dropdown so its choices exist in the page. */
-  async function openCombobox(el) {
-    el.focus();
-    await pause(20);
-    // The whole press, because sites differ in which part of it opens the list (Greenhouse: mouseup).
-    for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
-      const Kind = type.startsWith('pointer') ? PointerEvent : MouseEvent;
-      el.dispatchEvent(new Kind(type, { bubbles: true, cancelable: true, button: 0 }));
-    }
-    for (let i = 0; i < 6 && !listOptions(el).length; i += 1) await pause(50);
-    if (!listOptions(el).length) {
-      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40, bubbles: true, cancelable: true }));
-      await pause(100);
-    }
-    return listOptions(el);
-  }
-
-  // Never by pressing Escape: a pop-up form listens for that too, and would close with everything in it.
-  const closeCombobox = (el) => el.blur();
-
   async function readFields() {
     byId.clear();
     const out = [];
@@ -167,10 +134,7 @@
       if (kind === 'checkbox' && isYesNoGroup(el.closest('[role="group"]'))) continue;
       const combo = kind === 'text' && isCombobox(el);
       let options = kind === 'select' ? Array.from(el.options).map((o) => o.text.trim()) : [];
-      if (combo) {
-        options = (await openCombobox(el)).map((o) => o.textContent.trim());
-        closeCombobox(el);
-      }
+      if (combo) options = await comboboxOptions(el);
       const id = `c${(counter += 1)}`;
       byId.set(id, el);
       out.push({
@@ -188,17 +152,8 @@
   async function setValue(el, value) {
     if (Array.isArray(el)) return choose(el, value);
     if (isCombobox(el)) {
-      const options = await openCombobox(el);
-      const hit = L.matchOption(options.map((o) => o.textContent), value);
-      if (hit !== null) {
-        options.find((o) => o.textContent === hit).click();
-        await pause(50);
-        closeCombobox(el);
-        return true;
-      }
-      closeCombobox(el);
-      // A list that searches as you type needs the person to pick the right entry.
-      if (options.length || el.getAttribute('aria-autocomplete') === 'list') return false;
+      const picked = await pickFromCombobox(el, value);
+      if (picked !== null) return picked;
     }
     if (el.tagName === 'SELECT') {
       const hit = L.matchOption(Array.from(el.options).map((o) => o.text), value);

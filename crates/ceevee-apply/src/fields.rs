@@ -34,6 +34,7 @@ pub fn classify_field(label: &str) -> FieldKind {
             "authorized to work",
             "authorised to work",
             "sponsorship",
+            "sponsor you",
             "visa",
             "veteran",
             "disability",
@@ -124,6 +125,7 @@ mod tests {
             "Gender identity",
             "Please select your race/ethnicity",
             "Have you served in the military?",
+            "Will you require us to sponsor you for a work permit in this location?",
             "Are you Hispanic or Latino?",
         ] {
             assert_eq!(classify_field(label), Sensitive, "{label}");
