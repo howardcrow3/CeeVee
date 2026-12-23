@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use ceevee_core::{Error, Result};
 
 use crate::ats::{detect, Ats};
+use crate::choice::{pick, pick_saved};
 use crate::fields::{classify_field, FieldKind};
 use crate::guard::check_navigation;
 
@@ -116,11 +117,35 @@ impl Answers {
 
     /// A saved answer whose key appears in the question.
     pub fn saved_for(&self, label: &str) -> Option<&str> {
-        let l = label.to_ascii_lowercase();
+        self.saved_entry(label).map(|(_, v)| v)
+    }
+
+    /// The same, with the key it was saved under.
+    fn saved_entry(&self, label: &str) -> Option<(&str, &str)> {
+        let l = label.to_lowercase();
+        // About someone else.
+        if l.contains("spouse") {
+            return None;
+        }
+        // From the start of a word: "embrace" does not ask about race.
+        let asks = |key: &str| {
+            !key.is_empty()
+                && l.match_indices(key)
+                    .any(|(i, _)| !l[..i].ends_with(char::is_alphanumeric))
+        };
+        // "Authorized to work without sponsorship" is two questions in one: yes only when both say so.
+        if l.contains("without") && l.contains("sponsor") {
+            let find = |part: &str| self.saved.iter().find(|(k, _)| k.contains(part));
+            let (key, authorized) = find("to work")?;
+            let (_, sponsor) = find("sponsor")?;
+            let plain = authorized.trim().eq_ignore_ascii_case("yes")
+                && sponsor.trim().eq_ignore_ascii_case("no");
+            return plain.then_some((key.as_str(), authorized.as_str()));
+        }
         self.saved
             .iter()
-            .find(|(k, _)| !k.is_empty() && l.contains(k.as_str()))
-            .map(|(_, v)| v.as_str())
+            .find(|(k, _)| asks(k))
+            .map(|(k, v)| (k.as_str(), v.as_str()))
     }
 }
 
@@ -291,7 +316,11 @@ pub fn plan_fields(fields: &[FormField], answers: &Answers) -> Plan {
         };
         // A dropdown only accepts one of its options.
         if let Input::Select(options) = &field.input {
-            match pick_option(options, &value) {
+            let picked = match answers.saved_entry(&field.label).filter(|_| review) {
+                Some((key, saved)) => pick_saved(options, &field.label, key, saved, answers),
+                None => pick(options, &value),
+            };
+            match picked {
                 Some(o) => value = o,
                 None => {
                     skipped.push(skip("no matching choice in the list"));
@@ -320,27 +349,6 @@ pub fn plan_fields(fields: &[FormField], answers: &Answers) -> Plan {
 fn non_empty(s: &str) -> Option<String> {
     let t = s.trim();
     (!t.is_empty()).then(|| t.to_string())
-}
-
-/// The option that equals the value, or failing that the only one that has it as whole words,
-/// ignoring case. Two that fit are a real choice ("Yes, a citizen", "Yes, on a visa"), so it is left
-/// to the person. Whole words, because "Male" is inside "Female".
-fn pick_option(options: &[String], value: &str) -> Option<String> {
-    let v = value.trim().to_lowercase();
-    if let Some(o) = options.iter().find(|o| o.trim().to_lowercase() == v) {
-        return Some(o.clone());
-    }
-    let mut fits = options.iter().filter(|o| has_words(&o.to_lowercase(), &v));
-    let first = fits.next()?;
-    fits.next().is_none().then(|| first.clone())
-}
-
-fn has_words(text: &str, words: &str) -> bool {
-    !words.is_empty()
-        && text.match_indices(words).any(|(i, m)| {
-            let edge = |c: Option<char>| c.is_none_or(|c| !c.is_alphanumeric());
-            edge(text[..i].chars().next_back()) && edge(text[i + m.len()..].chars().next())
-        })
 }
 
 #[cfg(test)]

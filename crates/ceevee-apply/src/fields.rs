@@ -45,6 +45,9 @@ pub fn classify_field(label: &str) -> FieldKind {
             "criminal",
             "convicted",
             "citizenship",
+            "military",
+            "hispanic",
+            "latino",
         ],
     ) {
         return FieldKind::Sensitive;
@@ -120,6 +123,8 @@ mod tests {
             "Veteran status",
             "Gender identity",
             "Please select your race/ethnicity",
+            "Have you served in the military?",
+            "Are you Hispanic or Latino?",
         ] {
             assert_eq!(classify_field(label), Sensitive, "{label}");
         }

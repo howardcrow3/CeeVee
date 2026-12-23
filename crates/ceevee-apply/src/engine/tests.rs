@@ -274,7 +274,7 @@ fn a_plan_needs_no_browser_and_leaves_sensitive_and_unknown_fields_alone() {
 fn a_choice_is_picked_only_when_one_clearly_fits() {
     let pick = |options: &[&str], value: &str| {
         let o: Vec<String> = options.iter().map(|s| s.to_string()).collect();
-        pick_option(&o, value)
+        crate::choice::pick(&o, value)
     };
     assert_eq!(pick(&["Female", "Male"], "male").as_deref(), Some("Male"));
     assert_eq!(
