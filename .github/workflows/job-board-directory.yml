@@ -3,8 +3,10 @@ name: job board directory
 # Re-checks the built-in directory of employers and their job boards
 # (crates/ceevee-search/src/directory.json), drops entries that stopped answering, looks for the
 # boards of S&P 500 companies it does not know yet, and opens a pull request with the changes.
-# Runs weekly and on demand. Needs "Allow GitHub Actions to create pull requests" in the
-# repository's Actions settings.
+# Runs weekly and on demand. The pull request is opened with the built-in token, which needs "Allow
+# GitHub Actions to create and approve pull requests" in the repository's Actions settings. If
+# that is off the branch is still pushed and the run ends with a warning and a link instead of
+# failing. (Pull requests opened with the built-in token do not start CI on their own.)
 on:
   schedule:
     - cron: "41 7 * * 1"
@@ -54,4 +56,8 @@ jobs:
             grep -E '^(found|added)' discover.txt 2>/dev/null || true
             echo '```'
           } > body.md
-          gh pr create --title "Refresh the job board directory" --body-file body.md --base main --head "$branch"
+          if ! gh pr create --title "Refresh the job board directory" --body-file body.md --base main --head "$branch"; then
+            url="https://github.com/${{ github.repository }}/pull/new/$branch"
+            echo "::warning::Could not open the pull request. The branch was pushed; open it at $url"
+            echo "Could not open the pull request (Actions may not be allowed to create them). The refreshed directory is on branch \`$branch\`: $url" >> "$GITHUB_STEP_SUMMARY"
+          fi

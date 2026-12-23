@@ -201,8 +201,34 @@ pub fn profile_form() -> FormSpec {
                 hint: "Skills, tools and languages, one short name each.",
                 kind: FieldKind::List,
             },
-        ],
+        ]
+        .into_iter()
+        .chain(answer_fields())
+        .collect(),
     }
+}
+
+/// What the chat reads and writes for a common question the person has not answered.
+pub const NOT_ANSWERED: &str = "Not answered";
+
+/// The common application questions (work authorization, visa, military, equal opportunity) as
+/// chat fields. `answer_work_authorization` and so on. Left at "Not answered" unless the person
+/// said it: the chat must never pick one of these for them.
+fn answer_fields() -> Vec<FieldSpec> {
+    ceevee_profile::answers::QUESTIONS
+        .iter()
+        .map(|q| {
+            let key: &'static str = Box::leak(format!("answer_{}", q.id).into_boxed_str());
+            let mut choices = vec![NOT_ANSWERED];
+            choices.extend(q.options.iter().copied());
+            FieldSpec {
+                key,
+                label: q.label,
+                hint: "Set only when the person says it outright. Never guess; leave Not answered.",
+                kind: FieldKind::Choice(choices),
+            }
+        })
+        .collect()
 }
 
 /// One job on the profile's work history.
@@ -396,7 +422,16 @@ mod tests {
                 "location",
                 "summary",
                 "links",
-                "skills"
+                "skills",
+                "answer_work_authorization",
+                "answer_sponsorship",
+                "answer_citizenship",
+                "answer_military_service",
+                "answer_veteran_status",
+                "answer_gender",
+                "answer_hispanic_latino",
+                "answer_race",
+                "answer_disability"
             ]
         );
         assert!(ceevee_ai::grammar::json_schema_to_gbnf(&f.schema()).is_ok());
