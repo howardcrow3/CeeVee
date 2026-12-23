@@ -2,6 +2,8 @@
 // and shows the blank-field check. It never clicks Submit: that is always the person's.
 /* global chrome, browser, CeeVeeLib */
 (function () {
+  // Pressing "Fill this page" in the toolbar adds this script to any page; it may be there already.
+  if (globalThis.CeeVeeFill) return;
   const api = typeof browser !== 'undefined' ? browser : chrome;
   const L = CeeVeeLib;
   const ask = (msg) =>
@@ -10,6 +12,7 @@
     );
 
   function visible(el) {
+    if (el.getAttribute('aria-hidden') === 'true') return false; // a script's own helper field
     const r = el.getBoundingClientRect();
     const s = getComputedStyle(el);
     return (r.width > 0 || el.type === 'file') && s.visibility !== 'hidden' && s.display !== 'none';
@@ -35,18 +38,38 @@
     return '';
   }
 
+  const CONTROLS = 'input, textarea, select';
+
+  /** Every form control in an area, including inside web components (SmartRecruiters builds its form from them). */
+  function controls(area) {
+    const out = [];
+    for (const el of area.querySelectorAll('*')) {
+      if (el.matches(CONTROLS)) out.push(el);
+      if (el.shadowRoot) out.push(...controls(el.shadowRoot));
+    }
+    return out;
+  }
+
   function labelFor(el) {
-    const byFor = el.id ? document.querySelector(`label[for="${CSS.escape(el.id)}"]`) : null;
+    const tree = el.getRootNode(); // the page, or the web component the field is in
+    const byFor = el.id ? tree.querySelector(`label[for="${CSS.escape(el.id)}"]`) : null;
     const wrap = el.closest('label');
     const labelledBy = (el.getAttribute('aria-labelledby') || '')
       .split(/\s+/)
-      .map((id) => (document.getElementById(id) || {}).textContent || '')
+      .map((id) => (tree.getElementById(id) || {}).textContent || '')
       .join(' ');
     const group = el.closest('fieldset');
+    // An upload button often says only "Attach"; what to attach is on the group around it.
+    if (el.type === 'file') {
+      const g = el.closest('[role="group"]');
+      const named = g && (tree.getElementById(g.getAttribute('aria-labelledby')) || {}).textContent;
+      const text = L.cleanLabel(named || (g && g.getAttribute('aria-label')));
+      if (text) return text;
+    }
     return L.pickLabel({
       labelText: (byFor && byFor.textContent) || (wrap && wrap.textContent) || '',
       ariaLabelledBy: labelledBy,
-      ariaLabel: el.getAttribute('aria-label'),
+      ariaLabel: el.getAttribute('aria-label') || (tree.host && tree.host.getAttribute('label')),
       legend: group && group.querySelector('legend') ? group.querySelector('legend').textContent : '',
       nearby: nearbyText(el),
       placeholder: el.getAttribute('placeholder'),
@@ -60,11 +83,31 @@
   const byId = new Map();
   const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  /** Where the form is: the page, or on a candidate portal the open pop-up. */
+  let forced = false; // the person asked for the button on this page
+
+  function describe(area) {
+    const out = [];
+    for (const el of controls(area)) {
+      const kind = L.controlKind(el.tagName, el.getAttribute('type'));
+      if (kind && visible(el)) out.push({ label: labelFor(el), kind });
+    }
+    return out;
+  }
+
+  /**
+   * The part of the page that holds the application, or null. A pop-up with an application in it
+   * wins over the page behind it (my.greenhouse.io opens applications that way).
+   */
   function scope() {
-    if (!L.needsDialog(location.hostname)) return document;
-    const dialogs = Array.from(document.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog[open]'));
-    return dialogs.find((d) => visible(d) && d.querySelectorAll('input, textarea, select').length >= 3) || null;
+    const dialogs = document.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog[open]');
+    for (const d of dialogs) {
+      if (visible(d) && L.looksLikeApplication(describe(d))) return d;
+    }
+    if (forced) return document.body;
+    // Signing in and creating accounts stay with the person.
+    if (Array.from(document.querySelectorAll('input[type="password"]')).some(visible)) return null;
+    if (L.isFormHost(location.hostname)) return controls(document).length >= 3 ? document.body : null;
+    return L.looksLikeApplication(describe(document)) ? document.body : null;
   }
 
   /** Script-built dropdowns (react-select and the like): a text input that opens a list. */
@@ -74,35 +117,35 @@
 
   function listOptions(el) {
     const id = el.getAttribute('aria-controls') || el.getAttribute('aria-owns');
-    const list = (id && document.getElementById(id)) || document.querySelector('[role="listbox"]');
+    const list = id && el.getRootNode().getElementById(id);
     return list ? Array.from(list.querySelectorAll('[role="option"]')) : [];
-  }
-
-  function press(el, key) {
-    for (const type of ['keydown', 'keyup']) {
-      el.dispatchEvent(new KeyboardEvent(type, { key, code: key, bubbles: true, cancelable: true }));
-    }
   }
 
   /** Open a script-built dropdown so its choices exist in the page. */
   async function openCombobox(el) {
     el.focus();
-    el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
-    press(el, 'ArrowDown');
-    for (let i = 0; i < 10 && !listOptions(el).length; i += 1) await pause(50);
+    await pause(20);
+    // The whole press, because sites differ in which part of it opens the list (Greenhouse: mouseup).
+    for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
+      const Kind = type.startsWith('pointer') ? PointerEvent : MouseEvent;
+      el.dispatchEvent(new Kind(type, { bubbles: true, cancelable: true, button: 0 }));
+    }
+    for (let i = 0; i < 6 && !listOptions(el).length; i += 1) await pause(50);
+    if (!listOptions(el).length) {
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40, bubbles: true, cancelable: true }));
+      await pause(100);
+    }
     return listOptions(el);
   }
 
-  function closeCombobox(el) {
-    press(el, 'Escape');
-    el.blur();
-  }
+  // Never by pressing Escape: a pop-up form listens for that too, and would close with everything in it.
+  const closeCombobox = (el) => el.blur();
 
   async function readFields() {
     byId.clear();
     const out = [];
-    const area = scope() || document;
-    for (const el of area.querySelectorAll('input, textarea, select')) {
+    const area = scope() || document.body;
+    for (const el of controls(area)) {
       const kind = L.controlKind(el.tagName, el.getAttribute('type'));
       if (!kind || !visible(el)) continue;
       const combo = kind === 'text' && isCombobox(el);
@@ -116,7 +159,7 @@
       out.push({
         id,
         label: labelFor(el),
-        kind: combo ? 'select' : kind,
+        kind: options.length ? 'select' : kind,
         options,
         required: el.required || el.getAttribute('aria-required') === 'true'
       });
@@ -124,27 +167,32 @@
     return out;
   }
 
-  /** Set a value the way a person typing would, so the page's own scripts notice. */
+  /** Set a value the way a person typing would, so the page's own scripts notice. False when it did not take. */
   async function setValue(el, value) {
     if (isCombobox(el)) {
       const options = await openCombobox(el);
-      const hit = L.matchOption(options.map((o) => o.textContent.trim()), value);
-      const opt = hit === null ? null : options.find((o) => o.textContent.trim() === hit);
-      if (opt) opt.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-      else closeCombobox(el);
-      return;
+      const hit = L.matchOption(options.map((o) => o.textContent), value);
+      if (hit !== null) {
+        options.find((o) => o.textContent === hit).click();
+        await pause(50);
+        closeCombobox(el);
+        return true;
+      }
+      closeCombobox(el);
+      // A list that searches as you type needs the person to pick the right entry.
+      if (options.length || el.getAttribute('aria-autocomplete') === 'list') return false;
     }
     if (el.tagName === 'SELECT') {
       const hit = L.matchOption(Array.from(el.options).map((o) => o.text), value);
-      const opt = hit === null ? null : Array.from(el.options).find((o) => o.text === hit);
-      if (!opt) return;
-      el.value = opt.value;
+      if (hit === null) return false;
+      el.value = Array.from(el.options).find((o) => o.text === hit).value;
     } else {
       const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement : HTMLInputElement;
       Object.getOwnPropertyDescriptor(proto.prototype, 'value').set.call(el, value);
     }
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
   }
 
   async function attach(el, kind) {
@@ -160,29 +208,38 @@
   }
 
   async function fill() {
+    const fields = await readFields();
     const reply = await ask({
       type: 'plan',
       request: {
         url: location.href,
         page_text: ((scope() || document.body).innerText || '').slice(0, 20000),
-        fields: await readFields()
+        fields
       }
     });
     if (reply.error) return { error: reply.error };
     const plan = reply.ok;
     if (plan.refused) return { refused: plan.refused };
+    const failed = [];
     for (const step of plan.steps) {
       const el = byId.get(step.field_id);
-      if (!el) continue;
-      if (step.action === 'fill') await setValue(el, step.value);
-      else await attach(el, step.value);
+      const ok = el && (step.action === 'fill' ? await setValue(el, step.value) : await attach(el, step.value));
+      if (!ok) failed.push((fields.find((f) => f.id === step.field_id) || {}).label);
+    }
+    if (failed.length) {
+      plan.checklist = L.markFailed(plan.checklist, failed);
+      plan.ready_to_submit = false;
     }
     return { plan };
   }
 
   // --- A small panel in a shadow root, so the page's styles cannot touch it. ---
   const host = document.createElement('div');
-  host.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483647;font:13px system-ui,sans-serif';
+  // Job system pages can also show the "Send jobs" box in the same corner: sit above it.
+  const bottom = L.siteOf(location.hostname) === 'careers' ? 110 : 16;
+  host.style.cssText = `position:fixed;inset:auto 16px ${bottom}px auto;margin:0;padding:0;border:0;background:transparent;overflow:visible;z-index:2147483647;font:13px system-ui,sans-serif`;
+  host.setAttribute('data-ceevee', 'fill');
+  host.popover = 'manual';
   const root = host.attachShadow({ mode: 'closed' });
   const css = `
     .btn{background:#1f2937;color:#fff;border:0;border-radius:8px;padding:10px 14px;font:inherit;cursor:pointer}
@@ -264,17 +321,41 @@
     }
   };
 
-  // Offer the button only on pages that look like a form worth filling.
+  /**
+   * Show the button while there is an application on the page. For a pop-up it lives inside the
+   * pop-up (as a popover, so it is not clipped or moved): a modal ignores clicks outside itself, or
+   * closes on them.
+   */
   function offer() {
+    if (button.disabled) return; // filling
     const area = scope();
-    const worth = area && area.querySelectorAll('input, textarea, select').length >= 3;
-    if (worth && !host.isConnected) document.documentElement.append(host);
-    // A pop-up form goes away when it is closed, and the button goes with it.
-    else if (!worth && host.isConnected && L.needsDialog(location.hostname)) {
-      panel.hidden = true;
-      host.remove();
-    }
+    const home = !area ? null : area === document.body ? document.documentElement : area;
+    if (host.parentElement === home) return;
+    panel.hidden = true;
+    host.remove();
+    if (!home) return;
+    home.append(host);
+    if (host.showPopover) host.showPopover();
   }
+  let timer = null;
+  const later = () => {
+    if (timer === null) timer = setTimeout(() => ((timer = null), offer()), 250);
+  };
   offer();
-  new MutationObserver(offer).observe(document.documentElement, { childList: true, subtree: true });
+  // Attributes too: some pages show a form that was there all along.
+  new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open'] });
+
+  // Changes inside web components are not reported to the page, so look now and then as well.
+  setInterval(later, 2000);
+
+  /** Called from the toolbar button. Says whether there is anything here to fill. */
+  globalThis.CeeVeeFill = {
+    show() {
+      if (L.siteOf(location.hostname) === 'linkedin') return false; // CeeVee never fills LinkedIn's own forms
+      if (!describe(document).length) return false;
+      forced = true;
+      offer();
+      return true;
+    }
+  };
 })();

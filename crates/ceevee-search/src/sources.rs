@@ -18,6 +18,7 @@ use std::pin::Pin;
 #[serde(rename_all = "snake_case")]
 pub enum BoardKind {
     Greenhouse,
+    /// Token is the name in `jobs.lever.co/<name>`, or `eu:<name>` for `jobs.eu.lever.co/<name>`.
     Lever,
     Ashby,
     /// Token is `tenant:N:site`, as in `tenant.wdN.myworkdayjobs.com/site`.
@@ -62,6 +63,9 @@ impl BoardKind {
     ];
 }
 
+/// Starts the token of a Lever board on Lever's European servers.
+pub const LEVER_EU: &str = "eu:";
+
 /// One company's public board.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Board {
@@ -102,7 +106,10 @@ impl Board {
             BoardKind::Greenhouse => {
                 format!("https://boards-api.greenhouse.io/v1/boards/{t}/jobs?content=true")
             }
-            BoardKind::Lever => format!("https://api.lever.co/v0/postings/{t}?mode=json"),
+            BoardKind::Lever => match t.strip_prefix(LEVER_EU) {
+                Some(t) => format!("https://api.eu.lever.co/v0/postings/{t}?mode=json"),
+                None => format!("https://api.lever.co/v0/postings/{t}?mode=json"),
+            },
             BoardKind::Ashby => format!("https://api.ashbyhq.com/posting-api/job-board/{t}"),
             BoardKind::Workday => match workday_parts(t) {
                 Some((tenant, n, site)) => format!(

@@ -24,6 +24,7 @@
   /** The listings currently on the page, as CeeVee wants them. */
   function readListings() {
     const out = [];
+    if (!L.isCapturePage(site, location.pathname)) return out;
     const seen = new Set();
     const add = (l) => {
       if (l && !seen.has(l.url)) {

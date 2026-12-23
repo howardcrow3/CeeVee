@@ -4,7 +4,10 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
-- Browser extension 0.1.1: "Fill with CeeVee" now appears on the application pop-up inside the Greenhouse candidate portal (my.greenhouse.io), fills its dropdowns, and also works on Greenhouse EU boards, Lever EU and Workable job pages. Reload the unpacked extension to get it.
+- Browser extension: "Fill with CeeVee" now appears on every address of every job system CeeVee knows, including applications that open as a pop-up in MyGreenhouse or in place on jobs.workable.com, European Greenhouse and Lever boards, and Indeed, ZipRecruiter and Dice applications. It also attaches your resume and picks from dropdowns on new Greenhouse forms.
+- Browser extension: on any other site, click the CeeVee icon and press "Fill this page".
+- Browser extension: the LinkedIn "Send jobs" button no longer goes missing when you reach Jobs from another LinkedIn page.
+- Companies on Lever's European servers, Workday's myworkdaysite.com and boards embedded in a company's own site can now be watched from a pasted link.
 
 ## 0.2.15
 

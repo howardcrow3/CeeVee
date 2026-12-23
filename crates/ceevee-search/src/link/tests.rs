@@ -243,3 +243,19 @@ async fn an_unreachable_link_marks_the_job_checked_and_keeps_the_title() {
         .unwrap();
     assert_eq!(left, 0);
 }
+
+#[test]
+fn european_boards_have_an_api_too() {
+    for (page, api) in [
+        (
+            "https://job-boards.eu.greenhouse.io/acme/jobs/1",
+            "https://boards-api.greenhouse.io/v1/boards/acme/jobs/1",
+        ),
+        (
+            "https://jobs.eu.lever.co/acme/abc/apply",
+            "https://api.eu.lever.co/v0/postings/acme/abc",
+        ),
+    ] {
+        assert_eq!(api_url(&Url::parse(page).unwrap()).unwrap().1, api);
+    }
+}

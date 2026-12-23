@@ -150,8 +150,8 @@
 
     <h3>How it works</h3>
     <ol class="steps">
-      <li><strong>Apply as usual.</strong> <span>Open a job's application page in your browser. It works on Greenhouse, Lever, Ashby, Workday, SmartRecruiters, Workable, BambooHR and Recruitee.</span></li>
-      <li><strong>Press “Fill with CeeVee”</strong> <span>at the bottom right of the page. It fills the form from your profile and attaches your tailored resume and cover letter.</span></li>
+      <li><strong>Apply as usual.</strong> <span>Open a job's application page in your browser. It works on every job system CeeVee knows, such as Greenhouse, Lever, Workday, Workable and iCIMS.</span></li>
+      <li><strong>Press “Fill with CeeVee”</strong> <span>at the bottom right of the page. If it is not there, click the CeeVee icon in the toolbar and press “Fill this page”. It fills the form from your profile and attaches your tailored resume and cover letter.</span></li>
       <li><strong>Check it, then press Submit yourself.</strong> <span>CeeVee never submits for you.</span></li>
       <li><strong>CeeVee keeps track.</strong> <span>The application shows up in Applications.</span></li>
     </ol>
