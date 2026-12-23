@@ -183,9 +183,11 @@ export const commands = {
 	saveProfileView: (profile: ProfileView) => typedError<ProfileView, string>(__TAURI_INVOKE("save_profile_view", { profile })),
 	/**  Which resumes and letters use each part of the profile. */
 	profileUsage: () => typedError<ProfileUse[], string>(__TAURI_INVOKE("profile_usage")),
-	/**  The common application questions (work authorization, visa, military, equal opportunity) and
-	 * the answers saved for them. These stay on this computer and are not part of the profile that
-	 * resumes, cloud models or outside apps see. */
+	/**
+	 *  The common application questions (work authorization, visa, military, equal opportunity) and
+	 *  the answers saved for them. These stay on this computer and are not part of the profile that
+	 *  resumes, cloud models or outside apps see.
+	 */
 	getProfileAnswers: () => typedError<AnswerView[], string>(__TAURI_INVOKE("get_profile_answers")),
 	/**  Save answers to the common application questions. An empty value clears one. */
 	saveProfileAnswers: (answers: AnswerSet[]) => typedError<AnswerView[], string>(__TAURI_INVOKE("save_profile_answers", { answers })),
