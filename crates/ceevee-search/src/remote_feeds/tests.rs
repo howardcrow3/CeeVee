@@ -22,6 +22,14 @@ const HIMALAYAS_1: &str = r#"{"nextCursor":"abc_1","jobs":[{"title":"Project Man
 const HIMALAYAS_2: &str = r#"{"nextCursor":null,"jobs":[{"title":"Welder","companyName":"Forge","locationRestrictions":[],
  "guid":"https://himalayas.app/companies/forge/jobs/welder"}]}"#;
 
+const USAJOBS: &str = r#"{"source":"USAJOBS","retrieved":"2026-12-23T18:17:00Z","total":3,"jobs":[
+ {"id":"A-1","title":"Project Manager","org":"Space Command","dept":"Department of the Navy","loc":"San Diego, California",
+  "url":"https://www.usajobs.gov/job/111","apply":"https://www.usajobs.gov/job/111/apply","pay_min":90000.0,"pay_max":120000.0,
+  "pay_per":"Per Year","posted":"2026-12-01","closes":"2026-12-31","cats":["Management"],"summary":"Lead projects."},
+ {"id":"A-2","title":"Project Manager (closed)","org":"Old Agency","url":"https://www.usajobs.gov/job/222","closes":"2026-12-01"},
+ {"id":"A-3","title":"Project Manager (odd link)","org":"X","url":"https://example.com/job/333","closes":"2027-01-01"},
+ {"id":"A-4","title":"Welder","org":"","dept":"Department of Energy","url":"https://www.usajobs.gov/job/444"}]}"#;
+
 struct Fake(HashMap<String, String>);
 impl Fetcher for Fake {
     fn get(&self, url: String) -> FetchFuture {
@@ -39,6 +47,7 @@ fn fake() -> Fake {
         format!("{}&cursor=abc_1", Feed::Himalayas.url()),
         HIMALAYAS_2.to_string(),
     );
+    m.insert(Feed::UsaJobs.url().to_string(), USAJOBS.to_string());
     Fake(m)
 }
 
@@ -95,7 +104,9 @@ fn pay_in_other_currencies_names_the_currency() {
 
 #[tokio::test]
 async fn himalayas_is_read_across_pages() {
-    let all = fetch_feed(&fake(), Feed::Himalayas).await.unwrap();
+    let all = fetch_feed(&fake(), Feed::Himalayas, "2026-12-23")
+        .await
+        .unwrap();
     assert_eq!(all.len(), 2);
 }
 
@@ -120,14 +131,17 @@ async fn only_jobs_that_fit_a_job_type_are_kept_and_each_credits_its_site() {
     .await
     .unwrap();
     let s = run_all(&db, &fake(), "2026-12-23T00:00:00Z").await.unwrap();
-    assert_eq!(s.boards_ok, 3);
-    assert_eq!(s.new, 3);
-    assert_eq!(s.filtered, 3);
+    assert_eq!(s.boards_ok, 4);
+    assert_eq!(s.new, 4);
+    assert_eq!(s.filtered, 4);
     assert!(s.failures.is_empty(), "{:?}", s.failures);
     let rows = crate::postings::recent(&db, 10).await.unwrap();
     let mut sources: Vec<_> = rows.iter().map(|r| r.source.as_str()).collect();
     sources.sort();
-    assert_eq!(sources, ["himalayas", "remoteok", "weworkremotely"]);
+    assert_eq!(
+        sources,
+        ["himalayas", "remoteok", "usajobs", "weworkremotely"]
+    );
     let again = run_all(&db, &fake(), "2026-12-23T01:00:00Z").await.unwrap();
     assert_eq!(again.new, 0);
 }
@@ -143,7 +157,7 @@ async fn a_feed_can_be_turned_off_and_a_bad_one_does_not_stop_the_rest() {
     let mut f = fake();
     f.0.remove(Feed::WeWorkRemotely.url());
     let s = run_all(&db, &f, "2026-12-23T00:00:00Z").await.unwrap();
-    assert_eq!(s.boards_ok, 1);
+    assert_eq!(s.boards_ok, 2);
     assert_eq!(s.failures.len(), 1);
     assert!(s.failures[0].starts_with("We Work Remotely"));
 }
@@ -152,7 +166,28 @@ async fn a_feed_can_be_turned_off_and_a_bad_one_does_not_stop_the_rest() {
 fn feeds_round_trip_by_name() {
     for f in FEEDS {
         assert_eq!(Feed::parse(f.source()), Some(f));
-        assert!(f.credit().ends_with("job board"));
+        assert!(f.credit().ends_with("job board") || f == Feed::UsaJobs);
     }
     assert_eq!(Feed::parse("dice"), None);
+}
+
+#[test]
+fn usajobs_keeps_official_links_credit_and_open_jobs_only() {
+    let v = parse_usajobs(USAJOBS, "2026-12-23").unwrap();
+    // The closed job and the one with a link that is not usajobs.gov are dropped.
+    let titles: Vec<_> = v.iter().map(|p| p.title.as_str()).collect();
+    assert_eq!(titles, ["Project Manager", "Welder"]);
+    assert_eq!(v[0].url, "https://www.usajobs.gov/job/111");
+    assert_eq!(v[0].company, "Space Command");
+    assert_eq!(v[0].location.as_deref(), Some("San Diego, California"));
+    assert_eq!(v[0].pay.as_deref(), Some("$90,000 - $120,000 per year"));
+    let body = v[0].body.as_deref().unwrap();
+    assert!(body.contains("Department of the Navy."));
+    assert!(body.contains("Lead projects."));
+    assert!(body.contains("Closes 2026-12-31."));
+    assert!(body.contains("Source: USAJOBS, retrieved 2026-12-23."));
+    // No organisation: the department stands in, and nothing invents a closing date.
+    assert_eq!(v[1].company, "Department of Energy");
+    assert!(!v[1].body.as_deref().unwrap().contains("Closes"));
+    assert!(parse_usajobs("{}", "2026-12-23").is_err());
 }

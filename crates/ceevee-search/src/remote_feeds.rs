@@ -1,9 +1,14 @@
-//! Free remote-job feeds: Remote OK, We Work Remotely and Himalayas.
+//! Open job feeds: Remote OK, We Work Remotely, Himalayas and USAJOBS.
 //!
 //! These sites publish their listings openly (JSON or RSS) for apps like CeeVee on one condition:
 //! credit them and link back. CeeVee does both. Every posting keeps the address of its page on the
 //! site it came from (never a rewritten apply link), and its source reads "Remote OK job board" and
 //! so on wherever jobs are listed.
+//!
+//! USAJOBS is different in one way: its API needs a key the terms forbid sharing, so the key stays on
+//! turtlebox.studio. A scheduled job there reads USAJOBS and publishes one trimmed file (the public
+//! job data the terms let anyone republish); CeeVee reads that file. Each job links to its official
+//! announcement and is credited to USAJOBS, with the date the data was retrieved.
 //!
 //! Like every source, a job is kept only if it fits one of the person's job types. The feeds are
 //! read at most once per search run, and only while the site is turned on.
@@ -23,9 +28,15 @@ pub enum Feed {
     RemoteOk,
     WeWorkRemotely,
     Himalayas,
+    UsaJobs,
 }
 
-pub const FEEDS: [Feed; 3] = [Feed::RemoteOk, Feed::WeWorkRemotely, Feed::Himalayas];
+pub const FEEDS: [Feed; 4] = [
+    Feed::RemoteOk,
+    Feed::WeWorkRemotely,
+    Feed::Himalayas,
+    Feed::UsaJobs,
+];
 
 /// Pages of 20 read from Himalayas per run (its newest jobs first).
 const HIMALAYAS_PAGES: usize = 10;
@@ -36,6 +47,7 @@ impl Feed {
             Self::RemoteOk => "Remote OK",
             Self::WeWorkRemotely => "We Work Remotely",
             Self::Himalayas => "Himalayas",
+            Self::UsaJobs => "USAJOBS",
         }
     }
     /// The value stored in `posting.source`.
@@ -44,6 +56,7 @@ impl Feed {
             Self::RemoteOk => "remoteok",
             Self::WeWorkRemotely => "weworkremotely",
             Self::Himalayas => "himalayas",
+            Self::UsaJobs => "usajobs",
         }
     }
     /// How the source reads in the jobs list: the credit each site asks for.
@@ -52,6 +65,7 @@ impl Feed {
             Self::RemoteOk => "Remote OK job board",
             Self::WeWorkRemotely => "We Work Remotely job board",
             Self::Himalayas => "Himalayas job board",
+            Self::UsaJobs => "USAJOBS (usajobs.gov)",
         }
     }
     fn url(self) -> &'static str {
@@ -59,6 +73,8 @@ impl Feed {
             Self::RemoteOk => "https://remoteok.com/api",
             Self::WeWorkRemotely => "https://weworkremotely.com/remote-jobs.rss",
             Self::Himalayas => "https://himalayas.app/jobs/api?limit=20",
+            // Published by turtlebox.studio from the USAJOBS API (see highturtle/usajobs).
+            Self::UsaJobs => "https://dl.turtlebox.studio/feeds/usajobs.json",
         }
     }
     pub fn parse(s: &str) -> Option<Self> {
@@ -251,11 +267,87 @@ pub fn parse_himalayas(body: &str) -> Result<(Vec<NewPosting>, Option<String>)> 
     Ok((out, next))
 }
 
+/// Turtlebox's USAJOBS file: `{ "retrieved": "...", "jobs": [ { id, title, org, dept, loc, url, apply,
+/// pay_min, pay_max, pay_per, posted, closes, cats, schedule, summary } ] }`. Jobs whose closing date
+/// is before `today` (a `YYYY-MM-DD` date) are dropped, since the file can be hours old.
+pub fn parse_usajobs(body: &str, today: &str) -> Result<Vec<NewPosting>> {
+    let v: Value =
+        serde_json::from_str(body).map_err(|e| Error::Invalid(format!("USAJOBS feed: {e}")))?;
+    let jobs = v
+        .get("jobs")
+        .and_then(Value::as_array)
+        .ok_or_else(|| Error::Invalid("USAJOBS feed has no jobs list".into()))?;
+    let retrieved = text(&v, "retrieved").map(|r| r.chars().take(10).collect::<String>());
+    let mut out = Vec::new();
+    for j in jobs {
+        let (Some(title), Some(url)) = (text(j, "title"), text(j, "url")) else {
+            continue;
+        };
+        // Only the official announcement is ever linked, never a rewritten address.
+        if !url.starts_with("https://www.usajobs.gov/") {
+            continue;
+        }
+        let closes = text(j, "closes");
+        if closes
+            .as_deref()
+            .is_some_and(|c| !today.is_empty() && c < today)
+        {
+            continue;
+        }
+        let org = text(j, "org");
+        let dept = text(j, "dept");
+        let company = org
+            .clone()
+            .or_else(|| dept.clone())
+            .unwrap_or_else(|| "US federal government".into());
+        let per = text(j, "pay_per").map(|p| p.to_lowercase());
+        let pay = pay_range(
+            j.get("pay_min").and_then(Value::as_f64).map(|n| n as u64),
+            j.get("pay_max").and_then(Value::as_f64).map(|n| n as u64),
+            None,
+        )
+        .map(|p| match per {
+            Some(per) => format!("{p} {per}"),
+            None => p,
+        });
+        let mut body = String::new();
+        if let (Some(d), Some(o)) = (&dept, &org) {
+            if d != o {
+                body.push_str(&format!("{d}.\n\n"));
+            }
+        }
+        if let Some(s) = text(j, "summary") {
+            body.push_str(&s);
+            body.push_str("\n\n");
+        }
+        if let Some(c) = &closes {
+            body.push_str(&format!("Closes {c}. "));
+        }
+        body.push_str("Source: USAJOBS");
+        if let Some(r) = &retrieved {
+            body.push_str(&format!(", retrieved {r}"));
+        }
+        body.push_str(". Not operated or endorsed by OPM. Apply only as the announcement says.");
+        out.push(NewPosting {
+            source: Feed::UsaJobs.source().into(),
+            url,
+            company,
+            title,
+            location: text(j, "loc"),
+            pay,
+            body: Some(body),
+            ..NewPosting::default()
+        });
+    }
+    Ok(out)
+}
+
 /// Read one feed and return what it lists now.
-pub async fn fetch_feed(fetcher: &dyn Fetcher, feed: Feed) -> Result<Vec<NewPosting>> {
+pub async fn fetch_feed(fetcher: &dyn Fetcher, feed: Feed, today: &str) -> Result<Vec<NewPosting>> {
     match feed {
         Feed::RemoteOk => parse_remoteok(&fetcher.get(feed.url().into()).await?),
         Feed::WeWorkRemotely => parse_weworkremotely(&fetcher.get(feed.url().into()).await?),
+        Feed::UsaJobs => parse_usajobs(&fetcher.get(feed.url().into()).await?, today),
         Feed::Himalayas => {
             let mut out = Vec::new();
             let mut url = feed.url().to_string();
@@ -289,7 +381,7 @@ pub async fn run_all(db: &Db, fetcher: &dyn Fetcher, now: &str) -> Result<Search
         if !is_enabled(db, feed).await? {
             continue;
         }
-        match fetch_feed(fetcher, feed).await {
+        match fetch_feed(fetcher, feed, now.get(..10).unwrap_or_default()).await {
             Ok(items) => {
                 s.boards_ok += 1;
                 sources::store_postings(db, &cats, items, feed.name(), now, &mut s).await?;

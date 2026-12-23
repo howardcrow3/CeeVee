@@ -54,7 +54,7 @@
     <p class="note">
       CeeVee asks these sites for jobs through their own official connectors or open job feeds, using your job types. A job only
       shows up if it fits a job type. Sites that ask you to sign in open their own page in your browser. CeeVee never sees
-      your password. Jobs from Remote OK, We Work Remotely and Himalayas are credited to them and link back to their pages.
+      your password. Jobs from Remote OK, We Work Remotely, Himalayas and USAJOBS (the US federal government) are credited to them and link back to their pages.
     </p>
     <ul>
       {#each sites as s (s.source)}

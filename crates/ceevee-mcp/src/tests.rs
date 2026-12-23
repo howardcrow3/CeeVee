@@ -338,7 +338,7 @@ async fn new_reads_work_and_job_and_search_requests_only_queue() {
     // The open remote-job feeds are listed beside the connectors, on by default.
     let sites = call(mcp.port(), "list_job_site_connectors", json!({})).await;
     let text = sites["content"][0]["text"].as_str().unwrap_or_default();
-    for name in ["Remote OK", "We Work Remotely", "Himalayas"] {
+    for name in ["Remote OK", "We Work Remotely", "Himalayas", "USAJOBS"] {
         assert!(text.contains(name), "{name} missing: {text}");
     }
     assert_eq!(

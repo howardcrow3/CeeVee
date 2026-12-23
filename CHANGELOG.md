@@ -5,6 +5,7 @@ User-facing notes, one section per release. The release workflow copies the sect
 ## Unreleased
 
 - New job sources. Gem and Oracle Recruiting job boards are now read directly (paste a jobs.gem.com link or an Oracle careers link in Companies or Add a job board). Remote OK, We Work Remotely and Himalayas are searched for jobs that fit your job types; each job is credited to its site and links back to it. Turn them on or off in Settings > Job sites.
+- New job source: USAJOBS, the US federal government's job site. It is searched for jobs that fit your job types; each job links to its official announcement and is credited to USAJOBS. Turn it on or off in Settings > Job sites.
 
 - Browser extension: "Fill with CeeVee" now appears on every address of every job system CeeVee knows, including applications that open as a pop-up in MyGreenhouse or in place on jobs.workable.com, European Greenhouse and Lever boards, and Indeed, ZipRecruiter and Dice applications. It also attaches your resume and picks from dropdowns on new Greenhouse forms.
 - Browser extension: on any other site, click the CeeVee icon and press "Fill this page".
