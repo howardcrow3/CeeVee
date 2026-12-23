@@ -120,6 +120,7 @@ pub const QUESTIONS: &[Question] = &[
             "race and ethnicity",
             "your race",
             "ethnic",
+            "race",
         ],
     },
     Question {
