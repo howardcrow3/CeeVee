@@ -40,7 +40,7 @@
 
   /**
    * What kind of control this is for CeeVee, or null when it is left alone: hidden fields,
-   * buttons, radio buttons and anything that submits.
+   * buttons and anything that submits. Radio buttons are read as one question per set instead.
    */
   function controlKind(tag, type) {
     tag = String(tag || '').toLowerCase();
@@ -194,6 +194,17 @@
     });
   }
 
+  /** Whether a set of buttons is a Yes / No question. */
+  function isYesNo(texts) {
+    const t = Array.from(texts || [], (x) => cleanLabel(x).toLowerCase());
+    return t.length >= 2 && t.includes('yes') && t.includes('no') && t.every((x) => ['yes', 'no', 'n/a', 'not applicable'].includes(x));
+  }
+
+  /** Whether a question carries the mark forms put on required ones. */
+  function marksRequired(text) {
+    return /(^\s*[*✱]|[*✱]\s*$|\(required\)\s*$)/iu.test(String(text || ''));
+  }
+
   /** The option a plan value means, ignoring case and extra spaces; null when none fits. */
   function matchOption(options, value) {
     const norm = (s) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -204,7 +215,7 @@
     return hit === undefined ? null : hit;
   }
 
-  const lib = { isFormHost, identityKind, looksLikeApplication, isCapturePage, markFailed, matchOption, cleanLabel, pickLabel, humanize, displayLabel, controlKind, summarize, summaryText, candidatePorts, cleanText, buildListing, siteOf, companyFromHost };
+  const lib = { isYesNo, marksRequired, isFormHost, identityKind, looksLikeApplication, isCapturePage, markFailed, matchOption, cleanLabel, pickLabel, humanize, displayLabel, controlKind, summarize, summaryText, candidatePorts, cleanText, buildListing, siteOf, companyFromHost };
   if (typeof module !== 'undefined' && module.exports) module.exports = lib;
   else root.CeeVeeLib = lib;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

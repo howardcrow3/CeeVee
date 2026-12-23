@@ -267,3 +267,26 @@ fn a_plan_needs_no_browser_and_leaves_sensitive_and_unknown_fields_alone() {
         vec!["Will you require sponsorship?", "Favourite colour"]
     );
 }
+
+#[test]
+fn a_choice_is_picked_only_when_one_clearly_fits() {
+    let pick = |options: &[&str], value: &str| {
+        let o: Vec<String> = options.iter().map(|s| s.to_string()).collect();
+        pick_option(&o, value)
+    };
+    assert_eq!(pick(&["Female", "Male"], "male").as_deref(), Some("Male"));
+    assert_eq!(
+        pick(&["Female (she)", "Male (he)"], "Male").as_deref(),
+        Some("Male (he)")
+    );
+    assert_eq!(pick(&["Woman", "Other"], "Man"), None);
+    assert_eq!(
+        pick(&["Yes, I am", "No, I am not"], "Yes").as_deref(),
+        Some("Yes, I am")
+    );
+    assert_eq!(pick(&["I know someone here", "Not sure"], "No"), None);
+    assert_eq!(
+        pick(&["Yes, a citizen", "Yes, on a visa", "No"], "Yes"),
+        None
+    );
+}
