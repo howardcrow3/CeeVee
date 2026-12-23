@@ -3,8 +3,10 @@ name: job board directory
 # Re-checks the built-in directory of employers and their job boards
 # (crates/ceevee-search/src/directory.json), drops entries that stopped answering, looks for the
 # boards of S&P 500 companies it does not know yet, and opens a pull request with the changes.
-# Runs weekly and on demand. Needs "Allow GitHub Actions to create pull requests" in the
-# repository's Actions settings.
+# Runs weekly and on demand. The pull request is opened with the CEEVEE_ADMIN_TOKEN secret when it
+# exists (so CI also runs on it), otherwise with the built-in token, which needs "Allow GitHub
+# Actions to create pull requests" in the repository's Actions settings. If neither works the
+# branch is still pushed and the run ends with a warning and a link instead of failing.
 on:
   schedule:
     - cron: "41 7 * * 1"
@@ -32,7 +34,7 @@ jobs:
           cargo run --release -p ceevee-search --example directory_tool -- discover names.txt | tee discover.txt
       - name: Open a pull request
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.CEEVEE_ADMIN_TOKEN || github.token }}
         run: |
           if git diff --quiet -- crates/ceevee-search/src/directory.json; then
             echo "Directory is up to date."
@@ -54,4 +56,8 @@ jobs:
             grep -E '^(found|added)' discover.txt 2>/dev/null || true
             echo '```'
           } > body.md
-          gh pr create --title "Refresh the job board directory" --body-file body.md --base main --head "$branch"
+          if ! gh pr create --title "Refresh the job board directory" --body-file body.md --base main --head "$branch"; then
+            url="https://github.com/${{ github.repository }}/pull/new/$branch"
+            echo "::warning::Could not open the pull request. The branch was pushed; open it at $url"
+            echo "Could not open the pull request (Actions may not be allowed to create them). The refreshed directory is on branch \`$branch\`: $url" >> "$GITHUB_STEP_SUMMARY"
+          fi
