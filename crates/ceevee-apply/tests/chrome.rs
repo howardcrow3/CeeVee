@@ -5,6 +5,17 @@
 use ceevee_apply::chrome::ChromeDriver;
 use ceevee_apply::engine::{fill_application, Answers, BrowserDriver};
 
+fn browser() -> Option<std::path::PathBuf> {
+    let found = std::env::var("CEEVEE_CHROME")
+        .ok()
+        .map(Into::into)
+        .or_else(ceevee_apply::chrome::find_browser);
+    if found.is_none() {
+        eprintln!("no Chrome or Edge found; skipping");
+    }
+    found
+}
+
 /// Serve `body` as a web page from a free local port, for as long as the test runs.
 fn serve(body: &'static str) -> String {
     use std::io::{Read, Write};
@@ -40,16 +51,7 @@ const FORM: &str = r#"<!doctype html><html><body>
 
 #[tokio::test]
 async fn fills_a_real_form_and_never_submits() {
-    let exe = match std::env::var("CEEVEE_CHROME") {
-        Ok(p) => std::path::PathBuf::from(p),
-        Err(_) => match ceevee_apply::chrome::find_browser() {
-            Some(p) => p,
-            None => {
-                eprintln!("no Chrome or Edge found; skipping");
-                return;
-            }
-        },
-    };
+    let Some(exe) = browser() else { return };
     let dir = std::env::temp_dir().join(format!("ceevee-chrome-test-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let resume = dir.join("resume.pdf");
@@ -104,16 +106,7 @@ const NO_FINAL: &str = r#"<!doctype html><html><body>
 
 #[tokio::test]
 async fn presses_only_a_final_submit_button() {
-    let exe = match std::env::var("CEEVEE_CHROME") {
-        Ok(p) => std::path::PathBuf::from(p),
-        Err(_) => match ceevee_apply::chrome::find_browser() {
-            Some(p) => p,
-            None => {
-                eprintln!("no Chrome or Edge found; skipping");
-                return;
-            }
-        },
-    };
+    let Some(exe) = browser() else { return };
     let dir = std::env::temp_dir().join(format!("ceevee-chrome-submit-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut d = ChromeDriver::launch(&exe, &dir.join("profile"), true)
@@ -129,4 +122,117 @@ async fn presses_only_a_final_submit_button() {
         .unwrap();
     assert_eq!(out, ceevee_apply::submit::Outcome::Submitted);
     let _ = d.close().await;
+}
+
+/// The ways real forms ask a question with a set of choices. The Yes / No buttons have no `type`, so
+/// pressing one also submits the form, unless something stops it.
+const CHOICES: &str = r##"<!doctype html><html><body>
+<form id="f">
+  <label for="em">Email</label><input id="em" type="email">
+  <label for="fn">Full name<span>✱</span></label><input id="fn">
+  <div><p>Are you legally authorized to work here?*</p>
+    <label><input type="radio" name="auth" value="1" required><span>Yes</span></label>
+    <label><input type="radio" name="auth" value="0"><span>No</span></label></div>
+  <div><label class="_heading _required_1">Will you require sponsorship?</label>
+    <div role="group" id="spon"><button aria-pressed="false">Yes</button><button aria-pressed="false">No</button><input type="checkbox"></div></div>
+  <fieldset><legend>Veteran status</legend>
+    <input type="radio" name="vet" id="v1" style="position:absolute;width:0;height:0"><label for="v1">I am a veteran</label>
+    <input type="radio" name="vet" id="v2" style="position:absolute;width:0;height:0"><label for="v2">Decline to answer</label></fieldset>
+  <div role="radiogroup" aria-labelledby="rel"><span id="rel">Disability status</span>
+    <div role="radio" aria-checked="false">Yes</div><div role="radio" aria-checked="false">No</div></div>
+  <fieldset><legend>Do you like tea?</legend>
+    <label><input type="radio" name="tea">Yes</label><label><input type="radio" name="tea">No</label></fieldset>
+  <button>Submit application</button>
+</form>
+<script>
+  window.submits = 0;
+  f.addEventListener('submit', (e) => { e.preventDefault(); window.submits += 1; });
+  for (const b of document.querySelectorAll('#spon button')) b.onclick = () => {
+    // The page draws the press a moment later, as a script framework does.
+    setTimeout(() => { for (const x of document.querySelectorAll('#spon button')) x.setAttribute('aria-pressed', String(x === b)); }, 60);
+  };
+</script></body></html>"##;
+
+#[tokio::test]
+async fn answers_radio_buttons_and_yes_no_buttons() {
+    let Some(exe) = browser() else { return };
+    let dir = std::env::temp_dir().join(format!("ceevee-chrome-choices-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut d = ChromeDriver::launch(&exe, &dir.join("profile"), true)
+        .await
+        .unwrap();
+    let mut a = Answers {
+        first_name: "Ada".into(),
+        last_name: "Lovelace".into(),
+        email: "ada@example.com".into(),
+        ..Answers::default()
+    };
+    for (question, answer) in [
+        ("authorized to work", "Yes"),
+        ("sponsorship", "No"),
+        ("veteran", "Decline to answer"),
+        ("disability", "Yes"),
+    ] {
+        a.saved.insert(question.into(), answer.into());
+    }
+    let report = fill_application(&mut d, &serve(CHOICES), &a).await.unwrap();
+
+    let filled: Vec<_> = report
+        .filled
+        .iter()
+        .map(|f| (f.label.as_str(), f.value.as_str()))
+        .collect();
+    assert_eq!(
+        filled,
+        [
+            ("Email", "ada@example.com"),
+            ("Full name", "Ada Lovelace"),
+            ("Are you legally authorized to work here?", "Yes"),
+            ("Will you require sponsorship?", "No"),
+            ("Veteran status", "Decline to answer"),
+        ],
+        "{report:?}"
+    );
+    // The page never showed this one as picked, so it is handed back and blocks submitting.
+    assert_eq!(report.missing_required(), ["Disability status"]);
+    assert_eq!(report.skipped.len(), 2, "one more, about tea: {report:?}");
+
+    let page = d
+        .evaluate_for_test(
+            "JSON.stringify([...document.querySelectorAll('input[type=radio]')].map((r) => r.checked)
+               .concat([...document.querySelectorAll('#spon button')].map((b) => b.getAttribute('aria-pressed')), window.submits, typeof CeeVeeLib))",
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        page,
+        r#"[true,false,false,true,false,false,"false","true",0,"undefined"]"#
+    );
+    d.close().await.unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Ashby and others send an empty page and build the form by script, a part at a time.
+const LATE: &str = r#"<!doctype html><html><body><div id="r"></div><script>
+  setTimeout(() => { r.innerHTML = '<label>First name <input id="fn"></label>'; }, 700);
+  setTimeout(() => { r.insertAdjacentHTML('beforeend', '<label>Email <input id="em"></label>'); }, 900);
+</script></body></html>"#;
+
+#[tokio::test]
+async fn waits_for_a_form_the_page_builds_after_it_loads() {
+    let Some(exe) = browser() else { return };
+    let dir = std::env::temp_dir().join(format!("ceevee-chrome-late-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut d = ChromeDriver::launch(&exe, &dir.join("profile"), true)
+        .await
+        .unwrap();
+    let a = Answers {
+        first_name: "Ada".into(),
+        email: "ada@example.com".into(),
+        ..Answers::default()
+    };
+    let report = fill_application(&mut d, &serve(LATE), &a).await.unwrap();
+    assert_eq!(report.filled.len(), 2, "{report:?}");
+    d.close().await.unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
 }

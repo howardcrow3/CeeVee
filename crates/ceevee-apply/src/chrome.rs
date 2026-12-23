@@ -97,9 +97,29 @@ pub fn find_browser() -> Option<PathBuf> {
     candidates.iter().map(PathBuf::from).find(|p| p.exists())
 }
 
-/// Script that labels the form controls and describes them. Returns a JSON string.
+/// How long to wait for a form to appear: up to 8 seconds.
+const FORM_TRIES: u32 = 16;
+const FORM_PAUSE: std::time::Duration = std::time::Duration::from_millis(500);
+
+/// How the extension finds and answers questions with a set of choices. The app's browser runs the
+/// same two files, so a form is read the same way in both.
+const LIB_JS: &str = include_str!("../../../extension/lib.js");
+const CHOICES_JS: &str = include_str!("../../../extension/choices.js");
+
+/// `body` as a script that can use the extension's helpers as `L`, without leaving them in the page.
+fn with_helpers(body: &str) -> String {
+    format!(
+        "(() => {{ const root = {{}};
+        ((globalThis, module) => {{ {LIB_JS}\n{CHOICES_JS}\n }})(root);
+        const L = root.CeeVeeLib; const C = L.choices;
+        return ({body}); }})()"
+    )
+}
+
+/// Labels the form controls and describes them. Returns a JSON string.
 const LIST_FIELDS: &str = r#"(() => {
   const out = [];
+  const seen = new Set();
   let n = 0;
   const text = (el) => (el && el.textContent ? el.textContent.replace(/\s+/g, ' ').trim() : '');
   const labelOf = (el) => {
@@ -114,9 +134,24 @@ const LIST_FIELDS: &str = r#"(() => {
     if (by) return by.split(/\s+/).map((i) => text(document.getElementById(i))).join(' ').trim();
     return (el.getAttribute('placeholder') || el.getAttribute('name') || '').trim();
   };
-  for (const el of document.querySelectorAll('input, textarea, select')) {
+  for (const el of document.querySelectorAll('input, textarea, select, ' + C.CHOICES)) {
+    if (el.matches(C.CHOICES)) {
+      if (seen.has(el)) continue;
+      const set = C.choiceSet(el).filter((x) => !x.disabled && C.choiceVisible(x));
+      set.forEach((x) => seen.add(x));
+      if (set.length < 2) continue;
+      const id = 'c' + (++n);
+      set.forEach((x) => x.setAttribute('data-ceevee-id', id));
+      const q = C.questionFor(set);
+      out.push({
+        id, label: L.cleanLabel(q.text), input: 'select', options: set.map(C.choiceText),
+        required: q.required || set.some((x) => x.required) || !!set[0].closest('[aria-required="true"]'),
+      });
+      continue;
+    }
     const t = (el.getAttribute('type') || '').toLowerCase();
-    if (['hidden', 'submit', 'button', 'image', 'reset', 'radio'].includes(t)) continue;
+    if (['hidden', 'submit', 'button', 'image', 'reset'].includes(t)) continue;
+    if (t === 'checkbox' && C.isYesNoGroup(el.closest('[role="group"]'))) continue; // the hidden half of the buttons
     const r = el.getBoundingClientRect();
     const hidden = (r.width === 0 && r.height === 0) && t !== 'file';
     if (hidden || el.disabled) continue;
@@ -128,7 +163,7 @@ const LIST_FIELDS: &str = r#"(() => {
     else if (el.tagName === 'SELECT') { input = 'select'; options = Array.from(el.options).map((o) => o.textContent.trim()); }
     else if (t === 'checkbox') input = 'checkbox';
     else if (t === 'file') input = 'file';
-    out.push({ id, label: labelOf(el), input, options, required: el.required || el.getAttribute('aria-required') === 'true' });
+    out.push({ id, label: L.cleanLabel(labelOf(el)), input, options, required: el.required || el.getAttribute('aria-required') === 'true' });
   }
   return JSON.stringify(out);
 })()"#;
@@ -250,6 +285,11 @@ impl ChromeDriver {
         Ok(v.as_str().unwrap_or("").to_string())
     }
 
+    async fn read_fields(&self) -> Result<Vec<Value>> {
+        let v = self.eval(with_helpers(LIST_FIELDS)).await?;
+        serde_json::from_str(v.as_str().unwrap_or("[]")).map_err(err)
+    }
+
     async fn eval(&self, script: String) -> Result<Value> {
         let r = self.page.evaluate(script).await.map_err(err)?;
         Ok(r.value().cloned().unwrap_or(Value::Null))
@@ -303,8 +343,18 @@ impl BrowserDriver for ChromeDriver {
     }
 
     async fn fields(&mut self) -> Result<Vec<FormField>> {
-        let v = self.eval(LIST_FIELDS.into()).await?;
-        let list: Vec<Value> = serde_json::from_str(v.as_str().unwrap_or("[]")).map_err(err)?;
+        // Many sites build the form by script after the page loads, so read until it is there and has
+        // stopped growing. A page with no form at all is given up on after the last try.
+        let mut list = self.read_fields().await?;
+        for _ in 0..FORM_TRIES {
+            tokio::time::sleep(FORM_PAUSE).await;
+            let next = self.read_fields().await?;
+            let settled = !next.is_empty() && next.len() == list.len();
+            list = next;
+            if settled {
+                break;
+            }
+        }
         Ok(list
             .into_iter()
             .map(|f| {
@@ -334,12 +384,13 @@ impl BrowserDriver for ChromeDriver {
             .collect())
     }
 
-    async fn fill(&mut self, field_id: &str, value: &str) -> Result<()> {
+    async fn fill(&mut self, field_id: &str, value: &str) -> Result<bool> {
         let script = format!(
             r#"(() => {{
-              const el = document.querySelector('[data-ceevee-id=' + {id} + ']');
+              const [el, ...more] = document.querySelectorAll('[data-ceevee-id=' + {id} + ']');
               if (!el) return 'missing';
               const v = {value};
+              if (more.length) return C.choose([el, ...more], v).then((ok) => (ok ? 'ok' : 'refused'));
               if (el.tagName === 'SELECT') {{
                 const o = Array.from(el.options).find((o) => o.textContent.trim() === v);
                 if (!o) return 'no such choice';
@@ -357,9 +408,10 @@ impl BrowserDriver for ChromeDriver {
             id = js_str(&format!("\"{field_id}\"")),
             value = js_str(value),
         );
-        let r = self.eval(script).await?;
+        let r = self.eval(with_helpers(&script)).await?;
         match r.as_str() {
-            Some("ok") => Ok(()),
+            Some("ok") => Ok(true),
+            Some("refused") => Ok(false),
             other => Err(err(format!(
                 "could not fill {field_id}: {}",
                 other.unwrap_or("no answer")

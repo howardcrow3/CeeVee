@@ -5,6 +5,7 @@
 
 pub mod ats;
 pub mod check;
+mod choice;
 #[cfg(feature = "chrome")]
 pub mod chrome;
 pub mod engine;

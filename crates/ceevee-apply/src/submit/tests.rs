@@ -34,8 +34,8 @@ impl BrowserDriver for Page {
             required: true,
         }])
     }
-    async fn fill(&mut self, _id: &str, _value: &str) -> Result<()> {
-        Ok(())
+    async fn fill(&mut self, _id: &str, _value: &str) -> Result<bool> {
+        Ok(true)
     }
     async fn upload(&mut self, _id: &str, _path: &str) -> Result<()> {
         Ok(())
