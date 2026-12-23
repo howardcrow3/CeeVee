@@ -10,6 +10,7 @@ use ceevee_db::Db;
 use ceevee_google::mcp_oauth;
 use ceevee_mail::secrets::{Keychain, SecretStore};
 use ceevee_search::connectors::{self, Auth, Site};
+use ceevee_search::remote_feeds::{self, Feed};
 use ceevee_search::sources::HttpFetcher;
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -119,13 +120,29 @@ pub async fn fetcher_with_tokens() -> ceevee_core::Result<HttpFetcher> {
     Ok(fetcher)
 }
 
-/// Every connector job site, whether it is searched, and whether you are signed in to it.
+async fn feed_line(db: &Db, feed: Feed) -> Result<JobSiteLine, String> {
+    Ok(JobSiteLine {
+        source: feed.source().into(),
+        name: feed.name().into(),
+        on: remote_feeds::is_enabled(db, feed)
+            .await
+            .map_err(|e| e.to_string())?,
+        needs_sign_in: false,
+        signed_in: false,
+    })
+}
+
+/// Every connector job site and open remote-job feed, whether it is searched, and whether you are
+/// signed in to it.
 #[tauri::command]
 #[specta::specta]
 pub async fn list_job_sites(db: tauri::State<'_, Db>) -> Result<Vec<JobSiteLine>, String> {
     let mut out = Vec::new();
     for site in connectors::SITES {
         out.push(line(&db, site).await?);
+    }
+    for feed in remote_feeds::FEEDS {
+        out.push(feed_line(&db, feed).await?);
     }
     Ok(out)
 }
@@ -140,6 +157,11 @@ pub async fn set_job_site_on(
     on: bool,
 ) -> Result<(), String> {
     require_write(&lic).await?;
+    if let Some(feed) = Feed::parse(&source) {
+        return remote_feeds::set_enabled(&db, feed, on)
+            .await
+            .map_err(|e| e.to_string());
+    }
     connectors::set_enabled(&db, find(&source)?, on)
         .await
         .map_err(|e| e.to_string())

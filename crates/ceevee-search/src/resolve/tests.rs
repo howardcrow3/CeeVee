@@ -421,3 +421,28 @@ async fn a_european_lever_board_is_read_from_its_own_servers() {
     assert_eq!(a.company.name, "Prima");
     assert_eq!(a.company.board_token.as_deref(), Some("eu:prima"));
 }
+
+#[test]
+fn gem_and_oracle_links_are_recognised() {
+    assert_eq!(
+        board_from_url("https://jobs.gem.com/acme/am9icG9zdDoxt66p"),
+        Some((BoardKind::Gem, "acme".to_string()))
+    );
+    assert_eq!(
+        board_from_url(
+            "https://acme.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/jobs?mode=location"
+        ),
+        Some((
+            BoardKind::Oracle,
+            "acme.fa.us2.oraclecloud.com:CX_1001".to_string()
+        ))
+    );
+    assert_eq!(
+        board_from_url("https://acme.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/"),
+        None
+    );
+    assert_eq!(
+        board_from_url("https://acme.oraclecloud.com/other/page"),
+        None
+    );
+}

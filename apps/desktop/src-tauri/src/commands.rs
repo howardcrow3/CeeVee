@@ -119,7 +119,13 @@ pub async fn list_jobs(db: tauri::State<'_, ceevee_db::Db>) -> Result<Vec<JobLin
                 "lever" => "Lever job board".into(),
                 "ashby" => "Ashby job board".into(),
                 "workday" => "Workday job board".into(),
-                other => other.to_string(),
+                "gem" => "Gem job board".into(),
+                "oracle" => "Oracle Recruiting job board".into(),
+                // The open remote-job sites ask to be credited by name.
+                other => match ceevee_search::remote_feeds::Feed::parse(other) {
+                    Some(feed) => feed.credit().into(),
+                    None => other.to_string(),
+                },
             },
         });
     }
@@ -314,6 +320,8 @@ fn board_label(ats: &str) -> String {
         "rippling" => "Rippling",
         "teamtailor" => "Teamtailor",
         "personio" => "Personio",
+        "gem" => "Gem",
+        "oracle" => "Oracle Recruiting",
         other => other,
     }
     .to_string()

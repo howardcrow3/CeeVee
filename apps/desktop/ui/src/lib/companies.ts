@@ -20,7 +20,9 @@ export const boardSystems = [
   { name: 'Pinpoint', note: 'Read now. Found from a careers page or an acme.pinpointhq.com link.', ready: true },
   { name: 'Rippling', note: 'Read now. Found from a careers page or an ats.rippling.com link.', ready: true },
   { name: 'Teamtailor', note: 'Read now. Found from a careers page or an acme.teamtailor.com link.', ready: true },
-  { name: 'Personio', note: 'Read now. Found from a careers page or an acme.jobs.personio.de link.', ready: true }
+  { name: 'Personio', note: 'Read now. Found from a careers page or an acme.jobs.personio.de link.', ready: true },
+  { name: 'Gem', note: 'Read now. Found from a careers page or a jobs.gem.com link.', ready: true },
+  { name: 'Oracle Recruiting', note: 'Read now. Found from a careers page or an Oracle Recruiting link (…oraclecloud.com/hcmUI/CandidateExperience).', ready: true }
 ] as const;
 
 /** One plain line about a watched company's job board. */
