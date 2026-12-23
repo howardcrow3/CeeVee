@@ -16,6 +16,7 @@ pub mod link;
 pub mod postings;
 pub mod record;
 pub mod relevance;
+pub mod remote_feeds;
 pub mod resolve;
 pub mod sheet_import;
 pub mod sources;

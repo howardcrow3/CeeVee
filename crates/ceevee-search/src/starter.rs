@@ -142,6 +142,14 @@ pub async fn run_all(db: &Db, fetcher: &dyn Fetcher, now: &str) -> Result<Search
     total.blocked += c.blocked;
     total.filtered += c.filtered;
     total.failures.extend(c.failures);
+    // Remote OK, We Work Remotely and Himalayas publish open feeds.
+    let r = crate::remote_feeds::run_all(db, fetcher, now).await?;
+    total.boards_ok += r.boards_ok;
+    total.new += r.new;
+    total.duplicates += r.duplicates;
+    total.blocked += r.blocked;
+    total.filtered += r.filtered;
+    total.failures.extend(r.failures);
     Ok(total)
 }
 
