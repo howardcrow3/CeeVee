@@ -48,7 +48,7 @@ pub const QUESTIONS: &[Question] = &[
         label: "Need visa sponsorship, now or in the future",
         hint: "Whether an employer would have to sponsor your work visa.",
         options: &["Yes", "No"],
-        phrases: &["sponsorship", "visa sponsor", "sponsor your"],
+        phrases: &["sponsorship", "visa sponsor", "sponsor you"],
     },
     Question {
         id: "citizenship",
