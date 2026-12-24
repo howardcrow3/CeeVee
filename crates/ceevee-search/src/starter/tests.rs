@@ -10,6 +10,7 @@ impl Fetcher for Fake {
             "https://remoteok.com/api" => Some("[]"),
             "https://weworkremotely.com/remote-jobs.rss" => Some("<rss></rss>"),
             u if u.starts_with("https://himalayas.app/") => Some(r#"{"jobs":[]}"#),
+            "https://dl.turtlebox.studio/feeds/usajobs.json" => Some(r#"{"jobs":[]}"#),
             _ => None,
         };
         let r = match remote {
