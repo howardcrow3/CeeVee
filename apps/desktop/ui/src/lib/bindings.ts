@@ -856,7 +856,7 @@ export type CloudStatus = CloudStatus_Serialize | CloudStatus_Deserialize;
 export type CloudStatus_Deserialize = {
 	/**  `turtle-ai`, `turtle-ai-ceevee` or `trial`. */
 	plan?: string | null,
-	credits?: Credits | null,
+	credits?: Credits_Deserialize | null,
 	/**  Credits ran out: until this time every request goes to this computer without asking. */
 	out_until?: string | null,
 	/**  `402 NO_PLAN` was answered: no plan and the trial is used. Cleared by a good session. */
@@ -874,7 +874,7 @@ export type CloudStatus_Deserialize = {
 export type CloudStatus_Serialize = {
 	/**  `turtle-ai`, `turtle-ai-ceevee` or `trial`. */
 	plan: string | null,
-	credits: Credits | null,
+	credits: Credits_Serialize | null,
 	/**  Credits ran out: until this time every request goes to this computer without asking. */
 	out_until: string | null,
 	/**  `402 NO_PLAN` was answered: no plan and the trial is used. Cleared by a good session. */
@@ -926,10 +926,22 @@ export type CompanyLine_Serialize = {
 };
 
 /**  Credits this month, as the service reports them. */
-export type Credits = {
+export type Credits = Credits_Serialize | Credits_Deserialize;
+
+/**  Credits this month, as the service reports them. */
+export type Credits_Deserialize = {
 	used: number,
 	limit: number,
+	/**  Null for a trial: the grant is for life, not for a month. */
 	resetsAt?: string | null,
+};
+
+/**  Credits this month, as the service reports them. */
+export type Credits_Serialize = {
+	used: number,
+	limit: number,
+	/**  Null for a trial: the grant is for life, not for a month. */
+	resetsAt: string | null,
 };
 
 export type Diagnostics = Diagnostics_Serialize | Diagnostics_Deserialize;
@@ -1043,7 +1055,7 @@ export type Fallback =
 "busy" | 
 /**  `503`, a network error or a timeout. */
 "unreachable" | 
-/**  `403 LICENCE`, or no activated licence on this computer. */
+/**  `403 LICENCE`: the service doesn't accept the activated licence. */
 "licence" | 
 /**  `413 TOO_LARGE`. */
 "too_large" | 
@@ -1813,4 +1825,5 @@ async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; dat
         return { status: "error", error: e as any };
     }
 }
+
 
