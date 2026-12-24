@@ -4,6 +4,9 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+## 0.2.16
+
+- Profile: a new "Common application questions" section for work authorization, sponsorship, citizenship or visa status, military and veteran status, gender, Hispanic or Latino, race and disability. Every question is optional, with "Prefer not to answer" where it applies, and CeeVee never guesses: a question you leave unanswered is left for you on the form. These answers stay out of your resumes and out of the MCP server.
 - New job sources. Gem and Oracle Recruiting job boards are now read directly (paste a jobs.gem.com link or an Oracle careers link in Companies or Add a job board). Remote OK, We Work Remotely and Himalayas are searched for jobs that fit your job types; each job is credited to its site and links back to it. Turn them on or off in Settings > Job sites.
 - New job source: USAJOBS, the US federal government's job site. It is searched for jobs that fit your job types; each job links to its official announcement and is credited to USAJOBS. Turn it on or off in Settings > Job sites.
 
