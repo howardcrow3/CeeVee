@@ -4,6 +4,8 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- Start application now picks from Greenhouse's dropdowns instead of typing into them, and attaches your resume there. A dropdown that did not take the answer is handed back to you, not listed as filled.
+
 ## 0.2.16
 
 - Profile: a new "Common application questions" section for work authorization, sponsorship, citizenship or visa status, military and veteran status, gender, Hispanic or Latino, race and disability. Every question is optional, with "Prefer not to answer" where it applies, and CeeVee never guesses: a question you leave unanswered is left for you on the form. These answers stay out of your resumes and out of the MCP server.

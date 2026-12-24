@@ -1,6 +1,6 @@
 /*
- * Questions answered by picking one of a set: radio buttons, script-built ones, and Yes / No button
- * pairs. Adds `CeeVeeLib.choices`. Loaded after lib.js by the extension, and by the app's own
+ * Questions answered by picking one of a set: radio buttons, script-built ones, Yes / No button
+ * pairs, and dropdowns built by script. Adds `CeeVeeLib.choices`. Loaded after lib.js by the extension, and by the app's own
  * browser (crates/ceevee-apply/src/chrome.rs), so both read and answer these the same way.
  */
 (function (root) {
@@ -96,5 +96,72 @@
     return chosen(el);
   }
 
-  L.choices = { CHOICES, visible, choiceSet, choiceText, choiceVisible, isYesNoGroup, questionFor, choose };
+  /** Script-built dropdowns (react-select and the like): a text input that opens a list. */
+  function isCombobox(el) {
+    return el.tagName === 'INPUT' && (el.getAttribute('role') === 'combobox' || el.hasAttribute('aria-haspopup'));
+  }
+
+  function listOptions(el) {
+    const id = el.getAttribute('aria-controls') || el.getAttribute('aria-owns');
+    const list = id && el.getRootNode().getElementById(id);
+    return list ? Array.from(list.querySelectorAll('[role="option"]')) : [];
+  }
+
+  /** Open a script-built dropdown so its choices exist in the page. */
+  async function openCombobox(el) {
+    el.focus();
+    await pause(20);
+    // The whole press, because sites differ in which part of it opens the list (Greenhouse: mouseup).
+    for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
+      const Kind = type.startsWith('pointer') ? PointerEvent : MouseEvent;
+      el.dispatchEvent(new Kind(type, { bubbles: true, cancelable: true, button: 0 }));
+    }
+    for (let i = 0; i < 6 && !listOptions(el).length; i += 1) await pause(50);
+    if (!listOptions(el).length) {
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40, bubbles: true, cancelable: true }));
+      await pause(100);
+    }
+    return listOptions(el);
+  }
+
+  // Never by pressing Escape: a pop-up form listens for that too, and would close with everything in it.
+  const closeCombobox = (el) => el.blur();
+
+  /** The choices a script-built dropdown offers; none when it only lists them as you type. */
+  async function comboboxOptions(el) {
+    const texts = (await openCombobox(el)).map((o) => o.textContent.trim());
+    closeCombobox(el);
+    return texts;
+  }
+
+  /** Whether the closed dropdown shows this choice, in the box or right beside it. */
+  function shows(el, text) {
+    const want = L.cleanLabel(text);
+    if (L.cleanLabel(el.value) === want) return true;
+    let node = el.parentElement;
+    for (let depth = 0; node && depth < 4; depth += 1, node = node.parentElement) {
+      // Another question is in here too, and its answer may read the same.
+      if (Array.from(node.querySelectorAll('input:not([type="hidden"])')).some((x) => x !== el && visible(x))) return false;
+      if (Array.from(node.querySelectorAll('*')).some((x) => x.tagName !== 'LABEL' && L.cleanLabel(x.textContent) === want)) return true;
+    }
+    return false;
+  }
+
+  /** Pick the choice that reads `value`. False when it did not take; null when the box takes plain text. */
+  async function pickFromCombobox(el, value) {
+    const options = await openCombobox(el);
+    const hit = L.matchOption(options.map((o) => o.textContent), value);
+    if (hit !== null) {
+      options.find((o) => o.textContent === hit).click();
+      await pause(50);
+      closeCombobox(el);
+      for (let i = 0; i < 6 && !shows(el, hit); i += 1) await pause(50);
+      return shows(el, hit);
+    }
+    closeCombobox(el);
+    // A list that searches as you type needs the person to pick the right entry.
+    return options.length || el.getAttribute('aria-autocomplete') === 'list' ? false : null;
+  }
+
+  L.choices = { CHOICES, visible, choiceSet, choiceText, choiceVisible, isYesNoGroup, questionFor, choose, isCombobox, comboboxOptions, pickFromCombobox };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
