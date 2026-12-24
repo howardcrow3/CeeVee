@@ -454,15 +454,51 @@ async fn cancelling_stops_waiting_for_a_slow_cloud() {
 }
 
 #[tokio::test]
-async fn no_licence_means_no_cloud() {
-    let c = Arc::new(CloudClient::new("http://127.0.0.1:1", Arc::new(FakeSigner)));
+async fn no_licence_still_asks_the_cloud_for_the_install_trial() {
+    // The 14-day trial has no licence: the service gives the install its own 100 credits.
+    let (base, seen) = serve(vec![
+        (
+            200,
+            "application/json",
+            r#"{"token":"tok1","expiresAt":"2099-01-01T00:00:00Z","plan":"trial-install","credits":{"used":0,"limit":100,"resetsAt":null}}"#.into(),
+        ),
+        (
+            200,
+            "application/json",
+            r#"{"text":"{}","model":"haiku","usage":{"inputTokens":9,"outputTokens":2,"credits":1},"credits":{"used":1,"limit":100,"resetsAt":null}}"#.into(),
+        ),
+    ])
+    .await;
+    let c = Arc::new(CloudClient::new(&base, Arc::new(FakeSigner)));
+    c.set_config(CloudConfig {
+        settings: cloud_settings(),
+        app_version: "1.2.3".into(),
+        platform: "macos".into(),
+        ..CloudConfig::default()
+    });
+    assert_eq!(c.decide(Feature::Chat, chrono::Utc::now()), Ok(()));
+    let schema = serde_json::json!({"type":"object"});
+    let (r, _) = ask(&c, Some("import_resume"), "Resume text", Some(schema)).await;
+    assert_eq!(r.unwrap().credits, 1);
+    let seen = seen.lock().unwrap().clone();
+    assert!(seen[0].starts_with("POST /v1/session "), "{}", seen[0]);
+    assert!(seen[0].contains(r#""licence":null"#), "{}", seen[0]);
+    let st = c.status();
+    assert_eq!(st.plan.as_deref(), Some("trial-install"));
+    assert_eq!(st.credits.unwrap().resets_at, None);
+}
+
+#[tokio::test]
+async fn used_up_trial_stays_local_without_asking_again() {
+    let c = client("http://127.0.0.1:1", cloud_settings());
     c.set_config(CloudConfig {
         settings: cloud_settings(),
         ..CloudConfig::default()
     });
+    c.note_error(&CloudError::Fallback(Fallback::NoPlan));
     assert_eq!(
         c.decide(Feature::Chat, chrono::Utc::now()),
-        Err(Some(Fallback::Licence))
+        Err(Some(Fallback::NoPlan))
     );
 }
 

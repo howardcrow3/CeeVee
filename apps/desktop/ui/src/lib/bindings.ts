@@ -929,7 +929,7 @@ export type CompanyLine_Serialize = {
 export type Credits = {
 	used: number,
 	limit: number,
-	resetsAt: string,
+	resetsAt?: string | null,
 };
 
 export type Diagnostics = Diagnostics_Serialize | Diagnostics_Deserialize;

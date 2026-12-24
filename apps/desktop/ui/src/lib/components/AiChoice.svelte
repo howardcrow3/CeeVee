@@ -56,7 +56,7 @@
     <button type="button" role="radio" aria-checked={cloud} class="choice" class:sel={cloud} onclick={() => pick('cloud')} disabled={saving}>
       <span class="radio" aria-hidden="true"></span>
       <span class="text">
-        <b>Turtle AI cloud <span class="tag">50 free credits</span></b>
+        <b>Turtle AI cloud <span class="tag">100 free credits</span></b>
         <span>Noticeably stronger resumes and cover letters, in seconds. Your resume and the job listing are sent for each request and not kept.</span>
       </span>
       <span class="side">Free trial, then {CEEVEE_PLAN.monthly}/mo</span>
@@ -66,8 +66,8 @@
     <input type="checkbox" checked={s.hide_contact} onchange={(e) => setHide(e.currentTarget.checked)} />
     Hide my phone number and home address from anything sent to the cloud
   </label>
-  {#if cloud && !ai.view?.licensed}
-    <p class="warn" role="status">Turtle AI cloud needs an activated CeeVee license. Until you activate one in Settings, General, CeeVee uses this computer, so download the local AI too.</p>
+  {#if cloud}
+    <p class="note" role="status">The free credits cover one job application: a tailored resume and a cover letter. CeeVee also installs the local AI in the background, so it keeps working on this computer when the credits run out, and says when it switches.</p>
   {/if}
   {#if setup}<p class="note">You can change this any time in Settings, AI.</p>{/if}
   {#if ai.error}<p role="alert">{ai.error}</p>{/if}

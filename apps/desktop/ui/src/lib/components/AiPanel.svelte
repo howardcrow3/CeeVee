@@ -69,8 +69,6 @@
       <div class="meta"><span>{planName(status.plan)}{status.plan === 'turtle-ai' ? ' · shared with Golden on this account' : ''}</span><span>When credits run out, AI switches to this computer</span></div>
     {:else if checking}
       <p class="note">Checking Turtle AI cloud…</p>
-    {:else if !ai.view?.licensed}
-      <p class="note">Turtle AI cloud needs an activated CeeVee license. Activate one in Settings, General, and the cloud starts with 50 free credits.</p>
     {/if}
     {#if warning}<p class="banner">{warning}</p>{/if}
     {#if check?.problem}

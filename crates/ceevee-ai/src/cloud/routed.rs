@@ -127,7 +127,7 @@ impl LlmBackend for RoutedBackend {
                     Some(f) => {
                         self.cloud.record(feature, false, Some(f), 0);
                         let status = self.cloud.status();
-                        let resets = status.out_until.or(status.credits.map(|c| c.resets_at));
+                        let resets = status.out_until.or(status.credits.and_then(|c| c.resets_at));
                         Error::Other(format!(
                             "{} The local AI isn't installed yet, so CeeVee couldn't answer. Download it in Settings, AI.",
                             f.reason(resets.as_deref())
