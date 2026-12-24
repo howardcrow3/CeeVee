@@ -101,6 +101,9 @@ pub fn find_browser() -> Option<PathBuf> {
 const FORM_TRIES: u32 = 16;
 const FORM_PAUSE: std::time::Duration = std::time::Duration::from_millis(500);
 
+const COUNT_FIELDS: &str =
+    "document.querySelectorAll('input:not([type=hidden]), textarea, select, [role=radio]').length";
+
 /// How the extension finds and answers questions with a set of choices. The app's browser runs the
 /// same two files, so a form is read the same way in both.
 const LIB_JS: &str = include_str!("../../../extension/lib.js");
@@ -117,12 +120,18 @@ fn with_helpers(body: &str) -> String {
 }
 
 /// Labels the form controls and describes them. Returns a JSON string.
-const LIST_FIELDS: &str = r#"(() => {
+const LIST_FIELDS: &str = r#"(async () => {
   const out = [];
   const seen = new Set();
   let n = 0;
   const text = (el) => (el && el.textContent ? el.textContent.replace(/\s+/g, ' ').trim() : '');
   const labelOf = (el) => {
+    // An upload button often says only "Attach"; what to attach is on the group around it.
+    const group = el.type === 'file' && el.closest('[role="group"]');
+    if (group) {
+      const named = text(document.getElementById(group.getAttribute('aria-labelledby'))) || group.getAttribute('aria-label');
+      if (named) return named;
+    }
     if (el.getAttribute('aria-label')) return el.getAttribute('aria-label').trim();
     if (el.id) {
       const l = document.querySelector('label[for="' + CSS.escape(el.id) + '"]');
@@ -154,7 +163,8 @@ const LIST_FIELDS: &str = r#"(() => {
     if (t === 'checkbox' && C.isYesNoGroup(el.closest('[role="group"]'))) continue; // the hidden half of the buttons
     const r = el.getBoundingClientRect();
     const hidden = (r.width === 0 && r.height === 0) && t !== 'file';
-    if (hidden || el.disabled) continue;
+    // A script's own helper field is marked aria-hidden; the person never sees it.
+    if (hidden || el.disabled || el.getAttribute('aria-hidden') === 'true') continue;
     const id = 'c' + (++n);
     el.setAttribute('data-ceevee-id', id);
     let input = 'text';
@@ -163,6 +173,7 @@ const LIST_FIELDS: &str = r#"(() => {
     else if (el.tagName === 'SELECT') { input = 'select'; options = Array.from(el.options).map((o) => o.textContent.trim()); }
     else if (t === 'checkbox') input = 'checkbox';
     else if (t === 'file') input = 'file';
+    else if (C.isCombobox(el)) { options = await C.comboboxOptions(el); if (options.length) input = 'select'; }
     out.push({ id, label: L.cleanLabel(labelOf(el)), input, options, required: el.required || el.getAttribute('aria-required') === 'true' });
   }
   return JSON.stringify(out);
@@ -285,11 +296,6 @@ impl ChromeDriver {
         Ok(v.as_str().unwrap_or("").to_string())
     }
 
-    async fn read_fields(&self) -> Result<Vec<Value>> {
-        let v = self.eval(with_helpers(LIST_FIELDS)).await?;
-        serde_json::from_str(v.as_str().unwrap_or("[]")).map_err(err)
-    }
-
     async fn eval(&self, script: String) -> Result<Value> {
         let r = self.page.evaluate(script).await.map_err(err)?;
         Ok(r.value().cloned().unwrap_or(Value::Null))
@@ -345,16 +351,19 @@ impl BrowserDriver for ChromeDriver {
     async fn fields(&mut self) -> Result<Vec<FormField>> {
         // Many sites build the form by script after the page loads, so read until it is there and has
         // stopped growing. A page with no form at all is given up on after the last try.
-        let mut list = self.read_fields().await?;
+        // Counting is cheap; reading opens every dropdown, so that is done once, at the end.
+        let mut count = self.eval(COUNT_FIELDS.into()).await?;
         for _ in 0..FORM_TRIES {
             tokio::time::sleep(FORM_PAUSE).await;
-            let next = self.read_fields().await?;
-            let settled = !next.is_empty() && next.len() == list.len();
-            list = next;
+            let next = self.eval(COUNT_FIELDS.into()).await?;
+            let settled = next.as_u64() > Some(0) && next == count;
+            count = next;
             if settled {
                 break;
             }
         }
+        let v = self.eval(with_helpers(LIST_FIELDS)).await?;
+        let list: Vec<Value> = serde_json::from_str(v.as_str().unwrap_or("[]")).map_err(err)?;
         Ok(list
             .into_iter()
             .map(|f| {
@@ -391,6 +400,9 @@ impl BrowserDriver for ChromeDriver {
               if (!el) return 'missing';
               const v = {value};
               if (more.length) return C.choose([el, ...more], v).then((ok) => (ok ? 'ok' : 'refused'));
+              if (C.isCombobox(el)) return C.pickFromCombobox(el, v).then((ok) => (ok === null ? type() : ok ? 'ok' : 'refused'));
+              return type();
+              function type() {{
               if (el.tagName === 'SELECT') {{
                 const o = Array.from(el.options).find((o) => o.textContent.trim() === v);
                 if (!o) return 'no such choice';
@@ -404,6 +416,7 @@ impl BrowserDriver for ChromeDriver {
               el.dispatchEvent(new Event('input', {{ bubbles: true }}));
               el.dispatchEvent(new Event('change', {{ bubbles: true }}));
               return 'ok';
+              }}
             }})()"#,
             id = js_str(&format!("\"{field_id}\"")),
             value = js_str(value),

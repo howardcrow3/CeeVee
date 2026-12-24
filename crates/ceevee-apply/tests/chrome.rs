@@ -236,3 +236,88 @@ async fn waits_for_a_form_the_page_builds_after_it_loads() {
     d.close().await.unwrap();
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Dropdowns built by script, as on Greenhouse: a text box whose choices exist only while it is open,
+/// and which opens when the mouse button comes up.
+const DROPDOWNS: &str = r##"<!doctype html><html><body>
+<div class="box"><label for="auth">Are you authorized to work here?*</label>
+  <div class="control"><span class="shown">Select...</span><input id="auth" role="combobox" aria-required="true" data-choices="Yes|No"><input required tabindex="-1" aria-hidden="true"></div></div>
+<div class="box"><label for="vet">Veteran Status</label>
+  <div class="control"><span class="shown">Select...</span><input id="vet" role="combobox" data-choices="I am a protected veteran|I don't wish to answer"></div></div>
+<div class="box"><label for="dis">Disability Status</label>
+  <div class="control"><span class="shown">Select...</span><input id="dis" role="combobox" data-choices="Yes|No" data-broken></div></div>
+<div role="group" aria-labelledby="up"><div id="up">Resume/CV*</div><label for="cv">Attach</label><input id="cv" type="file" style="width:1px"></div>
+<div class="box"><label for="city">Location (City)*</label>
+  <div class="control"><span class="shown"></span><input id="city" role="combobox" aria-autocomplete="list" aria-required="true" data-choices=""></div></div>
+<script>
+  for (const el of document.querySelectorAll('[role=combobox]')) {
+    const shut = () => { document.getElementById(el.id + '-list')?.remove(); el.removeAttribute('aria-controls'); };
+    el.addEventListener('blur', shut);
+    el.parentElement.addEventListener('mouseup', () => {
+      if (el.getAttribute('aria-controls') || !el.dataset.choices) return;
+      const list = document.createElement('div');
+      list.id = el.id + '-list';
+      for (const c of el.dataset.choices.split('|')) {
+        const o = document.createElement('div');
+        o.setAttribute('role', 'option');
+        o.textContent = c;
+        o.onclick = () => { if (!('broken' in el.dataset)) el.parentElement.querySelector('.shown').textContent = c; shut(); };
+        list.append(o);
+      }
+      document.body.append(list);
+      el.setAttribute('aria-controls', list.id);
+    });
+  }
+</script></body></html>"##;
+
+#[tokio::test]
+async fn picks_from_dropdowns_built_by_script_and_never_types_into_them() {
+    let Some(exe) = browser() else { return };
+    let dir = std::env::temp_dir().join(format!("ceevee-chrome-drop-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut d = ChromeDriver::launch(&exe, &dir.join("profile"), true)
+        .await
+        .unwrap();
+    let resume = dir.join("resume.pdf");
+    std::fs::write(&resume, b"%PDF-1.4 test").unwrap();
+    let mut a = Answers {
+        resume_pdf: Some(resume.display().to_string()),
+        city: "Boston".into(),
+        ..Answers::default()
+    };
+    for (question, answer) in [
+        ("authorized to work", "Yes"),
+        ("veteran", "Prefer not to answer"),
+        ("disability", "No"),
+    ] {
+        a.saved.insert(question.into(), answer.into());
+    }
+    let report = fill_application(&mut d, &serve(DROPDOWNS), &a)
+        .await
+        .unwrap();
+    let filled: Vec<_> = report.filled.iter().map(|f| f.label.as_str()).collect();
+    // The upload button says only "Attach"; what to attach is on the group around it.
+    let want = [
+        "Are you authorized to work here?",
+        "Veteran Status",
+        "Resume/CV",
+    ];
+    assert_eq!(filled, want, "{report:?}");
+    // One did not show the choice, and one searches as you type: both are for the person.
+    assert_eq!(
+        report.missing_required(),
+        ["Disability Status", "Location (City)"]
+    );
+    let page = d
+        .evaluate_for_test(
+            "JSON.stringify([...document.querySelectorAll('.control')].map((c) => c.textContent.trim() + '|' + c.querySelector('input').value))",
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        page,
+        r#"["Yes|","I don't wish to answer|","Select...|","|"]"#
+    );
+    d.close().await.unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+}
