@@ -4,6 +4,8 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- Start application now picks from Greenhouse's dropdowns instead of typing into them, and attaches your resume there. A dropdown that did not take the answer is handed back to you, not listed as filled.
+
 ## 0.2.16
 
 - Profile: a new "Common application questions" section for work authorization, sponsorship, citizenship or visa status, military and veteran status, gender, Hispanic or Latino, race and disability. Every question is optional, with "Prefer not to answer" where it applies, and CeeVee never guesses: a question you leave unanswered is left for you on the form. These answers stay out of your resumes and out of the MCP server.
@@ -12,7 +14,6 @@ User-facing notes, one section per release. The release workflow copies the sect
 - Browser extension: "Fill with CeeVee" now appears on every address of every job system CeeVee knows, including applications that open as a pop-up in MyGreenhouse or in place on jobs.workable.com, European Greenhouse and Lever boards, and Indeed, ZipRecruiter and Dice applications. It also attaches your resume and picks from dropdowns on new Greenhouse forms.
 - Browser extension: radio buttons and Yes / No buttons are now filled from your saved answers, and ones CeeVee has no answer for are listed for you.
 - Start application now fills radio buttons and Yes / No buttons too, waits for forms that appear a moment after the page (Ashby), and hands back any answer the page did not accept instead of listing it as filled.
-- Start application now picks from Greenhouse's dropdowns instead of typing into them, and attaches your resume there. A dropdown that did not take the answer is handed back to you, not listed as filled.
 - Saved answers about race, gender, disability, military service and visas are matched to each form's own wording, such as "Prefer not to answer" to "I don't wish to answer". When no choice clearly fits, the question is left for you.
 - An answer is only picked from a list when exactly one choice fits, so "Male" can no longer match "Female".
 - Browser extension: on any other site, click the CeeVee icon and press "Fill this page".
