@@ -179,7 +179,7 @@ pub async fn ai_check(
             problem = f.reason(
                 st.out_until
                     .as_deref()
-                    .or(st.credits.as_ref().map(|c| c.resets_at.as_str())),
+                    .or(st.credits.as_ref().and_then(|c| c.resets_at.as_deref())),
             );
         }
     }

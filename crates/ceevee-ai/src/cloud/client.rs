@@ -27,7 +27,8 @@ pub trait Signer: Send + Sync {
 #[derive(Debug, Clone, Default)]
 pub struct CloudConfig {
     pub settings: AiSettings,
-    /// The activated licence token (`license_state.license_blob`). Without it there is no session.
+    /// The activated licence token (`license_state.license_blob`). Without it the session is the
+    /// install's own free trial: 100 credits, once per install key.
     pub licence: Option<String>,
     /// Profile phone number and location, hidden when `settings.hide_contact` is on.
     pub phone: Option<String>,
@@ -202,7 +203,9 @@ impl CloudClient {
             *w = c;
         }
         if licence_changed {
-            lock(&self.state).session = None;
+            let mut st = lock(&self.state);
+            st.session = None;
+            st.status.no_plan = false;
         }
     }
 
@@ -221,10 +224,10 @@ impl CloudClient {
         if !cfg.settings.wants_cloud(feature) {
             return Err(None);
         }
-        if cfg.licence.is_none() {
-            return Err(Some(Fallback::Licence));
-        }
         let st = lock(&self.state);
+        if st.status.no_plan {
+            return Err(Some(Fallback::NoPlan));
+        }
         if st.cool_until.is_some_and(|c| c > now) {
             return Err(Some(Fallback::Unreachable));
         }
@@ -244,7 +247,7 @@ impl CloudClient {
     /// Record who answered, for the banner and the receipt.
     pub fn record(&self, feature: Feature, cloud: bool, fallback: Option<Fallback>, credits: u32) {
         let mut st = lock(&self.state);
-        let resets = st.status.credits.as_ref().map(|c| c.resets_at.clone());
+        let resets = st.status.credits.as_ref().and_then(|c| c.resets_at.clone());
         let message = fallback
             .map(|f| f.message(st.status.out_until.as_deref().or(resets.as_deref())))
             .unwrap_or_default();
@@ -277,7 +280,7 @@ impl CloudClient {
         }
     }
 
-    fn note_error(&self, e: &CloudError) {
+    pub(super) fn note_error(&self, e: &CloudError) {
         let mut st = lock(&self.state);
         match e {
             CloudError::Fallback(Fallback::Credits) => {
@@ -285,7 +288,7 @@ impl CloudClient {
                     .status
                     .credits
                     .as_ref()
-                    .map(|c| c.resets_at.clone())
+                    .and_then(|c| c.resets_at.clone())
                     .filter(|r| r.parse::<DateTime<Utc>>().is_ok_and(|d| d > Utc::now()))
                     .unwrap_or_else(|| next_month_start(Utc::now()).to_rfc3339());
                 st.status.out_until = Some(until);
@@ -366,9 +369,9 @@ impl CloudClient {
             }
         }
         let cfg = self.config();
-        let licence = cfg.licence.ok_or(CloudError::Fallback(Fallback::Licence))?;
+        // No licence yet (the 14-day trial): the service gives this install its own trial credits.
         let body = json!({
-            "licence": licence,
+            "licence": cfg.licence,
             "appVersion": cfg.app_version,
             "platform": cfg.platform,
         })

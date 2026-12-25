@@ -25,7 +25,6 @@
   let resumeSaved = $state(false);
   let termsDone = $state(termsAccepted());
   let agreed = $state(false);
-  let started = false;
   // The browser extension step is optional, so it is not one of the counted steps.
   let extConnected = $state(false);
   const later = (k: string) => setup.later.includes(k);
@@ -48,7 +47,7 @@
   const done = $derived<Record<StepId, boolean>>({
     terms: termsDone,
     gmail: googleAccount(accounts) !== undefined,
-    model: aiStepDone(ai.view?.settings ?? null, ai.view?.licensed ?? false, componentsOnTheWay),
+    model: aiStepDone(ai.view?.settings ?? null, componentsOnTheWay),
     jobtype: hasJobType,
     resume: resumeSaved
   });
@@ -85,17 +84,9 @@
     document.getElementById(`stage-${n}`)?.scrollIntoView({ block: 'nearest' });
   }
   const stateOf = (id: StepId) => steps.find((s) => s.id === id)?.state ?? 'todo';
-  // Without an activated license the cloud can't answer, so the local download stays on offer.
-  const cloud = $derived(cloudReady(ai.view?.settings ?? null, ai.view?.licensed ?? false));
+  // The cloud answers first, but its free trial credits run out, so the local download always goes on.
+  const cloud = $derived(cloudReady(ai.view?.settings ?? null));
   const allDone = $derived(done.gmail && done.model && done.jobtype && done.resume);
-
-  // Choosing the cloud in this wizard makes a download we started unnecessary.
-  $effect(() => {
-    if (started && cloud && md.progress?.running) {
-      started = false;
-      void md.cancel();
-    }
-  });
 
   async function loadAccounts() {
     const r = await commands.listMailAccounts();
@@ -155,12 +146,11 @@
     await startComponents(from);
   }
 
-  /** Start installing the components right away, in the background, unless the cloud already covers the AI. */
+  /** Start installing the components right away, in the background, whichever AI is chosen: the cloud trial credits run out. */
   async function startComponents(from?: HTMLElement | null) {
     await Promise.all([loadAi(), md.load()]);
-    if (cloud || !md.model || md.model.installed || md.progress?.running) return;
+    if (!md.model || md.model.installed || md.progress?.running) return;
     await md.start(from);
-    started = true;
   }
 
   async function loadJobTypes() {
@@ -226,17 +216,15 @@
     <header><span class="num">{done.model ? '✓' : '2'}</span><h2>Choose where CeeVee writes and scores</h2></header>
     <p>CeeVee tailors your resume to each job, drafts cover letters and scores how well a listing fits you. Choose where that happens.</p>
     <AiChoice setup />
-    {#if !cloud}
-      {#if componentsDone}
-        <p class="note" role="status">The additional components are installed.</p>
-      {:else if md.progress?.error || md.loadError}
-        <p role="alert">{md.progress?.error || md.loadError}</p>
-        <div class="row"><button onclick={(e) => md.start(e.currentTarget)}>Try the install again</button></div>
-      {:else if md.progress?.running}
-        <p class="note" role="status">Installing additional components in the background. Carry on with the next steps; progress is under the download button at the top right.</p>
-      {:else if md.model}
-        <div class="row"><button onclick={(e) => md.start(e.currentTarget)}>Install components ({sizeText(md.model.size_mb)})</button></div>
-      {/if}
+    {#if componentsDone}
+      <p class="note" role="status">The additional components are installed.</p>
+    {:else if md.progress?.error || md.loadError}
+      <p role="alert">{md.progress?.error || md.loadError}</p>
+      <div class="row"><button onclick={(e) => md.start(e.currentTarget)}>Try the install again</button></div>
+    {:else if md.progress?.running}
+      <p class="note" role="status">Installing additional components in the background{cloud ? ', so CeeVee keeps working on this computer when the cloud credits run out' : ''}. Carry on with the next steps; progress is under the download button at the top right.</p>
+    {:else if md.model}
+      <div class="row"><button onclick={(e) => md.start(e.currentTarget)}>Install components ({sizeText(md.model.size_mb)})</button></div>
     {/if}
     {#if done.model && termsDone}
       <div class="payoff" role="status">

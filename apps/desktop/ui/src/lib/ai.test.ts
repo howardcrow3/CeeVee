@@ -49,6 +49,8 @@ describe('plans', () => {
     expect(planName(null)).toBe('');
     expect(offerAddOn(status)).toBe(false);
     expect(offerAddOn({ ...status, plan: 'trial' })).toBe(true);
+    expect(offerAddOn({ ...status, plan: 'trial-install' })).toBe(true);
+    expect(planName('trial-install')).toBe('Free trial credits');
     expect(offerAddOn({ ...status, no_plan: true })).toBe(true);
     expect(offerAddOn({ ...status, plan: 'turtle-ai' })).toBe(false);
   });
@@ -78,12 +80,11 @@ describe('settings', () => {
     expect(costNote(null, tailor)).toBe('');
   });
   it('counts the setup step done for cloud or an installed model', () => {
-    expect(aiStepDone(cloud, true, false)).toBe(true);
-    expect(aiStepDone(cloud, false, false)).toBe(false);
-    expect(aiStepDone(cloud, false, true)).toBe(true);
-    expect(aiStepDone(local, true, false)).toBe(false);
-    expect(aiStepDone(local, false, true)).toBe(true);
-    expect(aiStepDone(null, false, false)).toBe(false);
+    expect(aiStepDone(cloud, false)).toBe(true);
+    expect(aiStepDone(cloud, true)).toBe(true);
+    expect(aiStepDone(local, false)).toBe(false);
+    expect(aiStepDone(local, true)).toBe(true);
+    expect(aiStepDone(null, false)).toBe(false);
   });
 });
 

@@ -220,7 +220,9 @@ impl AiSettings {
 pub struct Credits {
     pub used: u32,
     pub limit: u32,
-    pub resets_at: String,
+    /// Null for a trial: the grant is for life, not for a month.
+    #[serde(default)]
+    pub resets_at: Option<String>,
 }
 
 /// Why an answer came from this computer although the cloud was chosen.
@@ -235,7 +237,7 @@ pub enum Fallback {
     Busy,
     /// `503`, a network error or a timeout.
     Unreachable,
-    /// `403 LICENCE`, or no activated licence on this computer.
+    /// `403 LICENCE`: the service doesn't accept the activated licence.
     Licence,
     /// `413 TOO_LARGE`.
     TooLarge,

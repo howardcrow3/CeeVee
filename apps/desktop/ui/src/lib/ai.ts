@@ -52,6 +52,7 @@ export function planName(plan: string | null | undefined): string {
     case 'turtle-ai-ceevee':
       return 'Turtle AI for CeeVee';
     case 'trial':
+    case 'trial-install':
       return 'Free trial credits';
     default:
       return '';
@@ -60,7 +61,7 @@ export function planName(plan: string | null | undefined): string {
 
 /** Show the add-on offer: no plan at all, or only the trial. */
 export function offerAddOn(s: CloudStatus): boolean {
-  return s.no_plan || s.plan === 'trial';
+  return s.no_plan || s.plan === 'trial' || s.plan === 'trial-install';
 }
 
 /** Switch one feature between this computer and the cloud. Returns new settings. */
@@ -80,14 +81,14 @@ export function costNote(s: AiSettings | null, info: FeatureInfo | undefined): s
   return `Uses about ${info.credits} Turtle AI cloud credits.`;
 }
 
-/** The cloud can answer: chosen, agreed to, and a license activated (the service needs one). */
-export function cloudReady(s: AiSettings | null, licensed: boolean): boolean {
-  return s?.engine === 'cloud' && s.consented && licensed;
+/** The cloud can answer: chosen and agreed to. No license is needed: the trial has its own free credits. */
+export function cloudReady(s: AiSettings | null): boolean {
+  return s?.engine === 'cloud' && s.consented;
 }
 
 /** The AI setup step is done: the cloud ready to answer, or the local model installed. */
-export function aiStepDone(s: AiSettings | null, licensed: boolean, modelInstalled: boolean): boolean {
-  return cloudReady(s, licensed) || modelInstalled;
+export function aiStepDone(s: AiSettings | null, modelInstalled: boolean): boolean {
+  return cloudReady(s) || modelInstalled;
 }
 
 /** The line under an answer: where it came from and, for the cloud, what was sent and its cost. */

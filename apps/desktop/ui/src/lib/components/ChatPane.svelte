@@ -252,7 +252,7 @@
     <button onclick={() => send(draft)} disabled={thinking || draft.trim() === ''} aria-busy={thinking} title={thinking ? 'CeeVee is answering' : draft.trim() === '' ? 'Type a message first' : ''}>Send</button>
   </div>
 </div>
-{#if !(cloudChat && ai.view?.licensed) && md.model && !md.model.installed}
+{#if !cloudChat && md.model && !md.model.installed}
   <p class="note" role="status">CeeVee needs additional components to chat. <a href={resolve('/welcome')}>Finish setup</a></p>
 {/if}
 {/snippet}
