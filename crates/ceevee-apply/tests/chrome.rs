@@ -1,0 +1,323 @@
+//! Runs the engine against a real browser and a local form. Uses `CEEVEE_CHROME` if set, else the
+//! installed Chrome or Edge, and skips when there is none.
+#![cfg(feature = "chrome")]
+
+use ceevee_apply::chrome::ChromeDriver;
+use ceevee_apply::engine::{fill_application, Answers, BrowserDriver};
+
+fn browser() -> Option<std::path::PathBuf> {
+    let found = std::env::var("CEEVEE_CHROME")
+        .ok()
+        .map(Into::into)
+        .or_else(ceevee_apply::chrome::find_browser);
+    if found.is_none() {
+        eprintln!("no Chrome or Edge found; skipping");
+    }
+    found
+}
+
+/// Serve `body` as a web page from a free local port, for as long as the test runs.
+fn serve(body: &'static str) -> String {
+    use std::io::{Read, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/form.html", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for stream in listener.incoming().flatten() {
+            let mut stream = stream;
+            let mut buf = [0u8; 2048];
+            let _ = stream.read(&mut buf);
+            let reply = format!(
+                "HTTP/1.1 200 OK\r\ncontent-type: text/html; charset=utf-8\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            let _ = stream.write_all(reply.as_bytes());
+        }
+    });
+    url
+}
+
+const FORM: &str = r#"<!doctype html><html><body>
+<form id="f" onsubmit="return false">
+  <label for="fn">First Name *</label><input id="fn" required>
+  <label>Last Name <input id="ln"></label>
+  <input id="em" type="email" aria-label="Email">
+  <label for="wa">Are you legally authorized to work in the US?</label>
+  <select id="wa"><option>Select</option><option>Yes</option><option>No</option></select>
+  <label for="cv">Resume/CV</label><input id="cv" type="file">
+  <textarea aria-label="Why us?"></textarea>
+  <input type="hidden" id="h" value="x">
+  <button id="submit">Submit application</button>
+</form></body></html>"#;
+
+#[tokio::test]
+async fn fills_a_real_form_and_never_submits() {
+    let Some(exe) = browser() else { return };
+    let dir = std::env::temp_dir().join(format!("ceevee-chrome-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let resume = dir.join("resume.pdf");
+    std::fs::write(&resume, b"%PDF-1.4 test").unwrap();
+
+    let mut d = ChromeDriver::launch(&exe, &dir.join("profile"), true)
+        .await
+        .unwrap();
+    let mut a = Answers {
+        first_name: "Ada".into(),
+        last_name: "Lovelace".into(),
+        email: "ada@example.com".into(),
+        resume_pdf: Some(resume.display().to_string()),
+        ..Answers::default()
+    };
+    a.saved.insert("authorized to work".into(), "Yes".into());
+    // The page is served from 127.0.0.1: the engine only opens http(s) addresses.
+    let url = serve(FORM);
+    let report = fill_application(&mut d, &url, &a).await.unwrap();
+
+    assert_eq!(report.filled.len(), 5, "{report:?}");
+    assert_eq!(
+        report.skipped.len(),
+        1,
+        "the free-text question is left alone"
+    );
+    // Read the values back out of the page.
+    let values = d.page_text().await.unwrap();
+    assert!(values.contains("First Name"));
+    let json = d
+        .evaluate_for_test(
+            "JSON.stringify([fn.value, ln.value, em.value, wa.value, cv.files.length])",
+        )
+        .await
+        .unwrap();
+    assert_eq!(json, r#"["Ada","Lovelace","ada@example.com","Yes",1]"#);
+    d.close().await.unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+const SUBMITTABLE: &str = r#"<!doctype html><html><body>
+<p id="msg">Review your application</p>
+<button id="open">Apply now</button>
+<button id="send" onclick="document.getElementById('msg').textContent='Thank you for applying!'">Submit your application</button>
+</body></html>"#;
+
+const NO_FINAL: &str = r#"<!doctype html><html><body>
+<p id="msg">Step 1 of 3</p>
+<button onclick="document.getElementById('msg').textContent='clicked'">Apply now</button>
+<button onclick="document.getElementById('msg').textContent='clicked'">Continue</button>
+</body></html>"#;
+
+#[tokio::test]
+async fn presses_only_a_final_submit_button() {
+    let Some(exe) = browser() else { return };
+    let dir = std::env::temp_dir().join(format!("ceevee-chrome-submit-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut d = ChromeDriver::launch(&exe, &dir.join("profile"), true)
+        .await
+        .unwrap();
+    d.goto(&serve(NO_FINAL)).await.unwrap();
+    // "Apply now" and "Continue" are not final: nothing is pressed.
+    assert!(!d.click_submit().await.unwrap());
+    assert!(d.page_text().await.unwrap().contains("Step 1 of 3"));
+    d.goto(&serve(SUBMITTABLE)).await.unwrap();
+    let out = ceevee_apply::submit::submit_application(&mut d)
+        .await
+        .unwrap();
+    assert_eq!(out, ceevee_apply::submit::Outcome::Submitted);
+    let _ = d.close().await;
+}
+
+/// The ways real forms ask a question with a set of choices. The Yes / No buttons have no `type`, so
+/// pressing one also submits the form, unless something stops it.
+const CHOICES: &str = r##"<!doctype html><html><body>
+<form id="f">
+  <label for="em">Email</label><input id="em" type="email">
+  <label for="fn">Full name<span>✱</span></label><input id="fn">
+  <div><p>Are you legally authorized to work here?*</p>
+    <label><input type="radio" name="auth" value="1" required><span>Yes</span></label>
+    <label><input type="radio" name="auth" value="0"><span>No</span></label></div>
+  <div><label class="_heading _required_1">Will you require sponsorship?</label>
+    <div role="group" id="spon"><button aria-pressed="false">Yes</button><button aria-pressed="false">No</button><input type="checkbox"></div></div>
+  <fieldset><legend>Veteran status</legend>
+    <input type="radio" name="vet" id="v1" style="position:absolute;width:0;height:0"><label for="v1">I am a veteran</label>
+    <input type="radio" name="vet" id="v2" style="position:absolute;width:0;height:0"><label for="v2">Decline to answer</label></fieldset>
+  <div role="radiogroup" aria-labelledby="rel"><span id="rel">Disability status</span>
+    <div role="radio" aria-checked="false">Yes</div><div role="radio" aria-checked="false">No</div></div>
+  <fieldset><legend>Do you like tea?</legend>
+    <label><input type="radio" name="tea">Yes</label><label><input type="radio" name="tea">No</label></fieldset>
+  <button>Submit application</button>
+</form>
+<script>
+  window.submits = 0;
+  f.addEventListener('submit', (e) => { e.preventDefault(); window.submits += 1; });
+  for (const b of document.querySelectorAll('#spon button')) b.onclick = () => {
+    // The page draws the press a moment later, as a script framework does.
+    setTimeout(() => { for (const x of document.querySelectorAll('#spon button')) x.setAttribute('aria-pressed', String(x === b)); }, 60);
+  };
+</script></body></html>"##;
+
+#[tokio::test]
+async fn answers_radio_buttons_and_yes_no_buttons() {
+    let Some(exe) = browser() else { return };
+    let dir = std::env::temp_dir().join(format!("ceevee-chrome-choices-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut d = ChromeDriver::launch(&exe, &dir.join("profile"), true)
+        .await
+        .unwrap();
+    let mut a = Answers {
+        first_name: "Ada".into(),
+        last_name: "Lovelace".into(),
+        email: "ada@example.com".into(),
+        ..Answers::default()
+    };
+    for (question, answer) in [
+        ("authorized to work", "Yes"),
+        ("sponsorship", "No"),
+        ("veteran", "Decline to answer"),
+        ("disability", "Yes"),
+    ] {
+        a.saved.insert(question.into(), answer.into());
+    }
+    let report = fill_application(&mut d, &serve(CHOICES), &a).await.unwrap();
+
+    let filled: Vec<_> = report
+        .filled
+        .iter()
+        .map(|f| (f.label.as_str(), f.value.as_str()))
+        .collect();
+    assert_eq!(
+        filled,
+        [
+            ("Email", "ada@example.com"),
+            ("Full name", "Ada Lovelace"),
+            ("Are you legally authorized to work here?", "Yes"),
+            ("Will you require sponsorship?", "No"),
+            ("Veteran status", "Decline to answer"),
+        ],
+        "{report:?}"
+    );
+    // The page never showed this one as picked, so it is handed back and blocks submitting.
+    assert_eq!(report.missing_required(), ["Disability status"]);
+    assert_eq!(report.skipped.len(), 2, "one more, about tea: {report:?}");
+
+    let page = d
+        .evaluate_for_test(
+            "JSON.stringify([...document.querySelectorAll('input[type=radio]')].map((r) => r.checked)
+               .concat([...document.querySelectorAll('#spon button')].map((b) => b.getAttribute('aria-pressed')), window.submits, typeof CeeVeeLib))",
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        page,
+        r#"[true,false,false,true,false,false,"false","true",0,"undefined"]"#
+    );
+    d.close().await.unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Ashby and others send an empty page and build the form by script, a part at a time.
+const LATE: &str = r#"<!doctype html><html><body><div id="r"></div><script>
+  setTimeout(() => { r.innerHTML = '<label>First name <input id="fn"></label>'; }, 700);
+  setTimeout(() => { r.insertAdjacentHTML('beforeend', '<label>Email <input id="em"></label>'); }, 900);
+</script></body></html>"#;
+
+#[tokio::test]
+async fn waits_for_a_form_the_page_builds_after_it_loads() {
+    let Some(exe) = browser() else { return };
+    let dir = std::env::temp_dir().join(format!("ceevee-chrome-late-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut d = ChromeDriver::launch(&exe, &dir.join("profile"), true)
+        .await
+        .unwrap();
+    let a = Answers {
+        first_name: "Ada".into(),
+        email: "ada@example.com".into(),
+        ..Answers::default()
+    };
+    let report = fill_application(&mut d, &serve(LATE), &a).await.unwrap();
+    assert_eq!(report.filled.len(), 2, "{report:?}");
+    d.close().await.unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Dropdowns built by script, as on Greenhouse: a text box whose choices exist only while it is open,
+/// and which opens when the mouse button comes up.
+const DROPDOWNS: &str = r##"<!doctype html><html><body>
+<div class="box"><label for="auth">Are you authorized to work here?*</label>
+  <div class="control"><span class="shown">Select...</span><input id="auth" role="combobox" aria-required="true" data-choices="Yes|No"><input required tabindex="-1" aria-hidden="true"></div></div>
+<div class="box"><label for="vet">Veteran Status</label>
+  <div class="control"><span class="shown">Select...</span><input id="vet" role="combobox" data-choices="I am a protected veteran|I don't wish to answer"></div></div>
+<div class="box"><label for="dis">Disability Status</label>
+  <div class="control"><span class="shown">Select...</span><input id="dis" role="combobox" data-choices="Yes|No" data-broken></div></div>
+<div role="group" aria-labelledby="up"><div id="up">Resume/CV*</div><label for="cv">Attach</label><input id="cv" type="file" style="width:1px"></div>
+<div class="box"><label for="city">Location (City)*</label>
+  <div class="control"><span class="shown"></span><input id="city" role="combobox" aria-autocomplete="list" aria-required="true" data-choices=""></div></div>
+<script>
+  for (const el of document.querySelectorAll('[role=combobox]')) {
+    const shut = () => { document.getElementById(el.id + '-list')?.remove(); el.removeAttribute('aria-controls'); };
+    el.addEventListener('blur', shut);
+    el.parentElement.addEventListener('mouseup', () => {
+      if (el.getAttribute('aria-controls') || !el.dataset.choices) return;
+      const list = document.createElement('div');
+      list.id = el.id + '-list';
+      for (const c of el.dataset.choices.split('|')) {
+        const o = document.createElement('div');
+        o.setAttribute('role', 'option');
+        o.textContent = c;
+        o.onclick = () => { if (!('broken' in el.dataset)) el.parentElement.querySelector('.shown').textContent = c; shut(); };
+        list.append(o);
+      }
+      document.body.append(list);
+      el.setAttribute('aria-controls', list.id);
+    });
+  }
+</script></body></html>"##;
+
+#[tokio::test]
+async fn picks_from_dropdowns_built_by_script_and_never_types_into_them() {
+    let Some(exe) = browser() else { return };
+    let dir = std::env::temp_dir().join(format!("ceevee-chrome-drop-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut d = ChromeDriver::launch(&exe, &dir.join("profile"), true)
+        .await
+        .unwrap();
+    let resume = dir.join("resume.pdf");
+    std::fs::write(&resume, b"%PDF-1.4 test").unwrap();
+    let mut a = Answers {
+        resume_pdf: Some(resume.display().to_string()),
+        city: "Boston".into(),
+        ..Answers::default()
+    };
+    for (question, answer) in [
+        ("authorized to work", "Yes"),
+        ("veteran", "Prefer not to answer"),
+        ("disability", "No"),
+    ] {
+        a.saved.insert(question.into(), answer.into());
+    }
+    let report = fill_application(&mut d, &serve(DROPDOWNS), &a)
+        .await
+        .unwrap();
+    let filled: Vec<_> = report.filled.iter().map(|f| f.label.as_str()).collect();
+    // The upload button says only "Attach"; what to attach is on the group around it.
+    let want = [
+        "Are you authorized to work here?",
+        "Veteran Status",
+        "Resume/CV",
+    ];
+    assert_eq!(filled, want, "{report:?}");
+    // One did not show the choice, and one searches as you type: both are for the person.
+    assert_eq!(
+        report.missing_required(),
+        ["Disability Status", "Location (City)"]
+    );
+    let page = d
+        .evaluate_for_test(
+            "JSON.stringify([...document.querySelectorAll('.control')].map((c) => c.textContent.trim() + '|' + c.querySelector('input').value))",
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        page,
+        r#"["Yes|","I don't wish to answer|","Select...|","|"]"#
+    );
+    d.close().await.unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+}

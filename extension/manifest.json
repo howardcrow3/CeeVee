@@ -1,0 +1,119 @@
+{
+  "manifest_version": 3,
+  "name": "CeeVee",
+  "description": "Fills job application forms in your own browser using your CeeVee profile. Everything stays on your computer.",
+  "version": "0.1.0",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": {
+    "default_title": "CeeVee",
+    "default_popup": "popup.html"
+  },
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://boards.greenhouse.io/*",
+        "https://job-boards.greenhouse.io/*",
+        "https://boards.eu.greenhouse.io/*",
+        "https://job-boards.eu.greenhouse.io/*",
+        "https://my.greenhouse.io/*",
+        "https://jobs.lever.co/*",
+        "https://jobs.eu.lever.co/*",
+        "https://jobs.ashbyhq.com/*",
+        "https://*.myworkdayjobs.com/*",
+        "https://*.myworkdaysite.com/*",
+        "https://jobs.smartrecruiters.com/*",
+        "https://careers.smartrecruiters.com/*",
+        "https://apply.workable.com/*",
+        "https://jobs.workable.com/*",
+        "https://*.bamboohr.com/*",
+        "https://*.recruitee.com/*",
+        "https://*.breezy.hr/*",
+        "https://*.pinpointhq.com/*",
+        "https://ats.rippling.com/*",
+        "https://ats.us1.rippling.com/*",
+        "https://ats.eu1.rippling.com/*",
+        "https://*.teamtailor.com/*",
+        "https://*.jobs.personio.de/*",
+        "https://*.jobs.personio.com/*",
+        "https://smartapply.indeed.com/*",
+        "https://apply.indeed.com/*",
+        "https://www.ziprecruiter.com/*",
+        "https://www.dice.com/*",
+        "https://*.icims.com/*",
+        "https://jobs.jobvite.com/*",
+        "https://*.taleo.net/*",
+        "https://*.successfactors.com/*",
+        "https://*.successfactors.eu/*",
+        "https://*.sapsf.com/*",
+        "https://*.sapsf.eu/*",
+        "https://recruiting.ultipro.com/*",
+        "https://recruiting2.ultipro.com/*",
+        "https://recruiting.ultipro.ca/*",
+        "https://*.rec.pro.ukg.net/*",
+        "https://*.applytojob.com/*",
+        "https://recruiting.paylocity.com/*",
+        "https://myjobs.adp.com/*",
+        "https://recruiting.adp.com/*",
+        "https://workforcenow.adp.com/mascsr/*",
+        "https://*.oraclecloud.com/hcmUI/CandidateExperience/*"
+      ],
+      "all_frames": true,
+      "js": [
+        "lib.js",
+        "choices.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.indeed.com/*",
+        "https://www.linkedin.com/*",
+        "https://*.icims.com/*",
+        "https://jobs.jobvite.com/*",
+        "https://*.taleo.net/*",
+        "https://*.successfactors.com/*",
+        "https://*.successfactors.eu/*",
+        "https://*.sapsf.com/*",
+        "https://*.sapsf.eu/*",
+        "https://recruiting.ultipro.com/*",
+        "https://recruiting2.ultipro.com/*",
+        "https://recruiting.ultipro.ca/*",
+        "https://*.rec.pro.ukg.net/*",
+        "https://*.applytojob.com/*",
+        "https://recruiting.paylocity.com/*",
+        "https://workforcenow.adp.com/*",
+        "https://myjobs.adp.com/*",
+        "https://recruiting.adp.com/*",
+        "https://*.oraclecloud.com/hcmUI/CandidateExperience/*"
+      ],
+      "all_frames": true,
+      "js": [
+        "lib.js",
+        "capture.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "extension@ceevee.app",
+      "strict_min_version": "128.0"
+    }
+  }
+}

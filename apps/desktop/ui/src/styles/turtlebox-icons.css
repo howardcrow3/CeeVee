@@ -1,0 +1,14 @@
+/* Turtlebox icons (v0.12). Phosphor, regular and duotone. Rules: docs/ICONS.md. */
+.tb-icon { flex: none; display: inline-block; vertical-align: -0.15em; }
+/* The duotone tint layer: currentColor at its own opacity, or a colour the place sets. */
+.tb-icon-duo { fill: var(--tb-icon-duo, currentColor); }
+/* An icon on a coloured medallion (card list): white glyph, brighter tint, a hint of drop shadow. */
+.tb-card-lead .tb-icon { width: 55%; height: 55%; color: #fff; --tb-icon-duo: #fff; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .18)); }
+.tb-card-lead .tb-icon .tb-icon-duo { opacity: .35; }
+/* A soft icon tile: tinted square with the duotone icon in the tone colour (dashboard tiles, empty states). */
+.tb-icon-tile {
+  display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; flex: none;
+  color: var(--tone, var(--accent)); background: color-mix(in srgb, var(--tone, var(--accent)) 14%, var(--raised));
+  box-shadow: var(--sheen);
+}
+.tb-icon-tile .tb-icon { width: 20px; height: 20px; }

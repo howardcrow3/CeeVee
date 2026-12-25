@@ -1,0 +1,213 @@
+/* Turtlebox card list (v0.11). Grouped, softly raised cards for typed things a person owns or owes:
+   accounts, loans, goals, banks. Rules and API: docs/CARDS.md. Tokens only, light and dark.
+   Every class starts with tb-cards or tb-card. */
+
+.tb-cards {
+  /* Depth comes from the shared tokens (tokens.json: canvas, raised, raised-2, sunken, sheen, well, elev-1..3):
+     layered shades and soft shadows, no hard outlines. */
+  --tb-info: var(--s1);
+  display: grid;
+  /* Never wider than the column it sits in: long notes and titles shorten with an ellipsis instead. */
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 18px;
+  color: var(--body);
+  font-family: var(--sans);
+}
+
+/* Tones, used by chips, amounts, notes, bars and icon tiles (inside a card list or on their own). */
+.tb-cards [data-tone], .tb-chip, .tb-cards-bar, .tb-icon-tile { --tone: var(--muted); }
+.tb-cards-bar, .tb-icon-tile { --tone: var(--accent); }
+:is(.tb-cards, .tb-tones) [data-tone="accent"], [data-tone="accent"]:is(.tb-chip, .tb-cards-bar, .tb-icon-tile) { --tone: var(--accent); }
+:is(.tb-cards, .tb-tones) [data-tone="ok"], [data-tone="ok"]:is(.tb-chip, .tb-cards-bar, .tb-icon-tile) { --tone: var(--ok); }
+:is(.tb-cards, .tb-tones) [data-tone="warn"], [data-tone="warn"]:is(.tb-chip, .tb-cards-bar, .tb-icon-tile) { --tone: var(--warn); }
+:is(.tb-cards, .tb-tones) [data-tone="danger"], [data-tone="danger"]:is(.tb-chip, .tb-cards-bar, .tb-icon-tile) { --tone: var(--danger); }
+:is(.tb-cards, .tb-tones) [data-tone="info"], [data-tone="info"]:is(.tb-chip, .tb-cards-bar, .tb-icon-tile) { --tone: var(--s1); }
+
+/* A group: one raised panel with its header and its cards. */
+.tb-cards-group {
+  position: relative;
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--raised-2), var(--raised) 72px);
+  box-shadow: var(--sheen), var(--elev-1);
+  transition: box-shadow .2s ease, border-color .2s ease, transform .2s cubic-bezier(.2, .8, .2, 1);
+}
+.tb-cards-group.tb-lifted { box-shadow: var(--sheen), var(--elev-3), 0 0 0 2px var(--accent); transform: scale(1.006); }
+
+.tb-cards-head { display: flex; align-items: center; gap: 6px; min-height: 54px; padding: 4px 20px 0 8px; }
+.tb-cards-handle {
+  cursor: grab; color: var(--muted); opacity: 0; font-size: 11px; letter-spacing: -2px; padding: 4px; border-radius: 4px;
+  transition: opacity .15s; user-select: none;
+}
+.tb-cards-group:hover .tb-cards-handle, .tb-cards-handle:focus-visible { opacity: 1; }
+.tb-cards .tb-cards-toggle, .tb-cards .tb-cards-toggle:hover {
+  all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; min-height: 50px;
+  padding-left: 6px; cursor: pointer; font-size: 13px; color: var(--body); border-radius: var(--r-md);
+}
+.tb-cards-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+.tb-cards-toggle[aria-disabled="true"] { cursor: default; }
+.tb-cards-chev { width: 12px; height: 12px; flex: none; transition: transform .22s cubic-bezier(.2, .8, .2, 1); }
+.tb-cards-chev path { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.tb-cards-chev.tb-open { transform: rotate(90deg); }
+.tb-cards-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--dot, var(--accent));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 0 0 3px color-mix(in srgb, var(--dot, var(--accent)) 18%, transparent);
+}
+.tb-cards-title { color: var(--ink); font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; max-width: 60%; }
+.tb-cards-count { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.tb-cards-note { font-size: 12px; color: var(--tone, var(--muted)); font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tb-cards-headtools { display: flex; align-items: center; gap: 6px; }
+.tb-cards-total { color: var(--ink); font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; white-space: nowrap; }
+.tb-cards-headbar { margin: 0 20px 8px 46px; }
+
+.tb-cards-group.tb-inverse { background: var(--inverse); --ink: var(--on-inverse); --body: var(--on-inverse); --muted: color-mix(in srgb, var(--on-inverse) 62%, var(--inverse)); --grid: color-mix(in srgb, var(--on-inverse) 12%, var(--inverse)); --raised-2: color-mix(in srgb, var(--on-inverse) 8%, var(--inverse)); --sunken: color-mix(in srgb, #000 22%, var(--inverse)); }
+
+/* Cards sit flat on the group until hovered or opened, then rise as their own tile. */
+.tb-cards-list { list-style: none; margin: 0; padding: 2px 8px 10px; display: grid; gap: 4px; }
+.tb-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--tb-lead, 40px) minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "lead main spark amount actions" ". bar bar bar bar" "detail detail detail detail detail";
+  align-items: center;
+  gap: 4px 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: transparent;
+  transition: background .18s ease, box-shadow .18s ease, transform .18s cubic-bezier(.2, .8, .2, 1);
+}
+.tb-card + .tb-card::before {
+  content: ""; position: absolute; left: calc(var(--tb-lead, 40px) + 26px); right: 12px; top: -2px; height: 1px;
+  background: linear-gradient(90deg, var(--grid), transparent); opacity: .7; transition: opacity .18s;
+}
+.tb-card:hover, .tb-card:focus-within, .tb-card.tb-open {
+  background: var(--raised-2);
+  box-shadow: var(--sheen), var(--elev-2);
+  transform: translateY(-1px);
+  z-index: 1;
+}
+.tb-card:hover::before, .tb-card:hover + .tb-card::before,
+.tb-card:focus-within::before, .tb-card:focus-within + .tb-card::before,
+.tb-card.tb-open::before, .tb-card.tb-open + .tb-card::before { opacity: 0; }
+.tb-card.tb-muted .tb-card-main, .tb-card.tb-muted .tb-card-lead { opacity: .55; }
+
+/* The whole card opens it: one button stretched under the content, actions sit above it. */
+.tb-card-hit, .tb-card-hit:hover, .tb-card-hit:active { all: unset; position: absolute; inset: 0; border-radius: inherit; cursor: pointer; background: transparent; box-shadow: none; }
+.tb-card-hit:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tb-card > :not(.tb-card-hit) { position: relative; pointer-events: none; }
+.tb-card .tb-card-actions, .tb-card .tb-card-detail, .tb-card a, .tb-card input, .tb-card select, .tb-card textarea { pointer-events: auto; }
+
+/* Medallion: a small raised tile with a logo, an illustration or initials. */
+.tb-card-lead {
+  grid-area: lead; width: var(--tb-lead, 40px); height: var(--tb-lead, 40px); border-radius: 11px; display: grid; place-items: center; overflow: hidden; flex: none;
+  color: #fff; font: 600 13px/1 var(--sans); letter-spacing: .02em;
+  background: linear-gradient(155deg, hsl(var(--h, 40) 62% 62%), hsl(var(--h, 40) 52% 42%));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .38), inset 0 -1px 0 rgba(0, 0, 0, .12), 0 1px 2px rgba(0, 0, 0, .16), 0 3px 8px -3px hsl(var(--h, 40) 50% 30% / .45);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, .22);
+}
+.tb-card-lead.tb-plain {
+  background: linear-gradient(180deg, #fff, #f3efe7);
+  color: var(--ink); text-shadow: none;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06), 0 1px 2px rgba(0, 0, 0, .12), 0 3px 8px -4px rgba(0, 0, 0, .25);
+}
+.tb-card-lead img { width: 26px; height: 26px; object-fit: contain; border-radius: 4px; }
+.tb-card-lead > svg:not(.tb-icon) { width: 24px; height: 24px; }
+
+.tb-cards.tb-large { --tb-lead: 56px; }
+.tb-cards.tb-large .tb-card-lead { border-radius: 14px; font-size: 16px; }
+.tb-cards.tb-large .tb-card-lead img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+.tb-cards.tb-large .tb-card-lead > svg:not(.tb-icon) { width: 100%; height: 100%; }
+.tb-card-main { grid-area: main; display: grid; gap: 3px; min-width: 0; }
+.tb-card-title { color: var(--ink); font-weight: 550; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-card-details { display: flex; align-items: center; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-card-details .tb-chip { margin-right: 8px; }
+.tb-card-details > span:not(.tb-chip) + span::before { content: "·"; margin: 0 6px; opacity: .7; }
+.tb-card-badge {
+  display: inline-block; margin-left: 8px; padding: 1px 6px; border-radius: var(--r-pill); vertical-align: 1px;
+  font: 500 10.5px/1.4 var(--sans); color: var(--muted); background: var(--sunken);
+}
+.tb-card-bar { grid-area: bar; display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+.tb-card-bar .tb-cards-bar { flex: 1; }
+.tb-card-barlabel { font-size: 11.5px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.tb-card-trend { grid-area: spark; }
+.tb-card-side { grid-area: amount; display: grid; justify-items: end; gap: 4px; text-align: right; }
+.tb-card-amount { color: var(--ink); font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: -.01em; }
+.tb-card-amount[data-tone]:not([data-tone="neutral"]) { color: var(--tone); }
+.tb-card-amountnote { font-size: 11.5px; color: var(--tone, var(--muted)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb-card-spark { width: 84px; height: 26px; }
+.tb-card-spark path { fill: none; stroke: var(--spark, var(--accent)); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.tb-card-spark path.tb-area { stroke: none; fill: var(--spark, var(--accent)); opacity: .12; }
+
+.tb-card-actions { grid-area: actions; display: flex; align-items: center; gap: 2px; }
+.tb-card .tb-card-actions .tb-hover { opacity: 0; transition: opacity .15s; }
+.tb-card:hover .tb-card-actions .tb-hover, .tb-card:focus-within .tb-card-actions .tb-hover { opacity: 1; }
+.tb-card .tb-card-iconbtn {
+  all: unset; box-sizing: border-box; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px;
+  color: var(--muted); cursor: pointer; transition: background .12s, color .12s;
+}
+.tb-card .tb-card-iconbtn:hover { background: var(--hover); color: var(--ink); }
+.tb-card-iconbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; opacity: 1; }
+.tb-card-iconbtn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.tb-card-go { width: 12px; height: 12px; opacity: 0; transform: translateX(-3px); transition: opacity .18s, transform .18s; }
+.tb-card-go path { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.tb-card:hover .tb-card-go, .tb-card:focus-within .tb-card-go { opacity: 1; transform: none; }
+.tb-card.tb-open .tb-card-go { opacity: 1; transform: rotate(90deg); }
+
+/* Opened card: its detail sits under the row, inside the same raised tile. */
+.tb-card-detail { grid-area: detail; margin: 10px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--sunken); box-shadow: var(--well); cursor: auto; }
+
+/* Chips: a soft tint of the tone with a hairline, like a pressed pill. */
+.tb-chip {
+  display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 8px; border-radius: var(--r-pill);
+  font: 500 11px/1 var(--sans); white-space: nowrap; color: var(--tone, var(--body));
+  background: color-mix(in srgb, var(--tone, var(--muted)) 14%, transparent);
+  box-shadow: var(--sheen);
+}
+.tb-chip[data-tone="accent"] { color: color-mix(in srgb, var(--accent) 55%, var(--ink)); }
+.tb-chip i { width: 6px; height: 6px; border-radius: 50%; background: var(--tone, var(--muted)); }
+
+/* Progress: a sunken well with a glossy fill. */
+.tb-cards-bar { display: flex; gap: 2px; height: 7px; border-radius: var(--r-pill); background: var(--sunken); box-shadow: var(--well); overflow: hidden; }
+.tb-cards-bar > i {
+  display: block; height: 100%; width: calc(var(--v, 0) * 100%); border-radius: inherit; min-width: 7px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tone, var(--accent)) 70%, #fff), var(--tone, var(--accent)) 60%);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--tone, var(--accent)) 45%, transparent);
+  transition: width .6s cubic-bezier(.2, .8, .2, 1);
+}
+.tb-cards-bar > i.tb-over {
+  background: repeating-linear-gradient(135deg, var(--ok) 0 4px, color-mix(in srgb, var(--ok) 60%, #fff) 4px 8px);
+  box-shadow: none; min-width: 0;
+}
+.tb-cards-bar[data-tone="danger"] > i.tb-over, .tb-cards-bar[data-tone="warn"] > i.tb-over {
+  background: repeating-linear-gradient(135deg, var(--tone) 0 4px, color-mix(in srgb, var(--tone) 55%, #fff) 4px 8px);
+}
+.tb-cards-bar[data-zero] > i { min-width: 0; box-shadow: none; }
+
+/* Empty and loading. */
+.tb-cards-empty-row { margin: 0; padding: 4px 20px 18px 46px; color: var(--muted); font-size: 12.5px; }
+.tb-cards-empty {
+  border-radius: 16px; padding: 32px 20px; text-align: center; color: var(--muted);
+  background: var(--sunken); box-shadow: var(--well);
+}
+.tb-cards-empty b { display: block; color: var(--ink); font-size: 14px; margin-bottom: 4px; }
+.tb-cards-empty p { margin: 0 0 12px; font-size: 12.5px; }
+.tb-card.tb-skel .tb-card-lead { background: var(--sunken); box-shadow: none; }
+.tb-card.tb-skel .tb-card-title, .tb-card.tb-skel .tb-card-details {
+  height: 10px; border-radius: 5px; background: var(--grid); width: 50%; animation: tb-cards-pulse 1.2s ease-in-out infinite;
+}
+.tb-card.tb-skel .tb-card-details { width: 30%; }
+@keyframes tb-cards-pulse { 50% { opacity: .5; } }
+
+/* Narrow windows: amount under the title, actions stay right. */
+@media (max-width: 560px) {
+  .tb-card { grid-template-columns: var(--tb-lead, 40px) minmax(0, 1fr) auto; grid-template-areas: "lead main actions" ". amount amount" ". bar bar" "detail detail detail"; }
+  .tb-card-trend { display: none; }
+  .tb-card-side { justify-items: start; text-align: left; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-cards-group, .tb-card, .tb-cards-chev, .tb-cards-bar > i, .tb-card-go { transition: none; }
+  .tb-card:hover, .tb-card:focus-within, .tb-card.tb-open, .tb-cards-group.tb-lifted { transform: none; }
+  .tb-card.tb-skel .tb-card-title, .tb-card.tb-skel .tb-card-details { animation: none; }
+}

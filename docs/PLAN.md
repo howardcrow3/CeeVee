@@ -159,7 +159,7 @@ Each category searches three kinds of source: company career sites, job boards, 
 
 | Kind | Sources | How CeeVee reads them | Cost and limits |
 | --- | --- | --- | --- |
-| Company career sites | Greenhouse, Lever, Ashby, SmartRecruiters, Workable and Recruitee job boards; Workday career sites; any careers page that publishes schema.org JobPosting data | The public job-board feeds these systems publish for each employer, polled for every watchlisted company and every company seen in past results. A plain careers page is read for its JobPosting data, following robots.txt | Free. Best source: postings are fresh and apply links go straight to the employer |
+| Company career sites | Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Recruitee, Gem and Oracle Recruiting job boards; Workday career sites; any careers page that publishes schema.org JobPosting data | The public job-board feeds these systems publish for each employer, polled for every watchlisted company and every company seen in past results. A plain careers page is read for its JobPosting data, following robots.txt | Free. Best source: postings are fresh and apply links go straight to the employer |
 | Job boards | Indeed, LinkedIn, Glassdoor, ZipRecruiter, Dice, Wellfound; free ones such as USAJOBS, Remotive, We Work Remotely, Hacker News "Who is hiring" | Free boards through their official API or RSS. The big boards have no open API and forbid scraping, so CeeVee reads their **job alert emails** through the connected inbox: the person sets alerts on those sites (CeeVee suggests the search terms for each category) and every alert becomes postings in CeeVee | Free; the alert route is allowed by the boards' terms |
 | Job posting services | JSearch (Google for Jobs, which covers LinkedIn, Indeed and others), Adzuna, TheirStack | Their search APIs, one query per active category per day | Paid per search; see below |
 
@@ -199,7 +199,7 @@ The v1 five (Workday, Greenhouse, Lever, iCIMS, Ashby) together cover roughly tw
 | 4 | Glassdoor | Over 7.5 million monthly US visitors; shares listings with Indeed | Job alert emails | v1 |
 | 5 | USAJOBS | Every US federal job | Official free API | v1 |
 | 6 | Adzuna | Large US aggregator | Official API with a free tier | v1 |
-| 7 | Dice, Wellfound, remote boards (Remotive, We Work Remotely) | Tech, startup and remote niches | Alert emails, APIs or RSS | v1.x |
+| 7 | Dice, Wellfound, remote boards (We Work Remotely, Remote OK, Himalayas; Remotive left out because its free feed is delayed and bars reposting) | Tech, startup and remote niches | Alert emails, APIs or RSS. The three remote boards are read from their open feeds, each job credited to its site and linked back to its page | v1.x |
 
 Google for Jobs (through JSearch) stays an optional bring-your-own-key source.
 
@@ -258,7 +258,7 @@ Anything that fails a check drops back to the Approvals queue with the reason. E
 **What stays manual at every level.** These are not settings, because doing them automatically breaks the sites' terms or the law and would get the person's accounts banned:
 
 - **LinkedIn:** no automated messages, connection requests, or Easy Apply. LinkedIn's User Agreement forbids bots and automated activity, and it bans accounts for it. CeeVee drafts LinkedIn messages; the person sends them. Referral requests can go automatically only by email.
-- **Indeed Apply, ZipRecruiter 1-Click and similar on-board applications:** their terms forbid automated use. CeeVee follows the posting to the employer's own site and applies there, or leaves it for the person.
+- **Indeed Apply, ZipRecruiter 1-Click and similar on-board applications (Howard, 2026-12-19: allowed):** CeeVee may fill and submit these in the built-in browser, subject to the person's approval levels (default Ask). These sites' terms restrict automated use, so the first time a person turns a site to Auto, CeeVee tells them their account there could be limited. CAPTCHAs and account creation stay with the person. ZipRecruiter also has an official apply connector that needs the person's ZipRecruiter sign-in; Indeed's connector only searches.
 - **CAPTCHAs and account creation:** never solved or created automatically. Workday sites that need a new account pause for the person once per employer; after that, Autopilot can apply there.
 
 ## Architecture
@@ -290,7 +290,7 @@ CeeVee is one process: a Rust core that owns the database, model, browser and ma
 
 ## Data model
 
-The SQLite file has 31 core tables in eight groups. Jobs can be queried by category and by company, both indexed. Structured AI output (extracted requirements, match results, email labels) is stored as JSON columns next to the prompt version that produced it, so results can be re-run when prompts improve.
+The SQLite file has 37 core tables in eight groups. Jobs can be queried by category and by company, both indexed. Structured AI output (extracted requirements, match results, email labels) is stored as JSON columns next to the prompt version that produced it, so results can be re-run when prompts improve.
 
 | Group | Table | Holds |
 | --- | --- | --- |
