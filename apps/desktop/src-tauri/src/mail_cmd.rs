@@ -143,6 +143,8 @@ pub struct SyncLine {
 /// Sync every connected account now.
 pub async fn sync_all(app: &AppHandle, db: &Db) -> Result<SyncLine, String> {
     let mut total = SyncLine::default();
+    // Entries made before headhunters were spotted move to Network (best effort).
+    let _ = ceevee_mail::create::move_search_firm_entries(db).await;
     for account in store::list_accounts(db).await.map_err(e)? {
         let key = store::secret_ref(db, account.id)
             .await
@@ -496,6 +498,20 @@ pub async fn dismiss_found_job(db: tauri::State<'_, Db>, id: u32) -> Result<(), 
     ceevee_mail::create::dismiss(&db, i64::from(id))
         .await
         .map_err(e)
+}
+
+/// Move an application CeeVee made from email to Network, as a recruiter. Returns the contact id
+/// when one was added or found.
+#[tauri::command]
+#[specta::specta]
+pub async fn move_found_job_to_network(
+    db: tauri::State<'_, Db>,
+    id: u32,
+) -> Result<Option<u32>, String> {
+    let contact = ceevee_mail::create::move_to_network(&db, i64::from(id))
+        .await
+        .map_err(e)?;
+    Ok(contact.and_then(|c| u32::try_from(c).ok()))
 }
 
 const NOT_SET_UP: &str =

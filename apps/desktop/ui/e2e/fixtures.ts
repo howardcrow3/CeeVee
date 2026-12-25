@@ -61,6 +61,7 @@ export function fixtures(persona: Persona): { fixtures: Fixtures; storage: Recor
     confirm_all_found_jobs: 0,
     confirm_found_job: null,
     dismiss_found_job: null,
+    move_found_job_to_network: null,
     sync_mail: null,
     unread_mail_count: 0,
     extension_status: { running: true, connected: 0, pending_id: '', pending_browser: '', last_seen_secs: null, store_url: 'https://example.com/store' },

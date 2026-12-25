@@ -377,6 +377,103 @@ pub async fn confirm_all(db: &Db) -> Result<u32> {
     Ok(n)
 }
 
+/// Move an application CeeVee made from email to Network: the firm is marked as a recruiting
+/// firm, the person who wrote joins Network as a recruiter, and the entry leaves Applications.
+/// Mail from them can still start a job when it names a real role. Returns the contact id.
+pub async fn move_to_network(db: &Db, id: i64) -> Result<Option<i64>> {
+    let row = sqlx::query(
+        "SELECT c.name AS company FROM application a \
+         LEFT JOIN company c ON c.id = a.company_id WHERE a.id = ? AND a.origin = 'email'",
+    )
+    .bind(id)
+    .fetch_optional(db.pool())
+    .await
+    .map_err(db_err)?
+    .ok_or_else(|| Error::NotFound(format!("job found in email {id}")))?;
+    let company: Option<String> = row.get("company");
+    let sender = sqlx::query(
+        "SELECT from_name, from_addr FROM email_message \
+         WHERE application_id = ? AND direction = 'in' ORDER BY id LIMIT 1",
+    )
+    .bind(id)
+    .fetch_optional(db.pool())
+    .await
+    .map_err(db_err)?;
+    let (name, addr) = match &sender {
+        Some(r) => (
+            r.get::<Option<String>, _>("from_name"),
+            r.get::<Option<String>, _>("from_addr"),
+        ),
+        None => (None, None),
+    };
+    let firm = company.as_deref().map(str::trim).filter(|c| !c.is_empty());
+    let person = name
+        .as_deref()
+        .filter(|n| firm.is_none_or(|f| key(n) != key(f)) && !n.contains('@'));
+    let contact = ceevee_network::recruiters::record(
+        db,
+        firm,
+        person,
+        addr.as_deref(),
+        ceevee_network::recruiters::Reason::Chosen,
+    )
+    .await?;
+    // Unlike "Not a job", the sender is not blocked: a real role from them can still count.
+    set_review(db, id, "dismissed").await?;
+    sqlx::query("UPDATE email_message SET application_id = NULL WHERE application_id = ?")
+        .bind(id)
+        .execute(db.pool())
+        .await
+        .map_err(db_err)?;
+    Ok(contact)
+}
+
+/// Tidy entries made before headhunters were spotted: an email-made application that names no
+/// role and comes from a search or staffing firm moves to Network. One that names a real role
+/// stays in Applications. Returns how many moved.
+pub async fn move_search_firm_entries(db: &Db) -> Result<u32> {
+    let rows = sqlx::query(
+        "SELECT a.id, c.name AS company, m.from_addr, m.body \
+         FROM application a \
+         JOIN posting p ON p.id = a.posting_id \
+         LEFT JOIN company c ON c.id = a.company_id \
+         LEFT JOIN email_message m \
+           ON m.id = (SELECT MIN(id) FROM email_message WHERE application_id = a.id) \
+         WHERE a.origin = 'email' AND a.review != 'dismissed' AND p.title = ?",
+    )
+    .bind(UNKNOWN_TITLE)
+    .fetch_all(db.pool())
+    .await
+    .map_err(db_err)?;
+    let mut moved = 0;
+    for r in rows {
+        let company: Option<String> = r.get("company");
+        let addr: Option<String> = r.get("from_addr");
+        let body: Option<String> = r.get("body");
+        let domain = addr
+            .as_deref()
+            .and_then(|a| a.rsplit_once('@'))
+            .map(|(_, d)| d.to_ascii_lowercase());
+        let known = match company.as_deref() {
+            Some(c) => ceevee_network::recruiters::is_firm(db, c).await?,
+            None => false,
+        };
+        if known
+            || ceevee_network::recruiters::classify(
+                company.as_deref(),
+                domain.as_deref(),
+                None,
+                body.as_deref().unwrap_or(""),
+            )
+            .is_some()
+        {
+            move_to_network(db, r.get("id")).await?;
+            moved += 1;
+        }
+    }
+    Ok(moved)
+}
+
 /// Throw away a job found in email. It leaves the board, its messages become unlinked mail in the
 /// Inbox, and a later email about the same job does not bring it back.
 pub async fn dismiss(db: &Db, id: i64) -> Result<()> {

@@ -881,6 +881,8 @@ pub async fn list_proposals(
             } else if p.kind == ceevee_mcp::KIND_DISMISS_JOBS {
                 let n = p.payload["job_ids"].as_array().map_or(0, Vec::len);
                 format!("Hide {n} {}", if n == 1 { "job" } else { "jobs" })
+            } else if p.kind == ceevee_mcp::KIND_MOVE_TO_NETWORK {
+                "Move a search firm entry from Applications to Network".to_string()
             } else if p.kind == ceevee_mcp::KIND_KEEP_FOUND_JOBS {
                 "Keep all the jobs CeeVee found in your mail".to_string()
             } else if p.kind == ceevee_mcp::KIND_IMPORT_JOBS {
@@ -947,6 +949,7 @@ pub async fn approve_proposal(
         || p.kind == ceevee_mcp::KIND_APPLICATION_TITLE
         || p.kind == ceevee_mcp::KIND_DISMISS_JOBS
         || p.kind == ceevee_mcp::KIND_KEEP_FOUND_JOBS
+        || p.kind == ceevee_mcp::KIND_MOVE_TO_NETWORK
         || p.kind == ceevee_mcp::KIND_DISMISS_JOB_TYPE
     {
         let p = ceevee_agent::approvals::approve_only(&db, i64::from(id))
@@ -959,6 +962,9 @@ pub async fn approve_proposal(
             }
             ceevee_mcp::KIND_APPLICATION_TITLE => {
                 ceevee_mcp::apply_title_proposal(&db, &p.payload).await
+            }
+            ceevee_mcp::KIND_MOVE_TO_NETWORK => {
+                ceevee_mcp::apply_move_to_network_proposal(&db, &p.payload).await
             }
             ceevee_mcp::KIND_KEEP_FOUND_JOBS => ceevee_mcp::apply_keep_found_jobs_proposal(&db)
                 .await
