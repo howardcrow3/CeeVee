@@ -392,6 +392,9 @@
  "mail_cmd::dismiss_found_job": {
   "exempt": "TODO tool: read-only mail summaries once Howard decides how much mail an outside app may see."
  },
+ "mail_cmd::move_found_job_to_network": {
+  "tool": "propose_move_to_network"
+ },
  "mail_cmd::draft_mail_reply": {
   "exempt": "The outside AI app can write this itself from the read tools; CeeVee's own drafting adds nothing for it."
  },

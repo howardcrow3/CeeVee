@@ -373,6 +373,7 @@ export const commands = {
 	confirmAllFoundJobs: () => typedError<number, string>(__TAURI_INVOKE("confirm_all_found_jobs")),
 	/**  Remove a job found in email. Its messages stay in the Inbox, unlinked. */
 	dismissFoundJob: (id: number) => typedError<null, string>(__TAURI_INVOKE("dismiss_found_job", { id })),
+	moveFoundJobToNetwork: (id: number) => typedError<number | null, string>(__TAURI_INVOKE("move_found_job_to_network", { id })),
 	/**
 	 *  The people you know, closest first. `query` searches names, companies and notes; `tier` is
 	 *  `close`, `warm`, `weak` or empty for everyone.

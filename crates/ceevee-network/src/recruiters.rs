@@ -124,6 +124,8 @@ pub enum Reason {
     FirmName,
     Title,
     Wording,
+    /// The person moved it to Network themselves.
+    Chosen,
 }
 
 impl Reason {
@@ -133,6 +135,7 @@ impl Reason {
             Self::FirmName => "the firm's name says it places people",
             Self::Title => "the sender's title is recruiter",
             Self::Wording => "the email reads like a placement firm",
+            Self::Chosen => "you moved it here from Applications",
         }
     }
 }

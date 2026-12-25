@@ -803,3 +803,23 @@ async fn dismissing_a_job_type_is_only_a_proposal_until_approved() {
     .await;
     assert_eq!(r["isError"], true);
 }
+
+#[tokio::test]
+async fn moving_an_entry_to_network_is_only_a_proposal_until_approved() {
+    let (mcp, db) = start().await;
+    let r = call(
+        mcp.port(),
+        "propose_move_to_network",
+        json!({"application_id": 999}),
+    )
+    .await;
+    assert_eq!(r["isError"], true, "an unknown application is refused");
+    let r = call(mcp.port(), "propose_move_to_network", json!({})).await;
+    assert_eq!(r["isError"], true);
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM proposal WHERE kind = ?")
+        .bind(crate::KIND_MOVE_TO_NETWORK)
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    assert_eq!(n, 0);
+}
