@@ -224,6 +224,7 @@ pub fn command_feature(command: &str) -> Option<(&'static str, Signal)> {
         "list_found_jobs" => ("ceevee.inbox.found_jobs", Opened),
         "confirm_found_job" => ("ceevee.inbox.found_jobs", Used),
         "dismiss_found_job" => ("ceevee.inbox.found_jobs", Abandoned),
+        "move_found_job_to_network" => ("ceevee.inbox.found_jobs", Used),
         "list_people" => ("ceevee.network.view", Opened),
         "import_contacts" => ("ceevee.network.import_contacts", Used),
         "import_linkedin_connections" => ("ceevee.network.import_linkedin", Used),

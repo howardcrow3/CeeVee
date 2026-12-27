@@ -234,6 +234,13 @@
     await load();
   }
 
+  async function toNetwork(id: number) {
+    error = '';
+    const r = await commands.moveFoundJobToNetwork(id);
+    if (r.status !== 'ok') error = plainError(r.error).text;
+    await load();
+  }
+
   /** The application whose full details are open in the modal. */
   let openId = $state<number | null>(null);
   const openApp = $derived(apps.find((a) => a.id === openId) ?? null);
@@ -388,6 +395,7 @@
                   <button onclick={() => keep(a.id)}>Looks right</button>
                   <button class="ghost" onclick={() => startEdit(a)}>Fix</button>
                   <button class="ghost" onclick={() => remove(a.id)}>Not a job</button>
+                  <button class="ghost" onclick={() => toNetwork(a.id)} title="This is a recruiter or search firm, not a job. It goes to Network.">Move to Network</button>
                 </div>
               {/if}
             </li>
@@ -414,6 +422,7 @@
                   <button onclick={() => keep(a.id)}>Looks right</button>
                   <button class="ghost" onclick={() => startEdit(a)}>Fix</button>
                   <button class="ghost" onclick={() => remove(a.id)}>Not a job</button>
+                  <button class="ghost" onclick={() => toNetwork(a.id)} title="This is a recruiter or search firm, not a job. It goes to Network.">Move to Network</button>
                 </div>
               {/if}
             </td>

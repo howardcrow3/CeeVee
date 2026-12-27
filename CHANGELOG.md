@@ -4,6 +4,7 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- Applications: a new "Move to Network" button on entries CeeVee found in your email puts a headhunter or search firm contact in Network and removes the entry. Older entries from search firms that name no role move there by themselves.
 - Turtle AI cloud now works during the free trial: 100 free credits per computer, enough for one job application (a tailored resume and a cover letter). No license is needed. CeeVee also installs the local AI in the background and uses it, with a note saying so, when the free credits run out.
 - Start application now picks from Greenhouse's dropdowns instead of typing into them, and attaches your resume there. A dropdown that did not take the answer is handed back to you, not listed as filled.
 

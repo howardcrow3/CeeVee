@@ -158,6 +158,14 @@ pub fn list() -> Vec<Value> {
             "annotations": { "readOnlyHint": false, "destructiveHint": true }
         }),
         json!({
+            "name": "propose_move_to_network",
+            "description": "Ask CeeVee to move an application it made from the user's mail to Network, because it is really a headhunter or search firm and not a job. The firm and the person who wrote join Network as a recruiter, and the entry leaves Applications. The user approves it in CeeVee first.",
+            "inputSchema": { "type": "object", "properties": {
+                "application_id": { "type": "integer" }, "reason": { "type": "string" } },
+                "required": ["application_id"] },
+            "annotations": { "readOnlyHint": false, "destructiveHint": false }
+        }),
+        json!({
             "name": "propose_keep_all_found_jobs",
             "description": "Ask CeeVee to keep every job it found in the user's mail that still waits for a decision. Jobs the user marked Not mine stay out. The user approves it in CeeVee first.",
             "inputSchema": { "type": "object", "properties": { "reason": { "type": "string" } } },
@@ -482,6 +490,17 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
             )
             .await
         }
+        "propose_move_to_network" => {
+            let id = int(args, "application_id")?;
+            tracking::get(db, id).await.map_err(e)?;
+            queue(
+                db,
+                crate::KIND_MOVE_TO_NETWORK,
+                json!({ "application_id": id, "url": format!("application:{id}"),
+                    "reason": args["reason"].as_str().unwrap_or_default() }),
+            )
+            .await
+        }
         "propose_keep_all_found_jobs" => {
             queue(
                 db,
@@ -799,6 +818,16 @@ pub async fn apply_dismiss_jobs_proposal(db: &Db, payload: &Value) -> ceevee_cor
         postings::set_state(db, id, postings::State::Dismissed).await?;
     }
     Ok(())
+}
+
+/// Carry out an approved `mcp_move_to_network` proposal.
+pub async fn apply_move_to_network_proposal(db: &Db, payload: &Value) -> ceevee_core::Result<()> {
+    let id = payload["application_id"]
+        .as_i64()
+        .ok_or_else(|| ceevee_core::Error::Invalid("proposal has no application".into()))?;
+    ceevee_mail::create::move_to_network(db, id)
+        .await
+        .map(|_| ())
 }
 
 /// Carry out an approved `mcp_keep_found_jobs` proposal: keep every found job still waiting.
