@@ -167,6 +167,7 @@
     {#if gmail?.open_url}<button class="ghost" onclick={() => open(gmail.open_url!)}>Open email</button>{/if}
     <button class="ghost" onclick={() => { title = hasNoRole(app) ? '' : app.title; fixing = true; }}>Fix job title</button>
     {#if needsConfirm(app)}<button onclick={() => run(commands.confirmFoundJob(app.id))}>Looks right</button>{/if}
+    {#if app.origin === 'email'}<button class="ghost" title="This is a recruiter or search firm, not a job. It goes to Network." onclick={() => run(commands.moveFoundJobToNetwork(app.id), true)}>Move to Network</button>{/if}
     {#if app.origin === 'email'}<button class="ghost danger" onclick={() => run(commands.dismissFoundJob(app.id), true)}>Not a job</button>{/if}
   </span>
   {/snippet}

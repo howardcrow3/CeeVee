@@ -1340,3 +1340,113 @@ async fn a_headhunters_receipt_goes_to_the_network_not_the_job_list() {
             .unwrap()
     );
 }
+
+/// An entry made from a search firm's mail before headhunters were spotted.
+async fn old_entry(db: &Db, company: &str, title: &str, from: &str, body: &str) -> i64 {
+    let posting = ceevee_search::postings::NewPosting {
+        source: "email".into(),
+        url: format!("email:{company}:{title}"),
+        company: company.into(),
+        title: title.into(),
+        location: None,
+        level: None,
+        pay: None,
+        body: None,
+    };
+    let pid = match ceevee_search::postings::ingest(db, &posting, NOW)
+        .await
+        .unwrap()
+    {
+        ceevee_search::postings::Ingest::New(id)
+        | ceevee_search::postings::Ingest::Duplicate(id) => id,
+        ceevee_search::postings::Ingest::Blocked => panic!("blocked"),
+    };
+    let company_id = ceevee_search::postings::get(db, pid)
+        .await
+        .unwrap()
+        .company_id;
+    let app: i64 = sqlx::query_scalar(
+        "INSERT INTO application (posting_id, company_id, status, origin, review) \
+         VALUES (?, ?, 'sent', 'email', 'pending') RETURNING id",
+    )
+    .bind(pid)
+    .bind(company_id)
+    .fetch_one(db.pool())
+    .await
+    .unwrap();
+    let account: i64 = sqlx::query_scalar("SELECT id FROM mail_account LIMIT 1")
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO email_message (account_id, message_id, direction, application_id, from_addr, from_name, subject, body, received_at) \
+         VALUES (?, ?, 'in', ?, ?, 'Pat Lee', 'Hello', ?, ?)",
+    )
+    .bind(account)
+    .bind(format!("old-{app}@x"))
+    .bind(app)
+    .bind(from)
+    .bind(body)
+    .bind(NOW)
+    .execute(db.pool())
+    .await
+    .unwrap();
+    app
+}
+
+#[tokio::test]
+async fn older_search_firm_entries_move_to_network_but_real_roles_stay() {
+    let (db, _account) = empty_world().await;
+    let firm = old_entry(
+        &db,
+        "Russell Reynolds Associates",
+        crate::create::UNKNOWN_TITLE,
+        "pat@russellreynolds.com",
+        "We will contact you if an opportunity matches.",
+    )
+    .await;
+    let employer = old_entry(
+        &db,
+        "Acme Corp",
+        crate::create::UNKNOWN_TITLE,
+        "jobs@acme.com",
+        "Thanks for applying.",
+    )
+    .await;
+    let named_role = old_entry(
+        &db,
+        "Russell Reynolds Associates",
+        "Chief Financial Officer",
+        "pat@russellreynolds.com",
+        "About the CFO search.",
+    )
+    .await;
+    assert_eq!(
+        crate::create::move_search_firm_entries(&db).await.unwrap(),
+        1
+    );
+    let review = |id: i64| {
+        let db = db.clone();
+        async move {
+            sqlx::query_scalar::<_, String>("SELECT review FROM application WHERE id = ?")
+                .bind(id)
+                .fetch_one(db.pool())
+                .await
+                .unwrap()
+        }
+    };
+    assert_eq!(review(firm).await, "dismissed");
+    assert_eq!(review(employer).await, "pending");
+    assert_eq!(review(named_role).await, "pending");
+    let people = ceevee_network::people::list(&db, None, None).await.unwrap();
+    assert_eq!(people.len(), 1);
+    assert!(people[0].is_recruiter);
+    // Running it again moves nothing more.
+    assert_eq!(
+        crate::create::move_search_firm_entries(&db).await.unwrap(),
+        0
+    );
+    // The person can also move one by hand; the sender is not blocked from real roles.
+    crate::create::move_to_network(&db, employer).await.unwrap();
+    assert_eq!(review(employer).await, "dismissed");
+}
