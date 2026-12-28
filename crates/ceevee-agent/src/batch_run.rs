@@ -27,12 +27,15 @@ pub struct Problem {
     pub why: String,
     /// Trying again later may help, such as when the internet was off.
     pub again: bool,
+    /// The page did not show the form. A browser the person is signed in with may see it.
+    pub no_form: bool,
 }
 
 fn stop(why: impl Into<String>) -> Problem {
     Problem {
         why: why.into(),
         again: false,
+        no_form: false,
     }
 }
 
@@ -55,14 +58,19 @@ pub async fn check_one<D: BrowserDriver>(
         // A page CeeVee must not touch stays that way.
         again: !matches!(e, ceevee_core::Error::Invalid(_)),
         why: e.to_string(),
+        no_form: false,
     })?;
     if !is_application(&fields) {
         let text = driver.page_text().await.unwrap_or_default();
-        return Err(stop(if looks_like_sign_in(&text) {
+        let why = if looks_like_sign_in(&text) {
             "The site wants you to sign in first."
         } else {
             "CeeVee could not find the form. The job may be closed, or it may use a site CeeVee cannot fill in yet."
-        }));
+        };
+        return Err(Problem {
+            no_form: true,
+            ..stop(why)
+        });
     }
     let asked = questions(&fields, &inputs.answers);
     // One box of several answers to a question; ticking them all would be wrong.

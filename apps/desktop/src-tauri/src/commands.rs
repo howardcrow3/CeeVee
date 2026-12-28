@@ -1976,7 +1976,7 @@ pub async fn set_application_status(
 }
 
 /// Start tracking a posting as a draft application, unless it is tracked already.
-async fn track_posting(db: &ceevee_db::Db, posting_id: i64) -> Result<i64, String> {
+pub(crate) async fn track_posting(db: &ceevee_db::Db, posting_id: i64) -> Result<i64, String> {
     let all = ceevee_search::tracking::list(db, &ceevee_search::tracking::Filter::default())
         .await
         .map_err(|e| e.to_string())?;
