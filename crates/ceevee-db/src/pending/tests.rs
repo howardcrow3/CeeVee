@@ -90,7 +90,9 @@ async fn a_restore_cut_off_between_the_two_moves_is_finished_at_the_next_start()
     db.set_setting("note", "new").await.unwrap();
     db.stage_restore(&d.0, &backup).await.unwrap();
     db.pool().close().await;
-    move_db(&d.0.join(DB_FILE), &d.0.join(REPLACED)).unwrap();
+    move_db(&d.0.join(DB_FILE), &d.0.join(REPLACED))
+        .await
+        .unwrap();
 
     let (db, done) = open(&d.0).await;
     assert_eq!(done, Some(Done::Restored));
@@ -264,4 +266,18 @@ async fn a_damaged_note_of_what_to_do_does_nothing() {
         Some("mine")
     );
     assert!(!d.0.join(MARKER).exists());
+}
+
+#[tokio::test]
+async fn side_files_that_vanish_or_were_never_there_do_not_stop_a_move() {
+    let d = Dir::new("side-files");
+    let (from, to) = (d.0.join("a.db"), d.0.join("b.db"));
+    std::fs::write(&from, b"a").unwrap();
+    std::fs::write(d.0.join("a.db-wal"), b"w").unwrap();
+    std::fs::write(d.0.join("b.db-shm"), b"stale").unwrap();
+    move_db(&from, &to).await.unwrap();
+    assert!(to.exists() && d.0.join("b.db-wal").exists());
+    assert!(!from.exists() && !d.0.join("b.db-shm").exists());
+    // The database itself must be there.
+    assert!(move_db(&from, &d.0.join("c.db")).await.is_err());
 }

@@ -68,59 +68,76 @@ fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
     path.with_file_name(name)
 }
 
-/// Right after a restart the previous copy of the app can hold a file for a moment.
-fn retry<T>(mut f: impl FnMut() -> std::io::Result<T>) -> std::io::Result<T> {
-    for _ in 0..20 {
+/// Try for up to `seconds`. Right after a restart the previous copy of the app, or a virus scanner
+/// on Windows, can hold a file for a moment. The wait gives way to other work, such as a database
+/// that is still closing.
+async fn retry<T>(seconds: u64, mut f: impl FnMut() -> std::io::Result<T>) -> std::io::Result<T> {
+    for _ in 0..seconds * 10 {
         match f() {
             Ok(v) => return Ok(v),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(e),
-            Err(_) => std::thread::sleep(std::time::Duration::from_millis(150)),
+            Err(_) => tokio::time::sleep(std::time::Duration::from_millis(100)).await,
         }
     }
     f()
 }
 
-fn remove(path: &Path) -> std::io::Result<()> {
-    let gone = retry(|| {
-        if path.is_dir() && !path.is_symlink() {
-            std::fs::remove_dir_all(path)
-        } else {
-            std::fs::remove_file(path)
-        }
-    });
-    match gone {
+fn missing_is_fine(r: std::io::Result<()>) -> std::io::Result<()> {
+    match r {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
         _ => Ok(()),
     }
 }
 
-/// Move a database together with its `-wal` and `-shm` files, replacing what is at `to`.
-fn move_db(from: &Path, to: &Path) -> std::io::Result<()> {
+/// How long to wait for a database file, which has to go, and for anything else, which is reported.
+const DATABASE: u64 = 15;
+const OTHER: u64 = 2;
+
+async fn remove(path: &Path, seconds: u64) -> std::io::Result<()> {
+    missing_is_fine(
+        retry(seconds, || {
+            if path.is_dir() && !path.is_symlink() {
+                std::fs::remove_dir_all(path)
+            } else {
+                std::fs::remove_file(path)
+            }
+        })
+        .await,
+    )
+}
+
+/// Delete a database together with its `-wal` and `-shm` files.
+async fn remove_db(path: &Path) -> std::io::Result<()> {
     for suffix in ["", "-wal", "-shm"] {
-        remove(&with_suffix(to, suffix))?;
-    }
-    for suffix in ["-wal", "-shm", ""] {
-        let part = with_suffix(from, suffix);
-        if part.exists() {
-            retry(|| std::fs::rename(&part, with_suffix(to, suffix)))?;
-        }
+        remove(&with_suffix(path, suffix), DATABASE).await?;
     }
     Ok(())
 }
 
-/// Undo `move_db(path, replaced)`, also when it stopped part way.
-fn put_back(replaced: &Path, path: &Path) -> std::io::Result<()> {
-    if replaced.exists() {
-        return move_db(replaced, path);
-    }
-    // The database itself never moved; only its side files may have.
+/// Move the side files, if there are any. SQLite deletes them itself when it closes, so one can
+/// be gone a moment after it was seen.
+async fn move_side_files(from: &Path, to: &Path) -> std::io::Result<()> {
     for suffix in ["-wal", "-shm"] {
-        let part = with_suffix(replaced, suffix);
-        if part.exists() {
-            retry(|| std::fs::rename(&part, with_suffix(path, suffix)))?;
-        }
+        let (from, to) = (with_suffix(from, suffix), with_suffix(to, suffix));
+        missing_is_fine(retry(DATABASE, || std::fs::rename(&from, &to)).await)?;
     }
     Ok(())
+}
+
+/// Move a database together with its `-wal` and `-shm` files, replacing what is at `to`.
+async fn move_db(from: &Path, to: &Path) -> std::io::Result<()> {
+    remove_db(to).await?;
+    move_side_files(from, to).await?;
+    retry(DATABASE, || std::fs::rename(from, to)).await
+}
+
+/// Undo `move_db(path, replaced)`, also when it stopped part way.
+async fn put_back(replaced: &Path, path: &Path) -> std::io::Result<()> {
+    if replaced.exists() {
+        return move_db(replaced, path).await;
+    }
+    // The database itself never moved; only its side files may have.
+    move_side_files(replaced, path).await
 }
 
 /// Check that `file` is a whole CeeVee database that this version can open. Works on `file` as it
@@ -196,29 +213,23 @@ impl Db {
         // The copy an earlier restore kept goes now, so from here on a file by that name can only
         // be the data this restore replaced.
         for old in [&part, &staged, &data_dir.join(REPLACED)] {
-            for suffix in ["", "-wal", "-shm"] {
-                remove(&with_suffix(old, suffix))?;
-            }
+            remove_db(old).await?;
         }
         std::fs::copy(backup, &part)
             .map_err(|e| Error::Invalid(format!("Couldn't read that backup: {e}")))?;
         if let Err(e) = check(&part).await {
-            for suffix in ["", "-wal", "-shm"] {
-                let _ = remove(&with_suffix(&part, suffix));
-            }
+            let _ = remove_db(&part).await;
             return Err(e);
         }
         let pending = self.pending(Action::Restore).await?;
-        move_db(&part, &staged)?;
+        move_db(&part, &staged).await?;
         write_marker(data_dir, &pending)
     }
 
     /// Forget a restore that has not happened yet.
-    pub fn cancel_pending(&self, data_dir: &Path) {
-        clear_marker(&data_dir.join(MARKER));
-        for suffix in ["", "-wal", "-shm"] {
-            let _ = remove(&with_suffix(&data_dir.join(STAGED), suffix));
-        }
+    pub async fn cancel_pending(&self, data_dir: &Path) {
+        clear_marker(&data_dir.join(MARKER)).await;
+        let _ = remove_db(&data_dir.join(STAGED)).await;
     }
 
     /// Get ready to delete everything at the next start. `backups` are backup files to delete
@@ -247,7 +258,7 @@ impl Db {
             .ok()
             .and_then(|b| serde_json::from_slice::<Pending>(&b).ok())
         else {
-            clear_marker(&marker);
+            clear_marker(&marker).await;
             return Ok((Self::open(&path).await?, None));
         };
         let (db, done) = match &pending.action {
@@ -258,9 +269,9 @@ impl Db {
                     // Already moved if an earlier start got this far.
                     if staged.exists() {
                         if path.exists() {
-                            move_db(&path, &replaced)?;
+                            move_db(&path, &replaced).await?;
                         }
-                        move_db(&staged, &path)?;
+                        move_db(&staged, &path).await?;
                     }
                     let db = Self::open(&path).await?;
                     db.carry_over(&pending).await?;
@@ -270,10 +281,10 @@ impl Db {
                 match opened {
                     Ok(db) => (db, Done::Restored),
                     Err(e) => {
-                        put_back(&replaced, &path)?;
-                        let _ = remove(&staged);
-                        // The marker goes first, so a second failure cannot repeat this.
-                        clear_marker(&marker);
+                        put_back(&replaced, &path).await?;
+                        let _ = remove_db(&staged).await;
+                        // Before opening, so a second failure cannot repeat this.
+                        clear_marker(&marker).await;
                         (Self::open(&path).await?, Done::RestoreFailed(e.to_string()))
                     }
                 }
@@ -282,13 +293,13 @@ impl Db {
                 keep_backups,
                 backups,
             } => {
-                let left = delete_all(data_dir, *keep_backups, backups)?;
+                let left = delete_all(data_dir, *keep_backups, backups).await?;
                 let db = Self::open(&path).await?;
                 db.carry_over(&pending).await?;
                 (db, Done::Deleted { left })
             }
         };
-        clear_marker(&marker);
+        clear_marker(&marker).await;
         Ok((db, Some(done)))
     }
 
@@ -323,28 +334,30 @@ fn write_marker(data_dir: &Path, pending: &Pending) -> Result<()> {
 
 /// A marker that stayed would delete everything again at the next start, so if the file cannot be
 /// removed it is emptied, which makes it mean nothing.
-fn clear_marker(marker: &Path) {
-    if remove(marker).is_err() {
+async fn clear_marker(marker: &Path) {
+    if remove(marker, OTHER).await.is_err() {
         let _ = std::fs::write(marker, b"");
     }
 }
 
 /// Empty CeeVee's data folder. The database must go; anything else that is in use is reported.
-fn delete_all(data_dir: &Path, keep_backups: bool, backups: &[PathBuf]) -> Result<Vec<PathBuf>> {
-    for suffix in ["", "-wal", "-shm"] {
-        remove(&with_suffix(&data_dir.join(DB_FILE), suffix))?;
-    }
+async fn delete_all(
+    data_dir: &Path,
+    keep_backups: bool,
+    backups: &[PathBuf],
+) -> Result<Vec<PathBuf>> {
+    remove_db(&data_dir.join(DB_FILE)).await?;
     let kept_folder = crate::backup::default_folder(data_dir);
     let mut left = Vec::new();
     for entry in std::fs::read_dir(data_dir)?.flatten() {
         let p = entry.path();
         let keep = p.file_name().is_some_and(|n| n == MARKER) || (keep_backups && p == kept_folder);
-        if !keep && remove(&p).is_err() {
+        if !keep && remove(&p, OTHER).await.is_err() {
             left.push(p);
         }
     }
     for b in backups {
-        if remove(b).is_err() {
+        if remove(b, OTHER).await.is_err() {
             left.push(b.clone());
         }
     }

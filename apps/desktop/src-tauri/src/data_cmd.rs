@@ -55,7 +55,7 @@ pub async fn restore_backup(
         .await
         .map_err(|e| e.to_string())?;
     if let Err(e) = backup_cmd::take(&app, &db).await {
-        db.cancel_pending(&dir);
+        db.cancel_pending(&dir).await;
         return Err(format!(
             "Nothing was restored, because CeeVee couldn't back up what you have now: {e}"
         ));
