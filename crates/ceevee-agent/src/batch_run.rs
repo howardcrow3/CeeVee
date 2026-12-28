@@ -97,6 +97,18 @@ pub async fn check_one<D: BrowserDriver>(
     })
 }
 
+/// Take in edits the person made to the resume or cover letter while this one waited for them, so that
+/// approving it approves the documents as they are now.
+pub async fn refresh_documents(db: &Db, item: &Item, dir: &Path) -> Result<()> {
+    let i = gather(db, item.posting_id, dir, Paper::UsLetter).await?;
+    let now = (i.resume_version_id, i.cover_letter_version_id);
+    if now == (item.resume_version_id, item.cover_letter_version_id) {
+        return Ok(());
+    }
+    let note = unsupported_note(&i.unsupported);
+    crate::batch::set_documents(db, item.id, now.0, now.1, note.as_deref()).await
+}
+
 fn is_upload(label: &str, fields: &[ceevee_apply::engine::FormField]) -> bool {
     let file = ceevee_apply::engine::Input::File;
     fields.iter().any(|f| f.label == label && f.input == file)

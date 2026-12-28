@@ -383,6 +383,72 @@ pub async fn approve(db: &Db, ids: &[i64], now: &str) -> Result<()> {
     tx.commit().await.map_err(db_err)
 }
 
+/// The documents or the note about them changed while the person was looking, because they edited one.
+pub async fn set_documents(
+    db: &Db,
+    id: i64,
+    resume: Option<i64>,
+    cover_letter: Option<i64>,
+    note: Option<&str>,
+) -> Result<()> {
+    let n = sqlx::query(
+        "UPDATE batch_item SET resume_version_id = ?, cover_letter_version_id = ?, note = ? \
+         WHERE id = ? AND state = 'review'",
+    )
+    .bind(resume)
+    .bind(cover_letter)
+    .bind(note)
+    .bind(id)
+    .execute(db.pool())
+    .await
+    .map_err(db_err)?
+    .rows_affected();
+    moved(db, id, n).await
+}
+
+/// Start one that stopped again from the beginning, so the person sees and approves it again. For one
+/// that may have been sent, call this only when the person says it did not go through.
+pub async fn retry(db: &Db, id: i64, now: &str) -> Result<()> {
+    let item = get(db, id).await?;
+    let applied: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM application WHERE status <> 'draft' AND posting_id = ?",
+    )
+    .bind(item.posting_id)
+    .fetch_one(db.pool())
+    .await
+    .map_err(db_err)?;
+    if applied > 0 {
+        return Err(Error::Invalid("You already applied for this job.".into()));
+    }
+    let n = sqlx::query(
+        "UPDATE batch_item SET state = 'queued', questions = '[]', note = NULL, tries = 0, \
+         approved_at = NULL, attempted_at = NULL, added_at = ? \
+         WHERE id = ? AND state IN ('needs_you','failed')",
+    )
+    .bind(now)
+    .bind(id)
+    .execute(db.pool())
+    .await
+    .map_err(db_err)?
+    .rows_affected();
+    moved(db, id, n).await
+}
+
+/// The person says this one was sent: they finished it by hand, or the employer confirmed it.
+pub async fn mark_sent(db: &Db, id: i64, now: &str) -> Result<()> {
+    let n = sqlx::query(
+        "UPDATE batch_item SET state = 'sent', note = NULL, \
+         attempted_at = COALESCE(attempted_at, ?) WHERE id = ? AND state IN ('needs_you','failed')",
+    )
+    .bind(now)
+    .bind(id)
+    .execute(db.pool())
+    .await
+    .map_err(db_err)?
+    .rows_affected();
+    moved(db, id, n).await
+}
+
 /// How much may be sent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Limits {

@@ -283,3 +283,37 @@ async fn one_the_person_sent_by_hand_after_approving_is_not_sent_again() {
     assert_eq!(send(&db, DAY1).await, Next::Nothing);
     assert_eq!(get(&db, ids[0]).await.unwrap().state, State::NeedsYou);
 }
+
+#[tokio::test]
+async fn one_that_may_have_been_sent_is_only_tried_again_when_the_person_says_so() {
+    let db = db().await;
+    let a = job(&db, 1, "Acme", "Analyst").await;
+    let ids = ready(&db, &[a]).await;
+    assert!(retry(&db, ids[0], DAY1).await.is_err(), "it did not stop");
+    approve(&db, &ids, DAY1).await.unwrap();
+    next_to_send(&db, DAY1).await.unwrap();
+    finished(&db, ids[0], &End::Unsure("no answer".into()))
+        .await
+        .unwrap();
+    assert_eq!(add(&db, &[a], DAY1).await.unwrap().len(), 1);
+    retry(&db, ids[0], DAY1).await.unwrap();
+    let i = get(&db, ids[0]).await.unwrap();
+    assert_eq!((i.state, i.attempted_at), (State::Queued, None));
+    assert_eq!(i.approved_at, None, "it has to be approved again");
+}
+
+#[tokio::test]
+async fn one_the_person_finished_by_hand_counts_as_sent() {
+    let db = db().await;
+    let a = job(&db, 1, "Acme", "Analyst").await;
+    add(&db, &[a], DAY1).await.unwrap();
+    let i = next_to_check(&db).await.unwrap().unwrap();
+    check_failed(&db, i.id, "Sign in first.", false)
+        .await
+        .unwrap();
+    mark_sent(&db, i.id, DAY1).await.unwrap();
+    let i = get(&db, i.id).await.unwrap();
+    assert_eq!((i.state, i.note), (State::Sent, None));
+    assert_eq!(i.attempted_at.as_deref(), Some(DAY1));
+    assert!(retry(&db, i.id, DAY1).await.is_err());
+}

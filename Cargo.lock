@@ -705,6 +705,7 @@ dependencies = [
  "chrono",
  "serde",
  "serde_json",
+ "specta",
  "sqlx",
  "starship-battery",
  "tempfile",

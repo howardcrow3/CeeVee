@@ -272,3 +272,24 @@ async fn says_why_a_form_cannot_be_prepared() {
         assert_eq!(e.again, again, "{want}");
     }
 }
+
+#[tokio::test]
+async fn an_edit_made_before_approving_is_what_gets_sent() {
+    let (db, id, dir) = setup().await;
+    let mut p = page(vec![]);
+    batch::add(&db, &[id], NOW).await.unwrap();
+    let i = batch::next_to_check(&db).await.unwrap().unwrap();
+    let c = check_one(&db, &mut p, None, &i, dir.path()).await.unwrap();
+    batch::checked(&db, i.id, &c).await.unwrap();
+    let cv = r#"{"basics":{"name":"Ada King"}}"#;
+    store::create(&db, DocKind::BaseResume, "New", None, None, cv, "test")
+        .await
+        .unwrap();
+    let i = batch::get(&db, i.id).await.unwrap();
+    refresh_documents(&db, &i, dir.path()).await.unwrap();
+    batch::approve(&db, &[i.id], NOW).await.unwrap();
+    let Next::Send(i) = batch::next_to_send(&db, NOW).await.unwrap() else {
+        panic!("nothing to send")
+    };
+    assert_eq!(send_one(&db, &mut p, &i, dir.path()).await, End::Sent);
+}
