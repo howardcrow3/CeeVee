@@ -9,6 +9,7 @@ mod backup_cmd;
 mod chat_act;
 mod chat_history_cmd;
 mod commands;
+mod data_cmd;
 mod deep_link;
 mod diagnostics;
 mod extension_cmd;
@@ -54,6 +55,11 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             backup_cmd::back_up_now,
             backup_cmd::choose_backup_folder,
             backup_cmd::open_backup_folder,
+            data_cmd::choose_backup_file,
+            data_cmd::restore_backup,
+            data_cmd::delete_all_data,
+            data_cmd::open_at_login,
+            data_cmd::set_open_at_login,
             license_cmd::license_status,
             license_cmd::activate_license,
             license_cmd::deactivate_license,
@@ -159,6 +165,7 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::redo_document,
             commands::chat_edit_document,
             commands::export_document_pdf,
+            commands::export_document_docx,
             commands::show_in_folder,
             commands::draft_for_job,
             commands::resume_gap,
@@ -299,7 +306,9 @@ pub fn run() {
         .setup(|app| {
             diagnostics::setup(app);
             let dir = app.path().app_data_dir()?;
-            let db = tauri::async_runtime::block_on(ceevee_db::Db::open(&dir.join("ceevee.db")))?;
+            // Also carries out a restore or delete the person asked for just before a restart.
+            let (db, done) = tauri::async_runtime::block_on(ceevee_db::Db::open_app(&dir))?;
+            data_cmd::announce(app.handle(), done);
             let bus = ceevee_core::EventBus::new(256);
             scheduler::spawn(db.clone(), bus.clone());
             search_task::spawn(app.handle().clone(), db.clone(), bus.clone());

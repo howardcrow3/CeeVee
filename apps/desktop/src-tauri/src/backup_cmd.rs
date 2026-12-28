@@ -88,6 +88,8 @@ impl TryFrom<BackupSettingsView> for BackupSettings {
 #[serde(rename_all = "camelCase")]
 pub struct BackupFileView {
     pub name: String,
+    /// Where the file is, for restoring it.
+    pub path: String,
     pub taken: String,
     /// Size in bytes (a float so it crosses to TypeScript as a number).
     pub bytes: f64,
@@ -112,6 +114,7 @@ pub struct BackupView {
 
 impl From<BackupOverview> for BackupView {
     fn from(o: BackupOverview) -> Self {
+        let dir = PathBuf::from(&o.folder);
         BackupView {
             settings: (&o.settings).into(),
             last_attempt: when(o.status.last_attempt),
@@ -125,6 +128,7 @@ impl From<BackupOverview> for BackupView {
                 .backups
                 .into_iter()
                 .map(|f| BackupFileView {
+                    path: dir.join(&f.name).to_string_lossy().to_string(),
                     name: f.name,
                     taken: when(Some(f.taken)).unwrap_or_default(),
                     bytes: f.bytes as f64,
@@ -164,6 +168,18 @@ pub async fn back_up_now(app: AppHandle, db: tauri::State<'_, Db>) -> Result<Bac
         tracing::warn!(target: "backup", "Back up now failed: {e}");
     }
     Ok(result?.into())
+}
+
+/// A backup of everything as it is now, before a restore replaces it.
+pub async fn take(app: &AppHandle, db: &Db) -> Result<(), String> {
+    db.back_up_now(&folder(app)?, now()).await.map(|_| ())
+}
+
+/// Every backup file in the backup folder, wherever that is.
+pub async fn files(app: &AppHandle, db: &Db) -> Result<Vec<PathBuf>, String> {
+    let o = db.backup_overview(&folder(app)?, now()).await?;
+    let dir = PathBuf::from(&o.folder);
+    Ok(o.backups.iter().map(|f| dir.join(&f.name)).collect())
 }
 
 /// Ask for a backup folder. Null when the person cancels.

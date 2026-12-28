@@ -29,4 +29,5 @@ Press **Account** at the bottom left. The menu opens each part of **Settings**: 
 
 ## Good to know
 
-There are no Save buttons. CeeVee keeps what you type as you type it.
+- CeeVee opens in the background when you sign in to your computer, so searches and backups run without you. To stop that, open **Settings**, **General**, and turn off **Open CeeVee when I sign in to this computer**.
+- There are no Save buttons. CeeVee keeps what you type as you type it.

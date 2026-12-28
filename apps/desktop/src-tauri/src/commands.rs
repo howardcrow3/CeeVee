@@ -1240,6 +1240,52 @@ pub async fn chat_edit_document(
     })
 }
 
+type Render =
+    fn(ceevee_docs::DocKind, &str, ceevee_docs::render::Paper) -> ceevee_core::Result<Vec<u8>>;
+
+/// Write the current version of a document to the Documents folder, under "CeeVee".
+async fn export_document(
+    app: &tauri::AppHandle,
+    db: &ceevee_db::Db,
+    id: u32,
+    a4: bool,
+    extension: &str,
+    render: Render,
+) -> Result<String, String> {
+    use tauri::Manager;
+    let d = ceevee_docs::store::get(db, i64::from(id))
+        .await
+        .map_err(|e| e.to_string())?;
+    let cur = ceevee_docs::store::current(db, i64::from(id))
+        .await
+        .map_err(|e| e.to_string())?;
+    let paper = if a4 {
+        ceevee_docs::render::Paper::A4
+    } else {
+        ceevee_docs::render::Paper::UsLetter
+    };
+    let title = d.title;
+    let bytes = tauri::async_runtime::spawn_blocking(move || render(d.kind, &cur.content, paper))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
+    let dir = app
+        .path()
+        .document_dir()
+        .map_err(|e| e.to_string())?
+        .join("CeeVee");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let name = ceevee_docs::export::file_stem(&title);
+    let path = dir.join(format!("{name}.{extension}"));
+    std::fs::write(&path, bytes).map_err(|e| {
+        format!(
+            "Couldn't save {}. If it is open in another app, close it there and try again. ({e})",
+            path.display()
+        )
+    })?;
+    Ok(path.display().to_string())
+}
+
 /// Save the current version of a document as a PDF in your Documents folder, under "CeeVee".
 /// Returns the full path of the file.
 #[tauri::command]
@@ -1250,34 +1296,19 @@ pub async fn export_document_pdf(
     id: u32,
     a4: bool,
 ) -> Result<String, String> {
-    use tauri::Manager;
-    let d = ceevee_docs::store::get(&db, i64::from(id))
-        .await
-        .map_err(|e| e.to_string())?;
-    let cur = ceevee_docs::store::current(&db, i64::from(id))
-        .await
-        .map_err(|e| e.to_string())?;
-    let paper = if a4 {
-        ceevee_docs::render::Paper::A4
-    } else {
-        ceevee_docs::render::Paper::UsLetter
-    };
-    let bytes = tauri::async_runtime::spawn_blocking(move || {
-        ceevee_docs::export::pdf_for(d.kind, &cur.content, paper).map(|b| (b, d.title))
-    })
-    .await
-    .map_err(|e| e.to_string())?
-    .map_err(|e| e.to_string())?;
-    let (bytes, title) = bytes;
-    let dir = app
-        .path()
-        .document_dir()
-        .map_err(|e| e.to_string())?
-        .join("CeeVee");
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let path = dir.join(format!("{}.pdf", ceevee_docs::export::file_stem(&title)));
-    std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
-    Ok(path.display().to_string())
+    export_document(&app, &db, id, a4, "pdf", ceevee_docs::export::pdf_for).await
+}
+
+/// Save the current version of a document as a Word file, in the same place as the PDFs.
+#[tauri::command]
+#[specta::specta]
+pub async fn export_document_docx(
+    app: tauri::AppHandle,
+    db: tauri::State<'_, ceevee_db::Db>,
+    id: u32,
+    a4: bool,
+) -> Result<String, String> {
+    export_document(&app, &db, id, a4, "docx", ceevee_docs::export::docx_for).await
 }
 
 /// A cover letter or tailored resume written for one job, not saved yet.

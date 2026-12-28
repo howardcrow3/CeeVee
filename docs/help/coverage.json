@@ -84,11 +84,14 @@
    "todo": "Use CeeVee from Claude or ChatGPT"
   },
   "backups": {
-   "todo": "Back up and restore"
+   "articles": [
+    "back-up"
+   ]
   },
   "privacy": {
    "articles": [
-    "privacy"
+    "privacy",
+    "uninstall"
    ]
   }
  },
@@ -109,19 +112,29 @@
    ]
   },
   "backup_cmd::backup_status": {
-   "todo": "Back up and restore"
+   "articles": [
+    "back-up"
+   ]
   },
   "backup_cmd::set_backup_settings": {
-   "todo": "Back up and restore"
+   "articles": [
+    "back-up"
+   ]
   },
   "backup_cmd::back_up_now": {
-   "todo": "Back up and restore"
+   "articles": [
+    "back-up"
+   ]
   },
   "backup_cmd::choose_backup_folder": {
-   "todo": "Back up and restore"
+   "articles": [
+    "back-up"
+   ]
   },
   "backup_cmd::open_backup_folder": {
-   "todo": "Back up and restore"
+   "articles": [
+    "back-up"
+   ]
   },
   "license_cmd::license_status": {
    "articles": [
@@ -859,6 +872,34 @@
   },
   "commands::set_network_goal": {
    "todo": "Meetings and keeping in touch"
+  },
+  "data_cmd::choose_backup_file": {
+   "articles": [
+    "back-up"
+   ]
+  },
+  "data_cmd::restore_backup": {
+   "articles": [
+    "back-up"
+   ]
+  },
+  "data_cmd::delete_all_data": {
+   "articles": [
+    "uninstall"
+   ]
+  },
+  "data_cmd::open_at_login": {
+   "articles": [
+    "find-your-way"
+   ]
+  },
+  "data_cmd::set_open_at_login": {
+   "articles": [
+    "find-your-way"
+   ]
+  },
+  "commands::export_document_docx": {
+   "todo": "Edit, undo and save documents"
   }
  }
 }

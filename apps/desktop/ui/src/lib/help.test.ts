@@ -9,7 +9,7 @@ type Entry = { articles?: string[]; todo?: string; exempt?: string };
 
 const files = import.meta.glob('../../../../../docs/help/*.md', { query: '?raw', import: 'default', eager: true }) as Raw;
 const articles = Object.entries(files)
-  .map(([path, text]) => ({ slug: path.split('/').pop()!.replace('.md', ''), text }))
+  .map(([path, text]) => ({ slug: path.split('/').pop()!.replace('.md', ''), text: text.replace(/\r\n/g, '\n') }))
   .filter((a) => a.slug !== 'README');
 const slugs = new Set(articles.map((a) => a.slug));
 

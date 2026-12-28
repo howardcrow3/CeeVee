@@ -14,6 +14,8 @@
   import AboutPanel from './AboutPanel.svelte';
   import UpdatesPanel from './UpdatesPanel.svelte';
   import BackupsPanel from './BackupsPanel.svelte';
+  import StartupPanel from './StartupPanel.svelte';
+  import DeleteDataPanel from './DeleteDataPanel.svelte';
 
   let dialog: HTMLDivElement | undefined = $state();
   $effect(() => {
@@ -52,6 +54,7 @@
         {#if settingsUi.tab === 'general'}
           <LicensePanel />
           <UpdatesPanel />
+          <StartupPanel />
           <section>
             <h2>Setup</h2>
             <p>Go through the setup steps again: license terms, AI, Gmail, job type, resume and the browser extension. Finished steps show as done and can be redone.</p>
@@ -72,6 +75,7 @@
         {:else if settingsUi.tab === 'privacy'}
           <AnalyticsPanel mode="settings" />
           <AboutPanel />
+          <DeleteDataPanel />
         {/if}
       </div>
     </div>

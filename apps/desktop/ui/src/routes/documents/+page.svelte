@@ -193,14 +193,14 @@
     }
   }
 
-  async function exportPdf() {
+  async function exportAs(kind: 'pdf' | 'docx') {
     if (!open) return;
     error = '';
     message = '';
     savedPath = '';
-    const r = await commands.exportDocumentPdf(open.id, a4);
+    const r = await (kind === 'pdf' ? commands.exportDocumentPdf(open.id, a4) : commands.exportDocumentDocx(open.id, a4));
     if (r.status === 'ok') {
-      message = `Saved a PDF to ${r.data}`;
+      message = `Saved a ${kind === 'pdf' ? 'PDF' : 'Word file'} to ${r.data}`;
       savedPath = r.data;
     } else error = plainError(r.error).text;
   }
@@ -306,7 +306,8 @@
         <SaveStatus save={autosave} />
         <button class="ghost" onclick={() => run('undo')}>Undo</button>
         <button class="ghost" onclick={() => run('redo')}>Redo</button>
-        <button class="ghost" onclick={exportPdf}>Export PDF</button>
+        <button class="ghost" onclick={() => exportAs('pdf')}>Export PDF</button>
+        <button class="ghost" onclick={() => exportAs('docx')}>Save as Word</button>
         <label class="paper"><input type="checkbox" bind:checked={a4} /> A4 paper</label>
       </div>
       {#if message}<p role="status">{message}</p>{/if}
