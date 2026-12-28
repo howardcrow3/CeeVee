@@ -95,6 +95,11 @@ async function pair() {
   return { state: 'not_paired' };
 }
 
+// Right after installing, show what to do next: the extension does nothing without the app.
+api.runtime.onInstalled.addListener((d) => {
+  if (d.reason === 'install') api.tabs.create({ url: api.runtime.getURL('welcome.html') });
+});
+
 const handlers = {
   status,
   pair,

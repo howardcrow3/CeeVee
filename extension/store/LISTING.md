@@ -6,32 +6,41 @@ Paste these into the developer dashboard. Nothing here is sent anywhere by itsel
 CeeVee
 
 ## Summary (max 132 characters)
-Fill in job applications with one click, using your CeeVee profile and resume. Everything stays on your computer.
+CeeVee fills out job applications for you. Works with the CeeVee app for Windows and Mac: get it at ceevee.jobs
+
+(The store takes this from the description in `extension/manifest.json`.)
 
 ## Category
 Productivity
 
+## Website (homepage URL field)
+https://ceevee.jobs/
+
+## Support URL
+https://ceevee.jobs/support.html#extension
+
 ## Description
-CeeVee is a local app that helps you manage your job search. This extension is its helper for your browser.
+CeeVee fills out job applications for you, automagically.
 
-Open a job's application page, press "Fill with CeeVee", and the form is filled in from your CeeVee profile, with your resume attached. You check it, then press Submit yourself. CeeVee never submits for you.
+YOU NEED THE FREE-TO-TRY CEEVEE APP. This extension works together with the CeeVee app on your computer.
+Get it here: https://ceevee.jobs/#download
+For Windows 11 and Macs with Apple silicon. Free for 14 days with every feature, no sign-up and no card. Then a one-time purchase.
 
-How it works
-1. Install CeeVee on your computer (turtlebox.studio/ceevee) and this extension.
-2. Click the CeeVee icon in your browser and press Connect. Approve the browser in the CeeVee app.
-3. On a job application page, press "Fill with CeeVee" at the bottom right.
-4. Review the form and submit it. The application shows up in CeeVee under Applications.
+Open a job application, press "Fill with CeeVee", and the form is filled out from your CeeVee profile, with your resume attached. You look it over and press Submit.
+
+How to start
+1. Get the CeeVee app at https://ceevee.jobs/#download and add your resume.
+2. Add this extension. Press Connect on the page that opens, and approve this browser in the CeeVee app.
+3. Open a job application and press "Fill with CeeVee" at the bottom right.
 
 Works on Greenhouse (including the MyGreenhouse portal), Lever, Ashby, Workday, SmartRecruiters, Workable, BambooHR, Recruitee, Breezy, Pinpoint, Rippling, Teamtailor, Personio, iCIMS, Jobvite, Taleo, SuccessFactors, UKG, JazzHR, Paylocity, ADP and Oracle applications, and on Indeed, ZipRecruiter and Dice applications. On any other site, click the CeeVee icon and press "Fill this page".
 
 Save jobs you find: on Indeed, LinkedIn Jobs and the careers pages of company job systems (iCIMS, Jobvite, Taleo, SuccessFactors, UKG, Paylocity, ADP, Oracle), a button lets you send the listings you are looking at to CeeVee. It only reads the page you opened, and only sends when you click.
 
 Private by design
-- It talks only to the CeeVee app on your computer. It makes no requests to any server, and has no analytics.
+- It talks only to the CeeVee app on your computer. It makes no requests to any server, and has no analytics. The "Get CeeVee" link opens our website only when you click it.
 - It stores one pairing token, and nothing about you. Your profile, resume and answers stay in CeeVee.
 - It never presses Submit.
-
-This extension needs the CeeVee app for Windows or Mac. CeeVee is a one-time purchase after a 14-day trial.
 
 ## Privacy policy URL
 https://turtlebox.studio/ceevee/privacy/

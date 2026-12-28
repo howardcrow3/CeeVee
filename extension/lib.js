@@ -215,7 +215,12 @@
     return hit === undefined ? null : hit;
   }
 
-  const lib = { isYesNo, marksRequired, isFormHost, identityKind, looksLikeApplication, isCapturePage, markFailed, matchOption, cleanLabel, pickLabel, humanize, displayLabel, controlKind, summarize, summaryText, candidatePorts, cleanText, buildListing, siteOf, companyFromHost };
+  /** Where to download the CeeVee app. `from` says which part of the extension was used, and nothing about the person. */
+  function getAppUrl(from) {
+    return `https://ceevee.jobs/?utm_source=browser-extension&utm_medium=${from}#download`;
+  }
+
+  const lib = { getAppUrl, isYesNo, marksRequired, isFormHost, identityKind, looksLikeApplication, isCapturePage, markFailed, matchOption, cleanLabel, pickLabel, humanize, displayLabel, controlKind, summarize, summaryText, candidatePorts, cleanText, buildListing, siteOf, companyFromHost };
   if (typeof module !== 'undefined' && module.exports) module.exports = lib;
   else root.CeeVeeLib = lib;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

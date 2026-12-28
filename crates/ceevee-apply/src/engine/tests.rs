@@ -357,3 +357,44 @@ async fn opens_the_form_page_of_a_lever_job_and_a_page_without_a_form_is_never_r
     assert_eq!(d.visited, ["https://jobs.lever.co/acme/0a-1b/apply"]);
     assert!(!r.checklist().ready_to_submit);
 }
+
+/// What gets picked from Yes and No for a question, for someone who may work in the United States and
+/// needs a sponsor or not. `None` is left to the person.
+fn yes_or_no(needs_sponsor: &str, label: &str) -> Option<String> {
+    let mut a = answers();
+    for (k, v) in [
+        ("authorized to work", "Yes"),
+        ("eligible to work", "Yes"),
+        ("sponsorship", needs_sponsor),
+    ] {
+        a.saved.insert(k.into(), v.into());
+    }
+    let options = Input::Select(vec!["Yes".into(), "No".into()]);
+    let plan = plan_fields(&[field("q", label, options, true)], &a);
+    match plan.steps.into_iter().next()?.action {
+        Action::Fill(v) => Some(v),
+        Action::Upload(_) => None,
+    }
+}
+
+#[test]
+fn work_questions_get_the_answer_to_what_they_ask() {
+    let us = "Are you legally authorized to work in the United States?";
+    assert_eq!(yes_or_no("No", us).as_deref(), Some("Yes"));
+    let both = "Do you need sponsorship in order to be authorized to work here?";
+    assert_eq!(yes_or_no("No", both).as_deref(), Some("No"));
+    assert_eq!(yes_or_no("Yes", both).as_deref(), Some("Yes"));
+    for q in [
+        "Are you legally authorized to work in Mexico?",
+        "If you are not authorized to work here, what sponsorship would you need?",
+    ] {
+        assert_eq!(yes_or_no("No", q), None, "{q}");
+    }
+}
+
+#[test]
+fn a_right_to_work_that_needs_a_sponsor_is_not_called_permanent() {
+    let q = "Are you authorized to work in the US for any employer?";
+    assert_eq!(yes_or_no("Yes", q), None);
+    assert_eq!(yes_or_no("No", q).as_deref(), Some("Yes"));
+}

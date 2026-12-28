@@ -20,6 +20,7 @@ We release in small steps, often, so what we ship is tested on real machines. In
 3. Actions, Release, Run workflow on `main`, version `X.Y.Z`. The run makes the tag itself, builds and signs Windows and macOS, checks the signatures, attaches everything to a GitHub release, uploads the files and update manifest when AWS is set up, and publishes the release as its last step. Use `X.Y.Z-beta.1` first when a change is risky: Beta needs no approval and does not reach installed apps.
 4. A stable run waits for approval in the `release` environment. Approve it; the run then publishes the GitHub release itself.
 5. On a test machine, open the previous version and check that "Check for updates" finds and installs the new one.
+6. In highturtle, run `python3 ceeveejobs/sync_help.py ../CeeVee vX.Y.Z` and merge the result, so ceevee.jobs/help shows the articles for this version.
 
 Pushing a `vX.Y.Z` tag by hand still works the same way.
 

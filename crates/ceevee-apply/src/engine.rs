@@ -56,6 +56,38 @@ pub trait BrowserDriver {
     }
 }
 
+/// Places outside the United States that job forms ask about by name.
+const ELSEWHERE: &[&str] = &[
+    "canada",
+    "mexico",
+    "united kingdom",
+    "the uk",
+    "ireland",
+    "europe",
+    "the eu",
+    "germany",
+    "france",
+    "spain",
+    "portugal",
+    "italy",
+    "netherlands",
+    "poland",
+    "sweden",
+    "switzerland",
+    "israel",
+    "india",
+    "japan",
+    "china",
+    "singapore",
+    "korea",
+    "philippines",
+    "australia",
+    "new zealand",
+    "brazil",
+    "argentina",
+    "colombia",
+];
+
 /// Everything the engine may put into a form. Sensitive questions are answered only from `saved`.
 #[derive(Debug, Clone, Default)]
 pub struct Answers {
@@ -138,7 +170,16 @@ impl Answers {
                     .any(|(i, _)| !l[..i].ends_with(char::is_alphanumeric))
         };
         // "Authorized to work without sponsorship" is two questions in one: yes only when both say so.
-        if l.contains("without") && l.contains("sponsor") {
+        // "If you are not authorized, what sponsorship would you need?" depends on another answer.
+        if l.trim_start().starts_with("if ") {
+            return None;
+        }
+        // The same goes for the right to work there for good, or for anyone.
+        let unlimited = ["permanent", "unrestricted", "any employer", "indefinite"]
+            .iter()
+            .any(|w| l.contains(w))
+            && (l.contains("work") || l.contains("authoriz"));
+        if unlimited || (l.contains("without") && l.contains("sponsor")) {
             let find = |part: &str| self.saved.iter().find(|(k, _)| k.contains(part));
             let (key, authorized) = find("to work")?;
             let (_, sponsor) = find("sponsor")?;
@@ -146,8 +187,15 @@ impl Answers {
                 && sponsor.trim().eq_ignore_ascii_case("no");
             return plain.then_some((key.as_str(), authorized.as_str()));
         }
+        // "Will you need sponsorship to keep your authorization to work?" is about the sponsor.
+        let sponsor = l.contains("sponsor");
+        // The saved answers are about the United States.
+        let abroad = ELSEWHERE.iter().any(|c| asks(c));
+        let about_work = |k: &str| k.contains("work") || k.contains("sponsor");
         self.saved
             .iter()
+            .filter(|(k, _)| !sponsor || k.contains("sponsor"))
+            .filter(|(k, _)| !abroad || !about_work(k))
             .find(|(k, _)| asks(k))
             .map(|(k, v)| (k.as_str(), v.as_str()))
     }

@@ -213,3 +213,9 @@ test('the required mark is noticed before it is tidied away', () => {
   for (const t of ['Can you travel? *', '* Can you travel?', 'Can you travel?✱', 'Can you travel? (required)']) assert.equal(L.marksRequired(t), true, t);
   assert.equal(L.marksRequired('Can you travel?'), false);
 });
+
+test('the link to the app goes to the download and carries nothing about the person', () => {
+  const u = new URL(L.getAppUrl('popup'));
+  assert.equal(u.origin + u.pathname + u.hash, 'https://ceevee.jobs/#download');
+  assert.deepEqual([...u.searchParams], [['utm_source', 'browser-extension'], ['utm_medium', 'popup']]);
+});
