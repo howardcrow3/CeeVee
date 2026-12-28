@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 
 use ceevee_core::{Error, Result};
 
+use crate::agree::{agreement, Agreement};
 use crate::ats::{detect, form_url, Ats};
 use crate::choice::{pick, pick_saved, pick_source};
 use crate::fields::{classify_field, FieldKind};
@@ -422,6 +423,37 @@ pub fn plan_fields(fields: &[FormField], answers: &Answers) -> Plan {
             required: field.required,
             reason: reason.to_string(),
         };
+        match agreement(&field.label, &field.input, answers) {
+            Some(Agreement::Accept(value)) => {
+                steps.push(Step {
+                    field_id: field.id.clone(),
+                    action: Action::Fill(value.clone()),
+                });
+                filled.push(Filled {
+                    label: field.label.clone(),
+                    value,
+                    kind: FieldKind::Agreement,
+                    review: true,
+                });
+                continue;
+            }
+            // "Please confirm you are authorized to work here" with a Yes and a No is a question.
+            Some(Agreement::Theirs)
+                if kind == FieldKind::Unknown
+                    || !matches!(&field.input, Input::Select(o) if o.len() > 1) =>
+            {
+                skipped.push(skip(
+                    "this asks you to agree to something, so please read it",
+                ));
+                continue;
+            }
+            // Any other box is one of several choices, named by its own label and not the question.
+            _ if field.input == Input::Checkbox => {
+                skipped.push(skip("not recognised"));
+                continue;
+            }
+            _ => {}
+        }
         // Uploads.
         if field.input == Input::File {
             let path = match kind {
@@ -469,7 +501,10 @@ pub fn plan_fields(fields: &[FormField], answers: &Answers) -> Plan {
             FieldKind::Sensitive | FieldKind::Salary => {
                 (answers.saved_for(&field.label).map(str::to_string), true)
             }
-            FieldKind::ResumeUpload | FieldKind::CoverLetter | FieldKind::Unknown => (None, false),
+            FieldKind::ResumeUpload
+            | FieldKind::CoverLetter
+            | FieldKind::Agreement
+            | FieldKind::Unknown => (None, false),
         };
         let Some(mut value) = value else {
             let why = match kind {

@@ -6,6 +6,8 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 - Applications: CeeVee now answers more of the everyday questions. It fills in your state, country, preferred name, current job and employer from your profile, and picks your city from lists that search as you type.
 - Profile, Common application questions: new ones for being 18 or older, relocating, working from the office and how you hear about jobs. You can also let CeeVee look at your work history when a form asks if you worked at that company before.
+- Profile, Common application questions: you can let CeeVee accept an employer's privacy notice and confirm your answers are true. Both are off until you turn them on, and you see each one before you submit. Anything else that asks for your agreement, such as arbitration, text messages or not using AI, is always left for you.
+- Fixed: a tick box named "LinkedIn" or "Website" could be listed as filled in when nothing was ticked.
 - Fixed: a question about needing sponsorship "to be authorized to work" could get your work authorization answer instead of your sponsorship one, and a question about working in another country could get your answer for the United States. This also affected the browser extension. Both now get the right answer or are left for you.
 - Start application now opens the form itself for Ashby and Lever jobs, and for Greenhouse jobs that a company shows on its own site. Before, it opened the job description and found nothing to fill in.
 - CeeVee no longer attaches a resume tailored for a different job. If this job has no tailored resume, it uses your base resume.

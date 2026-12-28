@@ -3,6 +3,7 @@
 //! (docs/TECHNICAL_PLAN.md section 10). The browser driver comes later; these are the pure rules
 //! it uses, so they are fully testable without a browser.
 
+mod agree;
 pub mod ats;
 pub mod check;
 mod choice;

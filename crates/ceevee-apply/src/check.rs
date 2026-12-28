@@ -45,6 +45,7 @@ fn source(kind: FieldKind) -> &'static str {
             "an answer you saved"
         }
         FieldKind::WorkedHere => "your work history",
+        FieldKind::Agreement => "your choice in Profile",
         _ => "your profile",
     }
 }

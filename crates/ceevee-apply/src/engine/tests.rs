@@ -1,4 +1,5 @@
 use super::*;
+use crate::agree::{ACCEPT, PRIVACY};
 
 #[derive(Default)]
 struct Scripted {
@@ -472,4 +473,32 @@ fn work_questions_get_the_answer_to_what_they_ask() {
     let both = "Do you need sponsorship in order to be authorized to work here?";
     let yes = one(&a, both, list(&["Yes", "No"]));
     assert_eq!(yes.as_deref(), Some("Yes"));
+}
+
+#[test]
+fn a_question_that_says_confirm_is_still_a_question() {
+    let a = everyday();
+    let q = "Please confirm you are legally authorized to work in the United States.";
+    assert_eq!(one(&a, q, list(&["Yes", "No"])).as_deref(), Some("Yes"));
+    // One choice is not a question: there is nothing to answer, only to accept.
+    assert_eq!(one(&a, q, list(&["Yes"])), None);
+}
+
+#[test]
+fn a_box_named_after_a_site_is_not_reported_as_filled() {
+    let mut a = everyday();
+    a.linkedin = "https://linkedin.com/in/ada".into();
+    let plan = plan_fields(&[field("q", "LinkedIn", Input::Checkbox, true)], &a);
+    assert!(plan.steps.is_empty() && plan.filled.is_empty());
+    assert_eq!(plan.skipped.len(), 1);
+}
+
+#[test]
+fn an_accepted_statement_is_listed_to_check() {
+    let mut a = everyday();
+    a.saved.insert(PRIVACY.into(), ACCEPT.into());
+    let q = "I have read and accept the Privacy Notice";
+    let plan = plan_fields(&[field("q", q, Input::Checkbox, true)], &a);
+    assert_eq!(plan.steps[0].action, Action::Fill("yes".into()));
+    assert!(plan.filled[0].review);
 }

@@ -180,6 +180,21 @@ pub const QUESTIONS: &[Question] = &[
         options: &["Answer from my work history"],
         phrases: &[],
     },
+    Question {
+        id: "agree_privacy",
+        label: "When asked to accept an employer's privacy notice",
+        hint:
+            "You will still see it in the list to check. Anything with other terms is left for you.",
+        options: &["Accept it for me"],
+        phrases: &[],
+    },
+    Question {
+        id: "agree_accurate",
+        label: "When asked to confirm your answers are true",
+        hint: "Pick this only if you read your answers before you send them.",
+        options: &["Accept it for me"],
+        phrases: &[],
+    },
 ];
 
 /// One question and the answer saved for it. An empty `value` means not answered.

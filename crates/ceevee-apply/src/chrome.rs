@@ -414,7 +414,8 @@ impl BrowserDriver for ChromeDriver {
                 if (!o) return 'no such choice';
                 el.value = o.value;
               }} else if (el.type === 'checkbox') {{
-                el.checked = v === 'true' || v === 'yes';
+                if (el.checked !== (v === 'yes')) el.click();
+                return el.checked === (v === 'yes') ? 'ok' : 'refused';
               }} else {{
                 const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
                 Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, v);

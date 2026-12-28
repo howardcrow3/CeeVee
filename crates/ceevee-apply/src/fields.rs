@@ -25,6 +25,8 @@ pub enum FieldKind {
     HearAbout,
     /// "Have you worked for us before?"
     WorkedHere,
+    /// A statement to agree to; see [`crate::agree`].
+    Agreement,
     LinkedIn,
     Website,
     ResumeUpload,

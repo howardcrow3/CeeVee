@@ -215,7 +215,7 @@ async fn answers_radio_buttons_and_yes_no_buttons() {
 /// Ashby and others send an empty page and build the form by script, a part at a time.
 const LATE: &str = r#"<!doctype html><html><body><div id="r"></div><script>
   setTimeout(() => { r.innerHTML = '<label>First name <input id="fn"></label>'; }, 700);
-  setTimeout(() => { r.insertAdjacentHTML('beforeend', '<label>Email <input id="em"></label>'); }, 900);
+  setTimeout(() => { r.insertAdjacentHTML('beforeend', '<label>Email <input id="em"></label><label><input id="ok" type="checkbox" required>I accept the privacy notice</label><label><input id="sms" type="checkbox">I agree to text messages</label>'); }, 900);
 </script></body></html>"#;
 
 #[tokio::test]
@@ -226,13 +226,20 @@ async fn waits_for_a_form_the_page_builds_after_it_loads() {
     let mut d = ChromeDriver::launch(&exe, &dir.join("profile"), true)
         .await
         .unwrap();
-    let a = Answers {
+    let mut a = Answers {
         first_name: "Ada".into(),
         email: "ada@example.com".into(),
         ..Answers::default()
     };
+    a.saved
+        .insert("agree_privacy".into(), "Accept it for me".into());
     let report = fill_application(&mut d, &serve(LATE), &a).await.unwrap();
-    assert_eq!(report.filled.len(), 2, "{report:?}");
+    assert_eq!(report.filled.len(), 3, "{report:?}");
+    let ticked = d
+        .evaluate_for_test("JSON.stringify([ok.checked, sms.checked])")
+        .await
+        .unwrap();
+    assert_eq!(ticked, "[true,false]");
     d.close().await.unwrap();
     let _ = std::fs::remove_dir_all(&dir);
 }

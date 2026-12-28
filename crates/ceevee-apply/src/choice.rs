@@ -21,7 +21,7 @@ const SAME: &[&[&str]] = &[
 ];
 
 /// The words of a text in lower case, with short forms written out.
-fn words(text: &str) -> Vec<String> {
+pub(crate) fn words(text: &str) -> Vec<String> {
     let t = text
         .to_lowercase()
         .replace('\u{2019}', "'")
@@ -84,16 +84,16 @@ fn meaning(text: &str) -> String {
         .to_string()
 }
 
-fn has(text: &str, phrase: &str) -> bool {
+pub(crate) fn has(text: &str, phrase: &str) -> bool {
     !phrase.is_empty() && format!(" {text} ").contains(&format!(" {phrase} "))
 }
 
-fn negated(text: &str) -> bool {
+pub(crate) fn negated(text: &str) -> bool {
     text.split(' ').any(|w| NEGATIONS.contains(&w))
 }
 
 /// Whether a choice is a way of not answering.
-fn declines(text: &str) -> bool {
+pub(crate) fn declines(text: &str) -> bool {
     let w = words(text);
     let t = w.join(" ");
     if ["decline", "declined", "not disclosed"].contains(&t.as_str()) {

@@ -155,6 +155,10 @@
       const picked = await pickFromCombobox(el, value);
       if (picked !== null) return picked;
     }
+    if (el.type === 'checkbox') {
+      if (el.checked !== (value === 'yes')) el.click();
+      return el.checked === (value === 'yes');
+    }
     if (el.tagName === 'SELECT') {
       const hit = L.matchOption(Array.from(el.options).map((o) => o.text), value);
       if (hit === null) return false;
