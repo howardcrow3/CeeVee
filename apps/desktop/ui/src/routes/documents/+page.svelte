@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tip } from '$lib/tips.svelte';
   import { plainError } from '$lib/errors';
   /* global sessionStorage */
   import { onMount } from 'svelte';
@@ -147,7 +148,10 @@
     error = '';
     message = '';
     const r = await commands.getDocument(id);
-    if (r.status === 'ok') show(r.data);
+    if (r.status === 'ok') {
+      show(r.data);
+      if (r.data.kind === 'cover_letter') tip('chat-letter');
+    }
     else error = plainError(r.error).text;
   }
 
@@ -188,19 +192,20 @@
       }
       show(r.data.doc);
       message = describeEdit(r.data);
+      if (r.data.applied) tip('every-version');
       held = r.data.applied ? null : { proposed: r.data.proposed, flagged: r.data.flagged };
       return held ? `${message} I left it as it was; the new text is below if you want to keep it anyway.` : message;
     }
   }
 
-  async function exportPdf() {
+  async function exportAs(kind: 'pdf' | 'docx') {
     if (!open) return;
     error = '';
     message = '';
     savedPath = '';
-    const r = await commands.exportDocumentPdf(open.id, a4);
+    const r = await (kind === 'pdf' ? commands.exportDocumentPdf(open.id, a4) : commands.exportDocumentDocx(open.id, a4));
     if (r.status === 'ok') {
-      message = `Saved a PDF to ${r.data}`;
+      message = `Saved a ${kind === 'pdf' ? 'PDF' : 'Word file'} to ${r.data}`;
       savedPath = r.data;
     } else error = plainError(r.error).text;
   }
@@ -283,7 +288,7 @@
           <button disabled={writing || jobId === null} title={jobId === null ? 'Choose a job first' : ''} onclick={writeIt}>{writing ? 'Writing…' : 'Write it'}</button>
           <button class="ghost" onclick={() => (mode = 'view')}>Cancel</button>
         </div>
-        <p class="note">CeeVee uses your resume and the job posting. You see the jobDraft before anything is saved.</p>
+        <p class="note">{tab === 'cover_letter' ? 'A letter is written from your Profile and the job posting.' : 'A tailored copy is made from your resume, the master copy, and the job posting. Your resume itself does not change.'} You see the draft before anything is saved.</p>
       {/if}
     </section>
   {:else if open}
@@ -306,7 +311,8 @@
         <SaveStatus save={autosave} />
         <button class="ghost" onclick={() => run('undo')}>Undo</button>
         <button class="ghost" onclick={() => run('redo')}>Redo</button>
-        <button class="ghost" onclick={exportPdf}>Export PDF</button>
+        <button class="ghost" onclick={() => exportAs('pdf')}>Export PDF</button>
+        <button class="ghost" onclick={() => exportAs('docx')}>Save as Word</button>
         <label class="paper"><input type="checkbox" bind:checked={a4} /> A4 paper</label>
       </div>
       {#if message}<p role="status">{message}</p>{/if}

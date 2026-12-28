@@ -131,3 +131,50 @@ test('applications: opens as a list, and as the board only after the board was l
   await page.reload();
   await expect(page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Board' })).toHaveAttribute('aria-pressed', 'true');
 });
+
+async function openTab(page: Page, name: string) {
+  await openAccountMenu(page);
+  await page.getByRole('menuitem').first().click();
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await dialog.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name }).click();
+  return dialog;
+}
+
+test('Settings, Backups: restoring asks first, can be cancelled, and works for a listed backup and a file', async ({ page }, info) => {
+  const errors = await openApp(page, '/jobs', 'signedIn');
+  const dialog = await openTab(page, 'Backups');
+  await dialog.getByRole('button', { name: /^Restore the backup from/ }).click();
+  const confirm = dialog.getByRole('group', { name: 'Restore this backup' });
+  await expect(confirm).toBeVisible();
+  await expectUsable(page, errors, 'settings / Backups / restore', info, '[role=dialog]');
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await expect(confirm).toHaveCount(0);
+  expect((await calls(page)).filter((c) => c.cmd === 'restore_backup')).toHaveLength(0);
+
+  await dialog.getByRole('button', { name: 'Restore from a file…' }).click();
+  await expect(confirm).toContainText('ceevee-backup-2026-11-01-020000.db');
+  await confirm.getByRole('button', { name: 'Restore and restart' }).click();
+  await expect.poll(async () => (await calls(page)).filter((c) => c.cmd === 'restore_backup').length).toBe(1);
+});
+
+test('Settings, Privacy: deleting everything needs the word typed first', async ({ page }, info) => {
+  const errors = await openApp(page, '/jobs', 'signedIn');
+  const dialog = await openTab(page, 'Privacy and about');
+  await dialog.getByRole('button', { name: 'Delete all my data…' }).click();
+  const go = dialog.getByRole('button', { name: 'Delete and restart' });
+  await expect(go).toBeDisabled();
+  await expectUsable(page, errors, 'settings / Privacy / delete', info, '[role=dialog]');
+  await dialog.getByLabel('Type delete to confirm').fill('Delete');
+  await dialog.getByLabel('Delete my backups too').uncheck();
+  await go.click();
+  await expect.poll(async () => (await calls(page)).filter((c) => c.cmd === 'delete_all_data').map((c) => c.args)).toEqual([{ backups: false }]);
+});
+
+test('Settings, General: opening at login can be switched off', async ({ page }) => {
+  await openApp(page, '/jobs', 'signedIn');
+  const dialog = await openTab(page, 'General');
+  const toggle = dialog.getByRole('switch', { name: 'Open CeeVee when I sign in to this computer' });
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+});

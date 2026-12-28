@@ -1,5 +1,6 @@
 import { commands, type ApplicationLine, type JobLine } from './bindings';
 import { statusLabel } from './applications';
+import { answering, asText } from './help';
 import systemPrompt from '../../../../../crates/ceevee-ai/prompts/chat_system.md?raw';
 
 export type Turn = { role: 'user' | 'assistant'; text: string };
@@ -89,6 +90,12 @@ export function suggestions(c: ChatContext): string[] {
   if (c.waiting > 0) out.push('What is waiting for my approval?');
   out.push('What can you help me with?');
   return out;
+}
+
+/** The help articles that answer the question, added to the facts. Empty when none fits. */
+export function helpFacts(message: string): string {
+  const found = answering(message, 1);
+  return found.length ? `\n\nFrom CeeVee's help:\n${found.map((a) => asText(a)).join('\n\n')}` : '';
 }
 
 /** What the person is looking at, appended to the facts so "this" has a meaning. */

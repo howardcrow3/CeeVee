@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tip } from '$lib/tips.svelte';
   import { plainError } from '$lib/errors';
   import { onMount } from 'svelte';
   import { commands, type CompanyLine } from '$lib/bindings';
@@ -83,6 +84,8 @@
     message = addedMessage(r.data);
     name = link = '';
     await load();
+    if (!r.data.board) tip('careers-link');
+    if (items.length >= 2) tip('watch-several');
   }
 
   async function stop(c: CompanyLine) {

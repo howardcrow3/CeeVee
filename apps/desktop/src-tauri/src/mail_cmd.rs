@@ -128,6 +128,26 @@ pub async fn disconnect_mail_account(db: tauri::State<'_, Db>, id: u32) -> Resul
     Ok(())
 }
 
+/// Before everything is deleted: forget every saved mail sign-in, and ask Google to drop its
+/// access. Best effort, because being offline must not stop the delete.
+pub async fn sign_out_everywhere(db: &Db) {
+    for account in store::list_accounts(db).await.unwrap_or_default() {
+        let token = ceevee_mail::google_account::forget_account(db, &Keychain, account.id)
+            .await
+            .unwrap_or_default();
+        if account.provider != "gmail" {
+            continue;
+        }
+        if let (Some(token), Some(client)) = (token, google_client()) {
+            let asked =
+                tokio::time::timeout(std::time::Duration::from_secs(10), client.revoke(&token));
+            if !matches!(asked.await, Ok(Ok(()))) {
+                tracing::warn!("could not revoke Google access before deleting everything");
+            }
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default, Serialize, Type)]
 pub struct SyncLine {
     pub employer: u32,

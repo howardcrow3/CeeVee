@@ -134,9 +134,9 @@
     <h3>How it works</h3>
     <ol class="steps">
       <li><strong>Apply as usual.</strong> <span>Open a job's application page in your browser. It works on every job system CeeVee knows, such as Greenhouse, Lever, Workday, Workable and iCIMS.</span></li>
-      <li><strong>Press “Fill with CeeVee”</strong> <span>at the bottom right of the page. If it is not there, click the CeeVee icon in the toolbar and press “Fill this page”. It fills the form from your profile and attaches your tailored resume and cover letter.</span></li>
+      <li><strong>Press “Fill with CeeVee”</strong> <span>at the bottom right of the page. If it is not there, click the CeeVee icon in the toolbar and press “Fill this page”. It fills the form from your profile and attaches your resume. For a job you saved in CeeVee, it attaches the resume and cover letter made for that job.</span></li>
       <li><strong>Check it, then press Submit yourself.</strong> <span>CeeVee never submits for you.</span></li>
-      <li><strong>CeeVee keeps track.</strong> <span>The application shows up in Applications.</span></li>
+      <li><strong>Keep track of it.</strong> <span>Choose Mark applied on the job, or Add application in Applications.</span></li>
     </ol>
 
     {#if view.running && view.connected > 0}

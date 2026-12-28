@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { daysOfUse, tip } from '$lib/tips.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -6,6 +7,7 @@
   import ExtensionNudge from '$lib/components/ExtensionNudge.svelte';
   import TbPanelHead from '$lib/turtlebox/TbPanelHead.svelte';
   import { loadChatContext, type ChatContext } from '$lib/chat';
+  import { commands } from '$lib/bindings';
   import { homeTiles, bestMatches, pipelineLine } from '$lib/home';
   import { statusLabel } from '$lib/applications';
 
@@ -14,6 +16,12 @@
   onMount(async () => {
     c = await loadChatContext();
     loaded = true;
+    if (c.jobs.length > 0) tip('ask-best');
+    if (daysOfUse() >= 1) tip('keeps-searching');
+    if (daysOfUse() >= 7) {
+      const b = await commands.backupStatus().catch(() => null);
+      if (b?.status === 'ok' && !b.data.settings.folder && !b.data.cloudService) tip('backup-folder');
+    }
   });
   const go = (p: string) => {
     const [path, query] = p.split('?');

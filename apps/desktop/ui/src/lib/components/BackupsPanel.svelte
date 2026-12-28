@@ -57,6 +57,33 @@
     if (r.status === 'error') error = plainError(r.error).text;
   }
 
+  // Restoring: pick one, read what will happen, then confirm. CeeVee restarts at the end.
+  let picked = $state<{ path: string; label: string } | null>(null);
+  let restoring = $state(false);
+
+  function pick(path: string, label: string) {
+    error = '';
+    saved = '';
+    picked = { path, label };
+  }
+
+  async function pickFile() {
+    const r = await commands.chooseBackupFile();
+    if (r.status === 'error') error = plainError(r.error).text;
+    else if (r.data) pick(r.data, r.data.split(/[\\/]/).pop() ?? r.data);
+  }
+
+  async function restore() {
+    if (!picked) return;
+    restoring = true;
+    error = '';
+    const r = await commands.restoreBackup(picked.path);
+    // When it works CeeVee restarts, so only a failure gets here.
+    if (r.status === 'error') error = plainError(r.error).text;
+    restoring = false;
+    picked = null;
+  }
+
   function setTime(value: string) {
     const t = parseTime(value);
     if (t) save(t);
@@ -132,9 +159,28 @@
       <h3>Backups in the folder</h3>
       <ul class="files">
         {#each view.backups as f (f.name)}
-          <li><span>{whenLabel(f.taken)}</span><span class="note">{sizeLabel(f.bytes)}</span></li>
+          <li>
+            <span>{whenLabel(f.taken)}</span><span class="note size">{sizeLabel(f.bytes)}</span>
+            <button class="ghost" aria-label="Restore the backup from {whenLabel(f.taken)}" disabled={restoring} title={restoring ? 'A backup is being restored' : undefined}
+              onclick={() => pick(f.path, whenLabel(f.taken))}>Restore</button>
+          </li>
         {/each}
       </ul>
+    {/if}
+
+    <h3>Restore a backup</h3>
+    {#if picked}
+      <div class="confirm" role="group" aria-label="Restore this backup">
+        <p><strong>Restore the backup {picked.label}?</strong></p>
+        <p>Your jobs, applications, documents, profile and settings go back to how they were in that backup. Anything you added since is replaced. CeeVee backs up what you have now first, then restarts. Your license stays as it is.</p>
+        <div class="row">
+          <button onclick={restore} disabled={restoring} aria-busy={restoring} title={restoring ? 'A backup is being restored' : undefined}>{restoring ? 'Restoring…' : 'Restore and restart'}</button>
+          <button class="ghost" onclick={() => (picked = null)} disabled={restoring} title={restoring ? 'A backup is being restored' : undefined}>Cancel</button>
+        </div>
+      </div>
+    {:else}
+      <p class="note">{view.backups.length ? 'Press Restore beside a backup above, or pick a backup file from somewhere else, such as an external drive or your old computer.' : 'Pick a backup file, such as one from an external drive or your old computer.'}</p>
+      <div class="row"><button class="ghost" onclick={pickFile}>Restore from a file…</button></div>
     {/if}
     {#if saved}<p class="note" role="status">{saved}</p>{/if}
   {/if}
@@ -147,7 +193,10 @@
   .field { display: flex; justify-content: space-between; align-items: center; gap: 12px; max-width: 420px; }
   .path { font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; margin: 0; }
   .files { list-style: none; padding: 0; margin: 0; }
-  .files li { display: flex; justify-content: space-between; padding: 4px 0; }
+  .files li { display: flex; align-items: center; gap: 12px; padding: 4px 0; }
+  .files .size { margin-left: auto; }
+  .confirm { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+  .confirm p { margin: 0; }
   .status p { margin: 4px 0; }
   input[type='number'] { width: 72px; }
 </style>

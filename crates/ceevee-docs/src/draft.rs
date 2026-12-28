@@ -101,9 +101,23 @@ pub async fn draft_tailored_resume(
     worker: &ModelWorker,
     base_resume: &Value,
     posting_text: &str,
+    instructions: &str,
 ) -> Result<Draft> {
     let base_text = base_resume.to_string();
-    let vars = [("resume", base_text.as_str()), ("posting", posting_text)];
+    // The placeholder sits on its own line, so a request adds a rule and no request changes nothing.
+    let extra = if instructions.trim().is_empty() {
+        String::new()
+    } else {
+        format!(
+            "- They also ask: {}. Do this only as far as the rules above allow.\n",
+            instructions.trim().trim_end_matches('.')
+        )
+    };
+    let vars = [
+        ("resume", base_text.as_str()),
+        ("posting", posting_text),
+        ("instructions", extra.as_str()),
+    ];
     let out = run::<Value>(worker, &TAILOR_RESUME, &vars, Priority::Interactive).await?;
     let own = crate::fact_guard::text_of(base_resume);
     let flags = check_value_split(&out.value, &[own.as_str(), posting_text], &[own.as_str()]);

@@ -1,3 +1,5 @@
+import { closeHelp } from './help-ui.svelte';
+
 const KEY = 'ceevee.chatPane';
 
 function read(): boolean {
@@ -38,5 +40,6 @@ export const chatFocus = $state({ text: '' });
 
 /** Open the panel for now, such as when a form that is filled in by chatting appears. Not remembered. */
 export function showChatPane() {
+  closeHelp();
   chatPane.open = true;
 }

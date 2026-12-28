@@ -42,3 +42,17 @@ fn file_stem_avoids_windows_reserved_names() {
     assert_eq!(file_stem("Console"), "Console");
     assert_eq!(file_stem("CON report"), "CON report");
 }
+
+#[test]
+fn documents_save_as_word_files_and_bad_json_is_refused() {
+    let letter = docx_for(DocKind::CoverLetter, "Hello.", Paper::UsLetter).unwrap();
+    let resume = docx_for(
+        DocKind::BaseResume,
+        r#"{"basics":{"name":"Ada"}}"#,
+        Paper::A4,
+    )
+    .unwrap();
+    assert!(letter.starts_with(b"PK"));
+    assert!(resume.starts_with(b"PK"));
+    assert!(docx_for(DocKind::BaseResume, "nope", Paper::A4).is_err());
+}

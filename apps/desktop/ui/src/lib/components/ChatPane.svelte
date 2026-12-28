@@ -5,7 +5,9 @@
   import { commands } from '$lib/bindings';
   import { goto } from '$app/navigation';
   import { handoff } from '$lib/formchat-handoff.svelte';
-  import { actionNotes, buildPrompt, jobLinkIn, wantsAction, wantsNewApplication, wantsNewJobType, wantsProfileUpdate, profileEntryKind, focusLine, loadChatContext, contextChip, contextSummary, friendlyError, stripThink, suggestions, type ChatContext, type Turn } from '$lib/chat';
+  import { answering } from '$lib/help';
+  import { openHelp } from '$lib/help-ui.svelte';
+  import { actionNotes, buildPrompt, helpFacts, jobLinkIn, wantsAction, wantsNewApplication, wantsNewJobType, wantsProfileUpdate, profileEntryKind, focusLine, loadChatContext, contextChip, contextSummary, friendlyError, stripThink, suggestions, type ChatContext, type Turn } from '$lib/chat';
   import { openSettings } from '$lib/settings-ui.svelte';
   import { modelDownload as md } from '$lib/downloads.svelte';
   import { ai, loadAi, loadLastAnswer } from '$lib/ai-ui.svelte';
@@ -217,7 +219,7 @@
         push({ role: 'assistant', text: f.text, needsModel: f.needsModel }, false);
         return;
       }
-      const r = await commands.askModel(buildPrompt(contextSummary(context) + focusLine(focus), history, message), id);
+      const r = await commands.askModel(buildPrompt(contextSummary(context) + focusLine(focus) + helpFacts(message), history, message), id);
       if (r.status === 'ok') push({ role: 'assistant', text: stripThink(r.data) || 'I have nothing to add.', source: await source() });
       else {
         const f = friendlyError(r.error);
@@ -310,6 +312,7 @@
             <span class="who">{t.role === 'user' ? 'You' : 'CeeVee'}</span>
             <p>{t.text}</p>
             {#if t.notes}{#each t.notes as n (n)}<span class="note">{n}</span>{/each}{/if}
+            {#if t.role === 'assistant' && turns[i - 1]?.role === 'user'}{#each answering(turns[i - 1].text) as a (a.slug)}<button type="button" class="link" onclick={() => openHelp(a.slug)}>Read: {a.title}</button>{/each}{/if}
             {#if t.source}<span class="note source">{t.source}</span>{/if}
             {#if t.needsModel}<button class="link" onclick={() => openSettings('ai')}>Download it in Settings</button>{/if}
           </li>

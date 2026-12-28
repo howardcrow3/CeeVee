@@ -175,7 +175,7 @@ pub async fn send_one<D: BrowserDriver>(db: &Db, driver: &mut D, item: &Item, di
         != (item.resume_version_id, item.cover_letter_version_id)
     {
         return End::Stopped(
-            "Your resume or cover letter for this job changed after you approved it. Add the job again to check it.".into(),
+            "Your resume or cover letter for this job changed after you approved it. Press Try again, then check it once more.".into(),
         );
     }
     inputs.answers.approved = Some(

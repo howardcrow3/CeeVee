@@ -2,6 +2,7 @@
 
 use ceevee_core::{Error, Result};
 
+use crate::docx::{letter_docx, resume_docx};
 use crate::render::{letter_pdf, resume_pdf, Paper};
 use crate::store::DocKind;
 
@@ -46,6 +47,18 @@ pub fn pdf_for(kind: DocKind, content: &str, paper: Paper) -> Result<Vec<u8>> {
             resume_pdf(&v, paper)
         }
         DocKind::CoverLetter | DocKind::Email => letter_pdf(content, paper),
+    }
+}
+
+/// The same document as a Word file, laid out like the PDF.
+pub fn docx_for(kind: DocKind, content: &str, paper: Paper) -> Result<Vec<u8>> {
+    match kind {
+        DocKind::BaseResume | DocKind::ResumeVariant | DocKind::TailoredResume => {
+            let v: serde_json::Value = serde_json::from_str(content)
+                .map_err(|e| Error::Invalid(format!("The resume is not valid JSON: {e}")))?;
+            resume_docx(&v, paper)
+        }
+        DocKind::CoverLetter | DocKind::Email => letter_docx(content, paper),
     }
 }
 

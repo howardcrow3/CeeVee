@@ -1,7 +1,8 @@
 //! Documents: base resumes, variants, tailored resumes, cover letters and emails, each with a
-//! version history (TECHNICAL_PLAN section 7). Rendering (Typst, DOCX) comes later.
+//! version history (TECHNICAL_PLAN section 7). `render` makes PDFs and `docx` Word files.
 
 pub mod chat;
+pub mod docx;
 pub mod draft;
 pub mod export;
 pub mod fact_guard;

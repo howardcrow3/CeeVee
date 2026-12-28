@@ -20,6 +20,22 @@ export const commands = {
 	chooseBackupFolder: () => typedError<string | null, string>(__TAURI_INVOKE("choose_backup_folder")),
 	/**  Open the backup folder in Finder or Explorer (made first if no backup has run yet). */
 	openBackupFolder: () => typedError<null, string>(__TAURI_INVOKE("open_backup_folder")),
+	/**  Ask for a backup file, for one that is not in the list. Null when the person cancels. */
+	chooseBackupFile: () => typedError<string | null, string>(__TAURI_INVOKE("choose_backup_file")),
+	/**
+	 *  Replace everything in CeeVee with what is in a backup, then restart. The backup is checked
+	 *  first, and what is in CeeVee now is backed up so this can be undone.
+	 */
+	restoreBackup: (path: string) => typedError<null, string>(__TAURI_INVOKE("restore_backup", { path })),
+	/**
+	 *  Sign out of every account and delete everything CeeVee keeps on this computer except the
+	 *  license, then restart. `backups` also deletes the backup files.
+	 */
+	deleteAllData: (backups: boolean) => typedError<null, string>(__TAURI_INVOKE("delete_all_data", { backups })),
+	/**  Whether CeeVee opens when the person signs in to this computer. */
+	openAtLogin: () => typedError<boolean, string>(__TAURI_INVOKE("open_at_login")),
+	/**  Turn opening at login on or off. Returns how it stands afterwards. */
+	setOpenAtLogin: (on: boolean) => typedError<boolean, string>(__TAURI_INVOKE("set_open_at_login", { on })),
 	/**  Where the person stands: trial days left, expired (read-only) or licensed. */
 	licenseStatus: () => typedError<LicenseView_Serialize, string>(__TAURI_INVOKE("license_status")),
 	/**  Activate a license key on this computer. */
@@ -292,6 +308,8 @@ export const commands = {
 	 *  Returns the full path of the file.
 	 */
 	exportDocumentPdf: (id: number, a4: boolean) => typedError<string, string>(__TAURI_INVOKE("export_document_pdf", { id, a4 })),
+	/**  Save the current version of a document as a Word file, in the same place as the PDFs. */
+	exportDocumentDocx: (id: number, a4: boolean) => typedError<string, string>(__TAURI_INVOKE("export_document_docx", { id, a4 })),
 	/**  Show a file you saved in your computer's file manager. Only files, never programs, are shown. */
 	showInFolder: (path: string) => typedError<null, string>(__TAURI_INVOKE("show_in_folder", { path })),
 	/**
@@ -301,7 +319,10 @@ export const commands = {
 	draftForJob: (id: number, kind: string, instructions: string) => typedError<JobDraft, string>(__TAURI_INVOKE("draft_for_job", { id, kind, instructions })),
 	/**  Which skills a posting asks for, and whether the resume that would be sent already shows each. */
 	resumeGap: (id: number) => typedError<ResumeGap, string>(__TAURI_INVOKE("resume_gap", { id })),
-	/**  Save a draft you reviewed as a new document. Returns the document id. */
+	/**
+	 *  Save a draft you reviewed. The first one for a job is a new document; writing it again adds a
+	 *  version to that document. Returns the document id.
+	 */
 	saveJobDraft: (id: number, kind: string, content: string) => typedError<number, string>(__TAURI_INVOKE("save_job_draft", { id, kind, content })),
 	/**  Open a posting in your browser and fill in its application form. You review and submit. */
 	prepareApplication: (id: number) => typedError<PrepareResult_Serialize, string>(__TAURI_INVOKE("prepare_application", { id })),
@@ -704,6 +725,8 @@ export type ApplicationsImport = {
 
 export type BackupFileView = {
 	name: string,
+	/**  Where the file is, for restoring it. */
+	path: string,
 	taken: string,
 	/**  Size in bytes (a float so it crosses to TypeScript as a number). */
 	bytes: number | null,
