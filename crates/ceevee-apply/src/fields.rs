@@ -150,8 +150,23 @@ fn common_question(l: &str) -> Option<FieldKind> {
             _ => {}
         }
     }
-    let short = l.trim_end_matches('?');
-    match short {
+    // "What is the name of your current or most recent employer?"
+    let mut short = l.trim().trim_end_matches(['?', ':']).trim_end();
+    for lead in [
+        "please provide ",
+        "please list ",
+        "who is ",
+        "what is ",
+        "what's ",
+        "the name of ",
+        "your ",
+    ] {
+        short = short.strip_prefix(lead).unwrap_or(short);
+    }
+    let short = short
+        .replace(['(', ')'], "")
+        .replace("more recent", "most recent");
+    match short.as_str() {
         "current company"
         | "current employer"
         | "current or most recent employer"
@@ -160,7 +175,8 @@ fn common_question(l: &str) -> Option<FieldKind> {
         | "current/most recent company"
         | "most recent employer"
         | "most recent company"
-        | "current or previous employer" => return Some(CurrentCompany),
+        | "current or previous employer"
+        | "current or previous company" => return Some(CurrentCompany),
         "current title"
         | "current job title"
         | "current role"
@@ -362,6 +378,30 @@ mod tests {
             ("Please state your reason", Unknown),
         ] {
             assert_eq!(classify_field(label), want, "{label}");
+        }
+    }
+
+    #[test]
+    fn the_current_job_is_known_however_it_is_asked() {
+        for q in [
+            "Who is your current or most recent employer?",
+            "Please provide the name of your current (or most recent) company",
+            "What is the name of your current or most recent employer?",
+            "Current or most recent company?",
+        ] {
+            assert_eq!(classify_field(q), FieldKind::CurrentCompany, "{q}");
+        }
+        for q in [
+            "What is your current or more recent job title?",
+            "What is your current or previous job title?",
+        ] {
+            assert_eq!(classify_field(q), FieldKind::CurrentTitle, "{q}");
+        }
+        for q in [
+            "Does your current employer know you are applying?",
+            "What do you like about your current role?",
+        ] {
+            assert_eq!(classify_field(q), FieldKind::Unknown, "{q}");
         }
     }
 }
