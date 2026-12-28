@@ -36,7 +36,9 @@
    ]
   },
   "/network": {
-   "todo": "Meetings and keeping in touch"
+   "articles": [
+    "stay-in-touch"
+   ]
   },
   "/documents": {
    "articles": [
@@ -49,7 +51,9 @@
    ]
   },
   "/jobs/import": {
-   "todo": "Import a spreadsheet of jobs"
+   "articles": [
+    "import-jobs"
+   ]
   }
  },
  "settings": {
@@ -81,7 +85,9 @@
    ]
   },
   "ai-apps": {
-   "todo": "Use CeeVee from Claude or ChatGPT"
+   "articles": [
+    "ai-apps"
+   ]
   },
   "backups": {
    "articles": [
@@ -184,17 +190,20 @@
   },
   "diagnostics::diagnostics": {
    "articles": [
-    "get-help"
+    "get-help",
+    "will-not-open"
    ]
   },
   "diagnostics::dismiss_crash": {
    "articles": [
-    "get-help"
+    "get-help",
+    "will-not-open"
    ]
   },
   "diagnostics::open_log_folder": {
    "articles": [
-    "get-help"
+    "get-help",
+    "will-not-open"
    ]
   },
   "license_cmd::open_info_page": {
@@ -233,13 +242,19 @@
    ]
   },
   "mcp_cmd::mcp_status": {
-   "todo": "Use CeeVee from Claude or ChatGPT"
+   "articles": [
+    "ai-apps"
+   ]
   },
   "mcp_cmd::set_mcp_enabled": {
-   "todo": "Use CeeVee from Claude or ChatGPT"
+   "articles": [
+    "ai-apps"
+   ]
   },
   "mcp_cmd::reset_mcp_token": {
-   "todo": "Use CeeVee from Claude or ChatGPT"
+   "articles": [
+    "ai-apps"
+   ]
   },
   "terms_cmd::terms_accepted_version": {
    "articles": [
@@ -268,21 +283,23 @@
   },
   "updater::check_for_update": {
    "articles": [
-    "install"
+    "updates"
    ]
   },
   "updater::pending_update": {
    "articles": [
-    "install"
+    "updates"
    ]
   },
   "updater::install_update": {
    "articles": [
-    "install"
+    "updates"
    ]
   },
   "commands::import_linkedin_connections": {
-   "todo": "Import your contacts and LinkedIn connections"
+   "articles": [
+    "import-contacts"
+   ]
   },
   "commands::list_jobs": {
    "articles": [
@@ -312,7 +329,9 @@
    ]
   },
   "commands::people_at_job": {
-   "todo": "Ask for an introduction"
+   "articles": [
+    "introductions"
+   ]
   },
   "commands::dismiss_job": {
    "articles": [
@@ -382,27 +401,32 @@
   },
   "jobsite_cmd::list_job_sites": {
    "articles": [
-    "where-jobs-come-from"
+    "where-jobs-come-from",
+    "job-sites"
    ]
   },
   "jobsite_cmd::set_job_site_on": {
    "articles": [
-    "where-jobs-come-from"
+    "where-jobs-come-from",
+    "job-sites"
    ]
   },
   "jobsite_cmd::connect_job_site": {
    "articles": [
-    "where-jobs-come-from"
+    "where-jobs-come-from",
+    "job-sites"
    ]
   },
   "jobsite_cmd::cancel_job_site_sign_in": {
    "articles": [
-    "where-jobs-come-from"
+    "where-jobs-come-from",
+    "job-sites"
    ]
   },
   "jobsite_cmd::disconnect_job_site": {
    "articles": [
-    "where-jobs-come-from"
+    "where-jobs-come-from",
+    "job-sites"
    ]
   },
   "jobsite_cmd::get_auto_apply": {
@@ -539,10 +563,14 @@
    ]
   },
   "add_job::read_job_link": {
-   "todo": "Add a job from a link"
+   "articles": [
+    "add-a-job"
+   ]
   },
   "add_job::add_job": {
-   "todo": "Add a job from a link"
+   "articles": [
+    "add-a-job"
+   ]
   },
   "add_job::start_application": {
    "articles": [
@@ -551,31 +579,49 @@
    ]
   },
   "sheet_cmd::sheet_open": {
-   "todo": "Import a spreadsheet of jobs"
+   "articles": [
+    "import-jobs"
+   ]
   },
   "sheet_cmd::sheet_view": {
-   "todo": "Import a spreadsheet of jobs"
+   "articles": [
+    "import-jobs"
+   ]
   },
   "sheet_cmd::sheet_set_columns": {
-   "todo": "Import a spreadsheet of jobs"
+   "articles": [
+    "import-jobs"
+   ]
   },
   "sheet_cmd::sheet_check": {
-   "todo": "Import a spreadsheet of jobs"
+   "articles": [
+    "import-jobs"
+   ]
   },
   "sheet_cmd::sheet_cancel": {
-   "todo": "Import a spreadsheet of jobs"
+   "articles": [
+    "import-jobs"
+   ]
   },
   "sheet_cmd::sheet_close": {
-   "todo": "Import a spreadsheet of jobs"
+   "articles": [
+    "import-jobs"
+   ]
   },
   "sheet_cmd::sheet_add": {
-   "todo": "Import a spreadsheet of jobs"
+   "articles": [
+    "import-jobs"
+   ]
   },
   "sheet_cmd::sheet_companies": {
-   "todo": "Import a spreadsheet of jobs"
+   "articles": [
+    "import-jobs"
+   ]
   },
   "sheet_cmd::sheet_watch": {
-   "todo": "Import a spreadsheet of jobs"
+   "articles": [
+    "import-jobs"
+   ]
   },
   "chat_act::chat_act": {
    "articles": [
@@ -605,7 +651,8 @@
   "form_chat::form_chat": {
    "articles": [
     "ask-ceevee",
-    "fill-in-profile"
+    "fill-in-profile",
+    "chat-fills-forms"
    ]
   },
   "commands::list_documents": {
@@ -624,22 +671,34 @@
    ]
   },
   "commands::save_document": {
-   "todo": "Edit, undo and save documents"
+   "articles": [
+    "edit-documents"
+   ]
   },
   "commands::undo_document": {
-   "todo": "Edit, undo and save documents"
+   "articles": [
+    "edit-documents"
+   ]
   },
   "commands::redo_document": {
-   "todo": "Edit, undo and save documents"
+   "articles": [
+    "edit-documents"
+   ]
   },
   "commands::chat_edit_document": {
-   "todo": "Edit, undo and save documents"
+   "articles": [
+    "edit-documents"
+   ]
   },
   "commands::export_document_pdf": {
-   "todo": "Edit, undo and save documents"
+   "articles": [
+    "edit-documents"
+   ]
   },
   "commands::show_in_folder": {
-   "todo": "Edit, undo and save documents"
+   "articles": [
+    "edit-documents"
+   ]
   },
   "commands::draft_for_job": {
    "articles": [
@@ -677,7 +736,9 @@
    ]
   },
   "commands::import_applications": {
-   "todo": "Switch from another tracker"
+   "articles": [
+    "switch-tracker"
+   ]
   },
   "commands::export_applications_csv": {
    "articles": [
@@ -700,22 +761,34 @@
    ]
   },
   "commands::practice_questions": {
-   "todo": "Get ready for an interview"
+   "articles": [
+    "interviews"
+   ]
   },
   "commands::practice_feedback": {
-   "todo": "Get ready for an interview"
+   "articles": [
+    "interviews"
+   ]
   },
   "commands::practice_save": {
-   "todo": "Get ready for an interview"
+   "articles": [
+    "interviews"
+   ]
   },
   "commands::practice_notes": {
-   "todo": "Get ready for an interview"
+   "articles": [
+    "interviews"
+   ]
   },
   "commands::practice_delete": {
-   "todo": "Get ready for an interview"
+   "articles": [
+    "interviews"
+   ]
   },
   "commands::interview_calendar_file": {
-   "todo": "Get ready for an interview"
+   "articles": [
+    "interviews"
+   ]
   },
   "commands::set_application_status": {
    "articles": [
@@ -790,7 +863,9 @@
    ]
   },
   "mail_cmd::draft_mail_reply": {
-   "todo": "Reply to an employer"
+   "articles": [
+    "reply-to-employer"
+   ]
   },
   "mail_cmd::list_application_choices": {
    "articles": [
@@ -823,55 +898,89 @@
    ]
   },
   "commands::list_people": {
-   "todo": "Meetings and keeping in touch"
+   "articles": [
+    "stay-in-touch"
+   ]
   },
   "commands::import_contacts": {
-   "todo": "Import your contacts and LinkedIn connections"
+   "articles": [
+    "import-contacts"
+   ]
   },
   "commands::set_person_tier": {
-   "todo": "Meetings and keeping in touch"
+   "articles": [
+    "stay-in-touch"
+   ]
   },
   "commands::people_due": {
-   "todo": "Meetings and keeping in touch"
+   "articles": [
+    "stay-in-touch"
+   ]
   },
   "commands::snooze_person": {
-   "todo": "Meetings and keeping in touch"
+   "articles": [
+    "stay-in-touch"
+   ]
   },
   "commands::log_contact": {
-   "todo": "Meetings and keeping in touch"
+   "articles": [
+    "stay-in-touch"
+   ]
   },
   "commands::list_meetings": {
-   "todo": "Meetings and keeping in touch"
+   "articles": [
+    "stay-in-touch"
+   ]
   },
   "commands::plan_meeting": {
-   "todo": "Meetings and keeping in touch"
+   "articles": [
+    "stay-in-touch"
+   ]
   },
   "commands::finish_meeting": {
-   "todo": "Meetings and keeping in touch"
+   "articles": [
+    "stay-in-touch"
+   ]
   },
   "commands::cancel_meeting": {
-   "todo": "Meetings and keeping in touch"
+   "articles": [
+    "stay-in-touch"
+   ]
   },
   "commands::meeting_prep": {
-   "todo": "Meetings and keeping in touch"
+   "articles": [
+    "stay-in-touch"
+   ]
   },
   "commands::meeting_calendar_file": {
-   "todo": "Meetings and keeping in touch"
+   "articles": [
+    "stay-in-touch"
+   ]
   },
   "commands::intro_paths": {
-   "todo": "Ask for an introduction"
+   "articles": [
+    "introductions"
+   ]
   },
   "commands::intro_draft": {
-   "todo": "Ask for an introduction"
+   "articles": [
+    "introductions"
+   ]
   },
   "commands::record_intro_ask": {
-   "todo": "Ask for an introduction"
+   "articles": [
+    "introductions"
+   ]
   },
   "commands::network_progress": {
-   "todo": "Meetings and keeping in touch"
+   "articles": [
+    "stay-in-touch"
+   ]
   },
   "commands::set_network_goal": {
-   "todo": "Meetings and keeping in touch"
+   "articles": [
+    "stay-in-touch"
+   ]
   },
   "data_cmd::choose_backup_file": {
    "articles": [
@@ -899,7 +1008,9 @@
    ]
   },
   "commands::export_document_docx": {
-   "todo": "Edit, undo and save documents"
+   "articles": [
+    "edit-documents"
+   ]
   }
  }
 }

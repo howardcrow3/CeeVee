@@ -29,7 +29,7 @@ It answers from the help articles. Press the **Read:** link under the answer for
 
 ## Fill in or change what is on the page
 
-On a page with a form, chat fills it in while you talk. In **Documents** it rewrites the letter or resume you have open: "make it shorter", "make the opening warmer". Press **Ask something else** to go back to ordinary chat.
+On a page with a form, chat fills it in while you talk. In **Documents** it rewrites the letter or resume you have open: "make it shorter", "make the opening warmer". Press **Ask something else** to go back to ordinary chat. See [Fill in a form by chatting](chat-fills-forms.md).
 
 ## Good to know
 

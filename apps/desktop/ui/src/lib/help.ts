@@ -15,7 +15,7 @@ export type Block =
 export type Article = { slug: string; title: string; summary: string; group: string; order: number; /** Other words people use for it. */ asked: string; blocks: Block[]; words: string };
 
 /** The groups, in reading order. */
-export const groups = ['Get started', 'Profile and documents', 'Find jobs', 'Apply', 'Track', 'Chat and AI', 'License and your data', 'Fix a problem'] as const;
+export const groups = ['Get started', 'Profile and documents', 'Find jobs', 'Apply', 'Track', 'Your network', 'Chat and AI', 'License and your data', 'Fix a problem'] as const;
 
 export function spans(line: string): Span[] {
   const out: Span[] = [];
@@ -100,7 +100,7 @@ for (const a of index) for (const w of a.all) seenIn.set(w, (seenIn.get(w) ?? 0)
 export function asksHow(message: string): boolean {
   const m = message.toLowerCase().replace(/’/g, "'");
   if (/^(which|who)\b|\bhow (is|are) my\b|\bhow many\b|\bwaiting for my approval\b/.test(m)) return false;
-  if (/\b(not|no|stopped)\b/.test(m)) return true;
+  if (/\b(not|no|stopped|crash\w*|frozen|freezes|slow)\b|^import\b/.test(m)) return true;
   return /\b(how|where|why|when|what (is|are|does|do|happens|if)|what's|can (i|you|it|ceevee)|do i|does|is (it|there|my)|will (it|ceevee)|help|error|problem|stuck|broken|lost|missing)\b|\b(can't|cannot|won't|doesn't|didn't|isn't|not working)\b/.test(m);
 }
 
