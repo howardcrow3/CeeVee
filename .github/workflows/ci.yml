@@ -117,6 +117,10 @@ jobs:
       - name: TypeScript bindings are current
         run: cargo run --locked -p ceevee-desktop -- --check-bindings
 
+      # The real app, restarts included: a fault here could lose someone's data.
+      - name: Restore a backup and delete all data
+        run: node scripts/data-self-test.mjs
+
       - name: cargo test
         run: cargo test --workspace --locked
       # Builds llama.cpp (needs cmake and clang, both on the hosted runners).

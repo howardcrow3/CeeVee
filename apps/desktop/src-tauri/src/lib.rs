@@ -25,6 +25,8 @@ mod notifications;
 mod profile_cmd;
 mod scheduler;
 mod search_task;
+#[cfg(debug_assertions)]
+mod self_test;
 mod sheet_cmd;
 mod terms_cmd;
 mod tray;
@@ -333,6 +335,8 @@ pub fn run() {
             backup_cmd::spawn(app.handle().clone(), db.clone());
             deep_link::setup(app);
             app.manage(db);
+            #[cfg(debug_assertions)]
+            self_test::spawn(app.handle().clone());
 
             tray::build(app)?;
             updater::start(app);
