@@ -17,6 +17,7 @@ const SAME: &[&[&str]] = &[
     &["black african american", "black", "african american"],
     &["two more races", "multiracial", "multi racial"],
     &["permanent resident", "green card holder"],
+    &["united states", "united states of america", "usa", "us"],
 ];
 
 /// The words of a text in lower case, with short forms written out.
@@ -58,6 +59,15 @@ fn without_brackets(text: &str) -> String {
 
 /// The words that carry the answer, joined by single spaces.
 fn meaning(text: &str) -> String {
+    // A list of dialing codes writes "United States+1".
+    let text = match text.rsplit_once('+') {
+        Some((name, code))
+            if !name.trim().is_empty() && code.bytes().all(|b| b.is_ascii_digit()) =>
+        {
+            name
+        }
+        _ => text,
+    };
     let mut w = words(&without_brackets(text));
     w.retain(|w| !["or", "and"].contains(&w.as_str()));
     if w.len() > 1 {
@@ -156,6 +166,25 @@ pub(crate) fn pick(options: &[String], value: &str) -> Option<String> {
         has(&m, &want) && (negated(&want) || !negated(&m))
     })
     .cloned()
+}
+
+/// Where the person heard of the job. Forms name their own site in many ways ("Acme careers page");
+/// when none is listed, "Other" is true of any answer.
+pub(crate) fn pick_source(options: &[String], value: &str) -> Option<String> {
+    let all: Vec<&String> = options.iter().collect();
+    let own_site = |o: &str| {
+        let t = words(o).join(" ");
+        let site = has(&t, "site") || has(&t, "website") || has(&t, "page");
+        site && (has(&t, "career") || has(&t, "careers") || has(&t, "company"))
+    };
+    let named = if value == "Company website" {
+        only(&all, own_site).cloned()
+    } else {
+        None
+    };
+    named
+        .or_else(|| pick(options, value))
+        .or_else(|| only(&all, |o| words(o).first().is_some_and(|w| w == "other")).cloned())
 }
 
 /// Yes or no, on a form that writes the two out: "I will require it" and "I will not require it".

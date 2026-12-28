@@ -249,11 +249,20 @@ const DROPDOWNS: &str = r##"<!doctype html><html><body>
 <div role="group" aria-labelledby="up"><div id="up">Resume/CV*</div><label for="cv">Attach</label><input id="cv" type="file" style="width:1px"></div>
 <div class="box"><label for="city">Location (City)*</label>
   <div class="control"><span class="shown"></span><input id="city" role="combobox" aria-autocomplete="list" aria-required="true" data-choices=""></div></div>
+<div class="box"><label for="country">Country*</label>
+  <div class="control"><span class="shown"></span><input id="country" role="combobox" data-choices="United Kingdom +44|United States +1" data-code></div></div>
+<div class="box"><label for="loc">Current location</label>
+  <div class="control"><span class="shown"></span><input id="loc" role="combobox" aria-autocomplete="list" data-choices="" data-search="East Boston, Massachusetts, United States|Boston, Massachusetts, United States"></div></div>
 <script>
   for (const el of document.querySelectorAll('[role=combobox]')) {
     const shut = () => { document.getElementById(el.id + '-list')?.remove(); el.removeAttribute('aria-controls'); };
     el.addEventListener('blur', shut);
-    el.parentElement.addEventListener('mouseup', () => {
+    if (el.dataset.search) el.addEventListener('input', () => {
+      shut();
+      el.dataset.choices = el.value === 'Boston, Massachusetts' ? el.dataset.search : '';
+      setTimeout(open, 200);
+    });
+    const open = () => {
       if (el.getAttribute('aria-controls') || !el.dataset.choices) return;
       const list = document.createElement('div');
       list.id = el.id + '-list';
@@ -261,12 +270,13 @@ const DROPDOWNS: &str = r##"<!doctype html><html><body>
         const o = document.createElement('div');
         o.setAttribute('role', 'option');
         o.textContent = c;
-        o.onclick = () => { if (!('broken' in el.dataset)) el.parentElement.querySelector('.shown').textContent = c; shut(); };
+        o.onclick = () => { if (!('broken' in el.dataset)) el.parentElement.querySelector('.shown').textContent = 'code' in el.dataset ? c.split(' ').pop() : c; el.value = ''; shut(); };
         list.append(o);
       }
       document.body.append(list);
       el.setAttribute('aria-controls', list.id);
-    });
+    };
+    el.parentElement.addEventListener('mouseup', open);
   }
 </script></body></html>"##;
 
@@ -283,6 +293,8 @@ async fn picks_from_dropdowns_built_by_script_and_never_types_into_them() {
     let mut a = Answers {
         resume_pdf: Some(resume.display().to_string()),
         city: "Boston".into(),
+        state: "Massachusetts".into(),
+        country: "United States".into(),
         ..Answers::default()
     };
     for (question, answer) in [
@@ -301,9 +313,11 @@ async fn picks_from_dropdowns_built_by_script_and_never_types_into_them() {
         "Are you authorized to work here?",
         "Veteran Status",
         "Resume/CV",
+        "Country",
+        "Current location",
     ];
     assert_eq!(filled, want, "{report:?}");
-    // One did not show the choice, and one searches as you type: both are for the person.
+    // One did not show the choice, and one city list found nothing: both are for the person.
     assert_eq!(
         report.missing_required(),
         ["Disability Status", "Location (City)"]
@@ -316,7 +330,7 @@ async fn picks_from_dropdowns_built_by_script_and_never_types_into_them() {
         .unwrap();
     assert_eq!(
         page,
-        r#"["Yes|","I don't wish to answer|","Select...|","|"]"#
+        r#"["Yes|","I don't wish to answer|","Select...|","|","+1|","Boston, Massachusetts, United States|"]"#
     );
     d.close().await.unwrap();
     let _ = std::fs::remove_dir_all(&dir);

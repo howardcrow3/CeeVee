@@ -431,7 +431,12 @@ mod tests {
                 "answer_gender",
                 "answer_hispanic_latino",
                 "answer_race",
-                "answer_disability"
+                "answer_disability",
+                "answer_adult",
+                "answer_relocate",
+                "answer_onsite",
+                "answer_hear_about",
+                "answer_worked_before"
             ]
         );
         assert!(ceevee_ai::grammar::json_schema_to_gbnf(&f.schema()).is_ok());

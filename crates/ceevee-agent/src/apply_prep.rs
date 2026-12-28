@@ -44,6 +44,12 @@ pub struct Inputs {
 pub async fn gather(db: &Db, posting_id: i64, pdf_dir: &Path, paper: Paper) -> Result<Inputs> {
     let posting = postings::get(db, posting_id).await?;
     let mut answers = answers_from_profile(db).await?;
+    if let Some(c) = posting.company_id {
+        answers.applying_to = companies::get(db, c)
+            .await
+            .map(|c| c.name)
+            .unwrap_or_default();
+    }
 
     let application =
         ceevee_search::tracking::list(db, &ceevee_search::tracking::Filter::default())
@@ -201,14 +207,24 @@ async fn answers_from_profile(db: &Db) -> Result<Answers> {
     }
     let links = repo::get_links(db).await?;
     let facts = ceevee_profile::answers::for_forms(&repo::list_facts(db).await?);
-    Ok(Answers::from_parts(
+    let jobs = repo::list_entries(db, repo::EntryKind::Experience).await?;
+    let mut answers = Answers::from_parts(
         &basics.full_name,
         basics.email.as_deref(),
         basics.phone.as_deref(),
         basics.location.as_deref(),
         &links,
         &facts,
-    ))
+    );
+    // The job the person still holds, when it is clear which one that is.
+    let ongoing = |e: &&repo::Entry| e.end_date.as_deref().unwrap_or("").trim().is_empty();
+    let mut now = jobs.iter().filter(ongoing);
+    if let (Some(job), None) = (now.next(), now.next()) {
+        answers.current_title = job.title.clone();
+        answers.current_company = job.organization.clone().unwrap_or_default();
+    }
+    answers.employers = jobs.into_iter().filter_map(|e| e.organization).collect();
+    Ok(answers)
 }
 
 /// Answers for a page that is not one of the saved jobs, such as one the person found in their

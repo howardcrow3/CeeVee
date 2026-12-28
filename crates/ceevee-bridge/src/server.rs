@@ -471,6 +471,7 @@ fn input_of(f: &crate::protocol::Field) -> Input {
         "select" => Input::Select(f.options.clone()),
         "checkbox" => Input::Checkbox,
         "file" => Input::File,
+        "search" => Input::Search,
         _ => Input::Text,
     }
 }

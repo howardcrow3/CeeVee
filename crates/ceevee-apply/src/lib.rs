@@ -11,6 +11,7 @@ pub mod chrome;
 pub mod engine;
 pub mod fields;
 pub mod guard;
+mod places;
 pub mod submit;
 
 pub use ats::{detect, form_url, greenhouse_form, Ats};

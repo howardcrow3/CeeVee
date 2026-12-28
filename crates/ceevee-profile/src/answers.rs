@@ -1,5 +1,6 @@
 //! The common application questions that are the same on almost every form: work authorization,
-//! visa, military and the voluntary equal-opportunity ones (race, gender, disability).
+//! visa, military, the voluntary equal-opportunity ones (race, gender, disability), and everyday ones
+//! such as relocating or where you heard about the job.
 //!
 //! The person answers each once, on the Profile page or by chat. Every question is optional and
 //! has a "Prefer not to answer" choice. A question left unanswered is never guessed by CeeVee: the
@@ -25,7 +26,8 @@ pub struct Question {
     pub label: &'static str,
     pub hint: &'static str,
     pub options: &'static [&'static str],
-    /// Phrases that show a form is asking this question, in lower case.
+    /// Phrases that show a form is asking this question, in lower case. Empty when the filler knows
+    /// the question by its kind; the answer is then listed under the id.
     pub phrases: &'static [&'static str],
 }
 
@@ -41,6 +43,9 @@ pub const QUESTIONS: &[Question] = &[
             "eligible to work",
             "right to work",
             "permitted to work",
+            "authorization to work",
+            "legally authorized",
+            "legally work",
         ],
     },
     Question {
@@ -134,6 +139,47 @@ pub const QUESTIONS: &[Question] = &[
         ],
         phrases: &["disability"],
     },
+    Question {
+        id: "adult",
+        label: "At least 18 years old",
+        hint: "Many employers ask.",
+        options: &["Yes", "No"],
+        phrases: &[],
+    },
+    Question {
+        id: "relocate",
+        label: "Willing to relocate",
+        hint: "Used when a form asks if you would move for the job.",
+        options: &["Yes", "No"],
+        phrases: &[],
+    },
+    Question {
+        id: "onsite",
+        label: "Can work from the office, all or part of the week",
+        hint: "Used when a form asks about office or hybrid days.",
+        options: &["Yes", "No"],
+        phrases: &[],
+    },
+    Question {
+        id: "hear_about",
+        label: "How you usually hear about jobs",
+        hint: "The answer to \"How did you hear about us?\"",
+        options: &[
+            "Company website",
+            "LinkedIn",
+            "Indeed",
+            "Job board",
+            "Other",
+        ],
+        phrases: &[],
+    },
+    Question {
+        id: "worked_before",
+        label: "When asked if you worked at that company before",
+        hint: "CeeVee can look at the jobs in your profile and answer yes or no.",
+        options: &["Answer from my work history"],
+        phrases: &[],
+    },
 ];
 
 /// One question and the answer saved for it. An empty `value` means not answered.
@@ -213,6 +259,7 @@ pub fn for_forms(facts: &[Fact]) -> Vec<(String, String)> {
     let mut out = vec![];
     for f in facts {
         match question(&f.question_key) {
+            Some(q) if q.phrases.is_empty() => out.push((q.id.to_string(), f.answer.clone())),
             Some(q) => out.extend(
                 q.phrases
                     .iter()

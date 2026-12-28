@@ -11,7 +11,7 @@
       api.runtime.sendMessage(msg, (r) => resolve(r || { error: 'No answer from CeeVee.' }))
     );
 
-  const { CHOICES, visible, choiceSet, choiceText, choiceVisible, isYesNoGroup, questionFor, choose, isCombobox, comboboxOptions, pickFromCombobox } = L.choices;
+  const { CHOICES, visible, choiceSet, choiceText, choiceVisible, isYesNoGroup, questionFor, choose, isCombobox, comboboxOptions, searches, pickFromCombobox } = L.choices;
 
   /**
    * Question text near a field on pages that do not use <label>: the closest label-like element
@@ -140,7 +140,7 @@
       out.push({
         id,
         label: labelFor(el),
-        kind: options.length ? 'select' : kind,
+        kind: options.length ? 'select' : combo && searches(el) ? 'search' : kind,
         options,
         required: el.required || el.getAttribute('aria-required') === 'true'
       });
