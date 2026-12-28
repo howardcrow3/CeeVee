@@ -414,5 +414,30 @@ pub async fn apply(db: &Db, change: &Change) -> Result<()> {
     }
 }
 
+/// The profile as plain text for a prompt: name, summary, jobs and skills.
+pub async fn profile_text(db: &Db) -> Result<String> {
+    let b = get_basics(db).await?;
+    let mut out = format!("{}\n", b.full_name);
+    if let Some(s) = b.summary.as_deref().filter(|s| !s.trim().is_empty()) {
+        out.push_str(s);
+        out.push('\n');
+    }
+    for e in list_entries(db, EntryKind::Experience).await? {
+        out.push_str(&format!(
+            "{} at {} ({} to {}). {}\n",
+            e.title,
+            e.organization.unwrap_or_default(),
+            e.start_date.unwrap_or_default(),
+            e.end_date.unwrap_or_else(|| "now".into()),
+            e.bullets.join(" ")
+        ));
+    }
+    let skills = list_skills(db).await?;
+    if !skills.is_empty() {
+        out.push_str(&format!("Skills: {}\n", skills.join(", ")));
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests;

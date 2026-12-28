@@ -4,6 +4,10 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- Start application now opens the form itself for Ashby and Lever jobs, and for Greenhouse jobs that a company shows on its own site. Before, it opened the job description and found nothing to fill in.
+- CeeVee no longer attaches a resume tailored for a different job. If this job has no tailored resume, it uses your base resume.
+- When an AI-written resume or cover letter mentions something your profile does not, CeeVee tells you before you submit, and Apply automatically leaves the form for you instead of sending it.
+
 ## 0.2.17
 
 - Applications: a new "Move to Network" button on entries CeeVee found in your email puts a headhunter or search firm contact in Network and removes the entry. Older entries from search firms that name no role move there by themselves.

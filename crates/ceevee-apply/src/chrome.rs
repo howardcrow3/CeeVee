@@ -15,6 +15,7 @@ use futures::StreamExt;
 use serde_json::Value;
 use tokio::task::JoinHandle;
 
+use crate::ats::{detect, Ats};
 use crate::engine::{BrowserDriver, FormField, Input};
 
 fn err(e: impl std::fmt::Display) -> Error {
@@ -321,6 +322,10 @@ const CLICK_SUBMIT: &str = r#"(() => {
   return 'clicked';
 })()"#;
 
+/// The addresses of the frames on the page, as a JSON list.
+const FRAMES: &str =
+    "JSON.stringify(Array.from(document.querySelectorAll('iframe[src]')).map((f) => f.src))";
+
 fn js_str(s: &str) -> String {
     serde_json::to_string(s).unwrap_or_else(|_| "\"\"".into())
 }
@@ -430,6 +435,20 @@ impl BrowserDriver for ChromeDriver {
                 other.unwrap_or("no answer")
             ))),
         }
+    }
+
+    async fn embedded_form(&mut self) -> Result<Option<String>> {
+        // The site's own script adds the frame, often a few seconds after the page.
+        for _ in 0..FORM_TRIES {
+            let v = self.eval(FRAMES.into()).await?;
+            let list: Vec<String> =
+                serde_json::from_str(v.as_str().unwrap_or("[]")).map_err(err)?;
+            if let Some(u) = list.into_iter().find(|u| detect(u) != Ats::Unknown) {
+                return Ok(Some(u));
+            }
+            tokio::time::sleep(FORM_PAUSE).await;
+        }
+        Ok(None)
     }
 
     async fn click_submit(&mut self) -> Result<bool> {

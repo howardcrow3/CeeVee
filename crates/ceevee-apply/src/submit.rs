@@ -23,15 +23,30 @@ pub enum Outcome {
 }
 
 /// Whether a filled form may be submitted without a person reading it first. A required field
-/// that needs the person, or a sensitive or salary answer worth a look, blocks it.
-pub fn auto_submit_ok(c: &Checklist) -> std::result::Result<(), String> {
+/// that needs the person, a sensitive or salary answer worth a look, or a resume or letter that says
+/// something the profile does not (`unsupported`) blocks it.
+pub fn auto_submit_ok(c: &Checklist, unsupported: &[String]) -> std::result::Result<(), String> {
     if !c.ready_to_submit {
         return Err("a required answer is missing".into());
     }
     if c.items.iter().any(|i| i.state == State::CheckThis) {
         return Err("it has a sensitive or salary answer you should read first".into());
     }
+    if let Some(note) = unsupported_note(unsupported) {
+        return Err(note);
+    }
     Ok(())
+}
+
+/// What to tell the person about things in the attached documents their profile does not back up.
+pub fn unsupported_note(unsupported: &[String]) -> Option<String> {
+    let shown: Vec<&str> = unsupported.iter().take(5).map(String::as_str).collect();
+    (!shown.is_empty()).then(|| {
+        format!(
+            "the resume or cover letter mentions {}, which your profile does not",
+            shown.join(", ")
+        )
+    })
 }
 
 /// Final submit buttons only. "Apply now" is left out on purpose: on a posting it opens the form

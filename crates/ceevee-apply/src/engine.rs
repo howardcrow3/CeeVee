@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 
 use ceevee_core::{Error, Result};
 
-use crate::ats::{detect, Ats};
+use crate::ats::{detect, form_url, Ats};
 use crate::choice::{pick, pick_saved};
 use crate::fields::{classify_field, FieldKind};
 use crate::guard::check_navigation;
@@ -45,6 +45,10 @@ pub trait BrowserDriver {
     /// Put a value in a field. `false` when the page did not take it.
     async fn fill(&mut self, field_id: &str, value: &str) -> Result<bool>;
     async fn upload(&mut self, field_id: &str, path: &str) -> Result<()>;
+    /// The address of a job system's form shown inside this page, as company career sites do.
+    async fn embedded_form(&mut self) -> Result<Option<String>> {
+        Ok(None)
+    }
     /// Press the final submit button, if the page has one, and wait for the page to settle. `false`
     /// when there is none. Drivers that cannot submit leave this as it is.
     async fn click_submit(&mut self) -> Result<bool> {
@@ -188,17 +192,43 @@ fn refused(r: crate::guard::Refusal) -> Error {
     Error::Invalid(r.reason().to_string())
 }
 
+/// Whether these fields are an application form, not a search box or a newsletter sign-up.
+fn is_application(fields: &[FormField]) -> bool {
+    fields.iter().any(|f| {
+        f.input == Input::File
+            || matches!(
+                classify_field(&f.label),
+                FieldKind::FirstName | FieldKind::FullName | FieldKind::ResumeUpload
+            )
+    })
+}
+
+/// Go to a page, unless it or the page it leads to is one automation must not touch.
+async fn open<D: BrowserDriver>(driver: &mut D, url: &str) -> Result<String> {
+    check_navigation(url, None).map_err(refused)?;
+    driver.goto(url).await?;
+    let landed = driver.current_url().await?;
+    let text = driver.page_text().await?;
+    check_navigation(&landed, Some(&text)).map_err(refused)?;
+    Ok(landed)
+}
+
 /// Open the posting and fill what can be answered. Stops before any submit control.
 pub async fn fill_application<D: BrowserDriver>(
     driver: &mut D,
     url: &str,
     answers: &Answers,
 ) -> Result<FillReport> {
-    check_navigation(url, None).map_err(refused)?;
-    driver.goto(url).await?;
-    let landed = driver.current_url().await?;
-    let text = driver.page_text().await?;
-    check_navigation(&landed, Some(&text)).map_err(refused)?;
+    let mut landed = open(driver, &form_url(url)).await?;
+    let mut fields = driver.fields().await?;
+    if !is_application(&fields) {
+        // Only a job system CeeVee knows is followed; any other frame is not the company's form.
+        let inside = driver.embedded_form().await?;
+        if let Some(form) = inside.filter(|u| detect(u) != Ats::Unknown) {
+            landed = open(driver, &form).await?;
+            fields = driver.fields().await?;
+        }
+    }
 
     let mut report = FillReport {
         ats: detect(&landed),
@@ -206,7 +236,6 @@ pub async fn fill_application<D: BrowserDriver>(
         filled: Vec::new(),
         skipped: Vec::new(),
     };
-    let fields = driver.fields().await?;
     let plan = plan_fields(&fields, answers);
     report.skipped = plan.skipped;
     // Each step has its own line in `filled`, in the same order.
@@ -228,6 +257,14 @@ pub async fn fill_application<D: BrowserDriver>(
                 reason: "the page did not accept it, please fill this one in".into(),
             });
         }
+    }
+    if report.filled.is_empty() && report.skipped.iter().all(|s| !s.required) {
+        // Nothing was filled in, so this is not a finished form and must not be sent.
+        report.skipped.push(Skipped {
+            label: "Application form".into(),
+            required: true,
+            reason: "CeeVee could not find the form on this page".into(),
+        });
     }
     Ok(report)
 }

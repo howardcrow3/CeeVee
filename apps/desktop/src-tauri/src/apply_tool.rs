@@ -16,7 +16,7 @@ use ceevee_agent::tools::{FnTool, Registry, Risk, ToolSpec};
 use ceevee_apply::check::Checklist;
 use ceevee_apply::chrome::{find_browser, ChromeDriver};
 use ceevee_apply::engine::fill_application;
-use ceevee_apply::submit::{auto_submit_ok, submit_application, Outcome};
+use ceevee_apply::submit::{auto_submit_ok, submit_application, unsupported_note, Outcome};
 use ceevee_core::{Error, Result};
 use ceevee_db::Db;
 use serde_json::{json, Value};
@@ -31,6 +31,7 @@ struct Window {
     url: String,
     ats: String,
     checklist: Checklist,
+    unsupported: Vec<String>,
     driver: ChromeDriver,
 }
 
@@ -101,7 +102,8 @@ pub fn register(registry: &mut Registry, app: &tauri::AppHandle, db: &Db) -> Res
 }
 
 /// Press submit in the window for posting `id` and record what happened. `strict` also refuses a
-/// form with a sensitive or salary answer, for use when nobody read it first.
+/// form with a sensitive or salary answer, or a document that says something the profile does not, for
+/// use when nobody read it first.
 async fn submit_window(db: &Db, keep: &OpenWindows, id: i64, strict: bool) -> Result<Value> {
     let mut w = {
         let mut all = keep.0.lock().map_err(|e| Error::Other(e.to_string()))?;
@@ -112,7 +114,7 @@ async fn submit_window(db: &Db, keep: &OpenWindows, id: i64, strict: bool) -> Re
         all.remove(at)
     };
     let gate = if strict {
-        auto_submit_ok(&w.checklist)
+        auto_submit_ok(&w.checklist, &w.unsupported)
     } else if w.checklist.ready_to_submit {
         Ok(())
     } else {
@@ -269,6 +271,7 @@ async fn prepare(
             url: report.url.clone(),
             ats: report.ats.as_str().to_string(),
             checklist: checklist.clone(),
+            unsupported: inputs.unsupported.clone(),
             driver,
         });
     }
@@ -277,6 +280,20 @@ async fn prepare(
         Some(submit_window(db, keep, inputs.posting_id, true).await?)
     } else {
         None
+    };
+    let message = match &auto {
+        Some(a) => a["message"].as_str().unwrap_or_default().to_string(),
+        None => {
+            let documents = if inputs.cover_letter_title.is_some() {
+                ", with your resume and cover letter for this job, and open"
+            } else {
+                " and open"
+            };
+            let check = unsupported_note(&inputs.unsupported)
+                .map(|n| format!(" Read this first: {n}."))
+                .unwrap_or_default();
+            format!("The form is filled in{documents} in your browser.{check} Check it, then press Submit yourself or ask CeeVee to submit it.")
+        }
     };
     let submitted = auto.as_ref().is_some_and(|a| a["submitted"] == json!(true));
     Ok(json!({
@@ -293,14 +310,6 @@ async fn prepare(
         "missing_required": report.missing_required(),
         "checklist": checklist,
         "submitted": submitted,
-        "message": match &auto {
-            Some(a) => a["message"].clone(),
-            None if inputs.cover_letter_title.is_some() => json!(
-                "The form is filled in, with your resume and cover letter for this job, and open in your browser. Check it, then press Submit yourself or ask CeeVee to submit it."
-            ),
-            None => json!(
-                "The form is filled in and open in your browser. Check it, then press Submit yourself or ask CeeVee to submit it."
-            ),
-        }
+        "message": message
     }))
 }

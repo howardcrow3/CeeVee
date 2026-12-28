@@ -7,7 +7,6 @@ use ceevee_core::{Error, Result};
 use ceevee_db::Db;
 use ceevee_docs::fact_guard::{check, Flag};
 use ceevee_docs::store::{self, DocKind};
-use ceevee_profile::repo;
 use serde::Deserialize;
 use sqlx::Row;
 
@@ -26,30 +25,7 @@ pub struct ReplyDraft {
     pub flags: Vec<Flag>,
 }
 
-/// The profile as plain text for a prompt: name, summary, jobs and skills.
-pub async fn profile_text(db: &Db) -> Result<String> {
-    let b = repo::get_basics(db).await?;
-    let mut out = format!("{}\n", b.full_name);
-    if let Some(s) = b.summary.as_deref().filter(|s| !s.trim().is_empty()) {
-        out.push_str(s);
-        out.push('\n');
-    }
-    for e in repo::list_entries(db, repo::EntryKind::Experience).await? {
-        out.push_str(&format!(
-            "{} at {} ({} to {}). {}\n",
-            e.title,
-            e.organization.unwrap_or_default(),
-            e.start_date.unwrap_or_default(),
-            e.end_date.unwrap_or_else(|| "now".into()),
-            e.bullets.join(" ")
-        ));
-    }
-    let skills = repo::list_skills(db).await?;
-    if !skills.is_empty() {
-        out.push_str(&format!("Skills: {}\n", skills.join(", ")));
-    }
-    Ok(out)
-}
+pub use ceevee_profile::repo::profile_text;
 
 async fn posting_text(db: &Db, application_id: Option<i64>) -> Result<String> {
     let Some(id) = application_id else {

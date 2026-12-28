@@ -132,15 +132,17 @@ fn auto_submit_needs_a_complete_form_with_nothing_to_double_check() {
         items: vec![item(State::Filled), item(State::LeftBlank)],
         ready_to_submit: true,
     };
-    assert!(auto_submit_ok(&ok).is_ok());
+    assert!(auto_submit_ok(&ok, &[]).is_ok());
+    let why = auto_submit_ok(&ok, &["Kubernetes".into(), "40".into()]).unwrap_err();
+    assert!(why.contains("Kubernetes, 40"), "{why}");
     let missing = Checklist {
         items: vec![item(State::NeedsYou)],
         ready_to_submit: false,
     };
-    assert!(auto_submit_ok(&missing).is_err());
+    assert!(auto_submit_ok(&missing, &[]).is_err());
     let sensitive = Checklist {
         items: vec![item(State::CheckThis)],
         ready_to_submit: true,
     };
-    assert!(auto_submit_ok(&sensitive).is_err());
+    assert!(auto_submit_ok(&sensitive, &[]).is_err());
 }
