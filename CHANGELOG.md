@@ -7,6 +7,8 @@ User-facing notes, one section per release. The release workflow copies the sect
 - Start application now opens the form itself for Ashby and Lever jobs, and for Greenhouse jobs that a company shows on its own site. Before, it opened the job description and found nothing to fill in.
 - CeeVee no longer attaches a resume tailored for a different job. If this job has no tailored resume, it uses your base resume.
 - When an AI-written resume or cover letter mentions something your profile does not, CeeVee tells you before you submit, and Apply automatically leaves the form for you instead of sending it.
+- Browser extension: it is now in the Chrome Web Store, so setup is one Install button instead of loading a folder yourself, and your browser keeps it up to date. If you loaded it from a folder before, remove that copy in your browser's extensions page, install the store one and connect it again.
+- Setup now has the browser extension as its own step, and Home, Jobs, Applications and each job's apply buttons remind you to add it until a browser is connected. You can dismiss the reminder.
 
 ## 0.2.17
 

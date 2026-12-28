@@ -65,6 +65,7 @@ export function fixtures(persona: Persona): { fixtures: Fixtures; storage: Recor
     sync_mail: null,
     unread_mail_count: 0,
     extension_status: { running: true, connected: 0, pending_id: '', pending_browser: '', last_seen_secs: null, store_url: 'https://example.com/store' },
+    extension_open_store: null,
     mcp_status: { enabled: true, running: true, url: 'http://127.0.0.1:3333/mcp', token: 'tok', claude_code_command: 'claude mcp add ceevee', claude_desktop_config: '{}' },
     list_categories: populated ? [{ id: 1, name: 'Product design', titles: ['Product Designer'], keywords: [], locations: [], remote_ok: true, avoid: [], min_pay: 0, remote_only: false, active: true }] : [],
     list_jobs: populated ? [job(1, 'Senior Product Designer', 'Acme'), job(2, 'Design Lead', 'Globex')] : [],
