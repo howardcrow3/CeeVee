@@ -297,10 +297,10 @@
     <p class="note">Your setup stays here; come back to <a href={resolve('/welcome')}>setup</a> any time.</p>
   </li>
 
-  <li class="stagehead" id="stage-3"><h2>Stage 3 · Start searching</h2><p class="note">Let CeeVee fill in application forms in your browser, then you are ready.</p></li>
+  <li class="stagehead" id="stage-3"><h2>Stage 3 · Start searching</h2><p class="note">One more step, and CeeVee can fill out applications for you.</p></li>
   <li class="step" id="step-extension" data-state={extConnected ? 'done' : 'todo'} inert={!termsDone} data-reason={termsDone ? undefined : lockReason}>
     <header><span class="num">{extConnected ? '✓' : '6'}</span><h2>Add the browser extension</h2></header>
-    <p>This is how applying gets fast: open any application form, press “Fill with CeeVee”, and it is filled in from your profile with your resume attached. You check it and press Submit. Free, for Chrome, Edge and Brave.</p>
+    <p>CeeVee fills out job applications for you, automagically. Open an application, press “Fill with CeeVee”, and the form is filled out from your profile with your resume attached. You look it over and press Submit. Free, for Chrome, Edge and Brave.</p>
     {#if extSkipped && !extConnected}
       <p class="note">Left for later. You can add it any time in Settings, Browser.</p>
       <div class="row"><button class="ghost" onclick={() => setLater('extension', false)}>Set it up now</button></div>

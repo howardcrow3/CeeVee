@@ -15,10 +15,10 @@
 
 {#if extensionUi.connected === false}
   {#if kind === 'line'}
-    <p class="note">Applying in your own browser? <button class="link" onclick={() => openSettings('browser')}>Add the browser extension</button> and CeeVee fills in the form for you.</p>
+    <p class="note">CeeVee can fill out this application for you in your browser. <button class="link" onclick={() => openSettings('browser')}>Add the browser extension</button></p>
   {:else if !extensionUi.dismissed}
     <div class="nudge" role="region" aria-label="Browser extension">
-      <span><b>Fill in applications with one click.</b> Add the CeeVee extension to Chrome, Edge or Brave. You check the form and press Submit yourself.</span>
+      <span><b>Let CeeVee fill out job applications for you, automagically.</b> Add the free extension to Chrome, Edge or Brave, then press one button on any application.</span>
       <span class="acts">
         <button class="ghost" onclick={dismissExtensionBanner}>Dismiss</button>
         <button class="primary" onclick={() => openSettings('browser')}>Add the extension</button>

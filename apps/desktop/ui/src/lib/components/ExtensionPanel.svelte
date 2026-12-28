@@ -88,8 +88,9 @@
     {#if !embedded}
       <h2>Browser extension</h2>
       <p>
-        The CeeVee extension fills in job application forms in your own browser, using your profile,
-        resume and cover letter. It never presses Submit, and it only talks to CeeVee on this computer.
+        CeeVee fills out job applications for you, automagically. Open an application in your browser,
+        press one button, and the form is filled out from your profile with your resume attached. You
+        look it over and press Submit. The extension only talks to CeeVee on this computer.
       </p>
     {/if}
 
