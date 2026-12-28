@@ -273,7 +273,12 @@
     try {
       const r = await fill();
       if (r.error) {
-        show('CeeVee could not fill this page', [line(r.error), line('Open the CeeVee app and connect this browser from the CeeVee icon in the toolbar.')]);
+        const get = document.createElement('a');
+        get.href = L.getAppUrl('page');
+        get.target = '_blank';
+        get.rel = 'noopener';
+        get.textContent = 'Get the CeeVee app';
+        show('CeeVee could not fill this page', [line(r.error), line('Open the CeeVee app and connect this browser from the CeeVee icon in the toolbar.'), line('Do not have the app yet?'), get]);
       } else if (r.refused) {
         show('CeeVee leaves this page to you', [line(r.refused)]);
       } else {
