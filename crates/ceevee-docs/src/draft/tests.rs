@@ -171,3 +171,23 @@ fn rechecking_edited_text_uses_the_same_rules() {
     );
     assert!(recheck_resume(&base_resume(), &crate::fact_guard::text_of(&base_resume())).is_empty());
 }
+
+#[tokio::test]
+async fn an_answer_is_drafted_only_from_what_the_profile_shows() {
+    let reply = |known: bool, answer: &str| json!({"known": known, "answer": answer}).to_string();
+    let w = worker(vec![
+        reply(true, "I built Tableau dashboards for 40 depots."),
+        reply(false, "I have run clusters."),
+        reply(true, "I ran Kubernetes for 12 teams."),
+    ]);
+    let ask = |q: &'static str| draft_answer(&w, PROFILE, POSTING, q);
+    let d = ask("What have you built?").await.unwrap().unwrap();
+    assert!(d.flags.is_empty(), "{:?}", d.flags);
+    assert_eq!(d.created_with, "answer_question@1");
+    let q = "Describe your Kubernetes experience.";
+    assert!(ask(q).await.unwrap().is_none());
+    // The question named it, but the profile does not.
+    let d = ask(q).await.unwrap().unwrap();
+    let flagged: Vec<&str> = d.flags.iter().map(|f| f.text.as_str()).collect();
+    assert_eq!(flagged, ["Kubernetes", "12"]);
+}
