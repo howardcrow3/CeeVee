@@ -206,3 +206,100 @@ async fn general_answers_need_no_posting_and_use_the_base_resume() {
         .unwrap()
         .starts_with(b"%PDF"));
 }
+
+async fn named(db: &Db) {
+    set_basics(
+        db,
+        &Basics {
+            full_name: "Ada Lovelace".into(),
+            ..Basics::default()
+        },
+    )
+    .await
+    .unwrap();
+}
+
+async fn resume(db: &Db, kind: DocKind, title: &str, app: Option<i64>, text: &str) -> i64 {
+    let json = format!(r#"{{"basics":{{"name":"Ada Lovelace","summary":"{text}"}}}}"#);
+    store::create(db, kind, title, app, None, &json, "drafted")
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn a_resume_tailored_for_another_job_is_never_attached() {
+    let db = Db::open_in_memory().await.unwrap();
+    let id = posting(&db).await;
+    named(&db).await;
+    let other = ceevee_search::tracking::create(&db, &Default::default(), "2026-11-15T00:00:00Z")
+        .await
+        .unwrap();
+    resume(&db, DocKind::BaseResume, "Base", None, "").await;
+    resume(&db, DocKind::TailoredResume, "Globex", Some(other.id), "").await;
+    let dir = tempfile::tempdir().unwrap();
+    let i = gather(&db, id, dir.path(), Paper::UsLetter).await.unwrap();
+    assert_eq!(i.resume_title.as_deref(), Some("Base"));
+    let (title, _) = resume_for(&db, id).await.unwrap().unwrap();
+    assert_eq!(title, "Base");
+}
+
+#[tokio::test]
+async fn a_draft_that_claims_more_than_the_profile_is_reported_until_someone_edits_it() {
+    let db = Db::open_in_memory().await.unwrap();
+    let id = posting(&db).await;
+    named(&db).await;
+    let app = ceevee_search::tracking::create(
+        &db,
+        &ceevee_search::tracking::NewApplication {
+            posting_id: Some(id),
+            ..Default::default()
+        },
+        "2026-11-15T00:00:00Z",
+    )
+    .await
+    .unwrap();
+    resume(&db, DocKind::BaseResume, "Base", None, "Led a team of 4").await;
+    let doc = resume(
+        &db,
+        DocKind::TailoredResume,
+        "Mine",
+        Some(app.id),
+        "Led a team of 40",
+    )
+    .await;
+    let dir = tempfile::tempdir().unwrap();
+    let i = gather(&db, id, dir.path(), Paper::UsLetter).await.unwrap();
+    assert_eq!(i.unsupported, ["40"]);
+    let text = store::current(&db, doc).await.unwrap().content + " ";
+    store::add_version(&db, doc, &text, "edited by you", None)
+        .await
+        .unwrap();
+    let i = gather(&db, id, dir.path(), Paper::UsLetter).await.unwrap();
+    assert!(i.unsupported.is_empty());
+}
+
+#[tokio::test]
+async fn a_greenhouse_job_on_a_company_site_opens_on_its_form() {
+    let db = Db::open_in_memory().await.unwrap();
+    named(&db).await;
+    let p = NewPosting {
+        source: "greenhouse".into(),
+        url: "https://acme.com/careers/7?gh_jid=7".into(),
+        company: "Acme".into(),
+        title: "Analyst".into(),
+        ..NewPosting::default()
+    };
+    let postings::Ingest::New(id) = ingest(&db, &p, "2026-11-15T00:00:00Z").await.unwrap() else {
+        panic!("not new")
+    };
+    sqlx::query("UPDATE company SET ats = 'greenhouse', board_token = 'acme'")
+        .execute(db.pool())
+        .await
+        .unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let i = gather(&db, id, dir.path(), Paper::UsLetter).await.unwrap();
+    assert_eq!(
+        i.url,
+        "https://job-boards.greenhouse.io/embed/job_app?for=acme&token=7"
+    );
+}
