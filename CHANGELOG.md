@@ -4,6 +4,9 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- New: apply to many jobs with one approval. In Jobs, tick the ones you want and choose Add to batch. CeeVee writes a resume and cover letter for each, reads its form and drafts the answers it can. You read what would be sent, answer what is left and approve, and CeeVee sends them one at a time.
+- The batch sends at most 10 applications a day and waits 30 days before applying to the same company again; you can change both. You can pause it at any time. It never sends anything you did not approve, stops if a form or document changed after you approved it, and never resends one that may have gone through unless you say it did not.
+- Fixed: with several applications open in the browser at once, submitting one could close the others.
 - Applications: CeeVee now answers more of the everyday questions. It fills in your state, country, preferred name, current job and employer from your profile, and picks your city from lists that search as you type.
 - Profile, Common application questions: new ones for being 18 or older, relocating, working from the office and how you hear about jobs. You can also let CeeVee look at your work history when a form asks if you worked at that company before.
 - Profile, Common application questions: you can let CeeVee accept an employer's privacy notice and confirm your answers are true. Both are off until you turn them on, and you see each one before you submit. Anything else that asks for your agreement, such as arbitration, text messages or not using AI, is always left for you.

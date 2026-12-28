@@ -36,6 +36,8 @@ pub struct Batch {
     wake: Notify,
     /// Windows left open because the person has something to finish in them, by batch item.
     open: Mutex<Vec<(i64, ChromeDriver)>>,
+    /// Why approved ones wait, for the screen.
+    waiting: Mutex<&'static str>,
 }
 
 impl Batch {
@@ -94,7 +96,15 @@ async fn step(app: &AppHandle, db: &Db, shared: &Batch, ready: &mut usize) -> Re
             return Ok(false);
         }
     }
-    if let Next::Send(item) = batch::next_to_send(db, &now_iso()).await? {
+    let next = batch::next_to_send(db, &now_iso()).await?;
+    if let Ok(mut waiting) = shared.waiting.lock() {
+        *waiting = match &next {
+            Next::DayFull => "day_full",
+            Next::CompanyWait => "company_wait",
+            Next::Send(_) | Next::Paused | Next::Nothing => "",
+        };
+    }
+    if let Next::Send(item) = next {
         send(app, db, shared, &item).await?;
         return Ok(true);
     }
@@ -223,8 +233,15 @@ fn text(e: Error) -> String {
 /// The batch: every job in it, what would be sent, and the person's limits.
 #[tauri::command]
 #[specta::specta]
-pub async fn batch_view(db: Shared<'_, Db>) -> Result<BatchView, String> {
-    view(&db).await.map_err(text)
+pub async fn batch_view(
+    db: Shared<'_, Db>,
+    shared: Shared<'_, Arc<Batch>>,
+) -> Result<BatchView, String> {
+    let mut v = view(&db).await.map_err(text)?;
+    if let Ok(waiting) = shared.waiting.lock() {
+        v.waiting = (*waiting).into();
+    }
+    Ok(v)
 }
 
 /// What adding jobs to the batch did.

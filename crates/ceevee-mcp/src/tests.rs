@@ -1,4 +1,5 @@
 use ceevee_db::Db;
+use ceevee_search::postings;
 use serde_json::{json, Value};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
@@ -822,4 +823,40 @@ async fn moving_an_entry_to_network_is_only_a_proposal_until_approved() {
         .await
         .unwrap();
     assert_eq!(n, 0);
+}
+
+#[tokio::test]
+async fn the_batch_is_listed_without_the_answers() {
+    let db = Db::open_in_memory().await.unwrap();
+    let p = postings::NewPosting {
+        source: "greenhouse".into(),
+        url: "https://boards.greenhouse.io/acme/jobs/7".into(),
+        company: "Acme".into(),
+        title: "Analyst".into(),
+        location: None,
+        level: None,
+        pay: None,
+        body: None,
+    };
+    let now = "2026-12-01T09:00:00Z";
+    let postings::Ingest::New(id) = postings::ingest(&db, &p, now).await.unwrap() else {
+        panic!("not new")
+    };
+    let q = json!([
+        {"label": "Race", "required": true, "answer": "Private"},
+        {"label": "Why us?", "required": true, "answer": " "}
+    ]);
+    sqlx::query("INSERT INTO batch_item (posting_id, state, questions, added_at) VALUES (?, 'review', ?, ?)")
+        .bind(id)
+        .bind(q.to_string())
+        .bind(now)
+        .execute(db.pool())
+        .await
+        .unwrap();
+    let v = crate::tools::call(&db, "list_batch", &json!({}))
+        .await
+        .unwrap();
+    assert_eq!(v[0]["company"], "Acme");
+    assert_eq!(v[0]["questions_to_answer"], 1);
+    assert!(!v.to_string().contains("Private"));
 }

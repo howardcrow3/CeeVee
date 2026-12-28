@@ -15,6 +15,8 @@ use crate::batch::{self, Author, Item, State};
 pub struct BatchView {
     pub items: Vec<BatchLine>,
     pub paused: bool,
+    /// Why approved ones wait: `day_full`, `company_wait`, or empty.
+    pub waiting: String,
     pub per_day: u32,
     /// Days before another application to the same company.
     pub company_days: u32,
@@ -77,6 +79,7 @@ pub async fn view(db: &Db) -> Result<BatchView> {
     Ok(BatchView {
         items,
         paused: batch::paused(db).await?,
+        waiting: String::new(),
         per_day: small(limits.per_day),
         company_days: small(limits.company_days),
     })

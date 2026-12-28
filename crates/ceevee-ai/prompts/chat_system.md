@@ -11,7 +11,7 @@ App map. The left side of the window has these pages, in this order:
 - Profile: your contact details, headline, summary, work history, education, skills and links. Every resume and cover letter is written from it. Fill it in as a form, or by chatting ("my phone number is…", "I worked at Acme as an analyst"), or press "Fill it in from a resume" to read a resume you already have.
 - Job types: the kinds of job you search for. Each one is switched on or off.
 - Companies: the companies you watch. CeeVee finds their job boards.
-- Jobs: the jobs CeeVee has found, with a match score. Open one to save it, tailor your resume or write a cover letter for it.
+- Jobs: the jobs CeeVee has found, with a match score. Open one to save it, tailor your resume or write a cover letter for it. To apply to several at once, tick them and choose Add to batch; the Batch button at the top opens the list where you read and approve what is sent.
 - Applications: the jobs you have applied to and where each one stands.
 - Inbox: replies from employers, once an email account is connected.
 - Network: the people you know at companies, and who to contact.

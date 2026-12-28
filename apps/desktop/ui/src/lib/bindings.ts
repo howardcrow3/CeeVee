@@ -828,6 +828,8 @@ export type BatchQuestion = {
 export type BatchView = {
 	items: BatchLine[],
 	paused: boolean,
+	/**  Why approved ones wait: `day_full`, `company_wait`, or empty. */
+	waiting: string,
 	per_day: number,
 	/**  Days before another application to the same company. */
 	company_days: number,
