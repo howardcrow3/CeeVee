@@ -11,6 +11,7 @@ use ceevee_core::Error;
 
 type Result<T, E = Error> = std::result::Result<T, E>;
 use ceevee_db::Db;
+use ceevee_docs::store::DocKind;
 use ceevee_search::link::{self, Facts};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -200,14 +201,39 @@ pub struct StartResult {
     pub prepare_error: Option<String>,
 }
 
+/// Whether the application for this job already has a document of this kind.
+async fn written_for(db: &Db, posting_id: i64, kind: DocKind) -> Result<bool> {
+    let all =
+        ceevee_search::tracking::list(db, &ceevee_search::tracking::Filter::default()).await?;
+    let Some(app) = all.iter().find(|a| a.posting_id == Some(posting_id)) else {
+        return Ok(false);
+    };
+    Ok(!ceevee_docs::store::list(db, Some(kind), Some(app.id))
+        .await?
+        .is_empty())
+}
+
 /// Write and save a cover letter and a tailored resume for a job. Drafts are always automatic;
 /// what cannot be written is reported, not fatal.
 async fn draft_both(app: &tauri::AppHandle, id: u32) -> Vec<String> {
     let mut notes = Vec::new();
-    for (kind, label) in [
-        ("cover_letter", "cover letter"),
-        ("tailored_resume", "tailored resume"),
+    for (kind, stored, label) in [
+        ("cover_letter", DocKind::CoverLetter, "cover letter"),
+        (
+            "tailored_resume",
+            DocKind::TailoredResume,
+            "tailored resume",
+        ),
     ] {
+        // What the person already has for this job may hold their own edits, so it is used as it is.
+        match written_for(&app.state::<Db>(), i64::from(id), stored).await {
+            Ok(true) => {
+                notes.push(format!("Used the {label} you already have for this job."));
+                continue;
+            }
+            Ok(false) => {}
+            Err(e) => tracing::warn!("could not check for an earlier {label}: {e}"),
+        }
         let draft = crate::commands::draft_for_job(
             app.clone(),
             app.state(),

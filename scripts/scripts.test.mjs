@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { helpProblem } from './help-current.mjs';
 import assert from 'node:assert/strict';
 import { readCargoVersion, setCargoVersion } from './bump-version.mjs';
 import { buildManifest } from './make-manifest.mjs';
@@ -185,4 +186,14 @@ test('chrome manifest drops Firefox-only keys and takes the app version', () => 
 test('store versions are plain dotted numbers', () => {
   assert.equal(storeVersion('1.2.3-beta.1'), '1.2.3');
   assert.throws(() => storeVersion('abc'));
+});
+
+test('a changed screen needs a changed help article, or a reason', () => {
+  const screen = 'apps/desktop/ui/src/routes/jobs/+page.svelte';
+  assert.match(helpProblem([screen], 'Move a button'), /jobs\/\+page\.svelte/);
+  assert.match(helpProblem([screen, 'docs/help/README.md'], ''), /no help article/);
+  assert.match(helpProblem([screen], 'Help: not needed, '), /no help article/);
+  assert.equal(helpProblem([screen, 'docs/help/fit.md'], ''), null);
+  assert.equal(helpProblem([screen], 'Tidy\n\nHelp: not needed, only the spacing changed'), null);
+  assert.equal(helpProblem(['crates/ceevee-db/src/lib.rs', 'extension/test/lib.test.mjs'], ''), null);
 });

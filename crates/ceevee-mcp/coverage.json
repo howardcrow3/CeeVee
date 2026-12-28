@@ -505,5 +505,23 @@
  },
  "updater::pending_update": {
   "exempt": "App updates are installed by the person."
+ },
+ "commands::export_document_docx": {
+  "exempt": "Makes a file or opens something on screen for the person; nothing to return to an outside app."
+ },
+ "data_cmd::choose_backup_file": {
+  "exempt": "Database backup settings and files; managed in the app only."
+ },
+ "data_cmd::restore_backup": {
+  "exempt": "Database backup settings and files; managed in the app only."
+ },
+ "data_cmd::delete_all_data": {
+  "exempt": "Deletes everything; only the person may do this, in the app."
+ },
+ "data_cmd::open_at_login": {
+  "exempt": "A setting of the app on this computer; settings are changed in the app only."
+ },
+ "data_cmd::set_open_at_login": {
+  "exempt": "A setting of the app on this computer; settings are changed in the app only."
  }
 }

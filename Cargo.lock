@@ -790,6 +790,8 @@ version = "0.2.18"
 dependencies = [
  "ceevee-core",
  "chrono",
+ "serde",
+ "serde_json",
  "sqlx",
  "tempfile",
  "tokio",
@@ -854,6 +856,7 @@ dependencies = [
  "typst-kit",
  "typst-layout",
  "typst-pdf",
+ "zip",
 ]
 
 [[package]]

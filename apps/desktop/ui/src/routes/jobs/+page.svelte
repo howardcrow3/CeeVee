@@ -1,6 +1,7 @@
 <script lang="ts">
+  import { tip, tipAfter } from '$lib/tips.svelte';
   import { resolve } from '$app/paths';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import JobTypeSuggestions from '$lib/components/JobTypeSuggestions.svelte';
   import { commands, type CategoryLine, type JobDraft, type JobLine, type JobTypeMatch } from '$lib/bindings';
   import { startSummary, filterJobs, foundText, foundWithin, sortJobs, type FoundWindow, type JobSort, jobsOfType, draftLabel, draftNote, fitWord, placeCell, placeText, prepareSummary, sourceText, sourcesSummary, statusLabel, statusOf, titleNeedsCheck, fitCell, OPEN_LIMIT, jobsCsv, companyNames, loadSeen, saveSeen } from '$lib/jobs';
@@ -22,6 +23,8 @@
   import type { Column, Key } from '$lib/turtlebox/tb-list';
   import { ai, loadAi } from '$lib/ai-ui.svelte';
   import { costNote } from '$lib/ai';
+  import { extensionUi } from '$lib/extension-ui.svelte';
+  import { openHelp } from '$lib/help-ui.svelte';
   import { plainError, type PlainError } from '$lib/errors';
   import ExtensionNudge from '$lib/components/ExtensionNudge.svelte';
   import { openSettings } from '$lib/settings-ui.svelte';
@@ -76,6 +79,25 @@
   $effect(() => {
     if (openId != null) markSeen(openId as number);
   });
+  // Tips for this page. Each shows once, at most one a day (see lib/tips.ts).
+  let opened: Key | null = null;
+  $effect(() => {
+    if (openId === opened) return;
+    opened = openId;
+    const job = untrack(() => open);
+    if (!job) return;
+    if (job.fit === 'strong') {
+      tip('check-resume');
+      tip('import-people');
+    }
+    tipAfter('list-keys', 10);
+  });
+  $effect(() => {
+    if (picked.size >= 3) tip('select-range');
+  });
+  $effect(() => {
+    if (jobs.length > 100) tip('found-today');
+  });
   // Actions on one or many jobs. The bulk bar passes the ticked jobs, a row's "…" menu passes its own.
   let busy = $state(false);
   let started = $state(0);
@@ -107,7 +129,11 @@
   /** Delete: one job goes at once; several ask first, in the page (no pop-up dialog). */
   function askDelete(ids: number[]) {
     if (ids.length > 1) confirmDelete = ids;
-    else remove(ids);
+    else {
+      tipAfter('tick-several', 3);
+      tipAfter('words-to-avoid', 5);
+      remove(ids);
+    }
   }
   async function saveSel(ids: number[], saved: boolean) {
     applyError = '';
@@ -172,6 +198,7 @@
           continue;
         }
         n += 1;
+        if (s.data.prepared?.missing.length) tip('save-answers');
         lines.push(...startSummary(s.data).map((t) => (ids.length === 1 ? t : `${label}: ${t}`)));
       }
       started = n;
@@ -246,7 +273,10 @@
     applyError = '';
     try {
       const r = await commands.prepareApplication(id);
-      if (r.status === 'ok') summary = prepareSummary(r.data);
+      if (r.status === 'ok') {
+        summary = prepareSummary(r.data);
+        if (r.data.missing.length) tip('save-answers');
+      }
       else fail(r.error, () => prepare(id));
     } finally {
       preparing = null;
@@ -325,6 +355,7 @@
     adding = true;
     quick = '';
     if (link) readLink();
+    else tip('paste-link');
   }
 
   async function readLink() {
@@ -387,6 +418,7 @@
   async function openPosting(url: string) {
     const r = await commands.openPosting(url);
     if (r.status !== 'ok') fail(r.error);
+    else if (extensionUi.connected) tip('fill-this-page');
   }
 
   /** Jobs have to fit a job type. Once, remove older board jobs that fit none, and say how many. */
@@ -555,7 +587,7 @@
     {#if summary}<p role="status">{summary}</p>{/if}
     {#if startNotes.length > 0}<ul class="notes" role="status">{#each startNotes as n, i (i)}<li>{n}</li>{/each}</ul>{/if}
     {#if draftMessage}<p role="status">{draftMessage}</p>{/if}
-    {#if applyError}<p role="alert">{applyError}</p>{#if applyFix?.fix && (applyFix.fix !== 'retry' || retry)}<button onclick={runFix}>{applyFix.fixLabel}</button>{/if}{/if}
+    {#if applyError}<p role="alert">{applyError}</p>{#if applyFix?.fix && (applyFix.fix !== 'retry' || retry)}<button onclick={runFix}>{applyFix.fixLabel}</button>{/if}{#if applyFix?.help}{@const slug = applyFix.help}<button class="ghost" onclick={() => openHelp(slug)}>Get help with this</button>{/if}{/if}
     {#if started > 0 && !busy}<p class="note">Next: read the drafts in Documents, check the form that opened, then press Submit yourself. <a href={resolve('/applications')}>See it in Applications</a></p>{/if}
   </div>
 {/if}

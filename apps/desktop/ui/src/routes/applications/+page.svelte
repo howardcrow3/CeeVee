@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tip } from '$lib/tips.svelte';
   import { plainError } from '$lib/errors';
   import { onMount } from 'svelte';
   import { commands, type ApplicationLine, type ProposalLine } from '$lib/bindings';
@@ -135,6 +136,13 @@
     view = v;
     try { globalThis.localStorage?.setItem(VIEW_KEY, v); } catch { /* storage unavailable: keep the choice for this visit */ }
   }
+  // Tips for this page. Each shows once, at most one a day (see lib/tips.ts).
+  $effect(() => {
+    if (apps.some((a) => a.interview_at !== '')) tip('interview-calendar');
+    if (apps.some((a) => a.status === 'interview')) tip('practice');
+    if (view === 'board' && apps.length > 0) tip('drag-card');
+    if (apps.some((a) => a.status === 'sent' && !a.follow_up_on && Date.now() - Date.parse(a.last_activity) > 7 * 86_400_000)) tip('follow-up');
+  });
   let expanded = $state<Set<string>>(new Set());
   let focus = $state<string | null>(null);
   const shown = $derived(focus ? apps.filter((a) => matchesAttention(a, focus!, today)) : apps);

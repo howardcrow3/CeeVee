@@ -6,7 +6,7 @@ Rules:
 - Reorder the skills so those the posting asks for come first, and drop skills unrelated to the posting.
 - You may reword a highlight only to use the posting's own term for the same thing. Never add a highlight, skill, number, date, employer or title that is not in the given resume.
 - Rewrite the summary in two sentences using only facts from the resume, or use null if the resume has none.
-
+{{instructions}}
 Resume:
 {{resume}}
 

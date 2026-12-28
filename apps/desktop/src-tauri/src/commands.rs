@@ -1240,6 +1240,52 @@ pub async fn chat_edit_document(
     })
 }
 
+type Render =
+    fn(ceevee_docs::DocKind, &str, ceevee_docs::render::Paper) -> ceevee_core::Result<Vec<u8>>;
+
+/// Write the current version of a document to the Documents folder, under "CeeVee".
+async fn export_document(
+    app: &tauri::AppHandle,
+    db: &ceevee_db::Db,
+    id: u32,
+    a4: bool,
+    extension: &str,
+    render: Render,
+) -> Result<String, String> {
+    use tauri::Manager;
+    let d = ceevee_docs::store::get(db, i64::from(id))
+        .await
+        .map_err(|e| e.to_string())?;
+    let cur = ceevee_docs::store::current(db, i64::from(id))
+        .await
+        .map_err(|e| e.to_string())?;
+    let paper = if a4 {
+        ceevee_docs::render::Paper::A4
+    } else {
+        ceevee_docs::render::Paper::UsLetter
+    };
+    let title = d.title;
+    let bytes = tauri::async_runtime::spawn_blocking(move || render(d.kind, &cur.content, paper))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
+    let dir = app
+        .path()
+        .document_dir()
+        .map_err(|e| e.to_string())?
+        .join("CeeVee");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let name = ceevee_docs::export::file_stem(&title);
+    let path = dir.join(format!("{name}.{extension}"));
+    std::fs::write(&path, bytes).map_err(|e| {
+        format!(
+            "Couldn't save {}. If it is open in another app, close it there and try again. ({e})",
+            path.display()
+        )
+    })?;
+    Ok(path.display().to_string())
+}
+
 /// Save the current version of a document as a PDF in your Documents folder, under "CeeVee".
 /// Returns the full path of the file.
 #[tauri::command]
@@ -1250,34 +1296,19 @@ pub async fn export_document_pdf(
     id: u32,
     a4: bool,
 ) -> Result<String, String> {
-    use tauri::Manager;
-    let d = ceevee_docs::store::get(&db, i64::from(id))
-        .await
-        .map_err(|e| e.to_string())?;
-    let cur = ceevee_docs::store::current(&db, i64::from(id))
-        .await
-        .map_err(|e| e.to_string())?;
-    let paper = if a4 {
-        ceevee_docs::render::Paper::A4
-    } else {
-        ceevee_docs::render::Paper::UsLetter
-    };
-    let bytes = tauri::async_runtime::spawn_blocking(move || {
-        ceevee_docs::export::pdf_for(d.kind, &cur.content, paper).map(|b| (b, d.title))
-    })
-    .await
-    .map_err(|e| e.to_string())?
-    .map_err(|e| e.to_string())?;
-    let (bytes, title) = bytes;
-    let dir = app
-        .path()
-        .document_dir()
-        .map_err(|e| e.to_string())?
-        .join("CeeVee");
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let path = dir.join(format!("{}.pdf", ceevee_docs::export::file_stem(&title)));
-    std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
-    Ok(path.display().to_string())
+    export_document(&app, &db, id, a4, "pdf", ceevee_docs::export::pdf_for).await
+}
+
+/// Save the current version of a document as a Word file, in the same place as the PDFs.
+#[tauri::command]
+#[specta::specta]
+pub async fn export_document_docx(
+    app: tauri::AppHandle,
+    db: tauri::State<'_, ceevee_db::Db>,
+    id: u32,
+    a4: bool,
+) -> Result<String, String> {
+    export_document(&app, &db, id, a4, "docx", ceevee_docs::export::docx_for).await
 }
 
 /// A cover letter or tailored resume written for one job, not saved yet.
@@ -1359,7 +1390,7 @@ pub async fn draft_for_job(
             let json: serde_json::Value = serde_json::from_str(&cur.content)
                 .map_err(|e| format!("Your base resume is not valid JSON: {e}"))?;
             before = ceevee_docs::fact_guard::text_of(&json);
-            ceevee_docs::draft::draft_tailored_resume(&worker, &json, &posting).await
+            ceevee_docs::draft::draft_tailored_resume(&worker, &json, &posting, &instructions).await
         }
         other => return Err(format!("Cannot draft a \"{other}\".")),
     }
@@ -1544,7 +1575,8 @@ pub async fn practice_delete(
         .map_err(|e| e.to_string())
 }
 
-/// Save a draft you reviewed as a new document. Returns the document id.
+/// Save a draft you reviewed. The first one for a job is a new document; writing it again adds a
+/// version to that document. Returns the document id.
 #[tauri::command]
 #[specta::specta]
 pub async fn save_job_draft(
@@ -1565,12 +1597,11 @@ pub async fn save_job_draft(
     } else {
         "Resume"
     };
-    let doc = ceevee_docs::store::create(
+    let doc = ceevee_docs::store::save_for_application(
         &db,
         k,
         &format!("{label}: {name}"),
-        Some(application),
-        None,
+        application,
         &content,
         "drafted",
     )

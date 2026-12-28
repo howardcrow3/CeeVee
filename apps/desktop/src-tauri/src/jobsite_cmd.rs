@@ -60,6 +60,13 @@ fn store(site: Site, s: &Saved) -> Result<(), String> {
     Keychain.set(&key(site), &text)
 }
 
+/// Before everything is deleted: forget the sign-in to every job site.
+pub fn sign_out_everywhere(secrets: &dyn SecretStore) {
+    for site in connectors::SITES {
+        secrets.delete(&key(site));
+    }
+}
+
 fn find(source: &str) -> Result<Site, String> {
     Site::parse(source).ok_or_else(|| format!("CeeVee does not know a job site called {source}."))
 }

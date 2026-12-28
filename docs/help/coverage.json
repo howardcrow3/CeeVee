@@ -1,0 +1,1016 @@
+{
+ "pages": {
+  "/": {
+   "articles": [
+    "find-your-way"
+   ]
+  },
+  "/profile": {
+   "articles": [
+    "fill-in-profile"
+   ]
+  },
+  "/job-types": {
+   "articles": [
+    "job-types"
+   ]
+  },
+  "/companies": {
+   "articles": [
+    "watch-company"
+   ]
+  },
+  "/jobs": {
+   "articles": [
+    "where-jobs-come-from"
+   ]
+  },
+  "/applications": {
+   "articles": [
+    "applications"
+   ]
+  },
+  "/inbox": {
+   "articles": [
+    "connect-email"
+   ]
+  },
+  "/network": {
+   "articles": [
+    "stay-in-touch"
+   ]
+  },
+  "/documents": {
+   "articles": [
+    "how-resumes-work"
+   ]
+  },
+  "/welcome": {
+   "articles": [
+    "first-15-minutes"
+   ]
+  },
+  "/jobs/import": {
+   "articles": [
+    "import-jobs"
+   ]
+  }
+ },
+ "settings": {
+  "general": {
+   "articles": [
+    "trial-and-buying",
+    "activate-license",
+    "install"
+   ]
+  },
+  "ai": {
+   "articles": [
+    "where-the-ai-runs"
+   ]
+  },
+  "search": {
+   "articles": [
+    "where-jobs-come-from"
+   ]
+  },
+  "accounts": {
+   "articles": [
+    "connect-email"
+   ]
+  },
+  "browser": {
+   "articles": [
+    "extension-setup"
+   ]
+  },
+  "ai-apps": {
+   "articles": [
+    "ai-apps"
+   ]
+  },
+  "backups": {
+   "articles": [
+    "back-up"
+   ]
+  },
+  "privacy": {
+   "articles": [
+    "privacy",
+    "uninstall"
+   ]
+  }
+ },
+ "commands": {
+  "app_info": {
+   "articles": [
+    "get-help"
+   ]
+  },
+  "analytics_cmd::analytics_status": {
+   "articles": [
+    "privacy"
+   ]
+  },
+  "analytics_cmd::set_analytics_consent": {
+   "articles": [
+    "privacy"
+   ]
+  },
+  "backup_cmd::backup_status": {
+   "articles": [
+    "back-up"
+   ]
+  },
+  "backup_cmd::set_backup_settings": {
+   "articles": [
+    "back-up"
+   ]
+  },
+  "backup_cmd::back_up_now": {
+   "articles": [
+    "back-up"
+   ]
+  },
+  "backup_cmd::choose_backup_folder": {
+   "articles": [
+    "back-up"
+   ]
+  },
+  "backup_cmd::open_backup_folder": {
+   "articles": [
+    "back-up"
+   ]
+  },
+  "license_cmd::license_status": {
+   "articles": [
+    "trial-and-buying"
+   ]
+  },
+  "license_cmd::activate_license": {
+   "articles": [
+    "activate-license"
+   ]
+  },
+  "license_cmd::deactivate_license": {
+   "articles": [
+    "activate-license"
+   ]
+  },
+  "license_cmd::open_license_page": {
+   "articles": [
+    "trial-and-buying",
+    "activate-license"
+   ]
+  },
+  "ai_cmd::ai_settings": {
+   "articles": [
+    "where-the-ai-runs"
+   ]
+  },
+  "ai_cmd::set_ai_settings": {
+   "articles": [
+    "where-the-ai-runs"
+   ]
+  },
+  "ai_cmd::ai_check": {
+   "articles": [
+    "ai-not-available"
+   ]
+  },
+  "ai_cmd::ai_status": {
+   "articles": [
+    "turtle-ai-cloud"
+   ]
+  },
+  "ai_cmd::open_turtle_ai_page": {
+   "articles": [
+    "turtle-ai-cloud"
+   ]
+  },
+  "diagnostics::diagnostics": {
+   "articles": [
+    "get-help",
+    "will-not-open"
+   ]
+  },
+  "diagnostics::dismiss_crash": {
+   "articles": [
+    "get-help",
+    "will-not-open"
+   ]
+  },
+  "diagnostics::open_log_folder": {
+   "articles": [
+    "get-help",
+    "will-not-open"
+   ]
+  },
+  "license_cmd::open_info_page": {
+   "articles": [
+    "privacy"
+   ]
+  },
+  "extension_cmd::extension_status": {
+   "articles": [
+    "extension-setup",
+    "extension-problems"
+   ]
+  },
+  "extension_cmd::extension_approve": {
+   "articles": [
+    "extension-setup",
+    "extension-problems"
+   ]
+  },
+  "extension_cmd::extension_deny": {
+   "articles": [
+    "extension-setup",
+    "extension-problems"
+   ]
+  },
+  "extension_cmd::extension_disconnect_all": {
+   "articles": [
+    "extension-setup",
+    "extension-problems"
+   ]
+  },
+  "extension_cmd::extension_open_store": {
+   "articles": [
+    "extension-setup",
+    "extension-problems"
+   ]
+  },
+  "mcp_cmd::mcp_status": {
+   "articles": [
+    "ai-apps"
+   ]
+  },
+  "mcp_cmd::set_mcp_enabled": {
+   "articles": [
+    "ai-apps"
+   ]
+  },
+  "mcp_cmd::reset_mcp_token": {
+   "articles": [
+    "ai-apps"
+   ]
+  },
+  "terms_cmd::terms_accepted_version": {
+   "articles": [
+    "first-15-minutes"
+   ]
+  },
+  "terms_cmd::accept_terms": {
+   "articles": [
+    "first-15-minutes"
+   ]
+  },
+  "feedback_cmd::feedback_available": {
+   "articles": [
+    "get-help"
+   ]
+  },
+  "feedback_cmd::send_feedback": {
+   "articles": [
+    "get-help"
+   ]
+  },
+  "feedback_cmd::feedback_email": {
+   "articles": [
+    "get-help"
+   ]
+  },
+  "updater::check_for_update": {
+   "articles": [
+    "updates"
+   ]
+  },
+  "updater::pending_update": {
+   "articles": [
+    "updates"
+   ]
+  },
+  "updater::install_update": {
+   "articles": [
+    "updates"
+   ]
+  },
+  "commands::import_linkedin_connections": {
+   "articles": [
+    "import-contacts"
+   ]
+  },
+  "commands::list_jobs": {
+   "articles": [
+    "fit",
+    "no-jobs"
+   ]
+  },
+  "commands::refresh_found_jobs": {
+   "exempt": "Runs by itself; there is nothing for a person to do."
+  },
+  "commands::tidy_jobs": {
+   "exempt": "Runs by itself; there is nothing for a person to do."
+  },
+  "commands::suggest_job_types": {
+   "articles": [
+    "job-types"
+   ]
+  },
+  "commands::dismiss_job_type_suggestion": {
+   "articles": [
+    "job-types"
+   ]
+  },
+  "commands::list_job_type_matches": {
+   "articles": [
+    "fit"
+   ]
+  },
+  "commands::people_at_job": {
+   "articles": [
+    "introductions"
+   ]
+  },
+  "commands::dismiss_job": {
+   "articles": [
+    "fit",
+    "no-jobs"
+   ]
+  },
+  "commands::save_jobs": {
+   "articles": [
+    "fit",
+    "no-jobs"
+   ]
+  },
+  "commands::open_posting": {
+   "articles": [
+    "fit",
+    "no-jobs"
+   ]
+  },
+  "commands::list_companies": {
+   "articles": [
+    "watch-company"
+   ]
+  },
+  "commands::find_company_boards": {
+   "articles": [
+    "watch-company"
+   ]
+  },
+  "commands::add_company": {
+   "articles": [
+    "watch-company"
+   ]
+  },
+  "commands::unwatch_company": {
+   "articles": [
+    "watch-company"
+   ]
+  },
+  "commands::add_job_board": {
+   "articles": [
+    "email-alerts",
+    "watch-company"
+   ]
+  },
+  "commands::list_job_boards": {
+   "articles": [
+    "email-alerts",
+    "watch-company"
+   ]
+  },
+  "commands::remove_job_board": {
+   "articles": [
+    "email-alerts",
+    "watch-company"
+   ]
+  },
+  "commands::get_starter_feed": {
+   "articles": [
+    "where-jobs-come-from"
+   ]
+  },
+  "commands::set_starter_feed": {
+   "articles": [
+    "where-jobs-come-from"
+   ]
+  },
+  "jobsite_cmd::list_job_sites": {
+   "articles": [
+    "where-jobs-come-from",
+    "job-sites"
+   ]
+  },
+  "jobsite_cmd::set_job_site_on": {
+   "articles": [
+    "where-jobs-come-from",
+    "job-sites"
+   ]
+  },
+  "jobsite_cmd::connect_job_site": {
+   "articles": [
+    "where-jobs-come-from",
+    "job-sites"
+   ]
+  },
+  "jobsite_cmd::cancel_job_site_sign_in": {
+   "articles": [
+    "where-jobs-come-from",
+    "job-sites"
+   ]
+  },
+  "jobsite_cmd::disconnect_job_site": {
+   "articles": [
+    "where-jobs-come-from",
+    "job-sites"
+   ]
+  },
+  "jobsite_cmd::get_auto_apply": {
+   "articles": [
+    "stopped-partway",
+    "approvals"
+   ]
+  },
+  "jobsite_cmd::set_auto_apply": {
+   "articles": [
+    "stopped-partway",
+    "approvals"
+   ]
+  },
+  "commands::run_search": {
+   "articles": [
+    "where-jobs-come-from",
+    "no-jobs"
+   ]
+  },
+  "commands::preview_resume_import": {
+   "articles": [
+    "bring-in-resume"
+   ]
+  },
+  "commands::read_resume_file": {
+   "articles": [
+    "bring-in-resume"
+   ]
+  },
+  "commands::save_base_resume": {
+   "articles": [
+    "how-resumes-work"
+   ]
+  },
+  "commands::apply_profile_changes": {
+   "articles": [
+    "bring-in-resume"
+   ]
+  },
+  "profile_cmd::get_profile_view": {
+   "articles": [
+    "fill-in-profile"
+   ]
+  },
+  "profile_cmd::save_profile_view": {
+   "articles": [
+    "fill-in-profile"
+   ]
+  },
+  "profile_cmd::profile_usage": {
+   "articles": [
+    "fill-in-profile"
+   ]
+  },
+  "profile_cmd::get_profile_answers": {
+   "articles": [
+    "application-answers"
+   ]
+  },
+  "profile_cmd::save_profile_answers": {
+   "articles": [
+    "application-answers"
+   ]
+  },
+  "commands::list_categories": {
+   "articles": [
+    "job-types"
+   ]
+  },
+  "commands::create_category": {
+   "articles": [
+    "job-types"
+   ]
+  },
+  "commands::update_category": {
+   "articles": [
+    "job-types"
+   ]
+  },
+  "commands::delete_category": {
+   "articles": [
+    "job-types"
+   ]
+  },
+  "commands::set_category_active": {
+   "articles": [
+    "job-types"
+   ]
+  },
+  "commands::list_proposals": {
+   "articles": [
+    "approvals"
+   ]
+  },
+  "commands::skip_proposal": {
+   "articles": [
+    "approvals"
+   ]
+  },
+  "commands::approve_proposal": {
+   "articles": [
+    "approvals"
+   ]
+  },
+  "models::model_status": {
+   "articles": [
+    "ai-not-available",
+    "where-the-ai-runs"
+   ]
+  },
+  "models::start_model_download": {
+   "articles": [
+    "ai-not-available",
+    "where-the-ai-runs"
+   ]
+  },
+  "models::model_progress": {
+   "articles": [
+    "ai-not-available",
+    "where-the-ai-runs"
+   ]
+  },
+  "models::cancel_model_download": {
+   "articles": [
+    "ai-not-available",
+    "where-the-ai-runs"
+   ]
+  },
+  "models::ask_model": {
+   "articles": [
+    "ai-not-available",
+    "where-the-ai-runs"
+   ]
+  },
+  "add_job::read_job_link": {
+   "articles": [
+    "add-a-job"
+   ]
+  },
+  "add_job::add_job": {
+   "articles": [
+    "add-a-job"
+   ]
+  },
+  "add_job::start_application": {
+   "articles": [
+    "ways-to-apply",
+    "how-resumes-work"
+   ]
+  },
+  "sheet_cmd::sheet_open": {
+   "articles": [
+    "import-jobs"
+   ]
+  },
+  "sheet_cmd::sheet_view": {
+   "articles": [
+    "import-jobs"
+   ]
+  },
+  "sheet_cmd::sheet_set_columns": {
+   "articles": [
+    "import-jobs"
+   ]
+  },
+  "sheet_cmd::sheet_check": {
+   "articles": [
+    "import-jobs"
+   ]
+  },
+  "sheet_cmd::sheet_cancel": {
+   "articles": [
+    "import-jobs"
+   ]
+  },
+  "sheet_cmd::sheet_close": {
+   "articles": [
+    "import-jobs"
+   ]
+  },
+  "sheet_cmd::sheet_add": {
+   "articles": [
+    "import-jobs"
+   ]
+  },
+  "sheet_cmd::sheet_companies": {
+   "articles": [
+    "import-jobs"
+   ]
+  },
+  "sheet_cmd::sheet_watch": {
+   "articles": [
+    "import-jobs"
+   ]
+  },
+  "chat_act::chat_act": {
+   "articles": [
+    "ask-ceevee"
+   ]
+  },
+  "chat_history_cmd::chat_history_load": {
+   "articles": [
+    "ask-ceevee"
+   ]
+  },
+  "chat_history_cmd::chat_history_add": {
+   "articles": [
+    "ask-ceevee"
+   ]
+  },
+  "chat_history_cmd::chat_history_new": {
+   "articles": [
+    "ask-ceevee"
+   ]
+  },
+  "chat_history_cmd::chat_history_clear": {
+   "articles": [
+    "ask-ceevee"
+   ]
+  },
+  "form_chat::form_chat": {
+   "articles": [
+    "ask-ceevee",
+    "fill-in-profile",
+    "chat-fills-forms"
+   ]
+  },
+  "commands::list_documents": {
+   "articles": [
+    "how-resumes-work"
+   ]
+  },
+  "commands::get_document": {
+   "articles": [
+    "how-resumes-work"
+   ]
+  },
+  "commands::create_document": {
+   "articles": [
+    "how-resumes-work"
+   ]
+  },
+  "commands::save_document": {
+   "articles": [
+    "edit-documents"
+   ]
+  },
+  "commands::undo_document": {
+   "articles": [
+    "edit-documents"
+   ]
+  },
+  "commands::redo_document": {
+   "articles": [
+    "edit-documents"
+   ]
+  },
+  "commands::chat_edit_document": {
+   "articles": [
+    "edit-documents"
+   ]
+  },
+  "commands::export_document_pdf": {
+   "articles": [
+    "edit-documents"
+   ]
+  },
+  "commands::show_in_folder": {
+   "articles": [
+    "edit-documents"
+   ]
+  },
+  "commands::draft_for_job": {
+   "articles": [
+    "tailor-resume",
+    "cover-letter",
+    "how-resumes-work"
+   ]
+  },
+  "commands::resume_gap": {
+   "articles": [
+    "tailor-resume"
+   ]
+  },
+  "commands::save_job_draft": {
+   "articles": [
+    "tailor-resume",
+    "cover-letter",
+    "how-resumes-work"
+   ]
+  },
+  "commands::prepare_application": {
+   "articles": [
+    "ways-to-apply",
+    "how-resumes-work"
+   ]
+  },
+  "commands::list_applications": {
+   "articles": [
+    "applications"
+   ]
+  },
+  "commands::add_application": {
+   "articles": [
+    "applications"
+   ]
+  },
+  "commands::import_applications": {
+   "articles": [
+    "switch-tracker"
+   ]
+  },
+  "commands::export_applications_csv": {
+   "articles": [
+    "applications"
+   ]
+  },
+  "commands::set_application_plan": {
+   "articles": [
+    "applications"
+   ]
+  },
+  "commands::set_application_title": {
+   "articles": [
+    "applications"
+   ]
+  },
+  "commands::application_detail": {
+   "articles": [
+    "applications"
+   ]
+  },
+  "commands::practice_questions": {
+   "articles": [
+    "interviews"
+   ]
+  },
+  "commands::practice_feedback": {
+   "articles": [
+    "interviews"
+   ]
+  },
+  "commands::practice_save": {
+   "articles": [
+    "interviews"
+   ]
+  },
+  "commands::practice_notes": {
+   "articles": [
+    "interviews"
+   ]
+  },
+  "commands::practice_delete": {
+   "articles": [
+    "interviews"
+   ]
+  },
+  "commands::interview_calendar_file": {
+   "articles": [
+    "interviews"
+   ]
+  },
+  "commands::set_application_status": {
+   "articles": [
+    "applications"
+   ]
+  },
+  "commands::pending_approval_count": {
+   "articles": [
+    "approvals"
+   ]
+  },
+  "mail_cmd::imap_preset": {
+   "articles": [
+    "connect-email"
+   ]
+  },
+  "mail_cmd::list_mail_accounts": {
+   "articles": [
+    "connect-email"
+   ]
+  },
+  "mail_cmd::connect_imap": {
+   "articles": [
+    "connect-email"
+   ]
+  },
+  "mail_cmd::google_available": {
+   "articles": [
+    "connect-email"
+   ]
+  },
+  "mail_cmd::connect_google": {
+   "articles": [
+    "connect-email",
+    "google-warning"
+   ]
+  },
+  "mail_cmd::cancel_google_sign_in": {
+   "articles": [
+    "connect-email"
+   ]
+  },
+  "mail_cmd::disconnect_mail_account": {
+   "articles": [
+    "connect-email",
+    "google-warning"
+   ]
+  },
+  "mail_cmd::sync_mail": {
+   "articles": [
+    "connect-email"
+   ]
+  },
+  "mail_cmd::list_inbox": {
+   "articles": [
+    "email-stopped"
+   ]
+  },
+  "mail_cmd::unread_mail_count": {
+   "articles": [
+    "email-stopped"
+   ]
+  },
+  "mail_cmd::open_message": {
+   "articles": [
+    "email-stopped"
+   ]
+  },
+  "mail_cmd::link_message": {
+   "articles": [
+    "email-stopped"
+   ]
+  },
+  "mail_cmd::draft_mail_reply": {
+   "articles": [
+    "reply-to-employer"
+   ]
+  },
+  "mail_cmd::list_application_choices": {
+   "articles": [
+    "email-stopped"
+   ]
+  },
+  "mail_cmd::list_found_jobs": {
+   "articles": [
+    "applications"
+   ]
+  },
+  "mail_cmd::confirm_found_job": {
+   "articles": [
+    "applications"
+   ]
+  },
+  "mail_cmd::confirm_all_found_jobs": {
+   "articles": [
+    "applications"
+   ]
+  },
+  "mail_cmd::dismiss_found_job": {
+   "articles": [
+    "applications"
+   ]
+  },
+  "mail_cmd::move_found_job_to_network": {
+   "articles": [
+    "applications"
+   ]
+  },
+  "commands::list_people": {
+   "articles": [
+    "stay-in-touch"
+   ]
+  },
+  "commands::import_contacts": {
+   "articles": [
+    "import-contacts"
+   ]
+  },
+  "commands::set_person_tier": {
+   "articles": [
+    "stay-in-touch"
+   ]
+  },
+  "commands::people_due": {
+   "articles": [
+    "stay-in-touch"
+   ]
+  },
+  "commands::snooze_person": {
+   "articles": [
+    "stay-in-touch"
+   ]
+  },
+  "commands::log_contact": {
+   "articles": [
+    "stay-in-touch"
+   ]
+  },
+  "commands::list_meetings": {
+   "articles": [
+    "stay-in-touch"
+   ]
+  },
+  "commands::plan_meeting": {
+   "articles": [
+    "stay-in-touch"
+   ]
+  },
+  "commands::finish_meeting": {
+   "articles": [
+    "stay-in-touch"
+   ]
+  },
+  "commands::cancel_meeting": {
+   "articles": [
+    "stay-in-touch"
+   ]
+  },
+  "commands::meeting_prep": {
+   "articles": [
+    "stay-in-touch"
+   ]
+  },
+  "commands::meeting_calendar_file": {
+   "articles": [
+    "stay-in-touch"
+   ]
+  },
+  "commands::intro_paths": {
+   "articles": [
+    "introductions"
+   ]
+  },
+  "commands::intro_draft": {
+   "articles": [
+    "introductions"
+   ]
+  },
+  "commands::record_intro_ask": {
+   "articles": [
+    "introductions"
+   ]
+  },
+  "commands::network_progress": {
+   "articles": [
+    "stay-in-touch"
+   ]
+  },
+  "commands::set_network_goal": {
+   "articles": [
+    "stay-in-touch"
+   ]
+  },
+  "data_cmd::choose_backup_file": {
+   "articles": [
+    "back-up"
+   ]
+  },
+  "data_cmd::restore_backup": {
+   "articles": [
+    "back-up"
+   ]
+  },
+  "data_cmd::delete_all_data": {
+   "articles": [
+    "uninstall"
+   ]
+  },
+  "data_cmd::open_at_login": {
+   "articles": [
+    "find-your-way"
+   ]
+  },
+  "data_cmd::set_open_at_login": {
+   "articles": [
+    "find-your-way"
+   ]
+  },
+  "commands::export_document_docx": {
+   "articles": [
+    "edit-documents"
+   ]
+  }
+ }
+}
