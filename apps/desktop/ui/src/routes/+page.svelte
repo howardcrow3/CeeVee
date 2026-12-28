@@ -3,6 +3,7 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import TbStatTiles from '$lib/turtlebox/TbStatTiles.svelte';
+  import ExtensionNudge from '$lib/components/ExtensionNudge.svelte';
   import TbPanelHead from '$lib/turtlebox/TbPanelHead.svelte';
   import { loadChatContext, type ChatContext } from '$lib/chat';
   import { homeTiles, bestMatches, pipelineLine } from '$lib/home';
@@ -28,6 +29,7 @@
 <header class="head"><div><h1>Welcome back</h1><p class="sub">Everything about your job search, in one place.</p></div>
 </header>
 
+<ExtensionNudge />
 <TbStatTiles {tiles} />
 
 <div class="two">

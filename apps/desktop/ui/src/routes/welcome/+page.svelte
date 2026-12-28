@@ -25,7 +25,7 @@
   let resumeSaved = $state(false);
   let termsDone = $state(termsAccepted());
   let agreed = $state(false);
-  // The browser extension step is optional, so it is not one of the counted steps.
+  // Not one of the counted steps (some people do not use Chrome, Edge or Brave), but setup asks for an answer: add it or do it later.
   let extConnected = $state(false);
   const later = (k: string) => setup.later.includes(k);
   const extSkipped = $derived(later('extension'));
@@ -67,14 +67,14 @@
       { key: 'gmail', title: 'Sign in with Gmail', stage: 1 },
       { key: 'resume', title: 'Add your resume', stage: 1 },
       { key: 'jobtype', title: 'Add a job type', stage: 2 },
-      { key: 'extension', title: 'Add the Chrome extension', stage: 3 }
+      { key: 'extension', title: 'Add the browser extension', stage: 3 }
     ].filter((i) => later(i.key))
   );
   const foundTotal = $derived(found.length + (keptCount ?? 0));
   const revealed = $derived([
     ...(stage1Done ? [{ n: 1, name: 'Your story', line: `${foundTotal === 1 ? '1 job' : `${foundTotal} jobs`} from your mail, resume ${done.resume ? 'read' : 'left for later'}` }] : []),
     ...(stage1Done && answered.jobtype ? [{ n: 2, name: 'What you look for', line: hasJobType ? 'Job types ready to search' : 'Job types left for later' }] : []),
-    ...(setup.finished ? [{ n: 3, name: 'Searching', line: extConnected ? 'Chrome extension connected' : 'Ready to search' }] : [])
+    ...(setup.finished ? [{ n: 3, name: 'Searching', line: extConnected ? 'Browser extension connected' : 'Ready to search' }] : [])
   ]);
   function openLater(k: string) {
     setLater(k, false);
@@ -86,7 +86,7 @@
   const stateOf = (id: StepId) => steps.find((s) => s.id === id)?.state ?? 'todo';
   // The cloud answers first, but its free trial credits run out, so the local download always goes on.
   const cloud = $derived(cloudReady(ai.view?.settings ?? null));
-  const allDone = $derived(done.gmail && done.model && done.jobtype && done.resume);
+  const allDone = $derived(done.gmail && done.model && done.jobtype && done.resume && (extConnected || extSkipped));
 
   async function loadAccounts() {
     const r = await commands.listMailAccounts();
@@ -297,17 +297,17 @@
     <p class="note">Your setup stays here; come back to <a href={resolve('/welcome')}>setup</a> any time.</p>
   </li>
 
-  <li class="stagehead" id="stage-3"><h2>Stage 3 · Start searching</h2><p class="note">One optional extra, then you are ready.</p></li>
+  <li class="stagehead" id="stage-3"><h2>Stage 3 · Start searching</h2><p class="note">Let CeeVee fill in application forms in your browser, then you are ready.</p></li>
   <li class="step" id="step-extension" data-state={extConnected ? 'done' : 'todo'} inert={!termsDone} data-reason={termsDone ? undefined : lockReason}>
-    <header><span class="num">{extConnected ? '✓' : '6'}</span><h2>Add the Chrome extension <span class="note">(optional)</span></h2></header>
-    <p>Fill in job applications in your own browser with one click. Works in Chrome, Edge and Brave.</p>
+    <header><span class="num">{extConnected ? '✓' : '6'}</span><h2>Add the browser extension</h2></header>
+    <p>This is how applying gets fast: open any application form, press “Fill with CeeVee”, and it is filled in from your profile with your resume attached. You check it and press Submit. Free, for Chrome, Edge and Brave.</p>
     {#if extSkipped && !extConnected}
-      <p class="note">Skipped. You can add it any time in Settings, Browser.</p>
+      <p class="note">Left for later. You can add it any time in Settings, Browser.</p>
       <div class="row"><button class="ghost" onclick={() => setLater('extension', false)}>Set it up now</button></div>
     {:else}
       <ExtensionPanel embedded onstate={(c) => (extConnected = c)} />
       {#if !extConnected}
-        <div class="row"><button class="ghost" onclick={() => setLater('extension', true)}>Skip, I don't use Chrome</button></div>
+        <div class="row"><button class="ghost" onclick={() => setLater('extension', true)}>Do it later</button></div>
       {/if}
     {/if}
   </li>

@@ -174,3 +174,34 @@ test('jobs: a failed Start application tells you why', async ({ page }) => {
   await expect(toast).toContainText('The local AI is not ready yet.');
   await expect(toast).toBeInViewport({ ratio: 1 });
 });
+
+test.describe('browser extension reminders', () => {
+  for (const path of ['/', '/jobs', '/applications']) {
+    test(`${path} offers the extension, and opens its setup in Settings`, async ({ page }, info) => {
+      const errors = await openApp(page, path, 'licensed');
+      const banner = page.getByRole('region', { name: 'Browser extension' });
+      await expect(banner).toBeVisible();
+      await expectUsable(page, errors, `extension reminder ${path}`, info);
+      await banner.getByRole('button', { name: 'Add the extension' }).click();
+      await page.getByRole('button', { name: 'Install from the Chrome Web Store' }).click();
+      expect((await calls(page)).some((c) => c.cmd === 'extension_open_store')).toBe(true);
+    });
+  }
+
+  test('Dismiss closes it on every page; the job sheet still mentions it', async ({ page }) => {
+    await openApp(page, '/', 'licensed');
+    const banner = page.getByRole('region', { name: 'Browser extension' });
+    await banner.getByRole('button', { name: 'Dismiss' }).click();
+    await expect(banner).toHaveCount(0);
+    await page.goto('/jobs?open=1');
+    await expect(page.getByTestId('job-detail').getByRole('button', { name: 'Add the browser extension' })).toBeVisible();
+    await expect(banner).toHaveCount(0);
+  });
+
+  test('nothing is shown once a browser is connected', async ({ page }) => {
+    await openApp(page, '/jobs?open=1', 'licensed', { extension_status: { running: true, connected: 1, pending_id: '', pending_browser: '', last_seen_secs: null, store_url: 'https://example.com/store' } });
+    await expect(page.getByTestId('job-detail')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Browser extension' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Add the browser extension' })).toHaveCount(0);
+  });
+});
