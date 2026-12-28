@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 
 use ceevee_apply::engine::Answers;
-use ceevee_bridge::{Backend, Bridge};
+use ceevee_bridge::{Backend, Bridge, Prepared};
 use serde_json::{json, Value};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
@@ -15,21 +15,33 @@ async fn start_with(tokens: Vec<String>) -> Started {
     let saved: Arc<Mutex<Vec<Vec<String>>>> = Arc::default();
     let s = saved.clone();
     let backend = Backend {
-        answers: Box::new(|| {
-            Box::pin(async {
-                Ok(Answers::from_parts(
+        answers: Box::new(|url| {
+            Box::pin(async move {
+                let saved = url.ends_with("/jobs/12");
+                let mut answers = Answers::from_parts(
                     "Ada Lovelace",
                     Some("ada@example.com"),
                     None,
                     None,
                     &[],
                     &[],
-                ))
+                );
+                answers.resume_pdf = Some("resume.pdf".into());
+                answers.cover_letter_pdf = saved.then(|| "letter.pdf".into());
+                Ok(Prepared {
+                    answers,
+                    job: saved.then_some(12),
+                    note: saved.then(|| "the resume mentions 40%".into()),
+                })
             })
         }),
-        document: Box::new(|kind| {
+        document: Box::new(|kind, job| {
             Box::pin(async move {
-                Ok((kind == "resume").then(|| ("resume.pdf".to_string(), b"%PDF-1".to_vec())))
+                Ok(match (kind.as_str(), job) {
+                    ("resume", None) => Some(("resume.pdf".to_string(), b"%PDF-1".to_vec())),
+                    (_, Some(12)) => Some((format!("{kind}-12.pdf"), b"%PDF-1".to_vec())),
+                    _ => None,
+                })
             })
         }),
         capture: Box::new(|jobs| {
@@ -139,6 +151,7 @@ async fn nothing_works_without_an_approved_token() {
         ("POST", "/plan"),
         ("POST", "/capture"),
         ("GET", "/document/resume"),
+        ("GET", "/document/resume/12"),
     ] {
         let (code, _) = call(port, m, p, None, &[EXT], "{}").await;
         assert_eq!(code, 401, "{p}");
@@ -377,4 +390,50 @@ async fn last_seen_is_set_only_by_a_paired_browser() {
     )
     .await;
     assert!(st.bridge.last_seen_secs().is_some_and(|s| s < 5));
+}
+
+#[tokio::test]
+async fn a_saved_job_gets_the_documents_made_for_it() {
+    let st = start().await;
+    let token = pair(&st).await;
+    let auth = format!("Bearer {token}");
+    let h = [EXT, ("Authorization", auth.as_str())];
+    let port = st.bridge.port();
+    let plan = |job: u32| {
+        json!({
+            "url": format!("https://boards.greenhouse.io/acme/jobs/{job}"),
+            "fields": [
+                {"id": "r", "label": "Resume", "kind": "file", "required": true},
+                {"id": "c", "label": "Cover letter", "kind": "file", "required": false}
+            ]
+        })
+        .to_string()
+    };
+    let (_, v) = call(port, "POST", "/plan", None, &h, &plan(12)).await;
+    assert_eq!(v["steps"][0]["value"], "resume/12");
+    assert_eq!(v["steps"][1]["value"], "cover_letter/12");
+    assert_eq!(v["checklist"][0]["state"], "check_this");
+    assert!(v["checklist"][0]["detail"]
+        .as_str()
+        .unwrap()
+        .contains("40%"));
+    let (code, v) = call(port, "GET", "/document/cover_letter/12", None, &h, "").await;
+    assert_eq!(
+        (code, v["file_name"].as_str()),
+        (200, Some("cover_letter-12.pdf"))
+    );
+    // Any other job keeps the general resume.
+    let (_, v) = call(port, "POST", "/plan", None, &h, &plan(13)).await;
+    assert_eq!(
+        v["steps"],
+        json!([{"field_id": "r", "action": "upload", "value": "resume"}])
+    );
+    for p in [
+        "/document/resume/x",
+        "/document/profile",
+        "/document/resume/1/2",
+    ] {
+        let (code, _) = call(port, "GET", p, None, &h, "").await;
+        assert_eq!(code, 404, "{p}");
+    }
 }

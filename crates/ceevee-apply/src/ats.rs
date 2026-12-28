@@ -98,6 +98,43 @@ pub fn greenhouse_form(url: &str, token: &str) -> Option<String> {
     .map(Into::into)
 }
 
+/// What names the job behind an address, so that its description page, its form and a copy on the
+/// company's own site count as one job. `None` when the address does not say which job it is.
+pub fn job_key(url: &str) -> Option<String> {
+    let u = Url::parse(url).ok()?;
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    let query = |name: &str| {
+        u.query_pairs()
+            .find(|(k, v)| k == name && digits(v))
+            .map(|(_, v)| v.into_owned())
+    };
+    let parts: Vec<&str> = u.path_segments()?.filter(|p| !p.is_empty()).collect();
+    let ats = detect(url);
+    // Greenhouse numbers its jobs across all companies.
+    if let Some(id) = query("gh_jid") {
+        return Some(format!("greenhouse:{id}"));
+    }
+    match ats {
+        Ats::Greenhouse => {
+            let at = parts.iter().position(|p| *p == "jobs");
+            let id = at.and_then(|i| parts.get(i + 1)).filter(|p| digits(p));
+            id.map(|p| p.to_string())
+                .or_else(|| query("token"))
+                .map(|id| format!("greenhouse:{id}"))
+        }
+        Ats::Ashby | Ats::Lever => {
+            let id = parts.get(1)?;
+            Some(format!("{}:{}", ats.as_str(), id.to_ascii_lowercase()))
+        }
+        // Nothing is known about how these name a job, so only the same address is the same job.
+        _ => {
+            let mut same = u.clone();
+            same.set_fragment(None);
+            Some(same.to_string().trim_end_matches('/').to_string())
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -171,6 +208,44 @@ mod tests {
             ("https://acme.com/careers/7?gh_jid=x%26for%3Dy", "acme"),
         ] {
             assert_eq!(greenhouse_form(url, token), None, "{url}");
+        }
+    }
+
+    #[test]
+    fn every_address_of_a_job_names_the_same_job() {
+        for same in [
+            &[
+                "https://boards.greenhouse.io/acme/jobs/7",
+                "https://job-boards.greenhouse.io/acme/jobs/7?gh_src=x#app",
+                "https://job-boards.greenhouse.io/embed/job_app?for=acme&token=7",
+                "https://acme.com/careers/analyst?gh_jid=7",
+            ][..],
+            &[
+                "https://jobs.lever.co/acme/0A-1b",
+                "https://jobs.lever.co/acme/0a-1b/apply?src=x",
+            ],
+            &["https://acme.com/jobs/1/", "https://acme.com/jobs/1#top"],
+        ] {
+            let keys: Vec<_> = same.iter().map(|u| job_key(u).unwrap()).collect();
+            assert!(keys.windows(2).all(|k| k[0] == k[1]), "{keys:?}");
+        }
+        for (a, b) in [
+            (
+                "https://boards.greenhouse.io/acme/jobs/7",
+                "https://boards.greenhouse.io/acme/jobs/8",
+            ),
+            (
+                "https://www.indeed.com/viewjob?jk=1",
+                "https://www.indeed.com/viewjob?jk=2",
+            ),
+        ] {
+            assert_ne!(job_key(a), job_key(b));
+        }
+        for list in [
+            "https://boards.greenhouse.io/acme",
+            "https://jobs.lever.co/acme",
+        ] {
+            assert_eq!(job_key(list), None, "{list}");
         }
     }
 }

@@ -3,7 +3,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use ceevee_bridge::{Backend, Bridge};
+use ceevee_bridge::{Backend, Bridge, Prepared};
 use ceevee_db::Db;
 use ceevee_docs::render::Paper;
 use serde::Serialize;
@@ -48,29 +48,40 @@ pub fn setup(app: &tauri::App, db: Db) {
         let (answers_handle, doc_handle) = (handle.clone(), handle.clone());
         let (doc_dir, answers_dir) = (dir.clone(), dir);
         let backend = Backend {
-            answers: Box::new(move || {
+            answers: Box::new(move |url| {
                 let (db, handle, dir) = (
                     answers_db.clone(),
                     answers_handle.clone(),
                     answers_dir.clone(),
                 );
-                Box::pin(async move { answers(&db, &handle, &dir).await })
+                Box::pin(async move {
+                    // A job that cannot be looked up is still filled in, with the base resume.
+                    let job = ceevee_agent::apply_prep::posting_for_page(&db, &url)
+                        .await
+                        .unwrap_or_else(|e| {
+                            tracing::warn!("could not look up the job for this page: {e}");
+                            None
+                        });
+                    prepared(&db, &handle, &dir, job).await
+                })
             }),
-            document: Box::new(move |which| {
+            document: Box::new(move |which, job| {
                 let (db, handle, dir) = (doc_db.clone(), doc_handle.clone(), doc_dir.clone());
                 Box::pin(async move {
-                    if which != "resume" {
-                        return Ok(None);
-                    }
-                    let a = answers(&db, &handle, &dir).await?;
-                    let Some(path) = a.resume_pdf else {
+                    let a = prepared(&db, &handle, &dir, job).await?.answers;
+                    let path = match which.as_str() {
+                        "resume" => a.resume_pdf,
+                        "cover_letter" => a.cover_letter_pdf,
+                        _ => None,
+                    };
+                    let Some(path) = path else {
                         return Ok(None);
                     };
                     let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
                     let name = std::path::Path::new(&path)
                         .file_name()
                         .map(|n| n.to_string_lossy().into_owned())
-                        .unwrap_or_else(|| "resume.pdf".into());
+                        .unwrap_or_else(|| format!("{which}.pdf"));
                     Ok(Some((name, bytes)))
                 })
             }),
@@ -120,18 +131,35 @@ pub fn setup(app: &tauri::App, db: Db) {
     });
 }
 
-/// The person's answers, only while the trial or a license allows working.
-async fn answers(
+/// The person's answers, only while the trial or a license allows working. For a saved job they come
+/// with the resume and cover letter made for it.
+async fn prepared(
     db: &Db,
     handle: &tauri::AppHandle,
     dir: &std::path::Path,
-) -> Result<ceevee_apply::engine::Answers, String> {
+    job: Option<i64>,
+) -> Result<Prepared, String> {
     if let Some(svc) = handle.try_state::<Arc<Service>>() {
         license_cmd::require_write(&svc).await?;
     }
-    ceevee_agent::apply_prep::gather_general(db, dir, Paper::UsLetter)
+    if let Some(id) = job {
+        let dir = dir.join(id.to_string());
+        let i = ceevee_agent::apply_prep::gather(db, id, &dir, Paper::UsLetter)
+            .await
+            .map_err(|e| e.to_string())?;
+        return Ok(Prepared {
+            note: ceevee_apply::submit::unsupported_note(&i.unsupported),
+            answers: i.answers,
+            job,
+        });
+    }
+    let answers = ceevee_agent::apply_prep::gather_general(db, dir, Paper::UsLetter)
         .await
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    Ok(Prepared {
+        answers,
+        ..Prepared::default()
+    })
 }
 
 /// What the Browser tab shows.

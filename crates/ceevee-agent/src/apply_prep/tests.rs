@@ -303,3 +303,15 @@ async fn a_greenhouse_job_on_a_company_site_opens_on_its_form() {
         "https://job-boards.greenhouse.io/embed/job_app?for=acme&token=7"
     );
 }
+
+#[tokio::test]
+async fn a_page_finds_its_saved_job_by_any_of_its_addresses() {
+    let db = Db::open_in_memory().await.unwrap();
+    let id = posting(&db).await;
+    let find = |u: &'static str| posting_for_page(&db, u);
+    let form = "https://job-boards.greenhouse.io/embed/job_app?for=acme&token=7";
+    assert_eq!(find(form).await.unwrap(), Some(id));
+    let other = "https://boards.greenhouse.io/acme/jobs/8";
+    assert_eq!(find(other).await.unwrap(), None);
+    assert_eq!(find("not a url").await.unwrap(), None);
+}

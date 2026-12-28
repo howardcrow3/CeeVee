@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use ceevee_apply::engine::Answers;
-use ceevee_apply::greenhouse_form;
+use ceevee_apply::{greenhouse_form, job_key};
 use ceevee_core::{Error, Result};
 use ceevee_db::Db;
 use ceevee_docs::export::{file_stem, pdf_for};
@@ -225,6 +225,18 @@ async fn answers_from_profile(db: &Db) -> Result<Answers> {
     }
     answers.employers = jobs.into_iter().filter_map(|e| e.organization).collect();
     Ok(answers)
+}
+
+/// The saved job a page is for, whichever of the job's addresses it is.
+pub async fn posting_for_page(db: &Db, url: &str) -> Result<Option<i64>> {
+    let Some(key) = job_key(url) else {
+        return Ok(None);
+    };
+    let all = postings::links(db).await?;
+    let found = all
+        .into_iter()
+        .find(|(_, u)| job_key(u) == Some(key.clone()));
+    Ok(found.map(|(id, _)| id))
 }
 
 /// Answers for a page that is not one of the saved jobs, such as one the person found in their
