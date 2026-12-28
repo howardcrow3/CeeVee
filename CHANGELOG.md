@@ -4,14 +4,6 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
-## 0.2.18
-
-- Browser extension: if the CeeVee app is not on the computer yet, the extension now links to it, and installing the extension opens a short page that walks through getting the app and connecting.
-- Fixed: a question about needing sponsorship "to be authorized to work" could get your work authorization answer instead of your sponsorship one, and a question about working in another country could get your answer for the United States. This also affected the browser extension. Both now get the right answer or are left for you.
-- Start application now opens the form itself for Ashby and Lever jobs, and for Greenhouse jobs that a company shows on its own site. Before, it opened the job description and found nothing to fill in.
-- CeeVee no longer attaches a resume tailored for a different job. If this job has no tailored resume, it uses your base resume.
-- When an AI-written resume or cover letter mentions something your profile does not, CeeVee tells you before you submit, and Apply automatically leaves the form for you instead of sending it.
-- Browser extension: it is now in the Chrome Web Store, so setup is one Install button instead of loading a folder yourself, and your browser keeps it up to date. If you loaded it from a folder before, remove that copy in your browser's extensions page, install the store one and connect it again.
 - Each job now has one tailored resume and one cover letter. Writing one again adds a version to it instead of a second copy with the same name, and Undo brings the old one back. Start application uses the ones you already have, with your edits, and only writes what is missing.
 - "Tell CeeVee what you want" now works for tailored resumes too, not only for cover letters.
 - Profile and Documents say plainly which changes reach which documents, and "Rebuild my base resume now" is always there on Profile.
@@ -22,6 +14,15 @@ User-facing notes, one section per release. The release workflow copies the sect
 - Delete all my data: Settings > Privacy and about can now delete everything CeeVee keeps on your computer and sign you out of Gmail and job sites. Your license stays.
 - Save as Word: Documents can now save a resume or letter as a Word file as well as a PDF.
 - Settings > General has a switch for whether CeeVee opens when you sign in to your computer.
+
+## 0.2.18
+
+- Browser extension: if the CeeVee app is not on the computer yet, the extension now links to it, and installing the extension opens a short page that walks through getting the app and connecting.
+- Fixed: a question about needing sponsorship "to be authorized to work" could get your work authorization answer instead of your sponsorship one, and a question about working in another country could get your answer for the United States. This also affected the browser extension. Both now get the right answer or are left for you.
+- Start application now opens the form itself for Ashby and Lever jobs, and for Greenhouse jobs that a company shows on its own site. Before, it opened the job description and found nothing to fill in.
+- CeeVee no longer attaches a resume tailored for a different job. If this job has no tailored resume, it uses your base resume.
+- When an AI-written resume or cover letter mentions something your profile does not, CeeVee tells you before you submit, and Apply automatically leaves the form for you instead of sending it.
+- Browser extension: it is now in the Chrome Web Store, so setup is one Install button instead of loading a folder yourself, and your browser keeps it up to date. If you loaded it from a folder before, remove that copy in your browser's extensions page, install the store one and connect it again.
 - Setup now has the browser extension as its own step, and Home, Jobs, Applications and each job's apply buttons remind you to add it until a browser is connected. You can dismiss the reminder.
 
 ## 0.2.17
