@@ -292,7 +292,7 @@
     <section aria-label="Common application questions">
       <header class="sec">
         <h2>Common application questions</h2>
-        <p class="note">Work authorization, visa, military and the voluntary equal-opportunity questions that most applications ask. Every one is optional. CeeVee only uses what you pick here and never guesses: a question you leave blank is left for you. These stay on this computer and are never put in a resume or shared with other apps. <SaveStatus save={answerSave} /></p>
+        <p class="note">Work authorization, visa, military, the voluntary equal-opportunity questions, and everyday ones such as relocating, that most applications ask. Every one is optional. CeeVee only uses what you pick here and never guesses: a question you leave blank is left for you. These stay on this computer and are never put in a resume or shared with other apps. <SaveStatus save={answerSave} /></p>
       </header>
       <div class="two">
         {#each answers as a (a.id)}

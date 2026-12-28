@@ -15,4 +15,4 @@
 pub mod protocol;
 mod server;
 
-pub use server::{Backend, BoxFuture, Bridge, PendingPair};
+pub use server::{Backend, BoxFuture, Bridge, PendingPair, Prepared};

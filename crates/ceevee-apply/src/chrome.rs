@@ -174,7 +174,7 @@ const LIST_FIELDS: &str = r#"(async () => {
     else if (el.tagName === 'SELECT') { input = 'select'; options = Array.from(el.options).map((o) => o.textContent.trim()); }
     else if (t === 'checkbox') input = 'checkbox';
     else if (t === 'file') input = 'file';
-    else if (C.isCombobox(el)) { options = await C.comboboxOptions(el); if (options.length) input = 'select'; }
+    else if (C.isCombobox(el)) { options = await C.comboboxOptions(el); input = options.length ? 'select' : C.searches(el) ? 'search' : input; }
     out.push({ id, label: L.cleanLabel(labelOf(el)), input, options, required: el.required || el.getAttribute('aria-required') === 'true' });
   }
   return JSON.stringify(out);
@@ -376,6 +376,7 @@ impl BrowserDriver for ChromeDriver {
                     "textarea" => Input::Textarea,
                     "checkbox" => Input::Checkbox,
                     "file" => Input::File,
+                    "search" => Input::Search,
                     "select" => Input::Select(
                         f["options"]
                             .as_array()
@@ -413,7 +414,8 @@ impl BrowserDriver for ChromeDriver {
                 if (!o) return 'no such choice';
                 el.value = o.value;
               }} else if (el.type === 'checkbox') {{
-                el.checked = v === 'true' || v === 'yes';
+                if (el.checked !== (v === 'yes')) el.click();
+                return el.checked === (v === 'yes') ? 'ok' : 'refused';
               }} else {{
                 const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
                 Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, v);

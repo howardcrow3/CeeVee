@@ -4,6 +4,12 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- Applications: CeeVee now answers more of the everyday questions. It fills in your state, country, preferred name, current job and employer from your profile, and picks your city from lists that search as you type.
+- Profile, Common application questions: new ones for being 18 or older, relocating, working from the office and how you hear about jobs. You can also let CeeVee look at your work history when a form asks if you worked at that company before.
+- Profile, Common application questions: you can let CeeVee accept an employer's privacy notice and confirm your answers are true. Both are off until you turn them on, and you see each one before you submit. Anything else that asks for your agreement, such as arbitration, text messages or not using AI, is always left for you.
+- Browser extension: on a job you saved in CeeVee, it now attaches the resume and cover letter made for that job. Before, it always attached your base resume.
+- Fixed: a tick box named "LinkedIn" or "Website" could be listed as filled in when nothing was ticked.
+
 ## 0.2.18
 
 - Browser extension: if the CeeVee app is not on the computer yet, the extension now links to it, and installing the extension opens a short page that walks through getting the app and connecting.

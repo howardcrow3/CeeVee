@@ -1,4 +1,5 @@
 use super::*;
+use crate::agree::{ACCEPT, PRIVACY};
 
 #[derive(Default)]
 struct Scripted {
@@ -358,43 +359,146 @@ async fn opens_the_form_page_of_a_lever_job_and_a_page_without_a_form_is_never_r
     assert!(!r.checklist().ready_to_submit);
 }
 
-/// What gets picked from Yes and No for a question, for someone who may work in the United States and
-/// needs a sponsor or not. `None` is left to the person.
-fn yes_or_no(needs_sponsor: &str, label: &str) -> Option<String> {
-    let mut a = answers();
-    for (k, v) in [
-        ("authorized to work", "Yes"),
-        ("eligible to work", "Yes"),
-        ("sponsorship", needs_sponsor),
-    ] {
-        a.saved.insert(k.into(), v.into());
-    }
-    let options = Input::Select(vec!["Yes".into(), "No".into()]);
-    let plan = plan_fields(&[field("q", label, options, true)], &a);
+/// What goes into one field, given the answers. `None` is left to the person.
+fn one(a: &Answers, label: &str, input: Input) -> Option<String> {
+    let plan = plan_fields(&[field("q", label, input, true)], a);
     match plan.steps.into_iter().next()?.action {
         Action::Fill(v) => Some(v),
         Action::Upload(_) => None,
     }
 }
 
-#[test]
-fn work_questions_get_the_answer_to_what_they_ask() {
-    let us = "Are you legally authorized to work in the United States?";
-    assert_eq!(yes_or_no("No", us).as_deref(), Some("Yes"));
-    let both = "Do you need sponsorship in order to be authorized to work here?";
-    assert_eq!(yes_or_no("No", both).as_deref(), Some("No"));
-    assert_eq!(yes_or_no("Yes", both).as_deref(), Some("Yes"));
-    for q in [
-        "Are you legally authorized to work in Mexico?",
-        "If you are not authorized to work here, what sponsorship would you need?",
+fn list(options: &[&str]) -> Input {
+    Input::Select(options.iter().map(|o| o.to_string()).collect())
+}
+
+fn everyday() -> Answers {
+    let mut a = Answers::from_parts("Ada Lovelace", None, None, Some("Boston, MA"), &[], &[]);
+    a.employers = vec!["Globex Corp.".into()];
+    a.applying_to = "Acme, Inc.".into();
+    for (k, v) in [
+        (HEAR_ABOUT, "Company website"),
+        (RELOCATE, "No"),
+        (WORKED_BEFORE, FROM_HISTORY),
+        ("authorized to work", "Yes"),
+        ("eligible to work", "Yes"),
+        ("sponsorship", "Yes"),
     ] {
-        assert_eq!(yes_or_no("No", q), None, "{q}");
+        a.saved.insert(k.into(), v.into());
     }
+    a
+}
+
+#[test]
+fn places_are_written_the_way_each_form_wants() {
+    let a = everyday();
+    let full = "Boston, Massachusetts, United States";
+    let get = |label, input| one(&a, label, input);
+    assert_eq!(get("Location (City)", Input::Search).as_deref(), Some(full));
+    assert_eq!(get("City", Input::Text).as_deref(), Some("Boston"));
+    assert_eq!(get("State", list(&["MA", "MD"])).as_deref(), Some("MA"));
+    let codes = list(&["United Kingdom+44", "United States+1"]);
+    assert_eq!(get("Country", codes).as_deref(), Some("United States+1"));
+    let abroad = Answers::from_parts("Ada", None, None, Some("London, UK"), &[], &[]);
+    assert_eq!(one(&abroad, "Location (City)", Input::Search), None);
+    assert_eq!(one(&abroad, "Country", list(&["United States"])), None);
+}
+
+#[test]
+fn where_the_job_was_heard_of_finds_the_forms_wording() {
+    let a = everyday();
+    let q = "How did you hear about us?";
+    let get = |o: &[&str]| one(&a, q, list(o));
+    assert_eq!(
+        get(&["LinkedIn", "Acme's Careers Page", "Other"]).as_deref(),
+        Some("Acme's Careers Page")
+    );
+    assert_eq!(get(&["LinkedIn", "Other"]).as_deref(), Some("Other"));
+    assert_eq!(get(&["LinkedIn", "Glassdoor"]), None);
+}
+
+#[test]
+fn past_employment_comes_from_the_work_history_and_only_when_allowed() {
+    let mut a = everyday();
+    let yes_no = || list(&["Yes", "No"]);
+    let q = "Have you ever been employed by Acme?";
+    assert_eq!(one(&a, q, yes_no()).as_deref(), Some("No"));
+    a.applying_to = "Globex".into();
+    let globex = "Have you previously worked at Globex?";
+    assert_eq!(one(&a, globex, yes_no()).as_deref(), Some("Yes"));
+    // It is not about the company this goes to.
+    assert_eq!(one(&a, q, yes_no()), None);
+    a.employers.clear();
+    assert_eq!(
+        one(&a, globex, yes_no()),
+        None,
+        "no work history to look at"
+    );
+    let mut a = everyday();
+    a.saved.remove(WORKED_BEFORE);
+    assert_eq!(one(&a, q, yes_no()), None, "not allowed");
 }
 
 #[test]
 fn a_right_to_work_that_needs_a_sponsor_is_not_called_permanent() {
-    let q = "Are you authorized to work in the US for any employer?";
-    assert_eq!(yes_or_no("Yes", q), None);
-    assert_eq!(yes_or_no("No", q).as_deref(), Some("Yes"));
+    let mut a = everyday();
+    let yes_no = || list(&["Yes", "No"]);
+    let any = "Are you eligible to work in the US for any employer?";
+    assert_eq!(one(&a, any, yes_no()), None);
+    a.saved.insert("sponsorship".into(), "No".into());
+    assert_eq!(one(&a, any, yes_no()).as_deref(), Some("Yes"));
+}
+
+#[test]
+fn work_questions_get_the_answer_to_what_they_ask() {
+    let mut a = everyday();
+    a.saved.insert("sponsorship".into(), "No".into());
+    a.saved.insert("authorization to work".into(), "Yes".into());
+    let get = |q| one(&a, q, list(&["Yes", "No"]));
+    for q in [
+        "Will you require sponsorship to maintain authorization to work in the United States?",
+        "Do you need sponsorship in order to be authorized to work here?",
+    ] {
+        assert_eq!(get(q).as_deref(), Some("No"), "{q}");
+    }
+    let us = "Are you legally authorized to work in the United States?";
+    assert_eq!(get(us).as_deref(), Some("Yes"));
+    for q in [
+        "Are you legally authorized to work in Mexico?",
+        "If you are not authorized to work here, what sponsorship would you need?",
+    ] {
+        assert_eq!(get(q), None, "{q}");
+    }
+    a.saved.insert("sponsorship".into(), "Yes".into());
+    let both = "Do you need sponsorship in order to be authorized to work here?";
+    let yes = one(&a, both, list(&["Yes", "No"]));
+    assert_eq!(yes.as_deref(), Some("Yes"));
+}
+
+#[test]
+fn a_question_that_says_confirm_is_still_a_question() {
+    let a = everyday();
+    let q = "Please confirm you are legally authorized to work in the United States.";
+    assert_eq!(one(&a, q, list(&["Yes", "No"])).as_deref(), Some("Yes"));
+    // One choice is not a question: there is nothing to answer, only to accept.
+    assert_eq!(one(&a, q, list(&["Yes"])), None);
+}
+
+#[test]
+fn a_box_named_after_a_site_is_not_reported_as_filled() {
+    let mut a = everyday();
+    a.linkedin = "https://linkedin.com/in/ada".into();
+    let plan = plan_fields(&[field("q", "LinkedIn", Input::Checkbox, true)], &a);
+    assert!(plan.steps.is_empty() && plan.filled.is_empty());
+    assert_eq!(plan.skipped.len(), 1);
+}
+
+#[test]
+fn an_accepted_statement_is_listed_to_check() {
+    let mut a = everyday();
+    a.saved.insert(PRIVACY.into(), ACCEPT.into());
+    let q = "I have read and accept the Privacy Notice";
+    let plan = plan_fields(&[field("q", q, Input::Checkbox, true)], &a);
+    assert_eq!(plan.steps[0].action, Action::Fill("yes".into()));
+    assert!(plan.filled[0].review);
 }

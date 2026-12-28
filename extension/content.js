@@ -11,7 +11,7 @@
       api.runtime.sendMessage(msg, (r) => resolve(r || { error: 'No answer from CeeVee.' }))
     );
 
-  const { CHOICES, visible, choiceSet, choiceText, choiceVisible, isYesNoGroup, questionFor, choose, isCombobox, comboboxOptions, pickFromCombobox } = L.choices;
+  const { CHOICES, visible, choiceSet, choiceText, choiceVisible, isYesNoGroup, questionFor, choose, isCombobox, comboboxOptions, searches, pickFromCombobox } = L.choices;
 
   /**
    * Question text near a field on pages that do not use <label>: the closest label-like element
@@ -140,7 +140,7 @@
       out.push({
         id,
         label: labelFor(el),
-        kind: options.length ? 'select' : kind,
+        kind: options.length ? 'select' : combo && searches(el) ? 'search' : kind,
         options,
         required: el.required || el.getAttribute('aria-required') === 'true'
       });
@@ -154,6 +154,10 @@
     if (isCombobox(el)) {
       const picked = await pickFromCombobox(el, value);
       if (picked !== null) return picked;
+    }
+    if (el.type === 'checkbox') {
+      if (el.checked !== (value === 'yes')) el.click();
+      return el.checked === (value === 'yes');
     }
     if (el.tagName === 'SELECT') {
       const hit = L.matchOption(Array.from(el.options).map((o) => o.text), value);
