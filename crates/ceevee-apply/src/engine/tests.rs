@@ -502,3 +502,82 @@ fn an_accepted_statement_is_listed_to_check() {
     assert_eq!(plan.steps[0].action, Action::Fill("yes".into()));
     assert!(plan.filled[0].review);
 }
+
+fn batch_form() -> Vec<FormField> {
+    vec![
+        field("n", "Full name", Input::Text, true),
+        field(
+            "s",
+            "Will you need sponsorship?",
+            list(&["Yes", "No"]),
+            true,
+        ),
+        field("w", "Why Acme?", Input::Textarea, true),
+        field("a", "Agreement to Arbitrate", list(&["I agree"]), true),
+        field("x", "If yes, explain", Input::Text, false),
+        field("x2", "If yes, explain", Input::Text, false),
+        field("cv", "Resume", Input::File, true),
+    ]
+}
+
+#[test]
+fn the_person_is_shown_everything_but_their_contact_details() {
+    let mut a = everyday();
+    let asked = questions(&batch_form(), &a);
+    let short: Vec<_> = asked
+        .iter()
+        .map(|q| (q.label.as_str(), q.answer.as_deref(), q.agreement, q.long))
+        .collect();
+    assert_eq!(
+        short,
+        [
+            ("Will you need sponsorship?", Some("Yes"), false, false),
+            ("Why Acme?", None, false, true),
+            ("Agreement to Arbitrate", None, true, false),
+            ("If yes, explain", None, false, false),
+            ("If yes, explain", None, false, false),
+            ("Resume", None, false, false),
+        ]
+    );
+    a.resume_pdf = Some("cv.pdf".into());
+    assert!(questions(&batch_form(), &a)
+        .iter()
+        .all(|q| q.label != "Resume"));
+}
+
+#[test]
+fn only_approved_answers_go_into_a_form_sent_for_the_person() {
+    let mut a = everyday();
+    a.resume_pdf = Some("cv.pdf".into());
+    let ok = |q: &str, v: &str| (q.to_string(), v.to_string());
+    a.approved = Some(vec![
+        ok("Why Acme?", "I like maps."),
+        ok("Agreement to Arbitrate", "I agree"),
+        ok("If yes, explain", ""),
+        ok("If yes, explain", "Second"),
+    ]);
+    let plan = plan_fields(&batch_form(), &a);
+    let done: Vec<_> = plan
+        .steps
+        .iter()
+        .map(|s| (s.field_id.as_str(), s.action.clone()))
+        .collect();
+    let fill = |v: &str| Action::Fill(v.into());
+    assert_eq!(
+        done,
+        [
+            ("n", fill("Ada Lovelace")),
+            ("w", fill("I like maps.")),
+            ("a", fill("I agree")),
+            ("x2", fill("Second")),
+            ("cv", Action::Upload("cv.pdf".into())),
+        ]
+    );
+    // A saved answer the person did not see for this form stays out, and holds the form back.
+    let held = plan.skipped.iter().find(|s| s.required).unwrap();
+    assert_eq!(held.label, "Will you need sponsorship?");
+    a.approved = Some(vec![ok("Will you need sponsorship?", "Maybe")]);
+    let plan = plan_fields(&batch_form()[1..2], &a);
+    assert!(plan.steps.is_empty());
+    assert!(plan.skipped[0].reason.contains("choices changed"));
+}

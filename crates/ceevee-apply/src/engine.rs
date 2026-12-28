@@ -125,6 +125,9 @@ pub struct Answers {
     /// Answers the person saved on purpose, keyed by a lower-case phrase from the question, for
     /// example "authorized to work" or "sponsorship" or "salary".
     pub saved: BTreeMap<String, String>,
+    /// What the person read and approved for this one form, in the form's order: the question and
+    /// its answer. When set, nothing but this, their contact details and their documents goes in.
+    pub approved: Option<Vec<(String, String)>>,
 }
 
 impl Answers {
@@ -167,6 +170,7 @@ impl Answers {
             current_title: String::new(),
             employers: Vec::new(),
             applying_to: String::new(),
+            approved: None,
             saved: facts
                 .iter()
                 .map(|(k, v)| (k.trim().to_ascii_lowercase(), v.clone()))
@@ -332,12 +336,12 @@ async fn open<D: BrowserDriver>(driver: &mut D, url: &str) -> Result<String> {
     Ok(landed)
 }
 
-/// Open the posting and fill what can be answered. Stops before any submit control.
-pub async fn fill_application<D: BrowserDriver>(
+/// Open the form for a posting and read what it asks, without putting anything in it. Returns the
+/// address it was found at.
+pub async fn read_form<D: BrowserDriver>(
     driver: &mut D,
     url: &str,
-    answers: &Answers,
-) -> Result<FillReport> {
+) -> Result<(String, Vec<FormField>)> {
     let mut landed = open(driver, &form_url(url)).await?;
     let mut fields = driver.fields().await?;
     if !is_application(&fields) {
@@ -348,7 +352,79 @@ pub async fn fill_application<D: BrowserDriver>(
             fields = driver.fields().await?;
         }
     }
+    Ok((landed, fields))
+}
 
+/// One question for the person to read before a form is sent.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Asked {
+    pub label: String,
+    pub required: bool,
+    pub options: Vec<String>,
+    /// It asks them to agree to something.
+    pub agreement: bool,
+    /// Room for a written answer, not just a word or a date.
+    pub long: bool,
+    /// The person's own saved answer, when there is one.
+    pub answer: Option<String>,
+}
+
+/// Contact details and documents. These are the same on every form, so they are not asked about.
+fn plain(field: &FormField) -> bool {
+    use FieldKind::*;
+    field.input == Input::File
+        || matches!(
+            classify_field(&field.label),
+            FirstName
+                | LastName
+                | FullName
+                | PreferredName
+                | Email
+                | Phone
+                | City
+                | State
+                | Country
+                | LinkedIn
+                | Website
+        ) && field.input != Input::Checkbox
+}
+
+/// What the person should read before this form is sent, in the form's order: every question that is
+/// not plainly their contact details, and those too when one is required and has no answer.
+pub fn questions(fields: &[FormField], answers: &Answers) -> Vec<Asked> {
+    fields
+        .iter()
+        .filter_map(|f| {
+            let one = plan_fields(std::slice::from_ref(f), answers);
+            let answer = one.steps.into_iter().next().map(|s| match s.action {
+                Action::Fill(v) | Action::Upload(v) => v,
+            });
+            if plain(f) && (answer.is_some() || !f.required) {
+                return None;
+            }
+            Some(Asked {
+                label: f.label.clone(),
+                required: f.required,
+                options: match &f.input {
+                    Input::Select(o) => o.iter().filter(|o| !o.is_empty()).cloned().collect(),
+                    Input::Checkbox => vec!["yes".into()],
+                    _ => Vec::new(),
+                },
+                agreement: agreement(&f.label, &f.input, answers).is_some(),
+                long: f.input == Input::Textarea,
+                answer,
+            })
+        })
+        .collect()
+}
+
+/// Open the posting and fill what can be answered. Stops before any submit control.
+pub async fn fill_application<D: BrowserDriver>(
+    driver: &mut D,
+    url: &str,
+    answers: &Answers,
+) -> Result<FillReport> {
+    let (landed, fields) = read_form(driver, url).await?;
     let mut report = FillReport {
         ats: detect(&landed),
         url: landed,
@@ -416,6 +492,7 @@ pub fn plan_fields(fields: &[FormField], answers: &Answers) -> Plan {
     let mut steps: Vec<Step> = Vec::new();
     let mut filled: Vec<Filled> = Vec::new();
     let mut skipped: Vec<Skipped> = Vec::new();
+    let mut approved = answers.approved.clone();
     for field in fields {
         let kind = classify_field(&field.label);
         let skip = |reason: &str| Skipped {
@@ -423,6 +500,41 @@ pub fn plan_fields(fields: &[FormField], answers: &Answers) -> Plan {
             required: field.required,
             reason: reason.to_string(),
         };
+        if let Some(list) = &mut approved {
+            // A form can ask the same thing twice, so each answer is used once, in order.
+            let at = list.iter().position(|(q, _)| *q == field.label);
+            let answer = at.map(|i| list.remove(i).1).filter(|a| !a.is_empty());
+            let fits = |a: &str| match &field.input {
+                Input::Select(options) => options.iter().any(|o| o == a),
+                Input::Checkbox => a == "yes",
+                Input::File => false,
+                _ => true,
+            };
+            match answer {
+                Some(a) if fits(&a) => {
+                    steps.push(Step {
+                        field_id: field.id.clone(),
+                        action: Action::Fill(a.clone()),
+                    });
+                    filled.push(Filled {
+                        label: field.label.clone(),
+                        value: a,
+                        kind,
+                        review: false,
+                    });
+                    continue;
+                }
+                Some(_) => {
+                    skipped.push(skip("the choices changed since you approved this"));
+                    continue;
+                }
+                None if !plain(field) => {
+                    skipped.push(skip("you have not approved an answer to this"));
+                    continue;
+                }
+                None => {}
+            }
+        }
         match agreement(&field.label, &field.input, answers) {
             Some(Agreement::Accept(value)) => {
                 steps.push(Step {
