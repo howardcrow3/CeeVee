@@ -7,6 +7,7 @@
   import { chatPane, toggleChatPane, chatFocus } from '$lib/chat-ui.svelte';
   import HelpPanel from './HelpPanel.svelte';
   import { closeHelp, helpPanel, openHelp } from '$lib/help-ui.svelte';
+  import TipCard from './TipCard.svelte';
   import CrashNotice from './CrashNotice.svelte';
   import UpdateBanner from './UpdateBanner.svelte';
   import AnalyticsPanel from './AnalyticsPanel.svelte';
@@ -69,6 +70,7 @@
   <main class="content"><DownloadsPanel /><UpdateBanner /><CrashNotice /><AnalyticsPanel mode="ask" />{@render children()}</main>
   {#if helpPanel.open}<aside class="chatcol" aria-label="Help"><HelpPanel /></aside>{:else if chatPane.open}<aside class="chatcol" aria-label="Chat"><ChatPane focus={chatFocus.text} compact /></aside>{/if}
     </div>
+    <TipCard />
   </div>
 </div>
 <SettingsModal />

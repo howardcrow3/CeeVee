@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tip } from '$lib/tips.svelte';
   import { plainError } from '$lib/errors';
   /* global sessionStorage */
   import { onMount } from 'svelte';
@@ -147,7 +148,10 @@
     error = '';
     message = '';
     const r = await commands.getDocument(id);
-    if (r.status === 'ok') show(r.data);
+    if (r.status === 'ok') {
+      show(r.data);
+      if (r.data.kind === 'cover_letter') tip('chat-letter');
+    }
     else error = plainError(r.error).text;
   }
 
@@ -188,6 +192,7 @@
       }
       show(r.data.doc);
       message = describeEdit(r.data);
+      if (r.data.applied) tip('every-version');
       held = r.data.applied ? null : { proposed: r.data.proposed, flagged: r.data.flagged };
       return held ? `${message} I left it as it was; the new text is below if you want to keep it anyway.` : message;
     }

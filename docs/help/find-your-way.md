@@ -31,6 +31,10 @@ Press **Help** at the top right. The article about the page you are on comes fir
 
 Press **Account** at the bottom left. The menu opens each part of **Settings**: **General**, **AI**, **Job search**, **Accounts**, **Browser**, **Claude & ChatGPT**, **Backups**, and **Privacy and about**. The same menu has **Send feedback** and the light and dark theme buttons.
 
+## Tips
+
+Now and then a short tip appears at the bottom of the page, at most one a day. Press **Got it** to close it. All of them are listed under **Help**, **Tips**. To stop them, open **Settings**, **General**, and turn off **Show tips while I work**.
+
 ## Good to know
 
 - CeeVee opens in the background when you sign in to your computer, so searches and backups run without you. To stop that, open **Settings**, **General**, and turn off **Open CeeVee when I sign in to this computer**.

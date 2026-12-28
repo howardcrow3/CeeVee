@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tip } from '$lib/tips.svelte';
   import { plainError } from '$lib/errors';
   import { openSettings } from '$lib/settings-ui.svelte';
   import { onMount, untrack } from 'svelte';
@@ -56,6 +57,7 @@
       error = `Running outside the desktop app: ${String(e)}`;
     }
     loaded = true;
+    if (accounts > 0) tip('job-alerts');
   }
   onMount(load);
 

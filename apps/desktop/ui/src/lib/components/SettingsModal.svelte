@@ -17,6 +17,7 @@
   import UpdatesPanel from './UpdatesPanel.svelte';
   import BackupsPanel from './BackupsPanel.svelte';
   import StartupPanel from './StartupPanel.svelte';
+  import TipsPanel from './TipsPanel.svelte';
   import DeleteDataPanel from './DeleteDataPanel.svelte';
 
   let dialog: HTMLDivElement | undefined = $state();
@@ -62,6 +63,7 @@
           <LicensePanel />
           <UpdatesPanel />
           <StartupPanel />
+          <TipsPanel />
           <section>
             <h2>Setup</h2>
             <p>Go through the setup steps again: license terms, AI, Gmail, job type, resume and the browser extension. Finished steps show as done and can be redone.</p>

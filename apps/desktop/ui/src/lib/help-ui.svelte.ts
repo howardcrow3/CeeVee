@@ -4,7 +4,7 @@
  */
 export const helpPanel = $state<{ open: boolean; slug: string | null }>({ open: false, slug: null });
 
-/** Open Help at an article, or at the list when there is none. */
+/** Open Help at an article, at the list of tips (`tips`), or at the list of articles when there is none. */
 export function openHelp(slug: string | null = null): void {
   helpPanel.slug = slug;
   helpPanel.open = true;

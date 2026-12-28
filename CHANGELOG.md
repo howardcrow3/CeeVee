@@ -15,6 +15,7 @@ User-facing notes, one section per release. The release workflow copies the sect
 - Profile and Documents say plainly which changes reach which documents, and "Rebuild my base resume now" is always there on Profile.
 - Settings > Browser now says correctly that the extension attaches your own resume, not a copy tailored for the job.
 - Help is now inside CeeVee: press Help at the top right for the article about the page you are on, a search, and every other article. It works offline. Settings and some error messages open the right article too. Chat answers questions about CeeVee from the same articles and links to the one it used.
+- Tips: a short tip now and then, at the moment it helps. At most one a day, each only once, never during setup. All of them are under Help, and Settings > General turns them off.
 - Restore a backup: Settings > Backups now has Restore beside each backup, and Restore from a file for one kept somewhere else, so you can also move CeeVee to a new computer. What you have now is backed up first, and your license stays as it is.
 - Delete all my data: Settings > Privacy and about can now delete everything CeeVee keeps on your computer and sign you out of Gmail and job sites. Your license stays.
 - Save as Word: Documents can now save a resume or letter as a Word file as well as a PDF.

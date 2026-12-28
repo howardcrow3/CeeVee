@@ -4,7 +4,8 @@
   import { tick } from 'svelte';
   import { commands } from '$lib/bindings';
   import { plainError } from '$lib/errors';
-  import { article, articles, forPage, groups, search, type Article } from '$lib/help';
+  import { article, articles, forPage, groups, search, spans, type Article } from '$lib/help';
+  import { tips } from '$lib/tips';
   import { closeHelp, helpPanel } from '$lib/help-ui.svelte';
   import HelpText from './HelpText.svelte';
 
@@ -14,6 +15,7 @@
 
   const current = $derived(article(helpPanel.slug));
   const here = $derived(forPage(page.url.pathname));
+  const topics = [...new Set(tips.map((t) => t.about))];
   const found = $derived(search(typed));
 
   // A new article starts at its top.
@@ -48,7 +50,7 @@
 
 <section bind:this={root}>
   <header>
-    {#if current}<button class="ghost" onclick={() => (helpPanel.slug = null)}>All help</button>{:else}<h2>Help</h2>{/if}
+    {#if current || helpPanel.slug === 'tips'}<button class="ghost" onclick={() => (helpPanel.slug = null)}>All help</button>{:else}<h2>Help</h2>{/if}
     <button class="ghost" aria-label="Close help" onclick={closeHelp}>Close</button>
   </header>
 
@@ -73,6 +75,18 @@
         {/if}
       {/each}
     </article>
+  {:else if helpPanel.slug === 'tips'}
+    <article aria-label="Tips">
+      <h2>Tips</h2>
+      {#each topics as topic (topic)}
+        <h3>{topic}</h3>
+        <ul>
+          {#each tips.filter((t) => t.about === topic) as t (t.id)}
+            <li><HelpText spans={[...spans(t.text), { kind: 'text', text: ' ' }, { kind: 'link', text: 'Read more', to: `${t.article}.md` }]} onlink={follow} /></li>
+          {/each}
+        </ul>
+      {/each}
+    </article>
   {:else}
     <input type="search" aria-label="Search help" placeholder="Try resume, extension or license" autocomplete="off" bind:value={typed} />
     {#if typed.trim()}
@@ -82,6 +96,8 @@
         <h3>About this page</h3>
         {@render list(here)}
       {/if}
+      <h3>Tips</h3>
+      <ul class="list"><li><button type="button" class="entry" onclick={() => (helpPanel.slug = 'tips')}><strong>Tips</strong><span>Small things that save time, all in one place.</span></button></li></ul>
       {#each groups as g (g)}
         <h3>{g}</h3>
         {@render list(articles.filter((a) => a.group === g))}

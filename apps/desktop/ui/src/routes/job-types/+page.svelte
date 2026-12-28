@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tip } from '$lib/tips.svelte';
   import { plainError } from '$lib/errors';
   import { onMount, untrack } from 'svelte';
   import { commands, type CategoryLine } from '$lib/bindings';
@@ -51,6 +52,7 @@
   function startNew() {
     start = '';
     open = open === 'new' ? null : 'new';
+    if (open === 'new') tip('describe-type');
     form = blankForm();
     filled = [];
   }
@@ -86,6 +88,7 @@
     open = null;
     filled = [];
     await load();
+    if (items.length >= 2) tip('firm-rules');
   }
 
   async function saveEdit(): Promise<string | null> {
