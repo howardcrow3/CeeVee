@@ -14,6 +14,8 @@ CeeVee would sooner leave a question for you than answer it wrong. When it stops
 | A CAPTCHA, or "I am not a robot" | Do it yourself. CeeVee does not touch these. |
 | It asks you to read something first | CeeVee's draft mentions something your Profile does not. Check it in **Documents** before you send it. |
 | Pressed Submit, but no confirmation | Look at the window. The site may want one more thing. |
+| CeeVee could not open its browser | Close any Chrome or Edge window CeeVee opened before, then start again. |
+| CeeVee needs Google Chrome or Microsoft Edge | Install either one. CeeVee uses it to open forms, and it does not have to be your usual browser. |
 
 ## What CeeVee always leaves alone
 

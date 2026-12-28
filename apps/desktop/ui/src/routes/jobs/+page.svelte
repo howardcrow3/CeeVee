@@ -22,6 +22,7 @@
   import type { Column, Key } from '$lib/turtlebox/tb-list';
   import { ai, loadAi } from '$lib/ai-ui.svelte';
   import { costNote } from '$lib/ai';
+  import { openHelp } from '$lib/help-ui.svelte';
   import { plainError, type PlainError } from '$lib/errors';
   import ExtensionNudge from '$lib/components/ExtensionNudge.svelte';
   import { openSettings } from '$lib/settings-ui.svelte';
@@ -555,7 +556,7 @@
     {#if summary}<p role="status">{summary}</p>{/if}
     {#if startNotes.length > 0}<ul class="notes" role="status">{#each startNotes as n, i (i)}<li>{n}</li>{/each}</ul>{/if}
     {#if draftMessage}<p role="status">{draftMessage}</p>{/if}
-    {#if applyError}<p role="alert">{applyError}</p>{#if applyFix?.fix && (applyFix.fix !== 'retry' || retry)}<button onclick={runFix}>{applyFix.fixLabel}</button>{/if}{/if}
+    {#if applyError}<p role="alert">{applyError}</p>{#if applyFix?.fix && (applyFix.fix !== 'retry' || retry)}<button onclick={runFix}>{applyFix.fixLabel}</button>{/if}{#if applyFix?.help}{@const slug = applyFix.help}<button class="ghost" onclick={() => openHelp(slug)}>Get help with this</button>{/if}{/if}
     {#if started > 0 && !busy}<p class="note">Next: read the drafts in Documents, check the form that opened, then press Submit yourself. <a href={resolve('/applications')}>See it in Applications</a></p>{/if}
   </div>
 {/if}

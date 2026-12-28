@@ -4,6 +4,8 @@
   import { resolve } from '$app/paths';
   import { settingsTabs, type SettingsTab } from '$lib/settings';
   import { settingsUi, closeSettings } from '$lib/settings-ui.svelte';
+  import { forSettings } from '$lib/help';
+  import { openHelp } from '$lib/help-ui.svelte';
   import LicensePanel from './LicensePanel.svelte';
   import AiPanel from './AiPanel.svelte';
   import BoardsPanel from './BoardsPanel.svelte';
@@ -29,6 +31,10 @@
     closeSettings();
     void goto(resolve('/welcome'));
   }
+  function help() {
+    closeSettings();
+    openHelp(forSettings(settingsUi.tab)[0]?.slug ?? null);
+  }
   function onKey(e: KeyboardEvent) {
     if (settingsUi.open && e.key === 'Escape') closeSettings();
   }
@@ -48,6 +54,7 @@
     <div class="pane">
       <header>
         <h2>{settingsTabs.find((t) => t.id === settingsUi.tab)?.label}</h2>
+        <button class="ghost help" onclick={help}>Help</button>
         <button class="ghost close" aria-label="Close settings" onclick={closeSettings}>Close</button>
       </header>
       <div class="body">
@@ -96,6 +103,7 @@
   .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); }
   header h2 { margin: 0; font-size: 15px; }
+  header .help { margin-left: auto; margin-right: 8px; }
   .body { padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 24px; }
   /* One rhythm for every tab: the same width, gap and top edge, whichever panel is showing. */
   .body > :global(section) { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; max-width: 760px; margin: 0; }

@@ -1,12 +1,14 @@
 <script lang="ts">
   import { plainError } from '$lib/errors';
   import { onMount } from 'svelte';
+  import { openHelp } from '$lib/help-ui.svelte';
+  import { closeSettings } from '$lib/settings-ui.svelte';
   import { commands, type Diagnostics } from '$lib/bindings';
 
   let info = $state<Diagnostics | null>(null);
   let error = $state('');
 
-  async function openPage(which: 'help' | 'privacy' | 'terms') {
+  async function openPage(which: 'privacy' | 'terms') {
     const r = await commands.openInfoPage(which);
     if (r.status !== 'ok') error = plainError(r.error).text;
   }
@@ -33,7 +35,7 @@
     <button class="ghost" onclick={openLogs}>Open log folder</button>
   </div>
   <div class="row">
-    <button class="ghost" onclick={() => openPage('help')}>Help</button>
+    <button class="ghost" onclick={() => { closeSettings(); openHelp(); }}>Help</button>
     <button class="ghost" onclick={() => openPage('privacy')}>Privacy notice</button>
     <button class="ghost" onclick={() => openPage('terms')}>Terms of use</button>
   </div>

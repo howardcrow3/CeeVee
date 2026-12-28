@@ -24,6 +24,10 @@ describe('plainError', () => {
   it('keeps a short plain message and drops the prefix', () => {
     expect(plainError('invalid input: Pick a job first.', quiet).text).toBe('Pick a job first.');
   });
+  it('offers Chrome when there is no browser, and says which article helps', () => {
+    const p = plainError('invalid input: Install Google Chrome or Microsoft Edge to apply from CeeVee.', quiet);
+    expect(p).toMatchObject({ fix: 'install-browser', fixLabel: 'Get Chrome', help: 'stopped-partway' });
+  });
   it('always offers a fix', () => {
     expect(plainError('', quiet).fix).toBe('retry');
   });

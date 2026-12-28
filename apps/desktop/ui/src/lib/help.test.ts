@@ -1,6 +1,7 @@
 // The help articles in docs/help must keep up with the app (see docs/help/README.md).
 import { describe, expect, it } from 'vitest';
 import coverage from '../../../../../docs/help/coverage.json';
+import { articles as shown, forPage, forSettings, groups, parse, search, spans } from './help';
 import { sections } from './nav';
 import { settingsTabs } from './settings';
 
@@ -77,5 +78,35 @@ describe('help coverage', () => {
   it('points at real articles, or says why there is none', () => {
     const bad = Object.values(groups).flatMap((g) => Object.entries(g)).filter(([, e]) => !(e.articles?.length ? e.articles.every((s) => slugs.has(s)) : e.todo || e.exempt)).map(([k]) => k);
     expect(bad).toEqual([]);
+  });
+});
+
+describe('the Help panel', () => {
+  it('shows every article, in a group it knows, with no Markdown left over', () => {
+    expect(shown.map((a) => a.slug).sort()).toEqual([...slugs].sort());
+    expect(shown.filter((a) => !(groups as readonly string[]).includes(a.group)).map((a) => a.slug)).toEqual([]);
+    const left = shown.filter((a) => /\*\*|\]\(|^#|\|/.test(JSON.stringify(a.blocks).replace(/"[a-z]+":/g, '')));
+    expect(left.map((a) => a.slug)).toEqual([]);
+    expect(shown.filter((a) => a.blocks.some((b) => b.kind === 'text' && b.spans.some((s) => s.text.includes('\n')))).map((a) => a.slug)).toEqual([]);
+  });
+  it('reads bold, italics, code, links and tables', () => {
+    expect(spans('Press **Go**, see [this](x.md) or `~/a`.')).toEqual([
+      { kind: 'text', text: 'Press ' }, { kind: 'bold', text: 'Go' }, { kind: 'text', text: ', see ' }, { kind: 'link', text: 'this', to: 'x.md' },
+      { kind: 'text', text: ' or ' }, { kind: 'code', text: '~/a' }, { kind: 'text', text: '.' }
+    ]);
+    const a = parse('t', '---\r\ntitle: T: one\r\norder: 2\r\n---\r\n\r\n| A | B |\r\n|---|---|\r\n| 1 | *2* |\r\n');
+    expect(a).toMatchObject({ title: 'T: one', order: 2, blocks: [{ kind: 'table', rows: [[[{ kind: 'text', text: '1' }], [{ kind: 'italic', text: '2' }]]] }] });
+  });
+  it('searches every word, best titles first', () => {
+    expect(search('cover letter')[0].slug).toBe('cover-letter');
+    expect(search('RESTORE backup')[0].slug).toBe('back-up');
+    expect(search('zzz')).toEqual([]);
+    expect(search('  ')).toEqual([]);
+  });
+  it('knows which article goes with a page and a Settings tab', () => {
+    expect(forPage('/jobs/').map((a) => a.slug)).toEqual(forPage('/jobs').map((a) => a.slug));
+    expect(forPage('/documents')[0].slug).toBe('how-resumes-work');
+    expect(forPage('/nowhere')).toEqual([]);
+    expect(forSettings('backups')[0].slug).toBe('back-up');
   });
 });

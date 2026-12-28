@@ -5,6 +5,10 @@ group: Fix a problem
 order: 6
 ---
 
+## Look it up
+
+Press **Help** at the top right of CeeVee and type a word or two under **Search help**. Or press **Ask CeeVee** and ask in your own words.
+
 ## Tell us in the app
 
 1. Open the **Account** menu at the bottom left and press **Send feedback**.

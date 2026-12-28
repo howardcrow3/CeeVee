@@ -23,6 +23,10 @@ order: 3
 
 Press **Ask CeeVee** at the top right on any page. Press **Hide chat** to close it. If the page has a form, chat can fill it in for you.
 
+## Help
+
+Press **Help** at the top right. The article about the page you are on comes first, and you can search the rest. It works without the internet. It takes the place of chat while it is open, and chat comes back when you press **Close**.
+
 ## Settings
 
 Press **Account** at the bottom left. The menu opens each part of **Settings**: **General**, **AI**, **Job search**, **Accounts**, **Browser**, **Claude & ChatGPT**, **Backups**, and **Privacy and about**. The same menu has **Send feedback** and the light and dark theme buttons.

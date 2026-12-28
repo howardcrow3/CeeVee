@@ -5,6 +5,8 @@
   import TbIcon from '$lib/turtlebox/TbIcon.svelte';
   import ChatPane from './ChatPane.svelte';
   import { chatPane, toggleChatPane, chatFocus } from '$lib/chat-ui.svelte';
+  import HelpPanel from './HelpPanel.svelte';
+  import { closeHelp, helpPanel, openHelp } from '$lib/help-ui.svelte';
   import CrashNotice from './CrashNotice.svelte';
   import UpdateBanner from './UpdateBanner.svelte';
   import AnalyticsPanel from './AnalyticsPanel.svelte';
@@ -20,6 +22,13 @@
   import { setup } from '$lib/setup-ui.svelte';
   import { setGoHandler } from '$lib/turtlebox/tb-go.js';
   let { children } = $props();
+  // Help and chat share the right-hand column.
+  let chatShown = $derived(chatPane.open && !helpPanel.open);
+  function toggleChat() {
+    const covered = helpPanel.open;
+    closeHelp();
+    if (!covered || !chatPane.open) toggleChatPane();
+  }
   let canFeedback = $state(false);
   let feedbackOpen = $state(false);
   onMount(async () => {
@@ -39,7 +48,7 @@
   });
 </script>
 
-<div class="shell" class:chat={chatPane.open}>
+<div class="shell" class:chat={chatPane.open || helpPanel.open}>
   <nav class="side" aria-label="Sections">
     <div class="mark">CeeVee</div>
     <div class="scroll">
@@ -55,10 +64,10 @@
     </div>
   </nav>
   <div class="rest">
-    <div class="topbar"><button class="ghost chatbtn" aria-pressed={chatPane.open} onclick={toggleChatPane} title="Open or close the chat panel"><TbIcon name="chat-circle" weight={chatPane.open ? 'duotone' : 'regular'} size={16} />{chatPane.open ? 'Hide chat' : 'Ask CeeVee'}</button></div>
+    <div class="topbar"><button class="ghost helpbtn" aria-pressed={helpPanel.open} onclick={() => (helpPanel.open ? closeHelp() : openHelp())} title="Open or close help"><TbIcon name="book-open" weight={helpPanel.open ? 'duotone' : 'regular'} size={16} />{helpPanel.open ? 'Hide help' : 'Help'}</button><button class="ghost chatbtn" aria-pressed={chatShown} onclick={toggleChat} title="Open or close the chat panel"><TbIcon name="chat-circle" weight={chatShown ? 'duotone' : 'regular'} size={16} />{chatShown ? 'Hide chat' : 'Ask CeeVee'}</button></div>
     <div class="body">
   <main class="content"><DownloadsPanel /><UpdateBanner /><CrashNotice /><AnalyticsPanel mode="ask" />{@render children()}</main>
-  {#if chatPane.open}<aside class="chatcol" aria-label="Chat"><ChatPane focus={chatFocus.text} compact /></aside>{/if}
+  {#if helpPanel.open}<aside class="chatcol" aria-label="Help"><HelpPanel /></aside>{:else if chatPane.open}<aside class="chatcol" aria-label="Chat"><ChatPane focus={chatFocus.text} compact /></aside>{/if}
     </div>
   </div>
 </div>
@@ -77,9 +86,9 @@
   .side a.cur { background: var(--raised-2); box-shadow: var(--sheen), var(--elev-1); color: var(--ink); font-weight: 600; }
   .rest { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100vh; }
   /* The chat button sits at the top right, right beside the panel it opens and closes. */
-  .topbar { flex: none; display: flex; justify-content: flex-end; padding: 12px 32px 0; }
+  .topbar { flex: none; display: flex; justify-content: flex-end; gap: 8px; padding: 12px 32px 0; }
   /* Same size and right edge as the page's own action buttons below it. */
-  .chatbtn { height: 30px; padding: 0 14px; border-radius: 10px; font-size: 12.5px; font-weight: 500; gap: 6px; }
+  .chatbtn, .helpbtn { height: 30px; padding: 0 14px; border-radius: 10px; font-size: 12.5px; font-weight: 500; gap: 6px; }
   .body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
   .shell.chat .body { grid-template-columns: minmax(0, 1fr) 340px; }
   .chatcol { margin: 8px 12px 12px 0; border-radius: 18px; background: var(--raised); box-shadow: var(--sheen), var(--elev-1); padding: 14px; min-height: 0; overflow-y: auto; min-width: 0; }
