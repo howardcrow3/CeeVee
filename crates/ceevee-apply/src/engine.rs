@@ -316,7 +316,7 @@ fn refused(r: crate::guard::Refusal) -> Error {
 }
 
 /// Whether these fields are an application form, not a search box or a newsletter sign-up.
-fn is_application(fields: &[FormField]) -> bool {
+pub fn is_application(fields: &[FormField]) -> bool {
     fields.iter().any(|f| {
         f.input == Input::File
             || matches!(

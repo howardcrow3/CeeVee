@@ -93,6 +93,9 @@ pub struct Question {
     pub agreement: bool,
     /// Empty when there is no answer yet.
     pub answer: String,
+    /// Things a drafted answer says that the profile does not, to check before approving.
+    #[serde(default)]
+    pub unsupported: Vec<String>,
     pub author: Author,
 }
 
@@ -338,6 +341,7 @@ pub async fn set_answer(db: &Db, id: i64, at: usize, answer: &str) -> Result<Ite
     }
     q.answer = answer.to_string();
     q.author = Author::Person;
+    q.unsupported = Vec::new();
     let questions =
         serde_json::to_string(&item.questions).map_err(|e| Error::Other(e.to_string()))?;
     let n = sqlx::query(

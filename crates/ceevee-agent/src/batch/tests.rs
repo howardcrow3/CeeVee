@@ -32,6 +32,7 @@ fn question(answer: &str) -> Question {
         options: vec![],
         agreement: false,
         answer: answer.into(),
+        unsupported: vec![],
         author: Author::Drafted,
     }
 }

@@ -130,7 +130,7 @@ pub async fn gather(db: &Db, posting_id: i64, pdf_dir: &Path, paper: Paper) -> R
 }
 
 /// The posting as the drafting model saw it: title, company, place and text.
-async fn posting_text(db: &Db, p: &postings::Posting) -> String {
+pub(crate) async fn posting_text(db: &Db, p: &postings::Posting) -> String {
     let company = match p.company_id {
         Some(c) => companies::get(db, c).await.ok().map(|c| c.name),
         None => None,
