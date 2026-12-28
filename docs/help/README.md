@@ -26,4 +26,5 @@ longer in the app; dead links) and `scripts/help-current.mjs` (screens changed, 
   source. Put words from other apps and websites in "quotes", and use *italics* for the lead-in of a list item.
 - Tables, numbered steps, bullets, links, bold, italics and `code` for paths. Nothing else, so every place that shows it can.
 - Never name the AI model. Say "additional components".
+- Files named `guide-*.md` are the job search guides: general advice first, ending with "In CeeVee". No statistics without a source.
 - Say only what the app does today. Describe a feature when it is merged, not before.
