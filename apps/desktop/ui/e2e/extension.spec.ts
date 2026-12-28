@@ -104,6 +104,8 @@ test.beforeAll(async () => {
     req.on('data', (d) => (body += d)).on('end', () => {
       const reply =
         req.url === '/ping' ? { app: 'CeeVee' }
+        : req.url === '/pair' ? { id: 'p1' }
+        : req.url === '/pair/p1' ? { state: 'approved', token: 't' }
         : req.url === '/plan' ? planFor(JSON.parse(body).fields)
         : { file_name: 'resume.pdf', data_base64: Buffer.from('%PDF').toString('base64') };
       res.setHeader('Content-Type', 'application/json').end(JSON.stringify(reply));
@@ -234,4 +236,32 @@ test('the toolbar puts the button on a site CeeVee does not know', async () => {
   await expect(button()).toBeVisible();
   await pressFill();
   await expect(page.locator('#last')).toHaveValue('Lovelace');
+});
+
+test('installing opens a page that leads to the app, then connects this browser', async () => {
+  const opened = () => context.pages().find((p) => p.url().endsWith('/welcome.html'));
+  await expect.poll(() => !!opened()).toBe(true);
+  const welcome = opened()!;
+  await welcome.bringToFront();
+  // Without the app: a way to get it.
+  await new Promise<void>((done) => { app.close(() => done()); app.closeAllConnections(); });
+  await welcome.reload();
+  const get = welcome.getByRole('link', { name: 'Get CeeVee' });
+  await expect(get).toBeVisible();
+  await expect(get).toHaveAttribute('href', /^https:\/\/ceevee\.jobs\/\?.*#download$/);
+  await expect(welcome.getByRole('button', { name: 'Connect to CeeVee' })).toBeHidden();
+
+  // The toolbar pop-up says the same.
+  const popup = await context.newPage();
+  await popup.goto(welcome.url().replace('welcome.html', 'popup.html'));
+  await expect(popup.getByRole('link', { name: 'Get CeeVee' })).toHaveAttribute('href', /ceevee\.jobs/);
+  await expect(popup.getByRole('button')).toHaveCount(0);
+
+  // Once the app is open both move on by themselves.
+  await new Promise<void>((ready) => app.listen(47831, '127.0.0.1', ready));
+  await expect(popup.getByRole('button', { name: 'Connect to CeeVee' })).toBeVisible();
+  await popup.close();
+  await welcome.bringToFront();
+  await welcome.getByRole('button', { name: 'Connect to CeeVee' }).click();
+  await expect(welcome.getByText('This browser is connected.')).toBeVisible();
 });

@@ -1,6 +1,7 @@
 // Packages the browser extension for the Chrome Web Store (a zip with a Chrome-clean manifest).
-//   node scripts/package-extension.mjs [--out dist/ceevee-extension.zip]
-// The version comes from the app (workspace Cargo.toml) so the extension and app move together.
+//   node scripts/package-extension.mjs [--out dist/ceevee-extension.zip] [--version 1.2.3.1]
+// The version comes from the app (workspace Cargo.toml) so the extension and app move together. To upload to the store
+// between app releases, pass a fourth number: the store only takes a version higher than the last one.
 // Firefox-only keys (browser_specific_settings, background.scripts) are dropped: Chrome warns on them.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, mkdtempSync, rmSync, copyFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -37,8 +38,9 @@ function copyTree(from, to) {
 }
 
 function main(argv) {
-  const out = argv[2] === '--out' ? argv[3] : join(root, 'dist', 'ceevee-extension.zip');
-  const version = storeVersion(readCargoVersion(readFileSync(join(root, 'Cargo.toml'), 'utf8')));
+  const option = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
+  const out = option('--out') ?? join(root, 'dist', 'ceevee-extension.zip');
+  const version = storeVersion(option('--version') ?? readCargoVersion(readFileSync(join(root, 'Cargo.toml'), 'utf8')));
   const stage = mkdtempSync(join(tmpdir(), 'ceevee-ext-'));
   try {
     copyTree(join(root, 'extension'), stage);

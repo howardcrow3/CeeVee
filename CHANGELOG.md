@@ -4,6 +4,7 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- Browser extension: if the CeeVee app is not on the computer yet, the extension now links to it, and installing the extension opens a short page that walks through getting the app and connecting.
 - Browser extension: it is now in the Chrome Web Store, so setup is one Install button instead of loading a folder yourself, and your browser keeps it up to date. If you loaded it from a folder before, remove that copy in your browser's extensions page, install the store one and connect it again.
 - Setup now has the browser extension as its own step, and Home, Jobs, Applications and each job's apply buttons remind you to add it until a browser is connected. You can dismiss the reminder.
 

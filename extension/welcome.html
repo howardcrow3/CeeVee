@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Get started with CeeVee</title>
+  <link rel="icon" href="icons/32.png">
+  <style>
+    :root { --bg: #f7f3ea; --card: #fffdf8; --ink: #1c1b19; --body: #57534a; --line: #e2dac8; --ok: #2f7d4f; color-scheme: light dark; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #1e1d1b; --card: #282623; --ink: #f3eee4; --body: #c9c1b2; --line: #3d3932; --ok: #7cc79a; } }
+    body { margin: 0; background: var(--bg); color: var(--body); font: 16px/1.55 system-ui, sans-serif; }
+    main { max-width: 620px; margin: 0 auto; padding: 64px 24px; }
+    h1 { color: var(--ink); font-size: 32px; line-height: 1.2; letter-spacing: -0.02em; margin: 20px 0 8px; }
+    h2 { color: var(--ink); font-size: 17px; margin: 0 0 4px; }
+    p { margin: 0; }
+    ol { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 12px; }
+    li { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+    li.done h2::after { content: " \2713"; color: var(--ok); }
+    .act { margin-top: 14px; }
+    .btn { display: inline-block; background: var(--ink); color: var(--bg); border: 0; border-radius: 10px; padding: 11px 18px; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+    .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+    .note { margin-top: 10px; font-size: 14px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="icons/128.png" width="56" height="56" alt="">
+    <h1>CeeVee fills out job applications for you</h1>
+    <p>The extension works together with the CeeVee app on your computer. Two steps and you are ready.</p>
+    <ol>
+      <li id="step-app">
+        <h2>1. Get the CeeVee app</h2>
+        <p>It keeps your profile and resume on your computer. Free for 14 days, for Windows 11 and Macs with Apple silicon.</p>
+        <div id="app-act" class="act" hidden>
+          <a id="get" class="btn" target="_blank" rel="noopener">Get CeeVee</a>
+          <p class="note">Already have it? Open CeeVee and this page moves on by itself.</p>
+        </div>
+      </li>
+      <li id="step-connect">
+        <h2>2. Connect this browser</h2>
+        <p id="connect-text">Once CeeVee is open, press Connect here and approve this browser in the app.</p>
+        <div id="connect-act" class="act" hidden><button id="connect" class="btn">Connect to CeeVee</button></div>
+      </li>
+      <li id="step-use">
+        <h2>3. Open a job application</h2>
+        <p>Press &ldquo;Fill with CeeVee&rdquo; at the bottom right of the page. CeeVee fills out the form. You look it over and press Submit.</p>
+      </li>
+    </ol>
+    <p id="status" class="note" role="status"></p>
+  </main>
+  <script src="lib.js"></script>
+  <script src="welcome.js"></script>
+</body>
+</html>
