@@ -60,11 +60,6 @@ export const commands = {
 	extensionDeny: (id: string) => __TAURI_INVOKE<void>("extension_deny", { id }),
 	/**  Disconnect every browser; each must be approved again. */
 	extensionDisconnectAll: () => __TAURI_INVOKE<void>("extension_disconnect_all"),
-	/**
-	 *  Put the extension's files in a folder the person can load into their browser, and show it in
-	 *  Explorer or Finder. Returns the folder's path.
-	 */
-	extensionOpenFolder: () => typedError<string, string>(__TAURI_INVOKE("extension_open_folder")),
 	/**  Open the extension's Chrome Web Store page. Only the fixed address can be opened. */
 	extensionOpenStore: () => typedError<null, string>(__TAURI_INVOKE("extension_open_store")),
 	mcpStatus: () => typedError<McpView, string>(__TAURI_INVOKE("mcp_status")),
@@ -1031,7 +1026,7 @@ export type ExtensionView_Deserialize = {
 	pending_browser: string,
 	/**  Seconds since a connected browser last checked in. `None` if none has since CeeVee started. */
 	last_seen_secs?: number | null,
-	/**  Where to install from, once the extension is listed in the Chrome Web Store. Empty until then. */
+	/**  The extension's Chrome Web Store page, where it is installed from. */
 	store_url: string,
 };
 
@@ -1046,7 +1041,7 @@ export type ExtensionView_Serialize = {
 	pending_browser: string,
 	/**  Seconds since a connected browser last checked in. `None` if none has since CeeVee started. */
 	last_seen_secs: number | null,
-	/**  Where to install from, once the extension is listed in the Chrome Web Store. Empty until then. */
+	/**  The extension's Chrome Web Store page, where it is installed from. */
 	store_url: string,
 };
 

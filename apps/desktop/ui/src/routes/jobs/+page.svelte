@@ -23,6 +23,7 @@
   import { ai, loadAi } from '$lib/ai-ui.svelte';
   import { costNote } from '$lib/ai';
   import { plainError, type PlainError } from '$lib/errors';
+  import ExtensionNudge from '$lib/components/ExtensionNudge.svelte';
   import { openSettings } from '$lib/settings-ui.svelte';
 
   let jobs = $state<JobLine[]>([]);
@@ -486,6 +487,7 @@
   <ImportMenu items={[{ label: 'Spreadsheet (.xlsx or .csv)', href: '/jobs/import' }]} />
 {/snippet}
 
+<ExtensionNudge />
 <TbStatTiles tiles={jobTiles} />
 {#if tidied > 0}
   <p class="note" role="status">Removed {tidied} {tidied === 1 ? 'job' : 'jobs'} that did not fit any of your job types. Jobs only show up when they fit a job type.</p>
@@ -541,6 +543,7 @@
       <button class="ghost" disabled={drafting !== null} aria-busy={drafting === `${open.id}:tailored_resume`} onclick={() => writeDraft(open.id, 'tailored_resume')}>{drafting === `${open.id}:tailored_resume` ? 'Writing…' : 'Tailor resume'}</button>
       <button class="primary" disabled={preparing !== null} aria-busy={preparing === open.id} onclick={() => prepare(open.id)}>{preparing === open.id ? 'Opening…' : 'Prepare application'}</button>
     </div>
+    <ExtensionNudge kind="line" />
     {#if writingCost}<p class="note">Cover letters and tailored resumes: {writingCost.charAt(0).toLowerCase()}{writingCost.slice(1)}</p>{/if}
     {#snippet footer()}<button class="link danger" onclick={() => { const id = open.id; openId = null; remove([id]); }}>Remove this job</button>{/snippet}
   </TbSheet>

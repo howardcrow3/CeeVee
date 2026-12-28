@@ -12,6 +12,7 @@
   import TbSheet from '$lib/turtlebox/TbSheet.svelte';
   import ApplicationDetail from '$lib/components/ApplicationDetail.svelte';
   import ChatLayout from '$lib/components/ChatLayout.svelte';
+  import ExtensionNudge from '$lib/components/ExtensionNudge.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
   import TbGoLink from '$lib/turtlebox/TbGoLink.svelte';
 
@@ -306,6 +307,7 @@
 </header>
 {/snippet}
 <ChatLayout {bar}>
+<ExtensionNudge />
 
 {#if error}<p role="alert">{error}</p>{/if}
 {#if importResult}<p role="status">{importResult}</p>{/if}

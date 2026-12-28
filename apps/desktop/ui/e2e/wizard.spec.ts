@@ -94,6 +94,17 @@ test.describe('setup wizard, terms accepted', () => {
     expect((await calls(page)).some((c) => c.cmd === 'confirm_all_found_jobs')).toBe(true);
   });
 
+  test('the browser extension is a step: install from the store, or do it later', async ({ page }) => {
+    await openApp(page, '/welcome', 'signedIn');
+    const step = page.locator('#step-extension');
+    await expect(step.getByRole('heading', { name: 'Add the browser extension' })).toBeVisible();
+    await step.getByRole('button', { name: 'Install from the Chrome Web Store' }).click();
+    expect((await calls(page)).some((c) => c.cmd === 'extension_open_store')).toBe(true);
+    await step.getByRole('button', { name: 'Do it later' }).click();
+    await expect(step.getByText('Left for later.')).toBeVisible();
+    await expect(page.getByTestId('left-for-later')).toContainText('Add the browser extension');
+  });
+
   test('signed in with a job type and resume: the person can leave to chat', async ({ page }) => {
     await openApp(page, '/welcome', 'signedIn');
     await expect(page.getByRole('link', { name: /Skip for now|Start in chat/ })).toBeVisible();

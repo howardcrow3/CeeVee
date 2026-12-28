@@ -8,7 +8,6 @@
 
   let view = $state<ExtensionView | null>(null);
   let error = $state('');
-  let folder = $state('');
 
   /** What to tell the person, in the order a problem is most likely. */
   type State = 'off' | 'none' | 'quiet' | 'connected';
@@ -45,13 +44,8 @@
     if (s < 60) return `${s} seconds ago`;
     return `${Math.round(s / 60)} minutes ago`;
   }
-  async function openFolder() {
-    error = '';
-    const r = await commands.extensionOpenFolder();
-    if (r.status === 'error') error = plainError(r.error).text;
-    else folder = r.data;
-  }
   async function openStore() {
+    error = '';
     const r = await commands.extensionOpenStore();
     if (r.status === 'error') error = plainError(r.error).text;
   }
@@ -94,8 +88,9 @@
     {#if !embedded}
       <h2>Browser extension</h2>
       <p>
-        The CeeVee extension fills in job application forms in your own browser, using your profile,
-        resume and cover letter. It never presses Submit, and it only talks to CeeVee on this computer.
+        CeeVee fills out job applications for you, automagically. Open an application in your browser,
+        press one button, and the form is filled out from your profile with your resume attached. You
+        look it over and press Submit. The extension only talks to CeeVee on this computer.
       </p>
     {/if}
 
@@ -120,22 +115,10 @@
       <ol class="steps">
         <li>
           <strong>Install the extension in Chrome, Edge or Brave.</strong>
-          {#if view.store_url}
-            <div class="row">
-              <button onclick={openStore}>Install from the Chrome Web Store</button>
-            </div>
-          {:else}
-            <span>
-              It is not in the Chrome Web Store yet, so load it yourself (about a minute). Press
-              the button to open the extension's folder. Then in your browser open
-              <code>chrome://extensions</code>, turn on <strong>Developer mode</strong>, press
-              <strong>Load unpacked</strong> and pick that folder.
-            </span>
-            <div class="row">
-              <button onclick={openFolder}>Open the extension folder</button>
-            </div>
-            {#if folder}<span class="path">{folder}</span>{/if}
-          {/if}
+          <span>Press “Add to Chrome” on the page that opens. In Edge, allow extensions from other stores if it asks.</span>
+          <div class="row">
+            <button class="primary" onclick={openStore}>Install from the Chrome Web Store</button>
+          </div>
         </li>
         <li>
           <strong>Connect it to CeeVee.</strong>
@@ -174,7 +157,6 @@
   .status.ok { border-color: var(--ok, #2f7d4f); }
   .steps { padding-left: 20px; display: grid; gap: 12px; }
   .steps li { display: grid; gap: 6px; }
-  .path { font-family: var(--mono, monospace); font-size: 12px; word-break: break-all; }
   .muted { color: var(--text-2, inherit); }
   h3 { margin: 20px 0 8px; }
   .row { display: flex; gap: 8px; flex-shrink: 0; }
