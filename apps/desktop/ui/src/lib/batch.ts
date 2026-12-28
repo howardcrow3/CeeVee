@@ -1,6 +1,6 @@
 /** The batch page: sorting its jobs into what the person does next, and the words for each. */
-import { usesCloud, type AiSettings } from './ai';
-import type { AiView, BatchLine, BatchQuestion, BatchView } from './bindings';
+import { usesCloud } from './ai';
+import type { AiSettings_Serialize, AiView, BatchLine, BatchQuestion, BatchView } from './bindings';
 
 export type Group = 'review' | 'needs' | 'going' | 'reading' | 'sent';
 
@@ -74,7 +74,7 @@ export function addedText(added: number, leftOut: string[]): string {
 /** What writing the documents for several jobs costs, when the cloud writes them. Empty otherwise. */
 export function documentsCost(jobs: number, v: AiView | null): string {
   if (!v) return '';
-  const settings = v.settings as AiSettings;
+  const settings = v.settings as AiSettings_Serialize;
   const each = v.features.filter((f) => (f.feature === 'cover_letter' || f.feature === 'tailor') && usesCloud(settings, f.feature)).reduce((sum, f) => sum + f.credits, 0);
   if (each === 0) return '';
   return `Writing the documents for ${count(jobs, 'job')} uses about ${each * jobs} Turtle AI cloud credits.`;
