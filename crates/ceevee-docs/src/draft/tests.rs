@@ -140,11 +140,46 @@ async fn tailoring_that_only_reorders_passes() {
     let mut tailored = base_resume();
     tailored["skills"] = json!(["SQL", "Tableau"]);
     let w = worker(vec![tailored.to_string()]);
-    let d = draft_tailored_resume(&w, &base_resume(), POSTING)
+    let d = draft_tailored_resume(&w, &base_resume(), POSTING, "")
         .await
         .unwrap();
     assert!(d.flags.is_empty(), "{:?}", d.flags);
     assert_eq!(d.created_with, "tailor_resume@1");
+}
+
+#[tokio::test]
+async fn tailoring_follows_what_the_person_asked_for() {
+    struct Spy(Arc<Mutex<Vec<String>>>);
+    impl LlmBackend for Spy {
+        fn load(&mut self) -> Result<()> {
+            Ok(())
+        }
+        fn unload(&mut self) {}
+        fn is_loaded(&self) -> bool {
+            true
+        }
+        fn generate(
+            &mut self,
+            r: &GenerateRequest,
+            _: &AtomicBool,
+            _: &mut dyn FnMut(&str),
+        ) -> Result<String> {
+            self.0.lock().unwrap().push(r.prompt.clone());
+            Ok(base_resume().to_string())
+        }
+    }
+    let seen = Arc::new(Mutex::new(Vec::<String>::new()));
+    let w = ModelWorker::spawn(Spy(seen.clone()), Duration::from_secs(60));
+    draft_tailored_resume(&w, &base_resume(), POSTING, "Keep it to one page.")
+        .await
+        .unwrap();
+    draft_tailored_resume(&w, &base_resume(), POSTING, " ")
+        .await
+        .unwrap();
+    let seen = seen.lock().unwrap();
+    assert!(seen[0].contains("- They also ask: Keep it to one page. Do this only"));
+    assert!(!seen[1].contains("They also ask"));
+    assert!(!seen[1].contains("{{"));
 }
 
 #[tokio::test]
@@ -154,7 +189,7 @@ async fn tailoring_cannot_borrow_numbers_from_the_posting() {
         json!(["Built Tableau dashboards", "Wrote SQL reports for 2 years"]);
     tailored["skills"] = json!(["SQL", "Tableau", "Kubernetes"]);
     let w = worker(vec![tailored.to_string()]);
-    let d = draft_tailored_resume(&w, &base_resume(), POSTING)
+    let d = draft_tailored_resume(&w, &base_resume(), POSTING, "")
         .await
         .unwrap();
     let mut flagged: Vec<&str> = d.flags.iter().map(|f| f.text.as_str()).collect();

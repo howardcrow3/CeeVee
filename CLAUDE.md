@@ -19,6 +19,16 @@ When you add or change a Tauri command (an entry in `collect_commands!` in
 
 Entries whose reason starts with "TODO tool" are the backlog of tools still to build.
 
+## Keep the help articles current
+
+Howard's rule: **when a feature is added or changed, its help article changes in the same PR.** Articles are in
+`docs/help/*.md` and feed the in-app Help, chat and ceevee.jobs/help. `docs/help/README.md` says how to write one.
+
+1. `docs/help/coverage.json` maps every page, Settings tab and Tauri command to its article. Add new ones there.
+2. Articles bold only words that are on screen. `src/lib/help.test.ts` fails when a label they name is renamed or removed.
+3. CI job `help-current` fails when a screen, the tray or the extension changed and `docs/help` did not. If help really
+   needs no change, put `Help: not needed, <why>` on its own line in a commit message.
+
 ## Every screen must be usable, and tested
 
 CI job `ui-usability` (Playwright, `apps/desktop/ui/e2e`) walks every page, the setup wizard and the overlays

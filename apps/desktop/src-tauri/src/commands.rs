@@ -1359,7 +1359,7 @@ pub async fn draft_for_job(
             let json: serde_json::Value = serde_json::from_str(&cur.content)
                 .map_err(|e| format!("Your base resume is not valid JSON: {e}"))?;
             before = ceevee_docs::fact_guard::text_of(&json);
-            ceevee_docs::draft::draft_tailored_resume(&worker, &json, &posting).await
+            ceevee_docs::draft::draft_tailored_resume(&worker, &json, &posting, &instructions).await
         }
         other => return Err(format!("Cannot draft a \"{other}\".")),
     }
@@ -1544,7 +1544,8 @@ pub async fn practice_delete(
         .map_err(|e| e.to_string())
 }
 
-/// Save a draft you reviewed as a new document. Returns the document id.
+/// Save a draft you reviewed. The first one for a job is a new document; writing it again adds a
+/// version to that document. Returns the document id.
 #[tauri::command]
 #[specta::specta]
 pub async fn save_job_draft(
@@ -1565,12 +1566,11 @@ pub async fn save_job_draft(
     } else {
         "Resume"
     };
-    let doc = ceevee_docs::store::create(
+    let doc = ceevee_docs::store::save_for_application(
         &db,
         k,
         &format!("{label}: {name}"),
-        Some(application),
-        None,
+        application,
         &content,
         "drafted",
     )

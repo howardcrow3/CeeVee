@@ -238,6 +238,30 @@ pub async fn add_version(
     Ok(id)
 }
 
+/// Keep a document written for one application. Each job has one resume and one letter: writing it
+/// again adds a version to the one already there, so the earlier text is an undo away and the list
+/// never fills up with copies of the same name. Returns the document id.
+pub async fn save_for_application(
+    db: &Db,
+    kind: DocKind,
+    title: &str,
+    application_id: i64,
+    content: &str,
+    cause: &str,
+) -> Result<i64> {
+    match list(db, Some(kind), Some(application_id))
+        .await?
+        .into_iter()
+        .next()
+    {
+        Some(doc) => {
+            add_version(db, doc.id, content, cause, None).await?;
+            Ok(doc.id)
+        }
+        None => create(db, kind, title, Some(application_id), None, content, cause).await,
+    }
+}
+
 /// Make an earlier (or later) version current again. History is kept as it is.
 pub async fn restore(db: &Db, doc_id: i64, version_id: i64) -> Result<Version> {
     let row = sqlx::query("SELECT * FROM document_version WHERE id = ? AND document_id = ?")

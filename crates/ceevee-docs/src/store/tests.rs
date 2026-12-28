@@ -124,3 +124,27 @@ async fn list_filters_rename_and_delete() {
     assert_eq!(left, 0);
     assert!(matches!(delete(&db, a).await, Err(Error::NotFound(_))));
 }
+
+#[tokio::test]
+async fn writing_again_for_a_job_adds_a_version_not_a_copy() {
+    let db = Db::open_in_memory().await.unwrap();
+    let kind = DocKind::CoverLetter;
+    let first = save_for_application(&db, kind, "Cover letter: Acme", 3, "One", "drafted")
+        .await
+        .unwrap();
+    let again = save_for_application(&db, kind, "Cover letter: Acme", 3, "Two", "drafted")
+        .await
+        .unwrap();
+    assert_eq!(first, again);
+    assert_eq!(list(&db, Some(kind), Some(3)).await.unwrap().len(), 1);
+    assert_eq!(current(&db, first).await.unwrap().content, "Two");
+    assert_eq!(undo(&db, first).await.unwrap().content, "One");
+    // Another job, and the resume for the same job, are their own documents.
+    let other = save_for_application(&db, kind, "Cover letter: Bolt", 4, "One", "drafted")
+        .await
+        .unwrap();
+    let resume = save_for_application(&db, DocKind::TailoredResume, "Resume", 3, "{}", "drafted")
+        .await
+        .unwrap();
+    assert!(other != first && resume != first);
+}

@@ -238,10 +238,10 @@
   <span class="label">Profile</span>
   <div class="row">
     <SaveStatus save={autosave} />
-    {#if autosave.state === 'saved'}<button class="link" onclick={rebuild} title="Rewrite the base resume in Documents from this profile">Rebuild my base resume now</button>{/if}
+    {#if loaded && p.full_name.trim() !== ''}<button class="link" onclick={rebuild} title="Rewrite your resume in Documents from this profile. The version it replaces is one Undo away.">Rebuild my base resume now</button>{/if}
   </div>
 </header>
-<p class="note lede">This is the one place your details live. Every resume and cover letter is written from it, so a change here reaches your documents. Fill it in below, tell the chat, or start from a resume you already have.</p>
+<p class="note lede">This is the one place your details live. New cover letters use it right away. Your resume in Documents is its own copy: after a change here, press Rebuild my base resume now to bring it up to date. Copies already made for a job stay as they are. Fill it in below, tell the chat, or start from a resume you already have.</p>
 {#if error}<p role="alert">{error}</p>{/if}
 {#if message}<p role="status">{message}</p>{/if}
 

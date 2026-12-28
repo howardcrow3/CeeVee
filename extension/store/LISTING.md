@@ -14,7 +14,7 @@ Productivity
 ## Description
 CeeVee is a local app that helps you manage your job search. This extension is its helper for your browser.
 
-Open a job's application page, press "Fill with CeeVee", and the form is filled in from your CeeVee profile, with your tailored resume and cover letter attached. You check it, then press Submit yourself. CeeVee never submits for you.
+Open a job's application page, press "Fill with CeeVee", and the form is filled in from your CeeVee profile, with your resume attached. You check it, then press Submit yourself. CeeVee never submits for you.
 
 How it works
 1. Install CeeVee on your computer (turtlebox.studio/ceevee) and this extension.

@@ -46,6 +46,20 @@ jobs:
           name: usability-report
           path: apps/desktop/ui/test-results
           if-no-files-found: ignore
+  # A pull request that changes a screen also changes its help article, or says why not (docs/help/README.md).
+  help-current:
+    name: help-current
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/help-current.mjs "origin/${{ github.base_ref }}"
   build:
     name: build-test (${{ matrix.name }})
     runs-on: ${{ matrix.os }}

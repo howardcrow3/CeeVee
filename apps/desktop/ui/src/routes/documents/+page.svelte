@@ -283,7 +283,7 @@
           <button disabled={writing || jobId === null} title={jobId === null ? 'Choose a job first' : ''} onclick={writeIt}>{writing ? 'Writing…' : 'Write it'}</button>
           <button class="ghost" onclick={() => (mode = 'view')}>Cancel</button>
         </div>
-        <p class="note">CeeVee uses your resume and the job posting. You see the jobDraft before anything is saved.</p>
+        <p class="note">{tab === 'cover_letter' ? 'A letter is written from your Profile and the job posting.' : 'A tailored copy is made from your resume, the master copy, and the job posting. Your resume itself does not change.'} You see the draft before anything is saved.</p>
       {/if}
     </section>
   {:else if open}
