@@ -1,5 +1,6 @@
 /** The batch page: sorting its jobs into what the person does next, and the words for each. */
-import type { BatchLine, BatchQuestion, BatchView } from './bindings';
+import { usesCloud, type AiSettings } from './ai';
+import type { AiView, BatchLine, BatchQuestion, BatchView } from './bindings';
 
 export type Group = 'review' | 'needs' | 'going' | 'reading' | 'sent';
 
@@ -68,4 +69,13 @@ export const isTick = (q: BatchQuestion) => q.options.length === 1 && q.options[
 export function addedText(added: number, leftOut: string[]): string {
   const first = added === 0 ? 'Nothing was added to the batch.' : `Added ${count(added, 'job')} to the batch. CeeVee writes the documents and reads each form, then you approve them.`;
   return [first, ...leftOut].join(' ');
+}
+
+/** What writing the documents for several jobs costs, when the cloud writes them. Empty otherwise. */
+export function documentsCost(jobs: number, v: AiView | null): string {
+  if (!v) return '';
+  const settings = v.settings as AiSettings;
+  const each = v.features.filter((f) => (f.feature === 'cover_letter' || f.feature === 'tailor') && usesCloud(settings, f.feature)).reduce((sum, f) => sum + f.credits, 0);
+  if (each === 0) return '';
+  return `Writing the documents for ${count(jobs, 'job')} uses about ${each * jobs} Turtle AI cloud credits.`;
 }

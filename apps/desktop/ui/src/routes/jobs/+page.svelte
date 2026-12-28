@@ -5,7 +5,7 @@
   import { commands, type CategoryLine, type JobDraft, type JobLine, type JobTypeMatch } from '$lib/bindings';
   import { startSummary, filterJobs, foundText, foundWithin, sortJobs, type FoundWindow, type JobSort, jobsOfType, draftLabel, draftNote, fitWord, placeCell, placeText, prepareSummary, sourceText, sourcesSummary, statusLabel, statusOf, titleNeedsCheck, fitCell, OPEN_LIMIT, jobsCsv, companyNames, loadSeen, saveSeen } from '$lib/jobs';
   import { searchSummary } from '$lib/boards';
-  import { addedText, inGroup } from '$lib/batch';
+  import { addedText, documentsCost, inGroup } from '$lib/batch';
   import FormChatBinding from '$lib/components/FormChatBinding.svelte';
   import { addJobFormFrom, addJobValues, type AddJobForm, type FormUpdate } from '$lib/formchat';
   import { handoff, takeHandoff } from '$lib/formchat-handoff.svelte';
@@ -657,6 +657,7 @@
         <button class="ghost" disabled={busy} title={busy ? 'Wait for the current action to finish.' : undefined} onclick={() => act(a.kind, pickedIds)}>{a.label(pickedIds)}{a.kind === 'open' && picked.size > 1 ? 's' : ''}</button>
       {/each}
       <button class="ghost danger" disabled={busy} title={busy ? 'Wait for the current action to finish.' : undefined} onclick={() => act('delete', pickedIds)}>Delete selected</button>
+      {#if documentsCost(picked.size, ai.view)}<span class="note">{documentsCost(picked.size, ai.view)}</span>{/if}
       {#if confirmDelete}
         <span class="confirm" role="alertdialog" aria-label="Confirm delete">
           <b>Delete {plural(confirmDelete.length, 'job')}? They leave your list and are not found again.</b>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { BatchLine, BatchQuestion, BatchView } from './bindings';
-import { addedText, GROUPS, inGroup, isTick, lineNote, readyIds, sendingNote } from './batch';
+import type { AiView, BatchLine, BatchQuestion, BatchView } from './bindings';
+import { addedText, documentsCost, GROUPS, inGroup, isTick, lineNote, readyIds, sendingNote } from './batch';
 
 const q = (o: Partial<BatchQuestion> = {}): BatchQuestion => ({ label: 'Why us?', required: true, options: [], agreement: false, answer: 'Maps.', unsupported: [], drafted: false, ...o });
 const line = (id: number, state: string, o: Partial<BatchLine> = {}): BatchLine => ({ id, job_id: id, title: 'Analyst', company: 'Acme', url: '', state, note: '', maybe_sent: false, questions: [q()], documents: [], ...o });
@@ -35,5 +35,13 @@ describe('batch', () => {
     expect(isTick(q({ options: ['yes'] }))).toBe(true);
     expect(isTick(q({ options: ['Yes', 'No'] }))).toBe(false);
     expect(addedText(0, ['Analyst: you already applied for this job.'])).toBe('Nothing was added to the batch. Analyst: you already applied for this job.');
+  });
+
+  it('says what the documents cost only when the cloud writes them', () => {
+    const features = [{ feature: 'cover_letter', credits: 40 }, { feature: 'tailor', credits: 45 }, { feature: 'chat', credits: 2 }];
+    const ai = (engine: string) => ({ settings: { engine, consented: true, cloud_features: ['cover_letter', 'tailor', 'chat'] }, features }) as unknown as AiView;
+    expect(documentsCost(3, ai('cloud'))).toBe('Writing the documents for 3 jobs uses about 255 Turtle AI cloud credits.');
+    expect(documentsCost(3, ai('local'))).toBe('');
+    expect(documentsCost(3, null)).toBe('');
   });
 });
