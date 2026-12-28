@@ -67,10 +67,9 @@
   <div class="rest">
     <div class="topbar"><button class="ghost helpbtn" aria-pressed={helpPanel.open} onclick={() => (helpPanel.open ? closeHelp() : openHelp())} title="Open or close help"><TbIcon name="book-open" weight={helpPanel.open ? 'duotone' : 'regular'} size={16} />{helpPanel.open ? 'Hide help' : 'Help'}</button><button class="ghost chatbtn" aria-pressed={chatShown} onclick={toggleChat} title="Open or close the chat panel"><TbIcon name="chat-circle" weight={chatShown ? 'duotone' : 'regular'} size={16} />{chatShown ? 'Hide chat' : 'Ask CeeVee'}</button></div>
     <div class="body">
-  <main class="content"><DownloadsPanel /><UpdateBanner /><CrashNotice /><AnalyticsPanel mode="ask" />{@render children()}</main>
+  <div class="pagecol"><main class="content"><DownloadsPanel /><UpdateBanner /><CrashNotice /><AnalyticsPanel mode="ask" />{@render children()}</main><TipCard /></div>
   {#if helpPanel.open}<aside class="chatcol" aria-label="Help"><HelpPanel /></aside>{:else if chatPane.open}<aside class="chatcol" aria-label="Chat"><ChatPane focus={chatFocus.text} compact /></aside>{/if}
     </div>
-    <TipCard />
   </div>
 </div>
 <SettingsModal />
@@ -96,5 +95,6 @@
   .chatcol { margin: 8px 12px 12px 0; border-radius: 18px; background: var(--raised); box-shadow: var(--sheen), var(--elev-1); padding: 14px; min-height: 0; overflow-y: auto; min-width: 0; }
   /* A side sheet sits beside the chat panel, not over it. */
   .shell.chat :global(.tb-sheet) { right: 364px; width: min(420px, calc(100vw - 600px)); }
-  .content { padding: 12px 32px 24px; display: flex; flex-direction: column; gap: 20px; min-width: 0; min-height: 0; overflow-y: auto; }
+  .pagecol { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .content { flex: 1; padding: 12px 32px 24px; display: flex; flex-direction: column; gap: 20px; min-width: 0; min-height: 0; overflow-y: auto; }
 </style>
