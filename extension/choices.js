@@ -137,14 +137,41 @@
   /** Whether the closed dropdown shows this choice, in the box or right beside it. */
   function shows(el, text) {
     const want = L.cleanLabel(text);
+    // A list of dialing codes offers "United States +1" and then shows only "+1".
+    const code = (/\S\s*(\+\d+)$/.exec(want) || [])[1];
     if (L.cleanLabel(el.value) === want) return true;
     let node = el.parentElement;
     for (let depth = 0; node && depth < 4; depth += 1, node = node.parentElement) {
       // Another question is in here too, and its answer may read the same.
       if (Array.from(node.querySelectorAll('input:not([type="hidden"])')).some((x) => x !== el && visible(x))) return false;
-      if (Array.from(node.querySelectorAll('*')).some((x) => x.tagName !== 'LABEL' && L.cleanLabel(x.textContent) === want)) return true;
+      if (Array.from(node.querySelectorAll('*')).some((x) => x.tagName !== 'LABEL' && [want, code].includes(L.cleanLabel(x.textContent)))) return true;
     }
     return false;
+  }
+
+  /** A dropdown that lists matches as you type, such as a list of cities. */
+  const searches = (el) => el.getAttribute('aria-autocomplete') === 'list';
+
+  /** Type into a searching list, then pick the entry that reads exactly `value`. Any other entry could be another place. */
+  async function searchFor(el, value) {
+    const type = (text) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, text);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    // "Boston, Massachusetts" of "Boston, Massachusetts, United States": the country narrows nothing.
+    type(value.split(',').slice(0, 2).join(','));
+    let hit;
+    for (let i = 0; i < 40 && !hit; i += 1) {
+      await pause(100);
+      hit = listOptions(el).find((o) => L.matchOption([o.textContent], value) !== null);
+    }
+    if (hit) hit.click();
+    else type('');
+    await pause(50);
+    closeCombobox(el);
+    if (!hit) return false;
+    for (let i = 0; i < 6 && !shows(el, value); i += 1) await pause(50);
+    return shows(el, value);
   }
 
   /** Pick the choice that reads `value`. False when it did not take; null when the box takes plain text. */
@@ -158,10 +185,10 @@
       for (let i = 0; i < 6 && !shows(el, hit); i += 1) await pause(50);
       return shows(el, hit);
     }
+    if (!options.length && searches(el)) return searchFor(el, value);
     closeCombobox(el);
-    // A list that searches as you type needs the person to pick the right entry.
-    return options.length || el.getAttribute('aria-autocomplete') === 'list' ? false : null;
+    return options.length ? false : null;
   }
 
-  L.choices = { CHOICES, visible, choiceSet, choiceText, choiceVisible, isYesNoGroup, questionFor, choose, isCombobox, comboboxOptions, pickFromCombobox };
+  L.choices = { CHOICES, visible, choiceSet, choiceText, choiceVisible, isYesNoGroup, questionFor, choose, isCombobox, comboboxOptions, searches, pickFromCombobox };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

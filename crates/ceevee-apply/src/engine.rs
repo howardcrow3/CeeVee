@@ -10,15 +10,19 @@ use std::collections::BTreeMap;
 
 use ceevee_core::{Error, Result};
 
+use crate::agree::{agreement, Agreement};
 use crate::ats::{detect, form_url, Ats};
-use crate::choice::{pick, pick_saved};
+use crate::choice::{pick, pick_saved, pick_source};
 use crate::fields::{classify_field, FieldKind};
 use crate::guard::check_navigation;
+use crate::places::{short_state, us_place, US};
 
 /// What kind of control a field is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Input {
     Text,
+    /// A text box that lists matches as you type; one of them has to be picked.
+    Search,
     Textarea,
     Select(Vec<String>),
     Checkbox,
@@ -88,6 +92,15 @@ const ELSEWHERE: &[&str] = &[
     "colombia",
 ];
 
+/// The saved answers below are found by what the question is, not by a phrase in it.
+pub const ADULT: &str = "adult";
+pub const RELOCATE: &str = "relocate";
+pub const ONSITE: &str = "onsite";
+pub const HEAR_ABOUT: &str = "hear_about";
+pub const WORKED_BEFORE: &str = "worked_before";
+/// The [`WORKED_BEFORE`] answer that lets CeeVee look at the work history.
+pub const FROM_HISTORY: &str = "Answer from my work history";
+
 /// Everything the engine may put into a form. Sensitive questions are answered only from `saved`.
 #[derive(Debug, Clone, Default)]
 pub struct Answers {
@@ -96,6 +109,15 @@ pub struct Answers {
     pub email: String,
     pub phone: String,
     pub city: String,
+    /// The full name of the state, when the person's place is in the United States.
+    pub state: String,
+    pub country: String,
+    pub current_company: String,
+    pub current_title: String,
+    /// Everyone the person has worked for, from their work history.
+    pub employers: Vec<String>,
+    /// The company this application goes to, when known.
+    pub applying_to: String,
     pub linkedin: String,
     pub website: String,
     pub resume_pdf: Option<String>,
@@ -128,7 +150,10 @@ impl Answers {
         let city = location
             .map(|l| l.split(',').next().unwrap_or(l).trim())
             .unwrap_or("");
+        let us = us_place(location.unwrap_or(""));
         Self {
+            state: us.map(|p| p.state.to_string()).unwrap_or_default(),
+            country: us.map(|_| US.to_string()).unwrap_or_default(),
             first_name: first.to_string(),
             last_name: last.to_string(),
             email: email.unwrap_or("").trim().to_string(),
@@ -138,6 +163,10 @@ impl Answers {
             website: website.cloned().unwrap_or_default(),
             resume_pdf: None,
             cover_letter_pdf: None,
+            current_company: String::new(),
+            current_title: String::new(),
+            employers: Vec::new(),
+            applying_to: String::new(),
             saved: facts
                 .iter()
                 .map(|(k, v)| (k.trim().to_ascii_lowercase(), v.clone()))
@@ -149,6 +178,48 @@ impl Answers {
         format!("{} {}", self.first_name, self.last_name)
             .trim()
             .to_string()
+    }
+
+    /// "Boston, Massachusetts, United States", as lists of cities write it.
+    fn place(&self) -> Option<String> {
+        (!self.city.is_empty() && !self.state.is_empty())
+            .then(|| format!("{}, {}, {}", self.city, self.state, self.country))
+    }
+
+    /// Whether the person worked for the company before, from their work history. Only when they
+    /// said it may be used for this, and only for a question that names the company.
+    fn worked_here(&self, label: &str) -> Option<String> {
+        if self.saved.get(WORKED_BEFORE)? != FROM_HISTORY {
+            return None;
+        }
+        let words = |s: &str| -> String {
+            let w: Vec<String> = s
+                .to_lowercase()
+                .split(|c: char| !c.is_alphanumeric())
+                .filter(|w| !w.is_empty() && !["inc", "llc", "ltd", "corp", "co"].contains(w))
+                .map(str::to_string)
+                .collect();
+            format!(" {} ", w.join(" "))
+        };
+        let company = words(&self.applying_to);
+        if company.trim().is_empty()
+            || self.employers.is_empty()
+            || !words(label).contains(&company)
+        {
+            return None;
+        }
+        let same = |e: &String| {
+            let e = words(e);
+            e.contains(&company) || (!e.trim().is_empty() && company.contains(&e))
+        };
+        Some(
+            if self.employers.iter().any(same) {
+                "Yes"
+            } else {
+                "No"
+            }
+            .to_string(),
+        )
     }
 
     /// A saved answer whose key appears in the question.
@@ -352,6 +423,37 @@ pub fn plan_fields(fields: &[FormField], answers: &Answers) -> Plan {
             required: field.required,
             reason: reason.to_string(),
         };
+        match agreement(&field.label, &field.input, answers) {
+            Some(Agreement::Accept(value)) => {
+                steps.push(Step {
+                    field_id: field.id.clone(),
+                    action: Action::Fill(value.clone()),
+                });
+                filled.push(Filled {
+                    label: field.label.clone(),
+                    value,
+                    kind: FieldKind::Agreement,
+                    review: true,
+                });
+                continue;
+            }
+            // "Please confirm you are authorized to work here" with a Yes and a No is a question.
+            Some(Agreement::Theirs)
+                if kind == FieldKind::Unknown
+                    || !matches!(&field.input, Input::Select(o) if o.len() > 1) =>
+            {
+                skipped.push(skip(
+                    "this asks you to agree to something, so please read it",
+                ));
+                continue;
+            }
+            // Any other box is one of several choices, named by its own label and not the question.
+            _ if field.input == Input::Checkbox => {
+                skipped.push(skip("not recognised"));
+                continue;
+            }
+            _ => {}
+        }
         // Uploads.
         if field.input == Input::File {
             let path = match kind {
@@ -382,13 +484,27 @@ pub fn plan_fields(fields: &[FormField], answers: &Answers) -> Plan {
             FieldKind::FullName => (non_empty(&answers.full_name()), false),
             FieldKind::Email => (non_empty(&answers.email), false),
             FieldKind::Phone => (non_empty(&answers.phone), false),
+            FieldKind::City if field.input == Input::Search => (answers.place(), false),
             FieldKind::City => (non_empty(&answers.city), false),
+            FieldKind::State => (non_empty(&answers.state), false),
+            FieldKind::Country => (non_empty(&answers.country), false),
+            FieldKind::PreferredName => (non_empty(&answers.first_name), false),
+            FieldKind::CurrentCompany => (non_empty(&answers.current_company), false),
+            FieldKind::CurrentTitle => (non_empty(&answers.current_title), false),
+            FieldKind::Adult => (answers.saved.get(ADULT).cloned(), false),
+            FieldKind::Relocate => (answers.saved.get(RELOCATE).cloned(), false),
+            FieldKind::Onsite => (answers.saved.get(ONSITE).cloned(), false),
+            FieldKind::HearAbout => (answers.saved.get(HEAR_ABOUT).cloned(), false),
+            FieldKind::WorkedHere => (answers.worked_here(&field.label), true),
             FieldKind::LinkedIn => (non_empty(&answers.linkedin), false),
             FieldKind::Website => (non_empty(&answers.website), false),
             FieldKind::Sensitive | FieldKind::Salary => {
                 (answers.saved_for(&field.label).map(str::to_string), true)
             }
-            FieldKind::ResumeUpload | FieldKind::CoverLetter | FieldKind::Unknown => (None, false),
+            FieldKind::ResumeUpload
+            | FieldKind::CoverLetter
+            | FieldKind::Agreement
+            | FieldKind::Unknown => (None, false),
         };
         let Some(mut value) = value else {
             let why = match kind {
@@ -401,8 +517,15 @@ pub fn plan_fields(fields: &[FormField], answers: &Answers) -> Plan {
         };
         // A dropdown only accepts one of its options.
         if let Input::Select(options) = &field.input {
-            let picked = match answers.saved_entry(&field.label).filter(|_| review) {
+            let picked = match answers
+                .saved_entry(&field.label)
+                .filter(|_| kind == FieldKind::Sensitive || kind == FieldKind::Salary)
+            {
                 Some((key, saved)) => pick_saved(options, &field.label, key, saved, answers),
+                None if kind == FieldKind::HearAbout => pick_source(options, &value),
+                None if kind == FieldKind::State => {
+                    pick(options, &value).or_else(|| pick(options, short_state(&value)?))
+                }
                 None => pick(options, &value),
             };
             match picked {

@@ -44,6 +44,7 @@ A good habit: tailor for **Strong fit** jobs, and send your own resume to the ot
 |---|---|---|
 | **Start application** | The one for this job. If there is none, CeeVee writes it first. | The one for this job. If there is none, CeeVee writes it first. |
 | **Prepare application** | The one for this job, or your own resume if there is none | The one for this job, or none |
-| The browser extension | Always your own resume | None. Attach it yourself. |
+| The browser extension, on a job saved in CeeVee | The one for this job, or your own resume if there is none | The one for this job, or none |
+| The browser extension, on any other job | Your own resume | None |
 
 Next: [Tailor a resume to a job](tailor-resume.md) and [Write a cover letter](cover-letter.md).

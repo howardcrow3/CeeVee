@@ -2,6 +2,10 @@
 
 Paste these into the developer dashboard. Nothing here is sent anywhere by itself.
 
+**Never list job systems or job boards at length in the name, summary or description.** Google rejected 0.2.17 and
+0.2.17.1 on 2026-12-27 for "Keyword Spam" (Yellow Argon) and quoted the long "Works on Greenhouse, ..." list. Name three
+at most and give a count. The full list belongs only in the permission justifications, which reviewers read and shoppers do not see.
+
 ## Name
 CeeVee
 
@@ -22,7 +26,7 @@ https://ceevee.jobs/support.html#extension
 ## Description
 CeeVee fills out job applications for you, automagically.
 
-YOU NEED THE FREE-TO-TRY CEEVEE APP. This extension works together with the CeeVee app on your computer.
+You need the CeeVee app. This extension works together with the CeeVee app on your computer.
 Get it here: https://ceevee.jobs/#download
 For Windows 11 and Macs with Apple silicon. Free for 14 days with every feature, no sign-up and no card. Then a one-time purchase.
 
@@ -33,9 +37,9 @@ How to start
 2. Add this extension. Press Connect on the page that opens, and approve this browser in the CeeVee app.
 3. Open a job application and press "Fill with CeeVee" at the bottom right.
 
-Works on Greenhouse (including the MyGreenhouse portal), Lever, Ashby, Workday, SmartRecruiters, Workable, BambooHR, Recruitee, Breezy, Pinpoint, Rippling, Teamtailor, Personio, iCIMS, Jobvite, Taleo, SuccessFactors, UKG, JazzHR, Paylocity, ADP and Oracle applications, and on Indeed, ZipRecruiter and Dice applications. On any other site, click the CeeVee icon and press "Fill this page".
+It works with more than 20 job application systems, including Greenhouse, Lever and Workday. On any other site, click the CeeVee icon and press "Fill this page".
 
-Save jobs you find: on Indeed, LinkedIn Jobs and the careers pages of company job systems (iCIMS, Jobvite, Taleo, SuccessFactors, UKG, Paylocity, ADP, Oracle), a button lets you send the listings you are looking at to CeeVee. It only reads the page you opened, and only sends when you click.
+Save jobs you find: on supported job boards and company careers pages, a button lets you send the listings you are looking at to CeeVee. It only reads the page you opened, and only sends when you click.
 
 Private by design
 - It talks only to the CeeVee app on your computer. It makes no requests to any server, and has no analytics. The "Get CeeVee" link opens our website only when you click it.

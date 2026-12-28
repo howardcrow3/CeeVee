@@ -55,7 +55,8 @@ pub struct Step {
     pub field_id: String,
     /// `fill` or `upload`.
     pub action: String,
-    /// The text to put in, or for an upload which document to fetch: `resume` or `cover_letter`.
+    /// The text to put in, or for an upload which document to fetch: `resume` or `cover_letter`,
+    /// with `/<job>` after it when they belong to a saved job.
     pub value: String,
 }
 

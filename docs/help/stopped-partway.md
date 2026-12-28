@@ -23,6 +23,7 @@ CeeVee would sooner leave a question for you than answer it wrong. When it stops
 - Passwords and creating accounts.
 - CAPTCHA pages.
 - Any question it has no answer for.
+- Agreements, such as arbitration, text messages or background checks. You can let it accept [two simple kinds](application-answers.md).
 
 ## If you turned on Apply automatically
 

@@ -27,14 +27,28 @@ pub const PORT_COUNT: u16 = 10;
 const MAX_HEADERS: usize = 16 * 1024;
 const MAX_BODY: usize = 1024 * 1024;
 
+/// The answers for one page.
+#[derive(Default)]
+pub struct Prepared {
+    pub answers: Answers,
+    /// The saved job the page is for, when CeeVee knows it. Its documents are the ones to attach.
+    pub job: Option<i64>,
+    /// Something in the documents to read before sending them.
+    pub note: Option<String>,
+}
+
 /// What the app gives the bridge to answer with.
 pub struct Backend {
-    /// The person's answers for filling forms.
-    pub answers: Box<dyn Fn() -> BoxFuture<Result<Answers, String>> + Send + Sync>,
-    /// A document to attach: `resume` or `cover_letter`. `None` when there is none.
+    /// The person's answers for filling the form at this address.
+    pub answers: Box<dyn Fn(String) -> BoxFuture<Result<Prepared, String>> + Send + Sync>,
+    /// A document to attach: `resume` or `cover_letter`, for a saved job when there is one. `None`
+    /// when there is no such document.
     #[allow(clippy::type_complexity)]
-    pub document:
-        Box<dyn Fn(String) -> BoxFuture<Result<Option<(String, Vec<u8>)>, String>> + Send + Sync>,
+    pub document: Box<
+        dyn Fn(String, Option<i64>) -> BoxFuture<Result<Option<(String, Vec<u8>)>, String>>
+            + Send
+            + Sync,
+    >,
     /// Stores listings the person sent from a job search page; returns how many were new and how many
     /// were already known.
     #[allow(clippy::type_complexity)]
@@ -420,20 +434,22 @@ async fn route(req: &Request, shared: &Arc<Shared>) -> Response {
                 }
             }
         }
-        (_, "/ping" | "/pair" | "/plan" | "/capture")
-        | (_, "/document/resume" | "/document/cover_letter") => {
-            if matches!(
-                path,
-                "/plan" | "/capture" | "/document/resume" | "/document/cover_letter"
-            ) && !token_ok(req, shared)
-            {
+        (_, "/ping" | "/pair" | "/plan" | "/capture") => {
+            if matches!(path, "/plan" | "/capture") && !token_ok(req, shared) {
                 return error(401, "not connected");
             }
             match (req.method.as_str(), path) {
                 ("POST", "/plan") => plan(req, shared).await,
                 ("POST", "/capture") => capture(req, shared).await,
-                ("GET", "/document/resume") => document(shared, "resume").await,
-                ("GET", "/document/cover_letter") => document(shared, "cover_letter").await,
+                _ => error(405, "wrong method"),
+            }
+        }
+        (method, p) if document_of(p).is_some() => {
+            if !token_ok(req, shared) {
+                return error(401, "not connected");
+            }
+            match document_of(p) {
+                Some((kind, job)) if method == "GET" => document(shared, kind, job).await,
                 _ => error(405, "wrong method"),
             }
         }
@@ -451,8 +467,20 @@ async fn capture(req: &Request, shared: &Arc<Shared>) -> Response {
     }
 }
 
-async fn document(shared: &Arc<Shared>, kind: &str) -> Response {
-    match (shared.backend.document)(kind.to_string()).await {
+/// `/document/resume`, or `/document/resume/12` for the one that goes with saved job 12.
+fn document_of(path: &str) -> Option<(&str, Option<i64>)> {
+    let rest = path.strip_prefix("/document/")?;
+    let (kind, job) = match rest.split_once('/') {
+        Some((kind, id)) => (kind, Some(id.parse().ok()?)),
+        None => (rest, None),
+    };
+    ["resume", "cover_letter"]
+        .contains(&kind)
+        .then_some((kind, job))
+}
+
+async fn document(shared: &Arc<Shared>, kind: &str, job: Option<i64>) -> Response {
+    match (shared.backend.document)(kind.to_string(), job).await {
         Ok(Some((file_name, bytes))) => json(
             200,
             &Document {
@@ -471,6 +499,7 @@ fn input_of(f: &crate::protocol::Field) -> Input {
         "select" => Input::Select(f.options.clone()),
         "checkbox" => Input::Checkbox,
         "file" => Input::File,
+        "search" => Input::Search,
         _ => Input::Text,
     }
 }
@@ -489,7 +518,7 @@ async fn plan(req: &Request, shared: &Arc<Shared>) -> Response {
             },
         );
     }
-    let answers = match (shared.backend.answers)().await {
+    let Prepared { answers, job, note } = match (shared.backend.answers)(r.url.clone()).await {
         Ok(a) => a,
         Err(e) => return error(400, &e),
     };
@@ -516,10 +545,14 @@ async fn plan(req: &Request, shared: &Arc<Shared>) -> Response {
             Action::Upload(path) => Step {
                 field_id: s.field_id.clone(),
                 action: "upload".into(),
-                value: if answers.resume_pdf.as_deref() == Some(path.as_str()) {
-                    "resume".into()
-                } else {
-                    "cover_letter".into()
+                // The extension asks for `/document/` and this, whatever it says.
+                value: {
+                    let kind = if answers.resume_pdf.as_deref() == Some(path.as_str()) {
+                        "resume"
+                    } else {
+                        "cover_letter"
+                    };
+                    job.map_or(kind.to_string(), |id| format!("{kind}/{id}"))
                 },
             },
         })
@@ -531,25 +564,31 @@ async fn plan(req: &Request, shared: &Arc<Shared>) -> Response {
         skipped: plan.skipped,
     };
     let list = report.checklist();
+    let read_first = note.map(|n| CheckLine {
+        label: "Your documents".into(),
+        state: "check_this".into(),
+        detail: format!("Read these first: {n}"),
+    });
     json(
         200,
         &PlanReply {
             refused: None,
             steps,
-            checklist: list
-                .items
+            checklist: read_first
                 .into_iter()
-                .map(|i| CheckLine {
-                    label: i.label,
-                    state: match i.state {
-                        State::Filled => "filled",
-                        State::CheckThis => "check_this",
-                        State::NeedsYou => "needs_you",
-                        State::LeftBlank => "left_blank",
+                .chain(list.items.into_iter().map(|i| {
+                    CheckLine {
+                        label: i.label,
+                        state: match i.state {
+                            State::Filled => "filled",
+                            State::CheckThis => "check_this",
+                            State::NeedsYou => "needs_you",
+                            State::LeftBlank => "left_blank",
+                        }
+                        .into(),
+                        detail: i.detail,
                     }
-                    .into(),
-                    detail: i.detail,
-                })
+                }))
                 .collect(),
             ready_to_submit: list.ready_to_submit,
         },

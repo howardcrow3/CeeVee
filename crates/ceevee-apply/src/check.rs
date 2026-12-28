@@ -41,6 +41,11 @@ fn source(kind: FieldKind) -> &'static str {
         FieldKind::ResumeUpload => "your resume for this job",
         FieldKind::CoverLetter => "your cover letter for this job",
         FieldKind::Sensitive | FieldKind::Salary => "an answer you saved",
+        FieldKind::Adult | FieldKind::Relocate | FieldKind::Onsite | FieldKind::HearAbout => {
+            "an answer you saved"
+        }
+        FieldKind::WorkedHere => "your work history",
+        FieldKind::Agreement => "your choice in Profile",
         _ => "your profile",
     }
 }

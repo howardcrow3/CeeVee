@@ -7,13 +7,17 @@ User-facing notes, one section per release. The release workflow copies the sect
 - Each job now has one tailored resume and one cover letter. Writing one again adds a version to it instead of a second copy with the same name, and Undo brings the old one back. Start application uses the ones you already have, with your edits, and only writes what is missing.
 - "Tell CeeVee what you want" now works for tailored resumes too, not only for cover letters.
 - Profile and Documents say plainly which changes reach which documents, and "Rebuild my base resume now" is always there on Profile.
-- Settings > Browser now says correctly that the extension attaches your own resume, not a copy tailored for the job.
 - Help is now inside CeeVee, with 66 articles and job search guides: press Help at the top right for the article about the page you are on, a search, and every other article. It works offline. Settings and some error messages open the right article too. Chat answers questions about CeeVee from the same articles and links to the one it used.
 - Tips: a short tip now and then, at the moment it helps. At most one a day, each only once, never during setup. All of them are under Help, and Settings > General turns them off.
 - Restore a backup: Settings > Backups now has Restore beside each backup, and Restore from a file for one kept somewhere else, so you can also move CeeVee to a new computer. What you have now is backed up first, and your license stays as it is.
 - Delete all my data: Settings > Privacy and about can now delete everything CeeVee keeps on your computer and sign you out of Gmail and job sites. Your license stays.
 - Save as Word: Documents can now save a resume or letter as a Word file as well as a PDF.
 - Settings > General has a switch for whether CeeVee opens when you sign in to your computer.
+- Applications: CeeVee now answers more of the everyday questions. It fills in your state, country, preferred name, current job and employer from your profile, and picks your city from lists that search as you type.
+- Profile, Common application questions: new ones for being 18 or older, relocating, working from the office and how you hear about jobs. You can also let CeeVee look at your work history when a form asks if you worked at that company before.
+- Profile, Common application questions: you can let CeeVee accept an employer's privacy notice and confirm your answers are true. Both are off until you turn them on, and you see each one before you submit. Anything else that asks for your agreement, such as arbitration, text messages or not using AI, is always left for you.
+- Browser extension: on a job you saved in CeeVee, it now attaches the resume and cover letter made for that job. Before, it always attached your base resume.
+- Fixed: a tick box named "LinkedIn" or "Website" could be listed as filled in when nothing was ticked.
 
 ## 0.2.18
 

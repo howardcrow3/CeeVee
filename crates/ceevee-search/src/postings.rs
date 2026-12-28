@@ -89,6 +89,14 @@ pub async fn ingest(db: &Db, p: &NewPosting, now: &str) -> Result<Ingest> {
     Ok(Ingest::New(id))
 }
 
+/// Every posting's id and link, newest first. Reads only.
+pub async fn links(db: &Db) -> Result<Vec<(i64, String)>> {
+    sqlx::query_as("SELECT id, url FROM posting ORDER BY id DESC")
+        .fetch_all(db.pool())
+        .await
+        .map_err(db_err)
+}
+
 /// Whether a posting with this exact link is stored. Reads only.
 pub async fn url_known(db: &Db, url: &str) -> Result<bool> {
     Ok(sqlx::query("SELECT 1 FROM posting WHERE url = ?")
