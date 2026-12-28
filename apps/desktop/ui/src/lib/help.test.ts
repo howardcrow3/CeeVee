@@ -1,7 +1,7 @@
 // The help articles in docs/help must keep up with the app (see docs/help/README.md).
 import { describe, expect, it } from 'vitest';
 import coverage from '../../../../../docs/help/coverage.json';
-import { articles as shown, forPage, forSettings, groups, parse, search, spans } from './help';
+import { answering, articles as shown, asText, forPage, forSettings, groups, parse, search, spans } from './help';
 import { sections } from './nav';
 import { settingsTabs } from './settings';
 
@@ -108,5 +108,45 @@ describe('the Help panel', () => {
     expect(forPage('/documents')[0].slug).toBe('how-resumes-work');
     expect(forPage('/nowhere')).toEqual([]);
     expect(forSettings('backups')[0].slug).toBe('back-up');
+  });
+});
+
+describe('help in chat', () => {
+  it.each([
+    ['how do I restore a backup', 'back-up'],
+    ['How do I move CeeVee to a new computer?', 'back-up'],
+    ['where do i put my resume', 'bring-in-resume'],
+    ['why is my resume different for each job?', 'how-resumes-work'],
+    ['Do I need a new resume for every job?', 'how-resumes-work'],
+    ['How do I write a cover letter?', 'cover-letter'],
+    ['the extension is not filling in the form', 'extension-problems'],
+    ['do I need the browser extension', 'extension-setup'],
+    ['I lost my license key', 'activate-license'],
+    ['how much does it cost', 'trial-and-buying'],
+    ['why did it stop halfway through the application?', 'stopped-partway'],
+    ['how do I connect Gmail', 'connect-email'],
+    ['google says the app is not verified', 'google-warning'],
+    ['why are there no jobs?', 'no-jobs'],
+    ['is my data private?', 'privacy'],
+    ['how do I delete everything', 'uninstall'],
+    ['can it apply for me automatically', 'ways-to-apply'],
+    ['what is turtle ai cloud', 'turtle-ai-cloud'],
+    ['How do I watch a company?', 'watch-company'],
+    ['what does the fit score mean', 'fit'],
+    ['why was my form filled in wrong', 'form-filled-wrong'],
+    ['Where are the settings?', 'find-your-way']
+  ])('%s', (question, slug) => {
+    expect(answering(question)[0]?.slug).toBe(slug);
+  });
+  it.each(['Which jobs match me best?', 'How are my applications going?', 'What is waiting for my approval?', 'What can you help me with?', 'tell me about Acme', 'Should I apply to this job?', 'thanks!'])('leaves "%s" to the facts', (question) => {
+    expect(answering(question)).toEqual([]);
+  });
+  it('gives the assistant plain text, cut at a whole paragraph', () => {
+    for (const a of shown) {
+      const text = asText(a);
+      expect(text.length, a.slug).toBeLessThan(1700);
+      expect(text, a.slug).not.toMatch(/\*\*|\]\(/);
+      expect(text.split('\n').length, `${a.slug}: the first part is too long for chat, split it`).toBeGreaterThan(1);
+    }
   });
 });

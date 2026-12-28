@@ -7,10 +7,12 @@ import coverage from '../../../../../docs/help/coverage.json';
 
 export type Span = { kind: 'text' | 'bold' | 'italic' | 'code'; text: string } | { kind: 'link'; text: string; to: string };
 export type Block =
-  | { kind: 'heading' | 'text'; spans: Span[] }
-  | { kind: 'steps' | 'bullets'; items: Span[][] }
+  | { kind: 'heading'; spans: Span[] }
+  | { kind: 'text'; spans: Span[] }
+  | { kind: 'steps'; items: Span[][] }
+  | { kind: 'bullets'; items: Span[][] }
   | { kind: 'table'; head: Span[][]; rows: Span[][][] };
-export type Article = { slug: string; title: string; summary: string; group: string; order: number; blocks: Block[]; words: string };
+export type Article = { slug: string; title: string; summary: string; group: string; order: number; /** Other words people use for it. */ asked: string; blocks: Block[]; words: string };
 
 /** The groups, in reading order. */
 export const groups = ['Get started', 'Profile and documents', 'Find jobs', 'Apply', 'Track', 'Chat and AI', 'License and your data', 'Fix a problem'] as const;
@@ -52,8 +54,9 @@ export function parse(slug: string, raw: string): Article {
     summary: head.summary ?? '',
     group: head.group ?? '',
     order: Number(head.order ?? 0),
+    asked: head.asked ?? '',
     blocks: body.trim().split(/\n\n+/).map(block),
-    words: `${head.title} ${head.summary} ${plain}`.toLowerCase().replace(/\s+/g, ' ')
+    words: `${head.title} ${head.summary} ${head.asked ?? ''} ${plain}`.toLowerCase().replace(/\s+/g, ' ')
   };
 }
 
@@ -84,3 +87,53 @@ export const forPage = (path: string): Article[] => covering(coverage.pages as R
 
 /** The articles about a tab of Settings. */
 export const forSettings = (tab: string): Article[] => covering(coverage.settings as Record<string, Entry>, tab);
+
+const SMALL = new Set('a about after all already am an and any app are as at be been but by can ceevee computer did do does for from get go got had has have help how i if in into is it its just like make me my need now of on one only or our out please same see should so some still take than that the their them then there these they thing this to too use used using want was we what when where which who why will with without work would you your'.split(' '));
+const root = (w: string) => (w.length > 4 ? w.replace(/(ing|ied|ies|ed|es|e|s|y)$/, '') : w.replace(/(\w{3})s$/, '$1'));
+const roots = (text: string) => new Set((text.toLowerCase().replace(/[’']/g, '').match(/[a-z]+/g) ?? []).filter((w) => !SMALL.has(w)).map(root));
+
+const index = articles.map((a) => ({ article: a, title: roots(`${a.title} ${a.asked}`), summary: roots(a.summary), all: roots(a.words) }));
+const seenIn = new Map<string, number>();
+for (const a of index) for (const w of a.all) seenIn.set(w, (seenIn.get(w) ?? 0) + 1);
+
+/** A question about how CeeVee works, not one about the person's own jobs and applications. */
+export function asksHow(message: string): boolean {
+  const m = message.toLowerCase().replace(/’/g, "'");
+  if (/^(which|who)\b|\bhow (is|are) my\b|\bhow many\b|\bwaiting for my approval\b/.test(m)) return false;
+  if (/\b(not|no|stopped)\b/.test(m)) return true;
+  return /\b(how|where|why|when|what (is|are|does|do|happens|if)|what's|can (i|you|it|ceevee)|do i|does|is (it|there|my)|will (it|ceevee)|help|error|problem|stuck|broken|lost|missing)\b|\b(can't|cannot|won't|doesn't|didn't|isn't|not working)\b/.test(m);
+}
+
+/** The articles that answer a question asked in chat, best first; none when nothing fits well. */
+export function answering(message: string, most = 2): Article[] {
+  if (!asksHow(message)) return [];
+  const asked = [...roots(message)].filter((w) => seenIn.has(w));
+  if (!asked.length) return [];
+  // A word that few articles use says more than one that is everywhere.
+  const weight = (w: string) => Math.log(1 + articles.length / seenIn.get(w)!);
+  const full = asked.reduce((n, w) => n + weight(w), 0) * 3;
+  const scored = index
+    .map((a) => ({ a: a.article, score: asked.reduce((n, w) => n + weight(w) * (a.title.has(w) ? 3 : a.summary.has(w) ? 2 : a.all.has(w) ? 1 : 0), 0) / full }))
+    .sort((x, y) => y.score - x.score);
+  const best = scored[0].score;
+  return best < 0.3 ? [] : scored.filter((s) => s.score >= Math.max(0.3, best * 0.75)).slice(0, most).map((s) => s.a);
+}
+
+const line = (s: Span[]) => s.map((x) => x.text).join('');
+
+/** An article as plain text for the assistant, cut at a whole paragraph. */
+export function asText(a: Article, most = 1400): string {
+  const out = [`${a.title}. ${a.summary}`];
+  let size = out[0].length;
+  for (const b of a.blocks) {
+    const text =
+      b.kind === 'heading' ? `${line(b.spans)}:`
+      : b.kind === 'text' ? line(b.spans)
+      : b.kind === 'table' ? b.rows.map((r) => r.map(line).join(': ')).join('\n')
+      : b.items.map((i, n) => `${b.kind === 'steps' ? `${n + 1}.` : '-'} ${line(i)}`).join('\n');
+    if (size + text.length > most) break;
+    out.push(text);
+    size += text.length;
+  }
+  return out.join('\n');
+}

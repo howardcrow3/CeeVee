@@ -3,6 +3,7 @@ title: Three ways to apply
 summary: Start application, Prepare application or the browser extension: which to use when.
 group: Apply
 order: 1
+asked: apply automatically automatic
 ---
 
 In all three, CeeVee fills in the form and you check it. Pick by how much you want done for you.

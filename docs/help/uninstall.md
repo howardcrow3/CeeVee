@@ -3,6 +3,7 @@ title: Uninstall CeeVee and remove your data
 summary: Take CeeVee off your computer, and choose whether your data goes too.
 group: License and your data
 order: 4
+asked: delete everything erase wipe
 ---
 
 ## Before you go

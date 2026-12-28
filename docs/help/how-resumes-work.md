@@ -5,7 +5,7 @@ group: Profile and documents
 order: 1
 ---
 
-CeeVee keeps your details in one place and makes documents from them. There are four pieces.
+CeeVee keeps your details in one place and makes documents from them. There are four pieces, and you do not need all of them for every job: your own resume is fine for most.
 
 | Piece | What it is | Where it is |
 |---|---|---|

@@ -18,7 +18,9 @@ longer in the app; dead links) and `scripts/help-current.mjs` (screens changed, 
 ## Writing an article
 
 - One file per article, `slug.md`. The slug is its web address, so do not rename it.
-- Front matter: `title`, `summary` (one sentence), `group`, `order` (place in its group).
+- Front matter: `title`, `summary` (one sentence), `group`, `order` (place in its group). Optional `asked`: words people type
+  that the title and summary do not have, such as "price" for the trial article. Search and chat use it to find the article.
+- Chat reads the first part of an article to answer questions, so put the answer near the top.
 - Put the steps first, then "Good to know". Write for someone who has never seen CeeVee. Short, plain sentences.
 - **Bold is for words a person sees in CeeVee**, exactly as written there. The test looks each one up in the app's
   source. Put words from other apps and websites in "quotes", and use *italics* for the lead-in of a list item.

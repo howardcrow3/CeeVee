@@ -44,3 +44,18 @@ test('Help in Settings opens the article for that tab', async ({ page }) => {
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('complementary', { name: 'Help' }).getByRole('article')).toContainText('Back up and restore');
 });
+
+test('chat offers the article that answers a question', async ({ page }, info) => {
+  const errors = await openApp(page, '/jobs', 'signedIn');
+  const ask = page.locator('.topbar').getByRole('button', { name: 'Ask CeeVee' });
+  if (await ask.count()) await ask.click();
+  await page.getByLabel('Message CeeVee').fill('How do I restore a backup?');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  const read = page.getByRole('button', { name: 'Read: Back up and restore' });
+  await expect(read).toBeVisible();
+  const asked = (await calls(page)).find((c) => c.cmd === 'ask_model');
+  expect(JSON.stringify(asked?.args)).toContain("From CeeVee's help");
+  await expectUsable(page, errors, 'chat / help link', info, 'aside[aria-label=Chat]');
+  await read.click();
+  await expect(page.getByRole('complementary', { name: 'Help' }).getByRole('article')).toContainText('Back up and restore');
+});

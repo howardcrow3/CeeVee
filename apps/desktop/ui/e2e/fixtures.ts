@@ -47,6 +47,7 @@ export function fixtures(persona: Persona): { fixtures: Fixtures; storage: Recor
     choose_backup_file: '/Volumes/Old/ceevee-backup-2026-11-01-020000.db',
     restore_backup: null,
     delete_all_data: null,
+    ask_model: 'Open Settings, Backups, and press Restore beside the one you want.',
     open_at_login: true,
     set_open_at_login: false,
     export_document_docx: '/home/person/Documents/CeeVee/Letter.docx',

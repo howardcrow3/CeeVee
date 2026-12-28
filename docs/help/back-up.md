@@ -3,6 +3,7 @@ title: Back up and restore
 summary: Keep a safe copy of everything in CeeVee, and bring it back or move it to another computer.
 group: License and your data
 order: 5
+asked: move new computer transfer copy data lost
 ---
 
 A backup is one file with everything in it: your profile, jobs, applications, documents, contacts, mail and chats. CeeVee makes one every Sunday at 2 AM and keeps the newest 10.

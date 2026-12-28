@@ -13,6 +13,13 @@ Press **Ask CeeVee** at the top right of any page and type as you would to a per
 - "Which applications have I not heard back from?"
 - "Where do I turn off a job site?"
 
+## Ask how CeeVee works
+
+- "How do I restore a backup?"
+- "Do I need a new resume for every job?"
+
+It answers from the help articles. Press the **Read:** link under the answer for the whole article.
+
 ## Tell it to add something
 
 - "Add a job type for product managers in Denver, at least 120k."

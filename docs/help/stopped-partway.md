@@ -3,6 +3,7 @@ title: Why CeeVee stopped partway
 summary: What CeeVee leaves for you on purpose, and how to have less of it next time.
 group: Apply
 order: 4
+asked: stop halfway unfinished captcha
 ---
 
 CeeVee would sooner leave a question for you than answer it wrong. When it stops, the form stays open so you can finish.
