@@ -57,6 +57,47 @@ pub fn detect(url: &str) -> Ats {
         .map_or(Ats::Unknown, |(_, a)| *a)
 }
 
+/// The address of the application form for a posting's address. Ashby and Lever show the job on one
+/// page and the form on the next, and job feeds give the first. Any other address comes back as it is.
+pub fn form_url(url: &str) -> String {
+    let page = match detect(url) {
+        Ats::Ashby => "application",
+        Ats::Lever => "apply",
+        _ => return url.to_string(),
+    };
+    let Ok(mut u) = Url::parse(url) else {
+        return url.to_string();
+    };
+    let parts: Vec<String> = u
+        .path_segments()
+        .map(|s| s.filter(|p| !p.is_empty()).map(str::to_string).collect())
+        .unwrap_or_default();
+    // `company/job` is a posting. Anything longer already names a page, anything shorter is a list.
+    if parts.len() == 2 {
+        u.set_path(&format!("/{}/{page}", parts.join("/")));
+    }
+    u.to_string()
+}
+
+/// The form for a Greenhouse job that a company shows on its own site. Its address carries the job's
+/// number (`gh_jid`); `token` is the company's board name.
+pub fn greenhouse_form(url: &str, token: &str) -> Option<String> {
+    let u = Url::parse(url).ok()?;
+    if token.is_empty() || detect(url) == Ats::Greenhouse {
+        return None;
+    }
+    let (_, id) = u.query_pairs().find(|(k, _)| k == "gh_jid")?;
+    if id.is_empty() || !id.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    Url::parse_with_params(
+        "https://job-boards.greenhouse.io/embed/job_app",
+        [("for", token), ("token", id.as_ref())],
+    )
+    .ok()
+    .map(Into::into)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -85,5 +126,51 @@ mod tests {
         assert_eq!(detect("https://notgreenhouse.io/x"), Ats::Unknown);
         assert_eq!(detect("https://greenhouse.io.evil.com/x"), Ats::Unknown);
         assert_eq!(detect("not a url"), Ats::Unknown);
+    }
+
+    #[test]
+    fn ashby_and_lever_jobs_open_on_the_form() {
+        for (url, want) in [
+            (
+                "https://jobs.ashbyhq.com/acme/0a-1b",
+                "https://jobs.ashbyhq.com/acme/0a-1b/application",
+            ),
+            (
+                "https://jobs.ashbyhq.com/acme/0a-1b/application?utm_source=x",
+                "https://jobs.ashbyhq.com/acme/0a-1b/application?utm_source=x",
+            ),
+            (
+                "https://jobs.lever.co/acme/0a-1b/?src=x",
+                "https://jobs.lever.co/acme/0a-1b/apply?src=x",
+            ),
+            (
+                "https://jobs.eu.lever.co/acme/0a-1b/apply",
+                "https://jobs.eu.lever.co/acme/0a-1b/apply",
+            ),
+            ("https://jobs.lever.co/acme", "https://jobs.lever.co/acme"),
+            (
+                "https://boards.greenhouse.io/acme/jobs/1",
+                "https://boards.greenhouse.io/acme/jobs/1",
+            ),
+            ("not a url", "not a url"),
+        ] {
+            assert_eq!(form_url(url), want);
+        }
+    }
+
+    #[test]
+    fn a_greenhouse_job_on_a_company_site_has_a_form_address() {
+        assert_eq!(
+            greenhouse_form("https://acme.com/careers/7?gh_jid=7", "acme").as_deref(),
+            Some("https://job-boards.greenhouse.io/embed/job_app?for=acme&token=7")
+        );
+        for (url, token) in [
+            ("https://boards.greenhouse.io/acme/jobs/7?gh_jid=7", "acme"),
+            ("https://acme.com/careers/7", "acme"),
+            ("https://acme.com/careers/7?gh_jid=7", ""),
+            ("https://acme.com/careers/7?gh_jid=x%26for%3Dy", "acme"),
+        ] {
+            assert_eq!(greenhouse_form(url, token), None, "{url}");
+        }
     }
 }

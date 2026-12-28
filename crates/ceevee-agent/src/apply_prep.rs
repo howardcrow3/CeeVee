@@ -4,13 +4,19 @@
 use std::path::Path;
 
 use ceevee_apply::engine::Answers;
+use ceevee_apply::greenhouse_form;
 use ceevee_core::{Error, Result};
 use ceevee_db::Db;
 use ceevee_docs::export::{file_stem, pdf_for};
+use ceevee_docs::fact_guard::{self, Flag};
 use ceevee_docs::render::Paper;
 use ceevee_docs::store::{self, DocKind};
 use ceevee_profile::repo;
-use ceevee_search::postings;
+use ceevee_search::{companies, postings};
+use serde_json::Value;
+
+/// How a draft that nobody has edited yet is marked in the document store.
+const DRAFTED: &str = "drafted";
 
 /// What to open and what to put in it.
 pub struct Inputs {
@@ -27,11 +33,14 @@ pub struct Inputs {
     pub application_id: Option<i64>,
     pub resume_version_id: Option<i64>,
     pub cover_letter_version_id: Option<i64>,
+    /// Things an AI draft that nobody has edited says and the profile does not, such as a number or
+    /// a name. While there are any, the application is not sent without the person.
+    pub unsupported: Vec<String>,
 }
 
 /// Gather the inputs for applying to a posting. The resume PDF is written into `pdf_dir`.
-/// A resume and a cover letter saved for this posting's application are used first. Otherwise the
-/// newest tailored resume, then the newest base resume, are used, and no cover letter is attached.
+/// The resume and cover letter saved for this posting's application are used. Without them the newest
+/// base resume is used and no cover letter is attached: a resume tailored for another job is never sent.
 pub async fn gather(db: &Db, posting_id: i64, pdf_dir: &Path, paper: Paper) -> Result<Inputs> {
     let posting = postings::get(db, posting_id).await?;
     let mut answers = answers_from_profile(db).await?;
@@ -43,13 +52,13 @@ pub async fn gather(db: &Db, posting_id: i64, pdf_dir: &Path, paper: Paper) -> R
             .find(|a| a.posting_id == Some(posting_id))
             .map(|a| a.id);
 
+    let mut unsupported: Vec<Flag> = Vec::new();
     let mut resume_title = None;
     let mut resume_version_id = None;
     let mut candidates = Vec::new();
     if let Some(app) = application {
         candidates.push((DocKind::TailoredResume, Some(app)));
     }
-    candidates.push((DocKind::TailoredResume, None));
     candidates.push((DocKind::BaseResume, None));
     for (kind, app) in candidates {
         if let Some(doc) = store::list(db, Some(kind), app).await?.into_iter().next() {
@@ -61,6 +70,9 @@ pub async fn gather(db: &Db, posting_id: i64, pdf_dir: &Path, paper: Paper) -> R
             answers.resume_pdf = Some(path.display().to_string());
             resume_title = Some(doc.title);
             resume_version_id = Some(cur.id);
+            if kind == DocKind::TailoredResume && cur.cause == DRAFTED {
+                unsupported.extend(check_resume(db, &cur.content, &posting).await?);
+            }
             break;
         }
     }
@@ -80,10 +92,25 @@ pub async fn gather(db: &Db, posting_id: i64, pdf_dir: &Path, paper: Paper) -> R
             answers.cover_letter_pdf = Some(path.display().to_string());
             cover_letter_title = Some(doc.title);
             cover_letter_version_id = Some(cur.id);
+            if cur.cause == DRAFTED {
+                let own = repo::profile_text(db).await?;
+                let job = posting_text(db, &posting).await;
+                unsupported.extend(fact_guard::check(&cur.content, &[&own, &job]));
+            }
         }
     }
+    unsupported.sort();
+    unsupported.dedup_by(|a, b| a.text.eq_ignore_ascii_case(&b.text));
+    let url = match posting.company_id {
+        Some(c) => companies::get(db, c)
+            .await
+            .ok()
+            .filter(|c| c.ats.as_deref() == Some("greenhouse"))
+            .and_then(|c| greenhouse_form(&posting.url, c.board_token.as_deref()?)),
+        None => None,
+    };
     Ok(Inputs {
-        url: posting.url,
+        url: url.unwrap_or(posting.url),
         company_and_title: posting.title,
         answers,
         resume_title,
@@ -92,11 +119,56 @@ pub async fn gather(db: &Db, posting_id: i64, pdf_dir: &Path, paper: Paper) -> R
         application_id: application,
         resume_version_id,
         cover_letter_version_id,
+        unsupported: unsupported.into_iter().map(|f| f.text).collect(),
     })
 }
 
+/// The posting as the drafting model saw it: title, company, place and text.
+async fn posting_text(db: &Db, p: &postings::Posting) -> String {
+    let company = match p.company_id {
+        Some(c) => companies::get(db, c).await.ok().map(|c| c.name),
+        None => None,
+    };
+    [
+        Some(p.title.clone()),
+        company,
+        p.location.clone(),
+        p.body.clone(),
+    ]
+    .into_iter()
+    .flatten()
+    .collect::<Vec<_>>()
+    .join("\n")
+}
+
+/// The same check the draft had when it was written: numbers must be in the person's own base
+/// resume, names in it or in the posting.
+async fn check_resume(db: &Db, content: &str, posting: &postings::Posting) -> Result<Vec<Flag>> {
+    let Some(base) = store::list(db, Some(DocKind::BaseResume), None)
+        .await?
+        .into_iter()
+        .next()
+    else {
+        return Ok(Vec::new());
+    };
+    let base = store::current(db, base.id).await?;
+    let (Ok(base), Ok(draft)) = (
+        serde_json::from_str::<Value>(&base.content),
+        serde_json::from_str::<Value>(content),
+    ) else {
+        return Ok(Vec::new());
+    };
+    let own = fact_guard::text_of(&base);
+    let job = posting_text(db, posting).await;
+    Ok(fact_guard::check_value_split(
+        &draft,
+        &[&own, &job],
+        &[&own],
+    ))
+}
+
 /// The resume that would be attached for this posting, as its title and content: the one saved
-/// for the posting's application, else the newest tailored resume, else the newest base resume.
+/// for the posting's application, else the newest base resume.
 pub async fn resume_for(db: &Db, posting_id: i64) -> Result<Option<(String, String)>> {
     let application =
         ceevee_search::tracking::list(db, &ceevee_search::tracking::Filter::default())
@@ -108,7 +180,6 @@ pub async fn resume_for(db: &Db, posting_id: i64) -> Result<Option<(String, Stri
     if let Some(app) = application {
         candidates.push((DocKind::TailoredResume, Some(app)));
     }
-    candidates.push((DocKind::TailoredResume, None));
     candidates.push((DocKind::BaseResume, None));
     for (kind, app) in candidates {
         if let Some(doc) = store::list(db, Some(kind), app).await?.into_iter().next() {

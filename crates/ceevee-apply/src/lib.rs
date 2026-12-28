@@ -13,6 +13,6 @@ pub mod fields;
 pub mod guard;
 pub mod submit;
 
-pub use ats::{detect, Ats};
+pub use ats::{detect, form_url, greenhouse_form, Ats};
 pub use fields::{classify_field, FieldKind};
 pub use guard::{check_navigation, is_submit_control, Refusal};

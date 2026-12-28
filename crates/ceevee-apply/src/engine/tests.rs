@@ -8,6 +8,8 @@ struct Scripted {
     filled: Vec<(String, String)>,
     uploaded: Vec<(String, String)>,
     visited: Vec<String>,
+    /// A form in a frame: its address and fields.
+    frame: Option<(String, Vec<FormField>)>,
     /// A field the page will not take an answer for.
     stubborn: String,
 }
@@ -15,6 +17,10 @@ struct Scripted {
 impl BrowserDriver for Scripted {
     async fn goto(&mut self, url: &str) -> Result<()> {
         self.visited.push(url.to_string());
+        if let Some((_, fields)) = self.frame.take_if(|(u, _)| u == url) {
+            self.url = url.to_string();
+            self.fields = fields;
+        }
         if self.url.is_empty() {
             self.url = url.to_string();
         }
@@ -28,6 +34,9 @@ impl BrowserDriver for Scripted {
     }
     async fn fields(&mut self) -> Result<Vec<FormField>> {
         Ok(self.fields.clone())
+    }
+    async fn embedded_form(&mut self) -> Result<Option<String>> {
+        Ok(self.frame.as_ref().map(|(u, _)| u.clone()))
     }
     async fn fill(&mut self, id: &str, value: &str) -> Result<bool> {
         self.filled.push((id.into(), value.into()));
@@ -308,5 +317,43 @@ async fn an_answer_the_page_did_not_take_is_handed_back_and_blocks_submitting() 
     assert_eq!(r.filled.len(), 1, "the rest of the form is still filled");
     assert_eq!(r.filled[0].label, "Email");
     assert_eq!(r.missing_required(), ["Are you authorized to work here?"]);
+    assert!(!r.checklist().ready_to_submit);
+}
+
+#[tokio::test]
+async fn follows_a_known_form_shown_inside_a_company_site() {
+    let form = "https://job-boards.greenhouse.io/embed/job_app?for=acme&token=1";
+    let site = |frame: &str| Scripted {
+        fields: vec![field("q", "Search jobs", Input::Text, false)],
+        frame: Some((
+            frame.to_string(),
+            vec![field("f", "First Name", Input::Text, true)],
+        )),
+        ..Scripted::default()
+    };
+    let mut d = site(form);
+    let r = fill_application(&mut d, "https://acme.com/careers/1", &answers())
+        .await
+        .unwrap();
+    assert_eq!(r.ats, Ats::Greenhouse);
+    assert_eq!(r.url, form);
+    assert_eq!(d.filled, [("f".to_string(), "Ada".to_string())]);
+
+    // A frame from anywhere else is not followed.
+    let mut d = site("https://ads.example.com/form");
+    let r = fill_application(&mut d, "https://acme.com/careers/1", &answers())
+        .await
+        .unwrap();
+    assert_eq!(d.visited, ["https://acme.com/careers/1"]);
+    assert!(d.filled.is_empty() && !r.checklist().ready_to_submit);
+}
+
+#[tokio::test]
+async fn opens_the_form_page_of_a_lever_job_and_a_page_without_a_form_is_never_ready() {
+    let mut d = Scripted::default();
+    let r = fill_application(&mut d, "https://jobs.lever.co/acme/0a-1b", &answers())
+        .await
+        .unwrap();
+    assert_eq!(d.visited, ["https://jobs.lever.co/acme/0a-1b/apply"]);
     assert!(!r.checklist().ready_to_submit);
 }
