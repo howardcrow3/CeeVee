@@ -693,7 +693,7 @@ dependencies = [
 
 [[package]]
 name = "ceevee-agent"
-version = "0.2.17"
+version = "0.2.18"
 dependencies = [
  "ceevee-ai",
  "ceevee-apply",
@@ -714,7 +714,7 @@ dependencies = [
 
 [[package]]
 name = "ceevee-ai"
-version = "0.2.17"
+version = "0.2.18"
 dependencies = [
  "ceevee-core",
  "chrono",
@@ -733,7 +733,7 @@ dependencies = [
 
 [[package]]
 name = "ceevee-analytics"
-version = "0.2.17"
+version = "0.2.18"
 dependencies = [
  "ceevee-core",
  "ceevee-db",
@@ -747,7 +747,7 @@ dependencies = [
 
 [[package]]
 name = "ceevee-apply"
-version = "0.2.17"
+version = "0.2.18"
 dependencies = [
  "ceevee-core",
  "chromiumoxide",
@@ -761,7 +761,7 @@ dependencies = [
 
 [[package]]
 name = "ceevee-bridge"
-version = "0.2.17"
+version = "0.2.18"
 dependencies = [
  "base64 0.22.1",
  "ceevee-apply",
@@ -774,7 +774,7 @@ dependencies = [
 
 [[package]]
 name = "ceevee-core"
-version = "0.2.17"
+version = "0.2.18"
 dependencies = [
  "chrono",
  "serde",
@@ -786,7 +786,7 @@ dependencies = [
 
 [[package]]
 name = "ceevee-db"
-version = "0.2.17"
+version = "0.2.18"
 dependencies = [
  "ceevee-core",
  "chrono",
@@ -801,7 +801,7 @@ dependencies = [
 
 [[package]]
 name = "ceevee-desktop"
-version = "0.2.17"
+version = "0.2.18"
 dependencies = [
  "ceevee-agent",
  "ceevee-ai",
@@ -843,7 +843,7 @@ dependencies = [
 
 [[package]]
 name = "ceevee-docs"
-version = "0.2.17"
+version = "0.2.18"
 dependencies = [
  "ceevee-ai",
  "ceevee-core",
@@ -861,7 +861,7 @@ dependencies = [
 
 [[package]]
 name = "ceevee-google"
-version = "0.2.17"
+version = "0.2.18"
 dependencies = [
  "base64 0.22.1",
  "ceevee-core",
@@ -876,7 +876,7 @@ dependencies = [
 
 [[package]]
 name = "ceevee-license"
-version = "0.2.17"
+version = "0.2.18"
 dependencies = [
  "base64 0.22.1",
  "ceevee-core",
@@ -899,7 +899,7 @@ dependencies = [
 
 [[package]]
 name = "ceevee-mail"
-version = "0.2.17"
+version = "0.2.18"
 dependencies = [
  "async-imap",
  "ceevee-ai",
@@ -924,7 +924,7 @@ dependencies = [
 
 [[package]]
 name = "ceevee-mcp"
-version = "0.2.17"
+version = "0.2.18"
 dependencies = [
  "ceevee-core",
  "ceevee-db",
@@ -943,7 +943,7 @@ dependencies = [
 
 [[package]]
 name = "ceevee-network"
-version = "0.2.17"
+version = "0.2.18"
 dependencies = [
  "ceevee-core",
  "ceevee-db",
@@ -957,7 +957,7 @@ dependencies = [
 
 [[package]]
 name = "ceevee-profile"
-version = "0.2.17"
+version = "0.2.18"
 dependencies = [
  "ceevee-core",
  "ceevee-db",
@@ -974,7 +974,7 @@ dependencies = [
 
 [[package]]
 name = "ceevee-search"
-version = "0.2.17"
+version = "0.2.18"
 dependencies = [
  "ceevee-core",
  "ceevee-db",
