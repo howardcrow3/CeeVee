@@ -17,8 +17,17 @@ test('answers are kept as typed and the sheet is usable', async ({ page }, info)
   await expect(sheet.getByRole('button', { name: 'Approve and send' })).toBeDisabled();
   await expect(sheet.getByText('only you can agree to this')).toBeVisible();
   await expectUsable(page, errors, 'batch sheet', info, '[data-testid=batch-sheet]');
-  await sheet.getByRole('checkbox').check();
+  await sheet.getByRole('checkbox', { name: 'I agree' }).check();
   await expect.poll(async () => (await calls(page)).find((c) => c.cmd === 'batch_answer')?.args).toEqual({ id: 2, question: 0, answer: 'yes' });
+});
+
+test('a question that takes several answers keeps all that are ticked', async ({ page }) => {
+  await openApp(page, '/jobs/batch', 'signedIn');
+  await page.getByRole('button', { name: 'Read Design Lead at Globex' }).click();
+  const group = page.getByTestId('batch-sheet').getByRole('group', { name: 'Which languages do you speak?' });
+  await expect(group.getByRole('checkbox', { name: 'French' })).toBeChecked();
+  await group.getByRole('checkbox', { name: 'Dutch' }).check();
+  await expect.poll(async () => (await calls(page)).find((c) => c.cmd === 'batch_answer')?.args).toEqual({ id: 2, question: 2, answer: 'Dutch\nFrench' });
 });
 
 test('a drafted answer shows what to double-check, and the letter can be read', async ({ page }) => {

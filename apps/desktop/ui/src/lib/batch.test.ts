@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { AiView, BatchLine, BatchQuestion, BatchView } from './bindings';
-import { addedText, documentsCost, GROUPS, inGroup, isTick, lineNote, readyIds, sendingNote } from './batch';
+import { addedText, documentsCost, GROUPS, inGroup, isTick, lineNote, pickedText, readyIds, sendingNote } from './batch';
 
-const q = (o: Partial<BatchQuestion> = {}): BatchQuestion => ({ label: 'Why us?', required: true, options: [], agreement: false, answer: 'Maps.', unsupported: [], drafted: false, ...o });
+const q = (o: Partial<BatchQuestion> = {}): BatchQuestion => ({ label: 'Why us?', required: true, options: [], several: false, agreement: false, answer: 'Maps.', unsupported: [], drafted: false, ...o });
 const line = (id: number, state: string, o: Partial<BatchLine> = {}): BatchLine => ({ id, job_id: id, title: 'Analyst', company: 'Acme', url: '', state, note: '', maybe_sent: false, questions: [q()], documents: [], ...o });
 const view = (items: BatchLine[], o: Partial<BatchView> = {}): BatchView => ({ items, paused: false, waiting: '', per_day: 10, company_days: 30, ...o });
 
@@ -35,6 +35,14 @@ describe('batch', () => {
     expect(isTick(q({ options: ['yes'] }))).toBe(true);
     expect(isTick(q({ options: ['Yes', 'No'] }))).toBe(false);
     expect(addedText(0, ['Analyst: you already applied for this job.'])).toBe('Nothing was added to the batch. Analyst: you already applied for this job.');
+  });
+
+  it('keeps several picked choices in the order of the form', () => {
+    const several = q({ several: true, options: ['Dutch', 'English', 'French'] });
+    const two = pickedText(several, pickedText(several, '', 'French', true), 'Dutch', true);
+    expect(two).toBe('Dutch\nFrench');
+    expect(pickedText(several, two, 'Dutch', false)).toBe('French');
+    expect(pickedText(several, 'French', 'French', false)).toBe('');
   });
 
   it('says what the documents cost only when the cloud writes them', () => {

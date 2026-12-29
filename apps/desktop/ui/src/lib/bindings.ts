@@ -838,6 +838,8 @@ export type BatchQuestion = {
 	required: boolean,
 	/**  The choices, when the form takes only one of them. */
 	options: string[],
+	/**  More than one can be picked; the answer has one a line. */
+	several: boolean,
 	/**  It asks the person to agree to something, so CeeVee leaves it to them. */
 	agreement: boolean,
 	answer: string,

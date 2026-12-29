@@ -88,6 +88,9 @@ pub struct Question {
     /// The choices, when the form only takes one of them.
     #[serde(default)]
     pub options: Vec<String>,
+    /// More than one choice can be picked; the answer has one a line.
+    #[serde(default)]
+    pub several: bool,
     /// It asks the person to agree to something, so only they can answer it.
     #[serde(default)]
     pub agreement: bool,
@@ -333,9 +336,15 @@ pub async fn set_answer(db: &Db, id: i64, at: usize, answer: &str) -> Result<Ite
         .get_mut(at)
         .ok_or_else(|| Error::Invalid("There is no such question.".into()))?;
     let answer = answer.trim();
-    if !answer.is_empty() && !q.options.is_empty() && !q.options.iter().any(|o| o == answer) {
+    let picked: Vec<&str> = if q.several {
+        answer.lines().collect()
+    } else {
+        vec![answer]
+    };
+    let wrong = picked.iter().find(|p| !q.options.iter().any(|o| o == *p));
+    if let Some(wrong) = wrong.filter(|_| !answer.is_empty() && !q.options.is_empty()) {
         return Err(Error::Invalid(format!(
-            "\"{answer}\" is not one of the choices for \"{}\".",
+            "\"{wrong}\" is not one of the choices for \"{}\".",
             q.label
         )));
     }

@@ -24,13 +24,19 @@ const FORM: &str = r#"<!doctype html><html><body><h1>Analyst</h1>
   <label for="why">Why do you want to work here? *</label><textarea id="why" required></textarea>
   <label for="sp">Will you require sponsorship? *</label>
   <select id="sp" required><option value="">Select</option><option>Yes</option><option>No</option></select>
+  <fieldset aria-required="true"><legend>Which cities could you work in? <span>*</span></legend>
+    <div><input type="checkbox" id="c1" name="q1[]" value="1"><label for="c1">Boston</label></div>
+    <div><input type="checkbox" id="c2" name="q1[]" value="2" checked><label for="c2">Denver</label></div>
+    <div><input type="checkbox" id="c3" name="q1[]" value="3"><label for="c3">Seattle</label></div></fieldset>
+  <fieldset aria-required="true"><legend>I will settle disputes by arbitration. <span>*</span></legend>
+    <div><input type="checkbox" id="ok" name="q2[]" value="4" required><label for="ok">Acknowledge</label></div></fieldset>
   <button id="submit">Submit application</button>
 </form>
 <script>
   document.getElementById('f').addEventListener('submit', async (e) => {
     e.preventDefault();
     const v = (id) => document.getElementById(id).value;
-    const sent = [v('fn'), v('ln'), v('em'), document.getElementById('cv').files.length, v('why'), v('sp')];
+    const sent = [v('fn'), v('ln'), v('em'), document.getElementById('cv').files.length, v('why'), v('sp'), ...['c1', 'c2', 'c3', 'ok'].map((id) => +document.getElementById(id).checked)];
     await fetch('/sent', { method: 'POST', body: sent.join('|') });
     document.body.innerHTML = '<h1>Thank you for applying</h1><p>Your application has been submitted.</p>';
   });
@@ -119,6 +125,8 @@ async fn an_approved_application_reaches_the_employer_once() {
         let answer = match q.label.as_str() {
             l if l.contains("sponsorship") => "No",
             l if l.contains("Why") => "I like maps.",
+            l if l.contains("cities") => "Boston\nSeattle",
+            "I will settle disputes by arbitration.: Acknowledge" => "yes",
             _ => continue,
         };
         batch::set_answer(&db, item.id, at, answer).await.unwrap();
@@ -138,6 +146,6 @@ async fn an_approved_application_reaches_the_employer_once() {
     assert_eq!(batch::next_to_send(&db, NOW).await.unwrap(), Next::Nothing);
     assert_eq!(
         *received.lock().unwrap(),
-        ["Ada|Lovelace|ada@example.com|1|I like maps.|No"]
+        ["Ada|Lovelace|ada@example.com|1|I like maps.|No|1|0|1|1"]
     );
 }

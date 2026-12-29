@@ -15,7 +15,7 @@ const application = (id: number, title: string, company: string, status: string)
   excitement: 3, origin: 'manual', review: 'confirmed', last_activity: '2026-12-12T10:00:00Z'
 });
 
-const question = (label: string, answer: string, more = {}) => ({ label, required: true, options: [], agreement: false, answer, unsupported: [], drafted: false, ...more });
+const question = (label: string, answer: string, more = {}) => ({ label, required: true, options: [], several: false, agreement: false, answer, unsupported: [], drafted: false, ...more });
 const batchLine = (id: number, title: string, company: string, state: string, more = {}) => ({
   id, job_id: id, title, company, url: `https://example.com/jobs/${id}`, state, note: '', maybe_sent: false, questions: [], documents: [], ...more
 });
@@ -32,7 +32,7 @@ export const batchItems = [
     ]
   }),
   batchLine(2, 'Design Lead', 'Globex', 'review', {
-    questions: [question('I agree to the arbitration agreement', '', { options: ['yes'], agreement: true }), question('How did you hear about us?', '', { options: ['Friend', 'Other'], required: false })]
+    questions: [question('I agree to the arbitration agreement', '', { options: ['yes'], agreement: true }), question('How did you hear about us?', '', { options: ['Friend', 'Other'], required: false }), question('Which languages do you speak?', 'French', { options: ['Dutch', 'English', 'French'], several: true })]
   }),
   batchLine(3, 'UX Writer', 'Hooli', 'needs_you', { note: 'The site wants you to sign in first.' }),
   batchLine(4, 'Researcher', 'Umbrella', 'needs_you', { note: 'CeeVee pressed Submit, but the site did not say the application went through.', maybe_sent: true }),

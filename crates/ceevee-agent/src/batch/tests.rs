@@ -30,6 +30,7 @@ fn question(answer: &str) -> Question {
         label: "Why us?".into(),
         required: true,
         options: vec![],
+        several: false,
         agreement: false,
         answer: answer.into(),
         unsupported: vec![],
@@ -111,13 +112,21 @@ async fn an_answer_must_be_one_of_the_choices() {
         options: vec!["Yes".into(), "No".into()],
         ..question("")
     };
+    let several = Question {
+        several: true,
+        options: vec!["Dutch".into(), "French".into()],
+        ..question("")
+    };
     let c = Checked {
-        questions: vec![q],
+        questions: vec![q, several],
         ..Checked::default()
     };
     checked(&db, i.id, &c).await.unwrap();
+    assert!(set_answer(&db, i.id, 1, "Dutch\nFrench").await.is_ok());
+    assert!(set_answer(&db, i.id, 1, "Dutch\nKlingon").await.is_err());
+    assert!(set_answer(&db, i.id, 0, "Yes\nNo").await.is_err());
     assert!(set_answer(&db, i.id, 0, "Maybe").await.is_err());
-    assert!(set_answer(&db, i.id, 1, "Yes").await.is_err());
+    assert!(set_answer(&db, i.id, 2, "Yes").await.is_err());
     assert!(set_answer(&db, i.id, 0, "Yes").await.is_ok());
 }
 

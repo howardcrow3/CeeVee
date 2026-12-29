@@ -3,7 +3,7 @@
 #![cfg(feature = "chrome")]
 
 use ceevee_apply::chrome::ChromeDriver;
-use ceevee_apply::engine::{fill_application, Answers, BrowserDriver};
+use ceevee_apply::engine::{fill_application, Answers, BrowserDriver, Input};
 
 fn browser() -> Option<std::path::PathBuf> {
     let found = std::env::var("CEEVEE_CHROME")
@@ -213,6 +213,96 @@ async fn answers_radio_buttons_and_yes_no_buttons() {
         page,
         r#"[true,false,false,true,false,false,"false","true",0,"undefined"]"#
     );
+    d.close().await.unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The fields are in the page from the start, and shown a little later.
+const HIDDEN_AT_FIRST: &str = r#"<!doctype html><html><body><div id="r" style="display:none">
+<label>Email <input id="em"></label></div>
+<script>setTimeout(() => { r.style.display = ''; }, 2000);</script></body></html>"#;
+
+#[tokio::test]
+async fn reads_a_form_the_page_shows_late() {
+    let Some(exe) = browser() else { return };
+    let dir = std::env::temp_dir().join(format!("ceevee-chrome-shown-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut d = ChromeDriver::launch(&exe, &dir.join("profile"), true)
+        .await
+        .unwrap();
+    d.goto(&serve(HIDDEN_AT_FIRST)).await.unwrap();
+    assert_eq!(d.fields().await.unwrap().len(), 1);
+    d.close().await.unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// How Greenhouse, Lever and Ashby write tick boxes, and one with nothing to say what it is for.
+const BOXES: &str = r#"<!doctype html><html><body>
+<label>Email <input id="em"></label>
+<fieldset id="g"><legend>Where could you work?<span>*</span></legend>
+  <div><input type="checkbox" id="a1" name="q[]" required><label for="a1">Boston</label></div>
+  <div><input type="checkbox" id="a2" name="q[]" required><label for="a2">Denver</label></div></fieldset>
+<li id="l"><div><div class="application-label"><div class="text">Languages<span class="required">✱</span></div></div><ul>
+  <li><label><input type="checkbox" name="cards[0]" value="Dutch"><span>Dutch</span></label></li>
+  <li><label><input type="checkbox" name="cards[0]" value="French"><span>French</span></label></li>
+  <li><label><input type="checkbox" value="Custom"><span>Custom</span></label><input type="text" name="cards[0]" style="display:none"></li></ul></div></li>
+<fieldset id="h"><label class="_heading _required" for="none">How did you hear about us?</label>
+  <div><span><input type="checkbox" id="b1" name="LinkedIn"></span><label for="b1">LinkedIn</label></div>
+  <div><span><input type="checkbox" id="b2" name="A friend"></span><label for="b2">A friend</label></div></fieldset>
+<fieldset id="s"><label class="_heading _required" for="none">Arbitration agreement</label>
+  <div><input type="checkbox" id="c1" name="x"><label for="c1">I acknowledge the agreement</label></div></fieldset>
+<p><label><input type="checkbox" id="d1" name="y">I consent to text messages about this and any other job</label></p>
+</body></html>"#;
+
+#[tokio::test]
+async fn reads_tick_boxes_as_one_question_with_what_it_asks() {
+    let Some(exe) = browser() else { return };
+    let dir = std::env::temp_dir().join(format!("ceevee-chrome-boxes-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut d = ChromeDriver::launch(&exe, &dir.join("profile"), true)
+        .await
+        .unwrap();
+    d.goto(&serve(BOXES)).await.unwrap();
+    let fields = d.fields().await.unwrap();
+    let several = |o: &[&str]| Input::Several(o.iter().map(|s| s.to_string()).collect());
+    let read: Vec<_> = fields[1..]
+        .iter()
+        .map(|f| (f.label.as_str(), f.input.clone(), f.required))
+        .collect();
+    assert_eq!(
+        read,
+        [
+            (
+                "Where could you work?",
+                several(&["Boston", "Denver"]),
+                true
+            ),
+            ("Languages", several(&["Dutch", "French", "Custom"]), true),
+            (
+                "How did you hear about us?",
+                several(&["LinkedIn", "A friend"]),
+                true
+            ),
+            (
+                "Arbitration agreement: I acknowledge the agreement",
+                Input::Checkbox,
+                true
+            ),
+            (
+                "I consent to text messages about this and any other job",
+                Input::Checkbox,
+                false
+            ),
+        ]
+    );
+    assert!(d.fill(&fields[2].id, "Dutch\nFrench").await.unwrap());
+    assert!(d.fill(&fields[2].id, "French").await.unwrap());
+    assert!(!d.fill(&fields[1].id, "Paris").await.unwrap());
+    let ticked = d
+        .evaluate_for_test("[...document.querySelectorAll('input[type=checkbox]')].map((b) => +b.checked).join('')")
+        .await
+        .unwrap();
+    assert_eq!(ticked, "000100000");
     d.close().await.unwrap();
     let _ = std::fs::remove_dir_all(&dir);
 }

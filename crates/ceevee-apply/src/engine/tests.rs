@@ -581,3 +581,36 @@ fn only_approved_answers_go_into_a_form_sent_for_the_person() {
     assert!(plan.steps.is_empty());
     assert!(plan.skipped[0].reason.contains("choices changed"));
 }
+
+#[test]
+fn tick_boxes_with_several_answers_are_left_to_the_person_and_sent_as_approved() {
+    let several = |label: &str, o: &[&str]| FormField {
+        id: label.into(),
+        label: label.into(),
+        input: Input::Several(o.iter().map(|s| s.to_string()).collect()),
+        required: true,
+    };
+    let form = [
+        several(
+            "In what cities are you available to work?",
+            &["Boston", "Denver"],
+        ),
+        several("How did you hear about us?", &["Newspaper", "LinkedIn"]),
+    ];
+    let mut a = everyday();
+    a.city = "Boston".into();
+    a.saved.insert(HEAR_ABOUT.into(), "LinkedIn".into());
+    let asked = questions(&form, &a);
+    // The person's own city is not an answer to where they could work.
+    assert_eq!(asked[0].answer, None);
+    assert_eq!(asked[1].answer.as_deref(), Some("LinkedIn"));
+    assert!(asked.iter().all(|q| q.several && q.options.len() == 2));
+
+    let approve = |v: &str| Some(vec![(form[0].label.clone(), v.to_string())]);
+    a.approved = approve("Boston\nDenver");
+    let plan = plan_fields(&form[..1], &a);
+    assert_eq!(plan.steps[0].action, Action::Fill("Boston\nDenver".into()));
+    assert_eq!(plan.filled[0].value, "Boston, Denver");
+    a.approved = approve("Boston\nParis");
+    assert!(plan_fields(&form[..1], &a).steps.is_empty());
+}

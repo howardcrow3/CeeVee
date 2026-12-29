@@ -66,6 +66,15 @@ export function sendingNote(v: BatchView): string {
 /** A tick box is stored as "yes" or nothing. */
 export const isTick = (q: BatchQuestion) => q.options.length === 1 && q.options[0] === 'yes';
 
+/** The choices picked for a question that takes several, one a line in the answer. */
+export const picked = (value: string) => value.split('\n').filter((v) => v !== '');
+
+/** The answer after ticking or clearing one choice, in the order the form lists them. */
+export function pickedText(q: BatchQuestion, value: string, option: string, on: boolean): string {
+  const now = picked(value);
+  return q.options.filter((o) => (o === option ? on : now.includes(o))).join('\n');
+}
+
 export function addedText(added: number, leftOut: string[]): string {
   const first = added === 0 ? 'Nothing was added to the batch.' : `Added ${count(added, 'job')} to the batch. CeeVee writes the documents and reads each form, then you approve them.`;
   return [first, ...leftOut].join(' ');
