@@ -11,6 +11,7 @@ fn mail(from: &str, html: Option<&str>, body: &str) -> ParsedMail {
         sent_at: None,
         body: body.into(),
         html: html.map(String::from),
+        bulk: false,
     }
 }
 

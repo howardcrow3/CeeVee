@@ -7,11 +7,11 @@ use ceevee_db::Db;
 use ceevee_search::tracking::{self, Status};
 
 use crate::filter::{classify, Candidate, Rules};
-use crate::label::{label, parse_when, Kind};
+use crate::label::{by_rules, label, parse_when, Kind};
 use crate::parse::parse;
 use crate::status::{self, Outcome};
 use crate::store::{self, LabelRow, NewMessage};
-use crate::{create, detect, link, reply};
+use crate::{about, create, detect, link, reply};
 
 /// What one message turned into.
 #[derive(Debug, Clone, PartialEq)]
@@ -62,6 +62,40 @@ pub async fn process(
     // aside, ID only, when it is not one.
     let mut early = None;
     let candidate = match classify(&mail, &ctx.rules) {
+        Some(Candidate::Employer)
+            if !about::belongs(
+                &mail,
+                &ctx.rules.sent_message_ids,
+                &ctx.rules.company_domains,
+            ) =>
+        {
+            tracing::info!("mail: set aside, names a tracked company but is not about a job");
+            store::mark_seen(db, account_id, &message_id).await?;
+            return Ok(None);
+        }
+        Some(Candidate::Employer) => {
+            if store::is_seen(db, account_id, &message_id).await? {
+                tracing::info!("mail: already handled, skipped");
+                return Ok(None);
+            }
+            // The model's "not about a job" counts here too, unless the mail plainly speaks to
+            // a candidate or continues a known conversation; then the keyword rules label it.
+            let mut lab = label(worker, &mail).await;
+            if lab.kind == Kind::NotJob {
+                let known = mail
+                    .references
+                    .iter()
+                    .any(|r| ctx.rules.sent_message_ids.contains(r));
+                if !known && !about::to_a_candidate(&mail) {
+                    tracing::info!("mail: set aside, the model says it is not about a job");
+                    store::mark_seen(db, account_id, &message_id).await?;
+                    return Ok(None);
+                }
+                lab = by_rules(&mail);
+            }
+            early = Some(lab);
+            Candidate::Employer
+        }
         Some(c) => c,
         None => {
             if store::is_seen(db, account_id, &message_id).await? {

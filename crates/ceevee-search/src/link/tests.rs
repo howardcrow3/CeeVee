@@ -207,6 +207,13 @@ fn better_title_ignores_login_pages_and_company_only_titles() {
     assert_eq!(better_title(&f("Sign in to continue", false), "Acme"), None);
     assert_eq!(better_title(&f("Acme Careers", false), "Acme"), None);
     assert_eq!(better_title(&f("", true), "Acme"), None);
+    assert_eq!(better_title(&f("Interview Guide", false), "Acme"), None);
+    assert_eq!(better_title(&f("Our story", false), "Acme"), None);
+    assert!(better_title(&f("Privacy Counsel - Acme Careers", false), "Acme").is_some());
+    assert_eq!(
+        better_title(&f("VP of Product", false), "Acme").as_deref(),
+        Some("VP of Product")
+    );
 }
 
 #[tokio::test]
@@ -258,4 +265,44 @@ fn european_boards_have_an_api_too() {
     ] {
         assert_eq!(api_url(&Url::parse(page).unwrap()).unwrap().1, api);
     }
+}
+
+#[tokio::test]
+async fn an_information_page_title_is_put_back_but_a_role_is_kept() {
+    use crate::postings::{get, ingest, Ingest, NewPosting};
+    let db = db().await;
+    let mut ids = vec![];
+    for (company, title) in [
+        ("OpenAI", "Interview Guide"),
+        ("Acme", "Interview Process Manager"),
+    ] {
+        let Ingest::New(id) = ingest(
+            &db,
+            &NewPosting {
+                source: "email".into(),
+                url: format!("email:{}:rolenotstatedinemail", company.to_lowercase()),
+                company: company.into(),
+                title: title.into(),
+                location: None,
+                level: None,
+                pay: None,
+                body: None,
+            },
+            "2026-12-01T00:00:00Z",
+        )
+        .await
+        .unwrap() else {
+            panic!()
+        };
+        ids.push(id);
+    }
+    repair_email_titles(&db, 10).await.unwrap();
+    assert_eq!(
+        get(&db, ids[0]).await.unwrap().title,
+        "Role not stated in email"
+    );
+    assert_eq!(
+        get(&db, ids[1]).await.unwrap().title,
+        "Interview Process Manager"
+    );
 }

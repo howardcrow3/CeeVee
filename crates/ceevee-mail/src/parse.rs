@@ -18,6 +18,8 @@ pub struct ParsedMail {
     pub body: String,
     /// The HTML part, when the mail has one. Job alert emails keep their job links here.
     pub html: Option<String>,
+    /// The headers say it went to a list: a newsletter, an offer, a notification.
+    pub bulk: bool,
 }
 
 impl ParsedMail {
@@ -75,6 +77,11 @@ pub fn parse(raw: &[u8]) -> Result<ParsedMail> {
         .body_html(0)
         .map(|h| h.to_string())
         .filter(|h| h.contains("<a ") || h.contains("<A "));
+    let bulk = msg.header("List-Unsubscribe").is_some()
+        || msg.header("List-Id").is_some()
+        || msg
+            .header_raw("Precedence")
+            .is_some_and(|p| matches!(p.trim().to_ascii_lowercase().as_str(), "bulk" | "list"));
     Ok(ParsedMail {
         message_id: msg.message_id().map(str::to_string),
         references,
@@ -85,6 +92,7 @@ pub fn parse(raw: &[u8]) -> Result<ParsedMail> {
         sent_at: msg.date().map(|d| d.to_timestamp()),
         body,
         html,
+        bulk,
     })
 }
 
