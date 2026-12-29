@@ -21,6 +21,11 @@ use serde_json::{json, Value};
 use crate::apply_prep::{gather, posting_text, Inputs};
 use crate::batch::{Author, Checked, End, Item, Question};
 
+/// A statement this short, such as "I agree", does not say what to.
+const BARE: usize = 3;
+/// A label this long says what ticking the box means.
+const SENTENCE: usize = 9;
+
 /// Reading a form did not lead to something the person can approve.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Problem {
@@ -73,11 +78,26 @@ pub async fn check_one<D: BrowserDriver>(
         });
     }
     let asked = questions(&fields, &inputs.answers);
-    // One box of several answers to a question; ticking them all would be wrong.
-    let boxes = |q: &&Asked| q.required && !q.agreement && q.options == ["yes"];
+    // A few words beside a box are one of several answers, with nothing to say to what. A whole sentence
+    // is a statement the person can read and tick.
+    let boxes = |q: &&Asked| {
+        let words = q.label.split_whitespace().count();
+        q.required && !q.agreement && q.options == ["yes"] && words < SENTENCE
+    };
     if let Some(q) = asked.iter().find(boxes) {
         return Err(stop(format!(
             "The form has tick boxes CeeVee cannot answer yet, such as \"{}\".",
+            q.label
+        )));
+    }
+    // "Acknowledge" and nothing more: the person would agree to words they have not seen.
+    let bare = |q: &&Asked| {
+        let words = q.label.split_whitespace().count();
+        q.agreement && (words == 0 || q.options == ["yes"] && words <= BARE)
+    };
+    if let Some(q) = asked.iter().find(bare) {
+        return Err(stop(format!(
+            "The form asks you to agree to something CeeVee could not read, next to \"{}\".",
             q.label
         )));
     }
@@ -127,6 +147,7 @@ async fn answered(db: &Db, worker: Option<&ModelWorker>, item: &Item, q: Asked) 
     let mut out = Question {
         required: q.required,
         options: q.options,
+        several: q.several,
         agreement: q.agreement,
         answer: q.answer.clone().unwrap_or_default(),
         author: Author::Saved,

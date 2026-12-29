@@ -4,6 +4,10 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- Batch: a box that says only "Acknowledge" or "I agree" now shows the full text you would be agreeing to. If CeeVee cannot read that text, it leaves the application to you.
+- Batch: questions where you tick several boxes, such as the cities you could work in or the languages you speak, are now one question you answer in CeeVee. Before, an application with one of these had to be finished by hand.
+- Fixed: a form that takes a moment to appear could be reported as missing.
+
 ## 0.2.19
 
 - New: apply to many jobs with one approval. In Jobs, tick the ones you want and choose Add to batch. CeeVee writes a resume and cover letter for each, reads its form and drafts the answers it can. You read what would be sent, answer what is left and approve, and CeeVee sends them one at a time.

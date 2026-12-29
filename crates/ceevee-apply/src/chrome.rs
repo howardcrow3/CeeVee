@@ -105,6 +105,8 @@ pub fn find_browser() -> Option<PathBuf> {
 
 /// How long to wait for a form to appear: up to 8 seconds.
 const FORM_TRIES: u32 = 16;
+/// How often a page with fields but none on show is read again.
+const READ_TRIES: u32 = 6;
 const FORM_PAUSE: std::time::Duration = std::time::Duration::from_millis(500);
 
 const COUNT_FIELDS: &str =
@@ -167,6 +169,22 @@ const LIST_FIELDS: &str = r#"(async () => {
     const t = (el.getAttribute('type') || '').toLowerCase();
     if (['hidden', 'submit', 'button', 'image', 'reset'].includes(t)) continue;
     if (t === 'checkbox' && C.isYesNoGroup(el.closest('[role="group"]'))) continue; // the hidden half of the buttons
+    let above = null;
+    if (t === 'checkbox') {
+      if (seen.has(el)) continue;
+      const set = C.boxSet(el).filter((x) => !x.disabled && C.choiceVisible(x));
+      const q = set.length > 1 ? C.questionFor(set) : null;
+      if (q && q.text.trim()) {
+        const id = 'c' + (++n);
+        set.forEach((x) => { seen.add(x); x.setAttribute('data-ceevee-id', id); });
+        out.push({
+          id, label: L.cleanLabel(q.text), input: 'several', options: set.map(C.choiceText),
+          required: q.required || set.some((x) => x.required) || !!set[0].closest('[aria-required="true"]'),
+        });
+        continue;
+      }
+      if (set.length === 1) above = C.statementFor(el);
+    }
     const r = el.getBoundingClientRect();
     const hidden = (r.width === 0 && r.height === 0) && t !== 'file';
     // A script's own helper field is marked aria-hidden; the person never sees it.
@@ -180,7 +198,7 @@ const LIST_FIELDS: &str = r#"(async () => {
     else if (t === 'checkbox') input = 'checkbox';
     else if (t === 'file') input = 'file';
     else if (C.isCombobox(el)) { options = await C.comboboxOptions(el); input = options.length ? 'select' : C.searches(el) ? 'search' : input; }
-    out.push({ id, label: L.cleanLabel(labelOf(el)), input, options, required: el.required || el.getAttribute('aria-required') === 'true' });
+    out.push({ id, label: above ? above.text : L.cleanLabel(labelOf(el)), input, options, required: el.required || !!(above && above.required) || el.getAttribute('aria-required') === 'true' });
   }
   return JSON.stringify(out);
 })()"#;
@@ -433,26 +451,31 @@ impl BrowserDriver for ChromeDriver {
                 break;
             }
         }
-        let v = self.eval(with_helpers(LIST_FIELDS)).await?;
-        let list: Vec<Value> = serde_json::from_str(v.as_str().unwrap_or("[]")).map_err(err)?;
+        let mut list: Vec<Value> = Vec::new();
+        for _ in 0..READ_TRIES {
+            let v = self.eval(with_helpers(LIST_FIELDS)).await?;
+            list = serde_json::from_str(v.as_str().unwrap_or("[]")).map_err(err)?;
+            // The fields can be there before the page shows them.
+            if !list.is_empty() || count.as_u64() == Some(0) {
+                break;
+            }
+            tokio::time::sleep(FORM_PAUSE).await;
+        }
         Ok(list
             .into_iter()
             .map(|f| {
+                let options = || -> Vec<String> {
+                    let list = f["options"].as_array().into_iter().flatten();
+                    list.filter_map(|o| o.as_str().map(str::to_string))
+                        .collect()
+                };
                 let input = match f["input"].as_str().unwrap_or("text") {
                     "textarea" => Input::Textarea,
                     "checkbox" => Input::Checkbox,
                     "file" => Input::File,
                     "search" => Input::Search,
-                    "select" => Input::Select(
-                        f["options"]
-                            .as_array()
-                            .map(|a| {
-                                a.iter()
-                                    .filter_map(|o| o.as_str().map(str::to_string))
-                                    .collect()
-                            })
-                            .unwrap_or_default(),
-                    ),
+                    "select" => Input::Select(options()),
+                    "several" => Input::Several(options()),
                     _ => Input::Text,
                 };
                 FormField {
@@ -471,6 +494,7 @@ impl BrowserDriver for ChromeDriver {
               const [el, ...more] = document.querySelectorAll('[data-ceevee-id=' + {id} + ']');
               if (!el) return 'missing';
               const v = {value};
+              if (more.length && el.type === 'checkbox') return C.tick([el, ...more], v.split('\n')).then((ok) => (ok ? 'ok' : 'refused'));
               if (more.length) return C.choose([el, ...more], v).then((ok) => (ok ? 'ok' : 'refused'));
               if (C.isCombobox(el)) return C.pickFromCombobox(el, v).then((ok) => (ok === null ? type() : ok ? 'ok' : 'refused'));
               return type();

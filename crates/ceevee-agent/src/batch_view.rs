@@ -47,6 +47,8 @@ pub struct BatchQuestion {
     pub required: bool,
     /// The choices, when the form takes only one of them.
     pub options: Vec<String>,
+    /// More than one can be picked; the answer has one a line.
+    pub several: bool,
     /// It asks the person to agree to something, so CeeVee leaves it to them.
     pub agreement: bool,
     pub answer: String,
@@ -110,6 +112,7 @@ async fn line(db: &Db, item: Item) -> Result<BatchLine> {
         label: q.label,
         required: q.required,
         options: q.options,
+        several: q.several,
         agreement: q.agreement,
         answer: q.answer,
         unsupported: q.unsupported,

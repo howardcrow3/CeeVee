@@ -44,6 +44,7 @@ async fn shows_the_job_its_answers_and_the_letter_as_it_is_now() {
             label: "Why us?".into(),
             required: true,
             options: vec![],
+            several: false,
             agreement: false,
             answer: "Maps.".into(),
             unsupported: vec!["Maps".into()],

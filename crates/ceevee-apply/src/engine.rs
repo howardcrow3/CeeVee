@@ -25,6 +25,8 @@ pub enum Input {
     Search,
     Textarea,
     Select(Vec<String>),
+    /// Tick boxes for one question, where more than one can be right. Its answer is one choice a line.
+    Several(Vec<String>),
     Checkbox,
     File,
 }
@@ -361,6 +363,8 @@ pub struct Asked {
     pub label: String,
     pub required: bool,
     pub options: Vec<String>,
+    /// More than one of the options can be picked; the answer has one a line.
+    pub several: bool,
     /// It asks them to agree to something.
     pub agreement: bool,
     /// Room for a written answer, not just a word or a date.
@@ -386,7 +390,7 @@ fn plain(field: &FormField) -> bool {
                 | Country
                 | LinkedIn
                 | Website
-        ) && field.input != Input::Checkbox
+        ) && !matches!(field.input, Input::Checkbox | Input::Several(_))
 }
 
 /// What the person should read before this form is sent, in the form's order: every question that is
@@ -406,10 +410,13 @@ pub fn questions(fields: &[FormField], answers: &Answers) -> Vec<Asked> {
                 label: f.label.clone(),
                 required: f.required,
                 options: match &f.input {
-                    Input::Select(o) => o.iter().filter(|o| !o.is_empty()).cloned().collect(),
+                    Input::Select(o) | Input::Several(o) => {
+                        o.iter().filter(|o| !o.is_empty()).cloned().collect()
+                    }
                     Input::Checkbox => vec!["yes".into()],
                     _ => Vec::new(),
                 },
+                several: matches!(f.input, Input::Several(_)),
                 agreement: agreement(&f.label, &f.input, answers).is_some(),
                 long: f.input == Input::Textarea,
                 answer,
@@ -506,6 +513,7 @@ pub fn plan_fields(fields: &[FormField], answers: &Answers) -> Plan {
             let answer = at.map(|i| list.remove(i).1).filter(|a| !a.is_empty());
             let fits = |a: &str| match &field.input {
                 Input::Select(options) => options.iter().any(|o| o == a),
+                Input::Several(options) => a.lines().all(|l| options.iter().any(|o| o == l)),
                 Input::Checkbox => a == "yes",
                 Input::File => false,
                 _ => true,
@@ -518,7 +526,7 @@ pub fn plan_fields(fields: &[FormField], answers: &Answers) -> Plan {
                     });
                     filled.push(Filled {
                         label: field.label.clone(),
-                        value: a,
+                        value: a.replace('\n', ", "),
                         kind,
                         review: false,
                     });
@@ -562,6 +570,13 @@ pub fn plan_fields(fields: &[FormField], answers: &Answers) -> Plan {
             // Any other box is one of several choices, named by its own label and not the question.
             _ if field.input == Input::Checkbox => {
                 skipped.push(skip("not recognised"));
+                continue;
+            }
+            // Only what the person saved for this very question; the rest is for them to pick.
+            _ if matches!(field.input, Input::Several(_))
+                && !matches!(kind, FieldKind::Sensitive | FieldKind::HearAbout) =>
+            {
+                skipped.push(skip("tick the ones that fit you"));
                 continue;
             }
             _ => {}
@@ -628,7 +643,7 @@ pub fn plan_fields(fields: &[FormField], answers: &Answers) -> Plan {
             continue;
         };
         // A dropdown only accepts one of its options.
-        if let Input::Select(options) = &field.input {
+        if let Input::Select(options) | Input::Several(options) = &field.input {
             let picked = match answers
                 .saved_entry(&field.label)
                 .filter(|_| kind == FieldKind::Sensitive || kind == FieldKind::Salary)

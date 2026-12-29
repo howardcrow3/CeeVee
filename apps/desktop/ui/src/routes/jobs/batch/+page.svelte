@@ -3,7 +3,7 @@
   import { onDestroy, onMount } from 'svelte';
   import { commands, type BatchLine, type BatchView } from '$lib/bindings';
   import { Autosave } from '$lib/autosave.svelte';
-  import { GROUPS, inGroup, isTick, lineNote, openQuestions, readyIds, sendingNote } from '$lib/batch';
+  import { GROUPS, inGroup, isTick, lineNote, openQuestions, picked, pickedText, readyIds, sendingNote } from '$lib/batch';
   import { plainError } from '$lib/errors';
   import ChatLayout from '$lib/components/ChatLayout.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
@@ -196,6 +196,7 @@
         {/if}
       {/each}
       {#if open.documents.some((d) => d.cover_letter) === false}<span class="note">No cover letter is attached.</span>{/if}
+      {#if open.questions.some((q) => q.agreement)}<span class="note">Some questions ask you to agree to something. Anything they link to is on the posting. <button class="link" onclick={() => commands.openPosting(open.url)}>Open posting</button></span>{/if}
       <a href={resolve('/documents')}>Read or change them in Documents</a>
     </div>
     <p class="note">These are the questions on the form. Your name and contact details are filled in from your Profile.</p>
@@ -204,11 +205,20 @@
       <div class="q" class:open={q.required && value.trim() === ''}>
         {#if isTick(q)}
           <label class="tick"><input type="checkbox" checked={value !== ''} onchange={(e) => answer(at, e.currentTarget.checked ? 'yes' : '')} /> <span>{q.label}</span></label>
+        {:else if q.several}
+          <fieldset>
+            <legend>{q.label}</legend>
+            <div class="several">
+              {#each q.options as o, n (n)}
+                <label class="tick"><input type="checkbox" checked={picked(value).includes(o)} onchange={(e) => answer(at, pickedText(q, value, o, e.currentTarget.checked))} /> <span>{o}</span></label>
+              {/each}
+            </div>
+          </fieldset>
         {:else if q.options.length > 0}
           <label>{q.label}
             <select {value} onchange={(e) => answer(at, e.currentTarget.value)}>
               <option value="">Choose…</option>
-              {#each q.options as o (o)}<option value={o}>{o}</option>{/each}
+              {#each q.options as o, n (n)}<option value={o}>{o}</option>{/each}
             </select>
           </label>
         {:else}
@@ -217,7 +227,7 @@
           </label>
         {/if}
         <span class="note">
-          {[q.required ? 'Required' : 'Optional', q.agreement ? 'only you can agree to this' : '', q.drafted && edits[at] === undefined ? 'written by CeeVee' : ''].filter(Boolean).join(' · ')}
+          {[q.required ? 'Required' : 'Optional', q.several ? 'tick all that fit' : '', q.agreement ? 'only you can agree to this' : '', q.drafted && edits[at] === undefined ? 'written by CeeVee' : ''].filter(Boolean).join(' · ')}
         </span>
         {#if q.unsupported.length > 0 && edits[at] === undefined}<span class="warn">Not in your profile, so check it: {q.unsupported.join(', ')}</span>{/if}
       </div>
@@ -255,5 +265,8 @@
   .q.open { box-shadow: -3px 0 0 var(--accent); }
   .q label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--ink); }
   .q .tick { flex-direction: row; align-items: flex-start; gap: 8px; }
+  .q fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .q legend { font-size: 12.5px; color: var(--ink); padding: 0 0 4px; }
+  .several { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
   .q textarea { font: inherit; background: var(--paper); color: var(--ink); border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 10px; padding: 8px 12px; }
 </style>

@@ -59,7 +59,9 @@
       if (!set.every((el) => node.contains(el))) continue;
       const others = Array.from(node.querySelectorAll('input:not([type="hidden"]), textarea, select, [role="radio"]'));
       // Another question is in here too, so any words found would be a guess. (Ashby keeps a hidden checkbox beside its buttons.)
-      if (others.some((el) => !set.includes(el) && !(el.type === 'checkbox' && set[0].tagName === 'BUTTON'))) return found('');
+      // One that opens only once "Other" is picked belongs to this question.
+      const opensLater = (el) => (el.type === 'text' || el.tagName === 'TEXTAREA') && !visible(el);
+      if (others.some((el) => !set.includes(el) && !opensLater(el) && !(el.type === 'checkbox' && set[0].tagName === 'BUTTON'))) return found('');
       const ids = (node.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean);
       const named = ids.map((id) => (tree.getElementById(id) || {}).textContent || '').join(' ') || node.getAttribute('aria-label') || '';
       if (named.trim()) return found(named, tree.getElementById(ids[0]));
@@ -94,6 +96,46 @@
     window.removeEventListener('submit', hold, true);
     for (let i = 0; i < 6 && !chosen(el); i += 1) await pause(50);
     return chosen(el);
+  }
+
+  /** Every tick box of the question `el` belongs to: those that share its name, or those in its own part of the form. */
+  function boxSet(el) {
+    const boxes = (root) => Array.from(root.querySelectorAll('input[type="checkbox"]')).filter((x) => x.form === el.form);
+    const named = el.name ? boxes(el.getRootNode()).filter((x) => x.name === el.name) : [];
+    if (named.length > 1) {
+      // Lever's "Custom" has no name but sits in the same list.
+      const list = el.closest('ul');
+      return list && named.every((x) => list.contains(x)) ? boxes(list) : named;
+    }
+    const part = el.closest('fieldset, [role="group"]');
+    return part ? boxes(part) : [el];
+  }
+
+  const SHORT = 40;
+
+  /**
+   * What a box on its own asks. Many forms put the statement above the box and only "Acknowledge" beside
+   * it, and a person must never be asked to agree to words they cannot see. Null when its own label says it all.
+   */
+  function statementFor(el) {
+    const own = choiceText(el);
+    if (!el.closest('fieldset') && own.length > SHORT) return null;
+    const q = questionFor([el]);
+    const above = L.cleanLabel(q.text);
+    if (!above) return null;
+    return { text: own && !above.includes(own) ? `${above}: ${own}` : above, required: q.required };
+  }
+
+  /** Tick exactly the boxes that read one of `values`. False when one is missing or the page did not take it. */
+  async function tick(set, values) {
+    const texts = set.map(choiceText);
+    if (!values.every((v) => texts.includes(v))) return false;
+    for (const [i, el] of set.entries()) {
+      const want = values.includes(texts[i]);
+      if (el.checked !== want) el.click();
+      for (let n = 0; n < 6 && el.checked !== want; n += 1) await pause(50);
+    }
+    return set.every((el, i) => el.checked === values.includes(texts[i]));
   }
 
   /** Script-built dropdowns (react-select and the like): a text input that opens a list. */
@@ -190,5 +232,5 @@
     return options.length ? false : null;
   }
 
-  L.choices = { CHOICES, visible, choiceSet, choiceText, choiceVisible, isYesNoGroup, questionFor, choose, isCombobox, comboboxOptions, searches, pickFromCombobox };
+  L.choices = { CHOICES, visible, choiceSet, choiceText, choiceVisible, isYesNoGroup, questionFor, boxSet, statementFor, choose, tick, isCombobox, comboboxOptions, searches, pickFromCombobox };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

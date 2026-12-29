@@ -254,6 +254,7 @@ async fn says_why_a_form_cannot_be_prepared() {
     batch::add(&db, &[id], NOW).await.unwrap();
     let i = batch::next_to_check(&db).await.unwrap().unwrap();
     let boxes = vec![field("b", "LinkedIn", Input::Checkbox)];
+    let bare = vec![field("k", "Acknowledge", Input::Checkbox)];
     let extra = vec![field("t", "Transcript", Input::File)];
     let mut gone = page(vec![]);
     gone.fields.clear();
@@ -261,6 +262,7 @@ async fn says_why_a_form_cannot_be_prepared() {
     offline.offline = true;
     for (mut p, want, again) in [
         (page(boxes), "tick boxes", false),
+        (page(bare), "could not read", false),
         (page(extra), "Transcript", false),
         (gone, "could not find the form", false),
         (offline, "no internet", true),
