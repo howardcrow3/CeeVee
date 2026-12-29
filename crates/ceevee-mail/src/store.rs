@@ -219,10 +219,11 @@ pub struct Filter {
     pub needs_reply_only: bool,
 }
 
-/// Employer mail, newest first. Job-alert mail is not shown here.
+/// Employer mail, newest first. Job-alert mail and mail found not to be about a job are left out.
 pub async fn list_messages(db: &Db, f: &Filter) -> Result<Vec<Message>> {
     let rows = sqlx::query(
         "SELECT * FROM email_message WHERE kind = 'employer' \
+         AND NOT (application_id IS NULL AND COALESCE(label, '') = 'not_job') \
          AND (?1 IS NULL OR application_id = ?1) \
          AND (?2 = 0 OR is_read = 0) AND (?3 = 0 OR needs_reply = 1) \
          ORDER BY COALESCE(received_at, '') DESC, id DESC",
@@ -238,7 +239,8 @@ pub async fn list_messages(db: &Db, f: &Filter) -> Result<Vec<Message>> {
 
 pub async fn unread_count(db: &Db) -> Result<i64> {
     sqlx::query_scalar(
-        "SELECT COUNT(*) FROM email_message WHERE kind = 'employer' AND direction = 'in' AND is_read = 0",
+        "SELECT COUNT(*) FROM email_message WHERE kind = 'employer' AND direction = 'in' AND is_read = 0 \
+         AND NOT (application_id IS NULL AND COALESCE(label, '') = 'not_job')",
     )
     .fetch_one(db.pool())
     .await

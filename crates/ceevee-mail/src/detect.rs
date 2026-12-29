@@ -172,6 +172,7 @@ mod tests {
             sent_at: None,
             body: body.into(),
             html: None,
+            bulk: false,
         }
     }
 

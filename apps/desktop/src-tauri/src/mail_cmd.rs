@@ -165,6 +165,10 @@ pub async fn sync_all(app: &AppHandle, db: &Db) -> Result<SyncLine, String> {
     let mut total = SyncLine::default();
     // Entries made before headhunters were spotted move to Network (best effort).
     let _ = ceevee_mail::create::move_search_firm_entries(db).await;
+    // Newsletters and offers attached before CeeVee checked what mail says come off (once).
+    if let Err(err) = ceevee_mail::about::tidy_links_once(db).await {
+        tracing::warn!("could not tidy mail links: {err}");
+    }
     for account in store::list_accounts(db).await.map_err(e)? {
         let key = store::secret_ref(db, account.id)
             .await

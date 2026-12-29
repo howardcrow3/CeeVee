@@ -82,7 +82,7 @@ pub fn classify(mail: &ParsedMail, rules: &Rules) -> Option<Candidate> {
     if rules
         .company_names
         .iter()
-        .any(|n| n.len() >= 3 && subject.contains(n.as_str()))
+        .any(|n| crate::about::names(&subject, n))
     {
         return Some(Candidate::Employer);
     }
@@ -104,6 +104,7 @@ mod tests {
             sent_at: None,
             body: String::new(),
             html: None,
+            bulk: false,
         }
     }
 

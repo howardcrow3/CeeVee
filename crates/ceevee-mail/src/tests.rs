@@ -1286,6 +1286,7 @@ fn job_context_needs_a_job_word_for_interviews() {
         sent_at: None,
         body: b.into(),
         html: None,
+        bulk: false,
     };
     assert!(!crate::create::has_job_context(
         &m(
@@ -1449,4 +1450,233 @@ async fn older_search_firm_entries_move_to_network_but_real_roles_stay() {
     // The person can also move one by hand; the sender is not blocked from real roles.
     crate::create::move_to_network(&db, employer).await.unwrap();
     assert_eq!(review(employer).await, "dismissed");
+}
+
+/// Mail as a bulk sender sends it: any sender name, plus extra header lines.
+fn from_sender(from: &str, subject: &str, body: &str, id: &str, headers: &str) -> Vec<u8> {
+    format!(
+        "From: {from}\r\nTo: me@example.org\r\nSubject: {subject}\r\nMessage-ID: <{id}>\r\n{headers}\
+         Date: Fri, 13 Nov 2026 10:00:00 +0000\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n{body}\r\n"
+    )
+    .into_bytes()
+}
+
+const BULK: &str = "List-Unsubscribe: <https://news.example/u>\r\n";
+
+/// Mail that names a company the person applied to, or comes from it, but is not about the job.
+fn not_about_the_job() -> Vec<Vec<u8>> {
+    vec![
+        from_sender(
+            "Acme <noreply@email.acme.com>",
+            "Ends soon: Get 50% off your first month",
+            "Redeem it before it expires. Advanced intelligence for complex work. Terms apply.",
+            "promo@acme",
+            BULK,
+        ),
+        from_sender(
+            "Acme <noreply@email.acme.com>",
+            "Your subscription has ended",
+            "Your plan has been downgraded to Free. Renew now to keep the premium features.",
+            "sub@acme",
+            "",
+        ),
+        from_sender(
+            "Daily AI <dan@dailynews.example>",
+            "AI speeds up, Acme Analytics at $1.25T, and more",
+            "Our interview with the CEO. We are hiring a senior engineer, apply here or send us a \
+             friend's resume. Unfortunately the outage is not over. Ship your application to production.",
+            "news@daily",
+            BULK,
+        ),
+        from_sender(
+            "Market Alerts <account@stocks.example>",
+            "Pipeline for Acme Analytics data center wins approval",
+            "Shares gained 1.1% in Thursday's trading after the commission approved a permit.",
+            "stock@alerts",
+            "",
+        ),
+    ]
+}
+
+#[tokio::test]
+async fn mail_that_only_names_the_company_is_not_attached_to_the_application() {
+    let w = world().await;
+    let mut ctx = Context::load(&w.db).await.unwrap();
+    for (i, mail) in not_about_the_job().iter().enumerate() {
+        let r = process(&w.db, &mut ctx, None, w.account, mail, NOW)
+            .await
+            .unwrap();
+        assert_eq!(r, None, "mail {i}");
+    }
+    let all = store::list_messages(&w.db, &Default::default())
+        .await
+        .unwrap();
+    assert!(all.is_empty());
+    assert_eq!(
+        tracking::get(&w.db, w.app).await.unwrap().status,
+        Status::Sent
+    );
+}
+
+#[tokio::test]
+async fn hiring_mail_still_attaches_even_when_it_is_sent_in_bulk() {
+    for (from, subject, body) in [
+        (
+            "Acme Hiring Team <no-reply@acme.com>",
+            "Thank you for applying to Acme Analytics",
+            "Your application has been received. If we find a match we will reach out.",
+        ),
+        (
+            "Acme <no-reply@acme.com>",
+            "An update from Acme",
+            "Thank you for your interest. We will not be moving forward with your application.",
+        ),
+    ] {
+        for headers in ["", BULK] {
+            let w = world().await;
+            let mut ctx = Context::load(&w.db).await.unwrap();
+            let mail = from_sender(from, subject, body, "real@acme", headers);
+            let r = process(&w.db, &mut ctx, None, w.account, &mail, NOW)
+                .await
+                .unwrap()
+                .unwrap_or_else(|| panic!("{subject} was dropped"));
+            assert_eq!(r.application_id, Some(w.app), "{subject}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn the_models_not_a_job_answer_counts_for_a_known_company_too() {
+    let w = world().await;
+    let mut ctx = Context::load(&w.db).await.unwrap();
+    let model = worker(vec![label_json("not_job", false, "")]);
+    let mail = from_sender(
+        "Lee Park <lee@acme.com>",
+        "Your support ticket",
+        "Hi, the export works again. Tell me if you see the problem again.",
+        "ticket@acme",
+        "",
+    );
+    let r = process(&w.db, &mut ctx, Some(&model), w.account, &mail, NOW)
+        .await
+        .unwrap();
+    assert_eq!(r, None);
+}
+
+#[tokio::test]
+async fn a_company_name_inside_another_word_is_not_a_match() {
+    let w = world().await;
+    let c = ceevee_search::companies::find_or_create(&w.db, "Meta")
+        .await
+        .unwrap();
+    tracking::create(
+        &w.db,
+        &NewApplication {
+            company_id: Some(c.id),
+            ..Default::default()
+        },
+        NOW,
+    )
+    .await
+    .unwrap();
+    let mail = parse::parse(&from_sender(
+        "Pat <pat@example.net>",
+        "Your application: metadata form",
+        "Thank you for applying.",
+        "md@x",
+        "",
+    ))
+    .unwrap();
+    assert_eq!(
+        crate::link::find_application(&w.db, &mail, None)
+            .await
+            .unwrap(),
+        None
+    );
+}
+
+#[tokio::test]
+async fn unrelated_mail_already_attached_comes_off_once_and_real_mail_stays() {
+    let w = world().await;
+    let add = |id: &'static str, from: &'static str, subject: &'static str, body: &'static str| {
+        let (db, account, app) = (w.db.clone(), w.account, w.app);
+        async move {
+            let row = store::insert_message(
+                &db,
+                &store::NewMessage {
+                    account_id: account,
+                    message_id: id,
+                    thread_id: None,
+                    direction: "in",
+                    kind: "employer",
+                    from_name: None,
+                    from_addr: Some(from),
+                    to_addr: None,
+                    subject,
+                    body,
+                    received_at: Some(NOW),
+                    refs: &[],
+                },
+            )
+            .await
+            .unwrap()
+            .unwrap();
+            store::set_application(&db, row, Some(app)).await.unwrap();
+            row
+        }
+    };
+    let receipt = add(
+        "1@x",
+        "no-reply@acme.com",
+        "Thank you for applying",
+        "Your application has been received.",
+    )
+    .await;
+    let person = add("2@x", "lee@acme.com", "Tuesday", "Can you talk at 2?").await;
+    let by_hand = add("3@x", "sam@gmail.com", "Hello", "Call me when free.").await;
+    let promo = add(
+        "4@x",
+        "noreply@email.acme.com",
+        "Get 50% off",
+        "Redeem it before it expires.",
+    )
+    .await;
+    let news = add(
+        "5@x",
+        "dan@dailynews.example",
+        "Acme Analytics at $1.25T",
+        "An interview with the CEO. Unsubscribe",
+    )
+    .await;
+    sqlx::query("INSERT INTO proposal(kind, payload) VALUES ('mail_status', ?)")
+        .bind(json!({"application_id": w.app, "to": "offer", "message_id": news}).to_string())
+        .execute(w.db.pool())
+        .await
+        .unwrap();
+
+    assert_eq!(crate::about::tidy_links_once(&w.db).await.unwrap(), 2);
+    let mut left: Vec<i64> = store::list_messages(&w.db, &Default::default())
+        .await
+        .unwrap()
+        .iter()
+        .map(|m| m.id)
+        .collect();
+    left.sort();
+    assert_eq!(left, vec![receipt, person, by_hand]);
+    for id in [promo, news] {
+        let m = store::get_message(&w.db, id).await.unwrap();
+        assert_eq!(m.application_id, None);
+    }
+    assert_eq!(store::unread_count(&w.db).await.unwrap(), 3);
+    let waiting: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM proposal WHERE state = 'pending'")
+        .fetch_one(w.db.pool())
+        .await
+        .unwrap();
+    assert_eq!(waiting, 0);
+
+    // Only once: what the person links by hand afterwards is theirs.
+    store::set_application(&w.db, promo, Some(w.app))
+        .await
+        .unwrap();
+    assert_eq!(crate::about::tidy_links_once(&w.db).await.unwrap(), 0);
 }

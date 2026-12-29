@@ -99,12 +99,17 @@ async fn companies_for(db: &Db, mail: &ParsedMail, named: Option<&str>) -> Resul
                 .map(|a| a.to_ascii_lowercase()),
         );
         if names.iter().any(|n| {
-            n.len() >= 3 && (subject.contains(n.as_str()) || named.as_deref() == Some(n.as_str()))
+            crate::about::names(&subject, n)
+                || (n.len() >= 3 && named.as_deref() == Some(n.as_str()))
         }) {
             by_name.push(id);
         }
     }
+    // A name alone is weak: newsletters name companies all day. The mail must be about hiring.
     Ok(if by_domain.is_empty() {
+        if !crate::about::hiring(mail) {
+            by_name.clear();
+        }
         by_name
     } else {
         by_domain

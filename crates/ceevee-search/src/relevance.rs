@@ -267,6 +267,28 @@ pub fn is_role_title(raw: &str) -> bool {
     n <= 8 && !raw.contains('@') && !raw.to_lowercase().starts_with("http")
 }
 
+/// Whether the text has a word that names a role ("Senior Product Manager", "VP of Product").
+pub fn names_a_role(raw: &str) -> bool {
+    words(raw).split(' ').any(|w| {
+        ROLE_NOUNS.contains(&w)
+            || matches!(
+                w,
+                "vp" | "svp"
+                    | "evp"
+                    | "avp"
+                    | "director"
+                    | "chief"
+                    | "intern"
+                    | "ceo"
+                    | "cfo"
+                    | "cto"
+                    | "coo"
+                    | "cpo"
+                    | "cmo"
+            )
+    })
+}
+
 /// A core title strong enough to suggest as a job type: two or more words, or one that names a role.
 fn suggestible(core: &str) -> bool {
     if !is_role_title(core) {

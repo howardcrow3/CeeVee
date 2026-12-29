@@ -612,14 +612,37 @@ fn junk_title(t: &str) -> bool {
     .any(|j| t.contains(j))
 }
 
-/// Pick a better title from what a page said, or `None` when it says nothing better.
+/// Whether a title is that of an information page about hiring, not of a job.
+fn page_title(t: &str) -> bool {
+    let t = t.to_lowercase();
+    [
+        "interview guide",
+        "interview process",
+        "interviewing at",
+        "interview tips",
+        "hiring process",
+        "how we hire",
+        "candidate guide",
+        "frequently asked",
+        "help center",
+    ]
+    .iter()
+    .any(|p| t.contains(p))
+}
+
+/// Pick a better title from what a page said, or `None` when it says nothing better. An email
+/// also links to guides and help pages ("Interview Guide"), so a page without structured job data
+/// is trusted only when its title names a role.
 pub fn better_title(f: &Facts, company: &str) -> Option<String> {
     let t = f.title.as_deref()?.trim();
     if t.is_empty() || weak_title(t, company) || junk_title(t) {
         return None;
     }
-    // A bare page title is only trusted when the page had structured job data.
-    (f.structured || t.split_whitespace().count() <= 12).then(|| t.to_string())
+    (f.structured
+        || (t.split_whitespace().count() <= 12
+            && crate::relevance::names_a_role(t)
+            && !page_title(t)))
+    .then(|| t.to_string())
 }
 
 /// Try to replace a weak title on an email-found job with the title on the job link in the email.
@@ -669,9 +692,33 @@ pub async fn repair_title(db: &ceevee_db::Db, posting_id: i64) -> Result<bool> {
     Ok(changed)
 }
 
+/// Put back the "Role not stated in email" placeholder where an information page's title was taken
+/// for the job's. Only jobs whose email named no role are touched.
+async fn clear_page_titles(db: &ceevee_db::Db) -> Result<()> {
+    let err = |e: sqlx::Error| Error::Database(e.to_string());
+    let rows: Vec<(i64, String)> = sqlx::query_as(
+        "SELECT id, title FROM posting WHERE source = 'email' AND url LIKE 'email:%:rolenotstatedinemail'",
+    )
+    .fetch_all(db.pool())
+    .await
+    .map_err(err)?;
+    for (id, title) in rows {
+        // A title that names a role is a job, or was typed by the person.
+        if page_title(&title) && !crate::relevance::names_a_role(&title) {
+            sqlx::query("UPDATE posting SET title = 'Role not stated in email' WHERE id = ?")
+                .bind(id)
+                .execute(db.pool())
+                .await
+                .map_err(err)?;
+        }
+    }
+    Ok(())
+}
+
 /// Check up to `limit` email-found jobs that have not been checked yet. Returns how many titles
 /// were fixed.
 pub async fn repair_email_titles(db: &ceevee_db::Db, limit: i64) -> Result<usize> {
+    clear_page_titles(db).await?;
     let ids: Vec<i64> = sqlx::query_scalar(
         "SELECT id FROM posting WHERE source = 'email' AND state != 'dismissed' AND title_checked = 0 ORDER BY id DESC LIMIT ?",
     )
