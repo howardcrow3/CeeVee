@@ -219,3 +219,29 @@ test('the link to the app goes to the download and carries nothing about the per
   assert.equal(u.origin + u.pathname + u.hash, 'https://ceevee.jobs/#download');
   assert.deepEqual([...u.searchParams], [['utm_source', 'browser-extension'], ['utm_medium', 'popup']]);
 });
+
+test('once every job on the page is in CeeVee, the panel leads on instead of sending again', () => {
+  const fresh = L.capturePanel(4, 0, '');
+  assert.deepEqual([fresh.main, fresh.second], [{ act: 'send', label: 'Send 4 jobs to CeeVee' }, null]);
+  const done = L.capturePanel(0, 4, '');
+  assert.deepEqual([done.main, done.second], [{ act: 'review', label: 'Review them in CeeVee' }, null]);
+  assert.match(done.note, /^These 4 jobs are in CeeVee\. Next: /);
+  assert.equal(L.capturePanel(0, 1, '').main.label, 'Review it in CeeVee');
+  // Only the new ones are offered after the person scrolls.
+  const more = L.capturePanel(3, 4, '');
+  assert.equal(more.main.label, 'Send 3 more jobs');
+  assert.equal(more.second.act, 'review');
+  assert.equal(more.note, '4 jobs on this page are already in CeeVee.');
+  // The app takes 100 at a time.
+  assert.equal(L.capturePanel(140, 0, '').main.label, 'Send 100 jobs to CeeVee');
+  assert.equal(L.capturePanel(0, 4, 'Said').note, 'Said');
+});
+
+test('what happened to the jobs is said plainly', () => {
+  assert.equal(L.sentText({ new: 4, duplicates: 0 }), '4 jobs added. Next: choose which to apply to.');
+  assert.equal(L.sentText({ new: 1, duplicates: 0 }), '1 job added. Next: open it and apply.');
+  assert.equal(L.sentText({ new: 3, duplicates: 1 }), '3 jobs added, 1 already in CeeVee. Next: choose which to apply to.');
+  assert.equal(L.sentText({ new: 0, duplicates: 4 }), '4 jobs already in CeeVee. Next: choose which to apply to.');
+  assert.equal(L.sentText({ new: 0, duplicates: 0, blocked: 2 }), '2 left out, because you blocked the company.');
+  assert.equal(L.sentText({ new: 0, duplicates: 0 }), 'CeeVee could not read these jobs.');
+});

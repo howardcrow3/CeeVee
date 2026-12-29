@@ -1,6 +1,7 @@
 use std::sync::{Arc, Mutex};
 
 use ceevee_apply::engine::Answers;
+use ceevee_bridge::protocol::CaptureReply;
 use ceevee_bridge::{Backend, Bridge, Prepared};
 use serde_json::{json, Value};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -44,8 +45,14 @@ async fn start_with(tokens: Vec<String>) -> Started {
                 })
             })
         }),
-        capture: Box::new(|jobs| {
-            Box::pin(async move { Ok((u32::try_from(jobs.len()).unwrap(), 0)) })
+        capture: Box::new(|r| {
+            Box::pin(async move {
+                Ok(CaptureReply {
+                    new: u32::try_from(r.jobs.len()).unwrap(),
+                    shown: r.show,
+                    ..CaptureReply::default()
+                })
+            })
         }),
         tokens_changed: Box::new(move |t| s.lock().unwrap().push(t)),
     };
@@ -347,7 +354,22 @@ async fn a_paired_extension_can_send_job_listings() {
     )
     .await;
     assert_eq!(code, 200);
-    assert_eq!(v, json!({"new": 1, "duplicates": 0}));
+    assert_eq!(
+        v,
+        json!({"new": 1, "duplicates": 0, "blocked": 0, "shown": false})
+    );
+    // The app comes forward only when the person asked to see the jobs.
+    let show = body.replacen('{', r#"{"show": true, "#, 1);
+    let (code, v) = call(
+        st.bridge.port(),
+        "POST",
+        "/capture",
+        None,
+        &[EXT, ("Authorization", &auth)],
+        &show,
+    )
+    .await;
+    assert_eq!((code, &v["shown"]), (200, &json!(true)));
     let (code, _) = call(
         st.bridge.port(),
         "POST",

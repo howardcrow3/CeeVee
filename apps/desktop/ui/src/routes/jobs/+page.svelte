@@ -1,10 +1,11 @@
 <script lang="ts">
   import { tip, tipAfter } from '$lib/tips.svelte';
   import { resolve } from '$app/paths';
+  import { afterNavigate } from '$app/navigation';
   import { onMount, untrack } from 'svelte';
   import JobTypeSuggestions from '$lib/components/JobTypeSuggestions.svelte';
   import { commands, type CategoryLine, type JobDraft, type JobLine, type JobTypeMatch } from '$lib/bindings';
-  import { startSummary, filterJobs, foundText, foundWithin, sortJobs, type FoundWindow, type JobSort, jobsOfType, draftLabel, draftNote, fitWord, placeCell, placeText, prepareSummary, sourceText, sourcesSummary, statusLabel, statusOf, titleNeedsCheck, fitCell, OPEN_LIMIT, jobsCsv, companyNames, loadSeen, saveSeen } from '$lib/jobs';
+  import { startSummary, filterJobs, foundText, foundWithin, sortJobs, type FoundWindow, type JobSort, jobsOfType, draftLabel, draftNote, fitWord, placeCell, placeText, prepareSummary, sourceText, sourcesSummary, statusLabel, statusOf, titleNeedsCheck, fitCell, OPEN_LIMIT, jobsCsv, companyNames, loadSeen, saveSeen, sentIds } from '$lib/jobs';
   import { searchSummary } from '$lib/boards';
   import { addedText, documentsCost, inGroup } from '$lib/batch';
   import FormChatBinding from '$lib/components/FormChatBinding.svelte';
@@ -51,9 +52,13 @@
   // The list draws from every job in the chosen order; the status, type and found filters hide rows, and the
   // search box uses CeeVee's own words-in-title-company-or-place rule.
   const ordered = $derived(sortJobs(jobs, sortBy));
-  const inFilters = (j: JobLine) => filterJobs([j], { state: stateFilter, text: '', only: jobsOfType(matches, typeId), seen }).length > 0 && foundWithin(j.found, foundWin);
+  const inFilters = (j: JobLine) => (!sent || sent.has(j.id)) && filterJobs([j], { state: stateFilter, text: '', only: jobsOfType(matches, typeId), seen }).length > 0 && foundWithin(j.found, foundWin);
   const matchText = (j: JobLine, q: string) => filterJobs([j], { state: 'all', text: q }).length > 0;
+  /** The jobs just sent from the browser, shown alone and ticked until the person asks for the rest. */
+  let sent = $state<Set<number> | null>(null);
+  const sentHere = $derived(sent ? jobs.filter((j) => sent?.has(j.id)).length : 0);
   function clearFilters() {
+    sent = null;
     stateFilter = 'all';
     typeId = null;
     foundWin = 'any';
@@ -491,6 +496,17 @@
       /* outside the desktop app, or offline: the list stays as it is */
     }
   }
+  // Runs on arrival and again when the browser sends the person here while Jobs is already open.
+  afterNavigate(async (nav) => {
+    const ids = sentIds(nav.to?.url.search ?? '');
+    if (!ids) return;
+    clearFilters();
+    text = '';
+    openId = null;
+    sent = ids;
+    await load();
+    if (sent === ids) picked = new Set(jobs.filter((j) => ids.has(j.id)).map((j) => j.id));
+  });
   onMount(() => {
     seen = loadSeen();
     tidy().then(load).then(refreshFound);
@@ -551,9 +567,11 @@
   <ImportMenu items={[{ label: 'Spreadsheet (.xlsx or .csv)', href: '/jobs/import' }]} />
 {/snippet}
 
-<ExtensionNudge />
-<TbStatTiles tiles={jobTiles} />
-{#if tidied > 0}
+{#if !sent}
+  <ExtensionNudge />
+  <TbStatTiles tiles={jobTiles} />
+{/if}
+{#if tidied > 0 && !sent}
   <p class="note" role="status">Removed {tidied} {tidied === 1 ? 'job' : 'jobs'} that did not fit any of your job types. Jobs only show up when they fit a job type.</p>
 {/if}
 {#if loaded && !error && (jobs.length === 0 || !types.some((t) => t.active))}
@@ -563,6 +581,16 @@
   <div class="bulk" role="region" aria-label="Where these jobs came from">
     <span>{sourcesSummary(jobs)}. CeeVee only searches for what you ask for, so add a job type to start finding more.</span>
     <a class="btn" href={resolve('/job-types')}>Add a job type</a>
+  </div>
+{/if}
+{#if sent && loaded}
+  <div class="bulk" role="region" aria-label="Jobs from your browser">
+    {#if sentHere > 0}
+      <span>{plural(sentHere, 'job')} from your browser. Next: untick any you do not want, then press Start application or Add to batch.</span>
+    {:else}
+      <span>The jobs from your browser are not in this list. You have applied to them or deleted them.</span>
+    {/if}
+    <button class="ghost" onclick={clearFilters}>Show all jobs</button>
   </div>
 {/if}
 {#if adding}

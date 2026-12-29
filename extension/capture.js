@@ -76,43 +76,77 @@
 
   // --- A small panel in a shadow root, so the page's styles cannot touch it. ---
   const host = document.createElement('div');
+  host.dataset.ceevee = 'send';
   host.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483647;font:13px system-ui,sans-serif;display:none';
   const root = host.attachShadow({ mode: 'closed' });
   root.innerHTML = `
     <style>
       .box{background:#fff;color:#111;border:1px solid #d1d5db;border-radius:10px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:6px;max-width:260px}
-      .btn{background:#1f2937;color:#fff;border:0;border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}
+      .btn{background:#1f2937;color:#fff;border:1px solid #1f2937;border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}
+      .btn.second{background:#fff;color:#1f2937;border-color:#d1d5db}
       .btn:disabled{opacity:.6;cursor:default}
-      .note{color:#6b7280;margin:0}
+      [hidden]{display:none}
+      .note{color:#4b5563;margin:0}
     </style>
-    <div class="box"><button class="btn" id="send"></button><p class="note" id="note">Only the jobs shown on this page, only when you click.</p></div>`;
-  const send = root.getElementById('send');
+    <div class="box"><p class="note" id="note" role="status"></p><button class="btn" id="main"></button><button class="btn second" id="second" hidden></button></div>`;
   const note = root.getElementById('note');
+  const main = root.getElementById('main');
+  const second = root.getElementById('second');
   document.documentElement.appendChild(host);
 
-  let count = 0;
-  let sentBusy = false;
+  /** Links of the jobs already sent. */
+  const sent = new Set();
+  let said = ''; // the outcome of the last press, until the jobs on the page change
+  let busy = false;
+  let shown = '';
+
+  const split = () => {
+    const all = readListings();
+    return { unsent: all.filter((j) => !sent.has(j.url)), known: all.filter((j) => sent.has(j.url)) };
+  };
+
   function refresh() {
-    count = readListings().length;
-    host.style.display = count > 0 ? 'block' : 'none';
-    if (!sentBusy) send.textContent = `Send ${count} job${count === 1 ? '' : 's'} to CeeVee`;
+    if (busy) return;
+    const { unsent, known } = split();
+    const now = `${unsent.length}/${known.length}`;
+    if (shown && now !== shown) said = '';
+    shown = now;
+    host.style.display = unsent.length + known.length > 0 ? 'block' : 'none';
+    const p = L.capturePanel(unsent.length, known.length, said);
+    note.textContent = p.note;
+    main.textContent = p.main.label;
+    main.dataset.act = p.main.act;
+    second.hidden = !p.second;
+    if (p.second) {
+      second.textContent = p.second.label;
+      second.dataset.act = p.second.act;
+    }
   }
 
-  send.addEventListener('click', async () => {
-    sentBusy = true;
-    send.disabled = true;
-    send.textContent = 'Sending…';
-    const r = await ask({ type: 'capture', jobs: readListings() });
-    sentBusy = false;
-    send.disabled = false;
+  async function press(button) {
+    const review = button.dataset.act === 'review';
+    const { unsent, known } = split();
+    const jobs = (review ? known : unsent).slice(0, L.MAX_SEND);
+    if (busy || jobs.length === 0) return;
+    busy = true;
+    main.disabled = second.disabled = true;
+    button.textContent = review ? 'Opening…' : 'Sending…';
+    // The button changes its meaning once the jobs are sent, so a double click must not press it twice.
+    const [r] = await Promise.all([ask({ type: 'capture', jobs, show: review }), new Promise((done) => setTimeout(done, 600))]);
+    busy = false;
+    main.disabled = second.disabled = false;
     if (r.error) {
-      note.textContent = r.status === 401 ? 'Connect CeeVee first: open the CeeVee icon in your toolbar.' : r.error;
+      said = r.status === 401 ? 'Connect CeeVee first: open the CeeVee icon in your toolbar.' : r.error;
+    } else if (review) {
+      said = r.ok.shown ? 'Open in CeeVee now. Switch to it if it did not come forward.' : 'Open CeeVee and go to Jobs to see them.';
     } else {
-      const n = r.ok.new;
-      note.textContent = n === 0 ? 'CeeVee already has these jobs.' : `Sent. ${n} new in CeeVee.`;
+      said = L.sentText(r.ok);
+      if (r.ok.new + r.ok.duplicates > 0) for (const j of jobs) sent.add(j.url);
     }
+    shown = ''; // keep what was just said
     refresh();
-  });
+  }
+  for (const b of [main, second]) b.addEventListener('click', () => press(b));
 
   // The page loads more cards as the person scrolls; keep the count right without reading faster.
   let timer = null;
@@ -120,5 +154,8 @@
     clearTimeout(timer);
     timer = setTimeout(refresh, 800);
   }).observe(document.body, { childList: true, subtree: true });
-  refresh();
+  ask({ type: 'sent' }).then((r) => {
+    for (const url of r.ok || []) sent.add(url);
+    refresh();
+  });
 })();

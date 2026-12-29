@@ -85,11 +85,13 @@ pub fn job_url(site: Site, href: &str) -> Option<String> {
 }
 
 /// What storing a batch did.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Stored {
     pub new: u32,
     pub duplicates: u32,
     pub blocked: u32,
+    /// Every posting in the batch, new or already known, in order.
+    pub ids: Vec<i64>,
 }
 
 /// Store these postings and score the new ones. `now` is ISO-8601 UTC.
@@ -100,8 +102,12 @@ pub async fn store(db: &Db, postings: &[NewPosting], now: &str) -> Result<Stored
             Ingest::New(id) => {
                 categories::score_posting(db, id).await?;
                 out.new += 1;
+                out.ids.push(id);
             }
-            Ingest::Duplicate(_) => out.duplicates += 1,
+            Ingest::Duplicate(id) => {
+                out.duplicates += 1;
+                out.ids.push(id);
+            }
             Ingest::Blocked => out.blocked += 1,
         }
     }

@@ -100,10 +100,19 @@ pub struct CapturedJob {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct CaptureRequest {
     pub jobs: Vec<CapturedJob>,
+    /// The person asked to see these jobs in the app: bring it forward, showing them.
+    #[serde(default)]
+    pub show: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
 pub struct CaptureReply {
     pub new: u32,
     pub duplicates: u32,
+    /// Left out because the person blocked the company.
+    #[serde(default)]
+    pub blocked: u32,
+    /// The app came forward with these jobs. An older app never says so.
+    #[serde(default)]
+    pub shown: bool,
 }
