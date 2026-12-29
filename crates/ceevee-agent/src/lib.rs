@@ -6,6 +6,9 @@
 
 pub mod apply_prep;
 pub mod approvals;
+pub mod batch;
+pub mod batch_run;
+pub mod batch_view;
 pub mod builtin;
 pub mod chat_history;
 pub mod notifications;

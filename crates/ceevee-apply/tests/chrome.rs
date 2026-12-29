@@ -347,3 +347,25 @@ async fn picks_from_dropdowns_built_by_script_and_never_types_into_them() {
     d.close().await.unwrap();
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Several forms are open at once when the person starts several applications. Closing one must not
+/// take the others with it, and a browser the person closed must not stop the next form.
+#[tokio::test]
+async fn forms_open_side_by_side_in_one_browser() {
+    let Some(exe) = browser() else { return };
+    let dir = std::env::temp_dir().join(format!("ceevee-chrome-shared-{}", std::process::id()));
+    let url = serve(FORM);
+    let mut first = ChromeDriver::launch(&exe, &dir, true).await.unwrap();
+    let mut second = ChromeDriver::launch(&exe, &dir, true).await.unwrap();
+    first.goto(&url).await.unwrap();
+    second.goto(&url).await.unwrap();
+    first.close().await.unwrap();
+    assert_eq!(second.fields().await.unwrap().len(), 6);
+    second.close().await.unwrap();
+
+    let mut third = ChromeDriver::launch(&exe, &dir, true).await.unwrap();
+    third.goto(&url).await.unwrap();
+    assert_eq!(third.fields().await.unwrap().len(), 6);
+    third.close().await.unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -2,7 +2,7 @@
 title: Fill in an application with the extension
 summary: One button fills in the form. Here is what to check before you press Submit.
 group: Apply
-order: 3
+order: 4
 ---
 
 1. Open the job's application page in your browser.

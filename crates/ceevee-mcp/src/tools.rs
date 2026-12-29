@@ -46,6 +46,12 @@ pub fn list() -> Vec<Value> {
             "annotations": { "readOnlyHint": true }
         }),
         json!({
+            "name": "list_batch",
+            "description": "Jobs in the user's batch of applications, which CeeVee sends after the user approves them. Each has its state (queued, checking, review, approved, sending, sent, needs_you, failed), why it stopped, and how many required questions still need the user's answer. The answers themselves are not included. Changes nothing.",
+            "inputSchema": none,
+            "annotations": { "readOnlyHint": true }
+        }),
+        json!({
             "name": "list_companies",
             "description": "Companies the user knows about, and whether each is watched or blocked.",
             "inputSchema": none,
@@ -240,6 +246,39 @@ fn int(args: &Value, key: &str) -> Result<i64, String> {
         .ok_or_else(|| format!("{key} must be a whole number"))
 }
 
+/// The batch of applications. How the person answered is left out, because it can hold things such as
+/// their race or a disability.
+async fn batch(db: &Db) -> Result<Value, String> {
+    use sqlx::Row;
+    let rows = sqlx::query(
+        "SELECT b.posting_id, b.state, b.note, b.questions, p.title, c.name AS company \
+         FROM batch_item b JOIN posting p ON p.id = b.posting_id \
+         LEFT JOIN company c ON c.id = p.company_id ORDER BY b.id",
+    )
+    .fetch_all(db.pool())
+    .await
+    .map_err(|e| e.to_string())?;
+    let line = |r: &sqlx::sqlite::SqliteRow| {
+        let questions: Vec<Value> =
+            serde_json::from_str(r.get("questions")).map_err(|e| e.to_string())?;
+        let open = questions.iter().filter(|q| {
+            q["required"] == true && q["answer"].as_str().is_none_or(|a| a.trim().is_empty())
+        });
+        Ok(json!({
+            "job_id": r.get::<i64, _>("posting_id"),
+            "title": r.get::<String, _>("title"),
+            "company": r.get::<Option<String>, _>("company"),
+            "state": r.get::<String, _>("state"),
+            "note": r.get::<Option<String>, _>("note"),
+            "questions_to_answer": open.count(),
+        }))
+    };
+    rows.iter()
+        .map(line)
+        .collect::<Result<Vec<_>, _>>()
+        .map(Value::from)
+}
+
 pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
     let e = |e: ceevee_core::Error| e.to_string();
     match name {
@@ -302,6 +341,7 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
                 json!({ "application": app, "history": history, "emails": emails, "links": links, "documents": documents }),
             )
         }
+        "list_batch" => batch(db).await,
         "list_companies" => to_json(&companies::list(db).await.map_err(e)?),
         "list_job_boards" => to_json(&ceevee_search::boards::followed(db).await.map_err(e)?),
         "plan_job_board" => {

@@ -15,6 +15,33 @@ const application = (id: number, title: string, company: string, status: string)
   excitement: 3, origin: 'manual', review: 'confirmed', last_activity: '2026-12-12T10:00:00Z'
 });
 
+const question = (label: string, answer: string, more = {}) => ({ label, required: true, options: [], agreement: false, answer, unsupported: [], drafted: false, ...more });
+const batchLine = (id: number, title: string, company: string, state: string, more = {}) => ({
+  id, job_id: id, title, company, url: `https://example.com/jobs/${id}`, state, note: '', maybe_sent: false, questions: [], documents: [], ...more
+});
+/** One job in every state, so that each group and button on the batch page is walked. */
+export const batchItems = [
+  batchLine(1, 'Product Designer', 'Acme', 'review', {
+    questions: [
+      question('Why do you want to work at Acme?', 'I have designed maps for ten years.', { drafted: true, unsupported: ['ten years'] }),
+      question('Do you need sponsorship?', 'No', { options: ['Yes', 'No'] })
+    ],
+    documents: [
+      { id: 1, title: 'Resume: Acme, Product Designer', cover_letter: false, text: '' },
+      { id: 2, title: 'Cover letter: Acme', cover_letter: true, text: 'Dear Acme,\n\nHello.' }
+    ]
+  }),
+  batchLine(2, 'Design Lead', 'Globex', 'review', {
+    questions: [question('I agree to the arbitration agreement', '', { options: ['yes'], agreement: true }), question('How did you hear about us?', '', { options: ['Friend', 'Other'], required: false })]
+  }),
+  batchLine(3, 'UX Writer', 'Hooli', 'needs_you', { note: 'The site wants you to sign in first.' }),
+  batchLine(4, 'Researcher', 'Umbrella', 'needs_you', { note: 'CeeVee pressed Submit, but the site did not say the application went through.', maybe_sent: true }),
+  batchLine(5, 'Art Director', 'Vandelay', 'approved'),
+  batchLine(6, 'Illustrator', 'Stark', 'checking'),
+  batchLine(7, 'Animator', 'Wayne', 'sent'),
+  batchLine(8, 'Brand Designer', 'Initech', 'review', { questions: [question('Do you need sponsorship?', 'No', { options: ['Yes', 'No'] })] })
+];
+
 export function fixtures(persona: Persona): { fixtures: Fixtures; storage: Record<string, string> } {
   const installed = persona !== 'fresh';
   const signedIn = persona === 'signedIn' || persona === 'licensed';
@@ -85,6 +112,15 @@ export function fixtures(persona: Persona): { fixtures: Fixtures; storage: Recor
     list_applications: populated ? [application(1, 'Product Designer', 'Initech', 'applied'), application(2, 'UX Researcher', 'Hooli', 'interview')] : [],
     list_proposals: [],
     pending_approval_count: 0,
+    batch_view: { items: populated ? batchItems : [], paused: false, waiting: '', per_day: 10, company_days: 30 },
+    batch_add: { added: 1, left_out: [] },
+    batch_remove: null,
+    batch_answer: null,
+    batch_approve: null,
+    batch_retry: null,
+    batch_mark_sent: null,
+    batch_set_limits: null,
+    batch_set_paused: null,
     list_companies: populated ? [{ id: 1, name: 'Acme', board: 'Greenhouse', note: null, capture_url: null, capture_system: null }] : [],
     list_job_boards: [],
     sheet_view: null,

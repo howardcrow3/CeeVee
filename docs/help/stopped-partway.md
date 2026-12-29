@@ -2,7 +2,7 @@
 title: Why CeeVee stopped partway
 summary: What CeeVee leaves for you on purpose, and how to have less of it next time.
 group: Apply
-order: 4
+order: 5
 asked: stop halfway unfinished captcha
 ---
 
@@ -24,6 +24,10 @@ CeeVee would sooner leave a question for you than answer it wrong. When it stops
 - CAPTCHA pages.
 - Any question it has no answer for.
 - Agreements, such as arbitration, text messages or background checks. You can let it accept [two simple kinds](application-answers.md).
+
+## In a batch
+
+Jobs CeeVee could not finish are under **Needs you**, each with the reason. See [Apply to many jobs at once](apply-to-many.md).
 
 ## If you turned on Apply automatically
 

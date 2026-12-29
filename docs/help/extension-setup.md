@@ -2,7 +2,7 @@
 title: Set up the browser extension
 summary: Install it, connect it once, and it is ready in Chrome, Edge or Brave.
 group: Apply
-order: 2
+order: 3
 ---
 
 The free extension puts a **Fill with CeeVee** button on job application pages.

@@ -6,6 +6,7 @@ mod ai_cmd;
 mod analytics_cmd;
 mod apply_tool;
 mod backup_cmd;
+mod batch_cmd;
 mod chat_act;
 mod chat_history_cmd;
 mod commands;
@@ -118,6 +119,15 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             jobsite_cmd::disconnect_job_site,
             jobsite_cmd::get_auto_apply,
             jobsite_cmd::set_auto_apply,
+            batch_cmd::batch_view,
+            batch_cmd::batch_add,
+            batch_cmd::batch_remove,
+            batch_cmd::batch_answer,
+            batch_cmd::batch_approve,
+            batch_cmd::batch_retry,
+            batch_cmd::batch_mark_sent,
+            batch_cmd::batch_set_limits,
+            batch_cmd::batch_set_paused,
             commands::run_search,
             commands::preview_resume_import,
             commands::read_resume_file,
@@ -332,6 +342,7 @@ pub fn run() {
             analytics_cmd::setup(app, db.clone());
             extension_cmd::setup(app, db.clone());
             mcp_cmd::setup(app, db.clone());
+            batch_cmd::spawn(app.handle().clone(), db.clone());
             backup_cmd::spawn(app.handle().clone(), db.clone());
             deep_link::setup(app);
             app.manage(db);

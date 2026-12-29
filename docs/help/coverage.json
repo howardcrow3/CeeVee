@@ -54,6 +54,11 @@
    "articles": [
     "import-jobs"
    ]
+  },
+  "/jobs/batch": {
+   "articles": [
+    "apply-to-many"
+   ]
   }
  },
  "settings": {
@@ -1010,6 +1015,51 @@
   "commands::export_document_docx": {
    "articles": [
     "edit-documents"
+   ]
+  },
+  "batch_cmd::batch_view": {
+   "articles": [
+    "apply-to-many"
+   ]
+  },
+  "batch_cmd::batch_add": {
+   "articles": [
+    "apply-to-many"
+   ]
+  },
+  "batch_cmd::batch_remove": {
+   "articles": [
+    "apply-to-many"
+   ]
+  },
+  "batch_cmd::batch_answer": {
+   "articles": [
+    "apply-to-many"
+   ]
+  },
+  "batch_cmd::batch_approve": {
+   "articles": [
+    "apply-to-many"
+   ]
+  },
+  "batch_cmd::batch_retry": {
+   "articles": [
+    "apply-to-many"
+   ]
+  },
+  "batch_cmd::batch_mark_sent": {
+   "articles": [
+    "apply-to-many"
+   ]
+  },
+  "batch_cmd::batch_set_limits": {
+   "articles": [
+    "apply-to-many"
+   ]
+  },
+  "batch_cmd::batch_set_paused": {
+   "articles": [
+    "apply-to-many"
    ]
   }
  }

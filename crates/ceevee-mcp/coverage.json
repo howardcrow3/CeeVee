@@ -47,6 +47,33 @@
  "backup_cmd::set_backup_settings": {
   "exempt": "Database backup settings and files; managed in the app only."
  },
+ "batch_cmd::batch_add": {
+  "exempt": "TODO tool: propose jobs for the batch through the approvals queue."
+ },
+ "batch_cmd::batch_answer": {
+  "exempt": "Decides what is sent to employers, so only the person does it, in CeeVee."
+ },
+ "batch_cmd::batch_approve": {
+  "exempt": "Decides what is sent to employers, so only the person does it, in CeeVee."
+ },
+ "batch_cmd::batch_mark_sent": {
+  "exempt": "Decides what is sent to employers, so only the person does it, in CeeVee."
+ },
+ "batch_cmd::batch_remove": {
+  "exempt": "Decides what is sent to employers, so only the person does it, in CeeVee."
+ },
+ "batch_cmd::batch_retry": {
+  "exempt": "Decides what is sent to employers, so only the person does it, in CeeVee."
+ },
+ "batch_cmd::batch_set_limits": {
+  "exempt": "Decides what is sent to employers, so only the person does it, in CeeVee."
+ },
+ "batch_cmd::batch_set_paused": {
+  "exempt": "Decides what is sent to employers, so only the person does it, in CeeVee."
+ },
+ "batch_cmd::batch_view": {
+  "tool": "list_batch"
+ },
  "chat_act::chat_act": {
   "exempt": "CeeVee own chat; outside apps use the tools directly."
  },
@@ -389,9 +416,6 @@
  "mail_cmd::dismiss_found_job": {
   "exempt": "TODO tool: read-only mail summaries once Howard decides how much mail an outside app may see."
  },
- "mail_cmd::move_found_job_to_network": {
-  "tool": "propose_move_to_network"
- },
  "mail_cmd::draft_mail_reply": {
   "exempt": "The outside AI app can write this itself from the read tools; CeeVee's own drafting adds nothing for it."
  },
@@ -415,6 +439,9 @@
  },
  "mail_cmd::list_mail_accounts": {
   "exempt": "Mail account sign-in and sync is the person's own access to their mail; an outside app must never manage it."
+ },
+ "mail_cmd::move_found_job_to_network": {
+  "tool": "propose_move_to_network"
  },
  "mail_cmd::open_message": {
   "exempt": "Opens a window or file on screen for the person; nothing to return to an outside app."
@@ -449,14 +476,14 @@
  "models::start_model_download": {
   "exempt": "Local model download and chat plumbing; not job-search data."
  },
+ "profile_cmd::get_profile_answers": {
+  "exempt": "Race, veteran, disability, visa and similar answers are sensitive. They stay on this computer, used only to fill forms, and are never given to outside AI apps."
+ },
  "profile_cmd::get_profile_view": {
   "tool": "get_profile"
  },
  "profile_cmd::profile_usage": {
   "tool": "get_profile"
- },
- "profile_cmd::get_profile_answers": {
-  "exempt": "Race, veteran, disability, visa and similar answers are sensitive. They stay on this computer, used only to fill forms, and are never given to outside AI apps."
  },
  "profile_cmd::save_profile_answers": {
   "exempt": "Sensitive answers are only set by the person, on the Profile page or by chat, never proposed by an outside AI app."

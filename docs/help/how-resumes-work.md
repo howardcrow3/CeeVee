@@ -43,6 +43,7 @@ A good habit: tailor for **Strong fit** jobs, and send your own resume to the ot
 | How you apply | Resume | Cover letter |
 |---|---|---|
 | **Start application** | The one for this job. If there is none, CeeVee writes it first. | The one for this job. If there is none, CeeVee writes it first. |
+| **Add to batch** | The one for this job. If there is none, CeeVee writes it first. | The one for this job. If there is none, CeeVee writes it first. |
 | **Prepare application** | The one for this job, or your own resume if there is none | The one for this job, or none |
 | The browser extension, on a job saved in CeeVee | The one for this job, or your own resume if there is none | The one for this job, or none |
 | The browser extension, on any other job | Your own resume | None |

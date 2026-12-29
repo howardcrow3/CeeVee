@@ -5,14 +5,19 @@
 //! person typing would (so the page's own scripts see `input` and `change` events). File uploads
 //! go through the DevTools file-input call, which does not need an open file dialog.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, LazyLock, Weak};
+use std::time::Duration;
 
 use ceevee_core::{Error, Result};
 use chromiumoxide::browser::{Browser, BrowserConfig};
 use chromiumoxide::cdp::browser_protocol::dom::SetFileInputFilesParams;
+use chromiumoxide::cdp::browser_protocol::target::CreateTargetParams;
 use chromiumoxide::Page;
 use futures::StreamExt;
 use serde_json::Value;
+use tokio::sync::Mutex;
 use tokio::task::JoinHandle;
 
 use crate::ats::{detect, Ats};
@@ -180,18 +185,74 @@ const LIST_FIELDS: &str = r#"(async () => {
   return JSON.stringify(out);
 })()"#;
 
-/// A running browser with one page.
-pub struct ChromeDriver {
+/// A running browser. Every form CeeVee has open on one profile is a page of the same browser, and it
+/// closes when the last of them does.
+struct Running {
     browser: Browser,
-    /// True when this joined a browser that was already running, so closing must leave it open.
+    /// True when this joined a browser CeeVee did not start, so closing must leave it open.
     attached: bool,
-    page: Page,
     pump: JoinHandle<()>,
 }
 
+impl Drop for Running {
+    fn drop(&mut self) {
+        self.pump.abort();
+    }
+}
+
+/// The browsers this app has open, by profile folder. Also held while one starts, so that two forms
+/// opened at once share it. Chrome refuses a second browser on a profile, and on Windows it leaves
+/// nothing in the folder that says one is running.
+static OPEN: LazyLock<Mutex<HashMap<PathBuf, Weak<Running>>>> = LazyLock::new(Mutex::default);
+
+/// How long a browser that should be running may take to open a page.
+const PAGE_WAIT: Duration = Duration::from_secs(10);
+
+/// One page in a running browser.
+pub struct ChromeDriver {
+    running: Arc<Running>,
+    page: Page,
+}
+
 impl ChromeDriver {
-    /// Start the browser. `profile_dir` keeps the person's logins to job sites between runs.
+    /// Open a page, starting the browser if it is not running. `profile_dir` keeps the person's
+    /// logins to job sites between runs.
     pub async fn launch(executable: &Path, profile_dir: &Path, headless: bool) -> Result<Self> {
+        let mut open = OPEN.lock().await;
+        if let Some(running) = open.get(profile_dir).and_then(Weak::upgrade) {
+            // It does not answer when the person closed the window; then a new one is started.
+            match Self::on(running).await {
+                Ok(d) => return Ok(d),
+                Err(e) => tracing::info!("the browser is no longer open: {e}"),
+            }
+        }
+        let d = Self::start_or_join(executable, profile_dir, headless).await?;
+        open.insert(profile_dir.to_path_buf(), Arc::downgrade(&d.running));
+        Ok(d)
+    }
+
+    /// A new page in a running browser.
+    async fn on(running: Arc<Running>) -> Result<Self> {
+        let page = tokio::time::timeout(PAGE_WAIT, async {
+            match running.browser.new_page("about:blank").await {
+                Ok(p) => Ok(p),
+                // On a Mac the browser keeps running after its last window is closed.
+                Err(_) => {
+                    let window = CreateTargetParams::builder()
+                        .url("about:blank")
+                        .new_window(true)
+                        .build()
+                        .map_err(err)?;
+                    running.browser.new_page(window).await.map_err(err)
+                }
+            }
+        })
+        .await
+        .map_err(err)??;
+        Ok(Self { running, page })
+    }
+
+    async fn start_or_join(executable: &Path, profile_dir: &Path, headless: bool) -> Result<Self> {
         // A live browser on this profile is reused; a dead one's leftover locks are cleared.
         if profile_in_use(profile_dir) {
             if let Some(url) = running_endpoint(profile_dir) {
@@ -234,13 +295,12 @@ impl ChromeDriver {
                 }
             }
         });
-        let page = browser.new_page("about:blank").await.map_err(err)?;
-        Ok(Self {
+        Self::on(Arc::new(Running {
             browser,
             attached: true,
-            page,
             pump,
-        })
+        }))
+        .await
     }
 
     async fn start(executable: &Path, profile_dir: &Path, headless: bool) -> Result<Self> {
@@ -263,13 +323,12 @@ impl ChromeDriver {
                 }
             }
         });
-        let page = browser.new_page("about:blank").await.map_err(err)?;
-        Ok(Self {
+        Self::on(Arc::new(Running {
             browser,
             attached: false,
-            page,
             pump,
-        })
+        }))
+        .await
     }
 
     /// Screenshot of the page as PNG bytes, for the confirmation record.
@@ -280,14 +339,21 @@ impl ChromeDriver {
             .map_err(err)
     }
 
-    pub async fn close(mut self) -> Result<()> {
-        if self.attached {
-            // Someone else's window: close only our tab.
-            let _ = self.page.clone().close().await;
-        } else {
-            self.browser.close().await.map_err(err)?;
+    /// Close this page, and the browser with it when it is the last page CeeVee has open there.
+    pub async fn close(self) -> Result<()> {
+        let Self { running, page } = self;
+        // Held so that no other form opens in a browser that is closing.
+        let _open = OPEN.lock().await;
+        match Arc::try_unwrap(running) {
+            Ok(mut last) if !last.attached => {
+                last.browser.close().await.map_err(err)?;
+                // Chrome lets go of the profile once it has ended.
+                let _ = tokio::time::timeout(PAGE_WAIT, last.browser.wait()).await;
+            }
+            Ok(_) | Err(_) => {
+                let _ = page.close().await;
+            }
         }
-        self.pump.abort();
         Ok(())
     }
 

@@ -171,7 +171,7 @@ async fn submit_window(db: &Db, keep: &OpenWindows, id: i64, strict: bool) -> Re
             "submitted": false,
             "message": "Pressed Submit, but the site did not say the application went through. Check the window."
         }),
-        Ok(Outcome::NeedsYou(why)) => json!({
+        Ok(Outcome::NeedsYou(why) | Outcome::HeldUp(why)) => json!({
             "submitted": false,
             "message": format!("Not submitted: {why}.")
         }),

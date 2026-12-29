@@ -6,6 +6,7 @@
   import { commands, type CategoryLine, type JobDraft, type JobLine, type JobTypeMatch } from '$lib/bindings';
   import { startSummary, filterJobs, foundText, foundWithin, sortJobs, type FoundWindow, type JobSort, jobsOfType, draftLabel, draftNote, fitWord, placeCell, placeText, prepareSummary, sourceText, sourcesSummary, statusLabel, statusOf, titleNeedsCheck, fitCell, OPEN_LIMIT, jobsCsv, companyNames, loadSeen, saveSeen } from '$lib/jobs';
   import { searchSummary } from '$lib/boards';
+  import { addedText, documentsCost, inGroup } from '$lib/batch';
   import FormChatBinding from '$lib/components/FormChatBinding.svelte';
   import { addJobFormFrom, addJobValues, type AddJobForm, type FormUpdate } from '$lib/formchat';
   import { handoff, takeHandoff } from '$lib/formchat-handoff.svelte';
@@ -107,6 +108,7 @@
     startNotes = [];
     draftMessage = '';
     started = 0;
+    batched = false;
   }
   let confirmDelete = $state<number[] | null>(null);
   const byId = (ids: number[]) => jobs.filter((j) => ids.includes(j.id));
@@ -209,11 +211,39 @@
       busy = false;
     }
   }
+  /** Hand jobs to the batch, where CeeVee prepares them and the person approves them together. */
+  let batched = $state(false);
+  async function addToBatch(ids: number[]) {
+    busy = true;
+    clearFeedback();
+    try {
+      const r = await commands.batchAdd(ids);
+      if (r.status !== 'ok') return fail(r.error, () => addToBatch(ids));
+      summary = addedText(r.data.added, r.data.left_out);
+      batched = true;
+      picked = new Set();
+      await countBatch();
+    } finally {
+      busy = false;
+    }
+  }
+  /** How many in the batch wait for the person, for the button at the top. */
+  let batchWaiting = $state(0);
+  async function countBatch() {
+    try {
+      const r = await commands.batchView();
+      if (r.status === 'ok') batchWaiting = inGroup(r.data.items, 'review').length + inGroup(r.data.items, 'needs').length;
+    } catch {
+      /* outside the desktop app */
+    }
+  }
+  onMount(countBatch);
   const everySaved = (ids: number[]) => byId(ids).length > 0 && byId(ids).every((j) => j.state === 'saved');
-  type Act = 'start' | 'save' | 'applied' | 'watch' | 'open' | 'export' | 'delete';
+  type Act = 'start' | 'batch' | 'save' | 'applied' | 'watch' | 'open' | 'export' | 'delete';
   function act(kind: Act, ids: number[]) {
     if (ids.length === 0 || busy) return;
     if (kind === 'start') startMany(ids);
+    else if (kind === 'batch') addToBatch(ids);
     else if (kind === 'save') saveSel(ids, !everySaved(ids));
     else if (kind === 'applied') markApplied(ids);
     else if (kind === 'watch') watchCompanies(ids);
@@ -223,6 +253,7 @@
   }
   const acts: { kind: Act; label: (ids: number[]) => string; danger?: boolean }[] = [
     { kind: 'start', label: () => 'Start application' },
+    { kind: 'batch', label: () => 'Add to batch' },
     { kind: 'save', label: (ids) => (everySaved(ids) ? 'Unsave' : 'Save') },
     { kind: 'applied', label: () => 'Mark applied' },
     { kind: 'watch', label: () => 'Watch company' },
@@ -515,6 +546,7 @@
 {#snippet bar()}
   <span class="label">Jobs</span>
   <span class="spacer"></span>
+  <a class="btn tall" href={resolve('/jobs/batch')}>{batchWaiting > 0 ? `Batch · ${batchWaiting} for you` : 'Batch'}</a>
   <button class="primary" onclick={search} disabled={searching || (loaded && types.length === 0)} aria-busy={searching} title={loaded && types.length === 0 ? 'Add a job type first' : ''}>{searching ? 'Searching…' : 'Search now'}</button>
   <ImportMenu items={[{ label: 'Spreadsheet (.xlsx or .csv)', href: '/jobs/import' }]} />
 {/snippet}
@@ -588,6 +620,7 @@
     {#if startNotes.length > 0}<ul class="notes" role="status">{#each startNotes as n, i (i)}<li>{n}</li>{/each}</ul>{/if}
     {#if draftMessage}<p role="status">{draftMessage}</p>{/if}
     {#if applyError}<p role="alert">{applyError}</p>{#if applyFix?.fix && (applyFix.fix !== 'retry' || retry)}<button onclick={runFix}>{applyFix.fixLabel}</button>{/if}{#if applyFix?.help}{@const slug = applyFix.help}<button class="ghost" onclick={() => openHelp(slug)}>Get help with this</button>{/if}{/if}
+    {#if batched && !busy}<p class="note"><a href={resolve('/jobs/batch')}>See the batch</a></p>{/if}
     {#if started > 0 && !busy}<p class="note">Next: read the drafts in Documents, check the form that opened, then press Submit yourself. <a href={resolve('/applications')}>See it in Applications</a></p>{/if}
   </div>
 {/if}
@@ -656,6 +689,7 @@
         <button class="ghost" disabled={busy} title={busy ? 'Wait for the current action to finish.' : undefined} onclick={() => act(a.kind, pickedIds)}>{a.label(pickedIds)}{a.kind === 'open' && picked.size > 1 ? 's' : ''}</button>
       {/each}
       <button class="ghost danger" disabled={busy} title={busy ? 'Wait for the current action to finish.' : undefined} onclick={() => act('delete', pickedIds)}>Delete selected</button>
+      {#if documentsCost(picked.size, ai.view)}<span class="note">{documentsCost(picked.size, ai.view)}</span>{/if}
       {#if confirmDelete}
         <span class="confirm" role="alertdialog" aria-label="Confirm delete">
           <b>Delete {plural(confirmDelete.length, 'job')}? They leave your list and are not found again.</b>
@@ -688,6 +722,7 @@
   .dash { color: var(--muted); }
   .spacer { flex: 1; }
   .btn { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border: 0; box-shadow: var(--sheen), var(--elev-1); border-radius: 10px; color: var(--ink); text-decoration: none; font-size: 12.5px; white-space: nowrap; }
+  .btn.tall { height: 30px; }
   .bulk span { flex: 1; }
   .dot.new { background: var(--accent); border-color: var(--accent); }
   .dot.saved { background: var(--ok); border-color: var(--ok); }

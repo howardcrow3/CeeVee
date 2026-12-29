@@ -10,7 +10,7 @@ use ceevee_db::Db;
 use ceevee_docs::export::{file_stem, pdf_for};
 use ceevee_docs::fact_guard::{self, Flag};
 use ceevee_docs::render::Paper;
-use ceevee_docs::store::{self, DocKind};
+use ceevee_docs::store::{self, DocKind, Document, Version};
 use ceevee_profile::repo;
 use ceevee_search::{companies, postings};
 use serde_json::Value;
@@ -51,59 +51,27 @@ pub async fn gather(db: &Db, posting_id: i64, pdf_dir: &Path, paper: Paper) -> R
             .unwrap_or_default();
     }
 
-    let application =
-        ceevee_search::tracking::list(db, &ceevee_search::tracking::Filter::default())
-            .await?
-            .into_iter()
-            .find(|a| a.posting_id == Some(posting_id))
-            .map(|a| a.id);
-
+    let docs = documents(db, posting_id).await?;
     let mut unsupported: Vec<Flag> = Vec::new();
-    let mut resume_title = None;
-    let mut resume_version_id = None;
-    let mut candidates = Vec::new();
-    if let Some(app) = application {
-        candidates.push((DocKind::TailoredResume, Some(app)));
-    }
-    candidates.push((DocKind::BaseResume, None));
-    for (kind, app) in candidates {
-        if let Some(doc) = store::list(db, Some(kind), app).await?.into_iter().next() {
-            let cur = store::current(db, doc.id).await?;
-            let bytes = pdf_for(doc.kind, &cur.content, paper)?;
-            std::fs::create_dir_all(pdf_dir)?;
-            let path = pdf_dir.join(format!("{}.pdf", file_stem(&doc.title)));
-            std::fs::write(&path, bytes)?;
-            answers.resume_pdf = Some(path.display().to_string());
-            resume_title = Some(doc.title);
-            resume_version_id = Some(cur.id);
-            if kind == DocKind::TailoredResume && cur.cause == DRAFTED {
-                unsupported.extend(check_resume(db, &cur.content, &posting).await?);
-            }
-            break;
+    let (mut resume_title, mut resume_version_id) = (None, None);
+    if let Some((doc, cur)) = docs.resume {
+        answers.resume_pdf = Some(write_pdf(&doc, &cur, pdf_dir, paper)?);
+        if doc.kind == DocKind::TailoredResume && cur.cause == DRAFTED {
+            unsupported.extend(check_resume(db, &cur.content, &posting).await?);
         }
+        resume_title = Some(doc.title);
+        resume_version_id = Some(cur.id);
     }
-    let mut cover_letter_title = None;
-    let mut cover_letter_version_id = None;
-    if let Some(app) = application {
-        if let Some(doc) = store::list(db, Some(DocKind::CoverLetter), Some(app))
-            .await?
-            .into_iter()
-            .next()
-        {
-            let cur = store::current(db, doc.id).await?;
-            let bytes = pdf_for(doc.kind, &cur.content, paper)?;
-            std::fs::create_dir_all(pdf_dir)?;
-            let path = pdf_dir.join(format!("{}.pdf", file_stem(&doc.title)));
-            std::fs::write(&path, bytes)?;
-            answers.cover_letter_pdf = Some(path.display().to_string());
-            cover_letter_title = Some(doc.title);
-            cover_letter_version_id = Some(cur.id);
-            if cur.cause == DRAFTED {
-                let own = repo::profile_text(db).await?;
-                let job = posting_text(db, &posting).await;
-                unsupported.extend(fact_guard::check(&cur.content, &[&own, &job]));
-            }
+    let (mut cover_letter_title, mut cover_letter_version_id) = (None, None);
+    if let Some((doc, cur)) = docs.cover_letter {
+        answers.cover_letter_pdf = Some(write_pdf(&doc, &cur, pdf_dir, paper)?);
+        if cur.cause == DRAFTED {
+            let own = repo::profile_text(db).await?;
+            let job = posting_text(db, &posting).await;
+            unsupported.extend(fact_guard::check(&cur.content, &[&own, &job]));
         }
+        cover_letter_title = Some(doc.title);
+        cover_letter_version_id = Some(cur.id);
     }
     unsupported.sort();
     unsupported.dedup_by(|a, b| a.text.eq_ignore_ascii_case(&b.text));
@@ -122,15 +90,69 @@ pub async fn gather(db: &Db, posting_id: i64, pdf_dir: &Path, paper: Paper) -> R
         resume_title,
         cover_letter_title,
         posting_id,
-        application_id: application,
+        application_id: docs.application_id,
         resume_version_id,
         cover_letter_version_id,
         unsupported: unsupported.into_iter().map(|f| f.text).collect(),
     })
 }
 
+/// The documents that would be attached for a posting, each with its current version.
+pub(crate) struct Documents {
+    pub application_id: Option<i64>,
+    pub resume: Option<(Document, Version)>,
+    pub cover_letter: Option<(Document, Version)>,
+}
+
+/// The resume and cover letter saved for this posting's application, else the newest base resume.
+pub(crate) async fn documents(db: &Db, posting_id: i64) -> Result<Documents> {
+    let application_id =
+        ceevee_search::tracking::list(db, &ceevee_search::tracking::Filter::default())
+            .await?
+            .into_iter()
+            .find(|a| a.posting_id == Some(posting_id))
+            .map(|a| a.id);
+    let (mut resume, mut cover_letter) = (None, None);
+    if application_id.is_some() {
+        resume = newest(db, DocKind::TailoredResume, application_id).await?;
+        cover_letter = newest(db, DocKind::CoverLetter, application_id).await?;
+    }
+    if resume.is_none() {
+        resume = newest(db, DocKind::BaseResume, None).await?;
+    }
+    Ok(Documents {
+        application_id,
+        resume,
+        cover_letter,
+    })
+}
+
+async fn newest(
+    db: &Db,
+    kind: DocKind,
+    application: Option<i64>,
+) -> Result<Option<(Document, Version)>> {
+    let Some(doc) = store::list(db, Some(kind), application)
+        .await?
+        .into_iter()
+        .next()
+    else {
+        return Ok(None);
+    };
+    let current = store::current(db, doc.id).await?;
+    Ok(Some((doc, current)))
+}
+
+fn write_pdf(doc: &Document, cur: &Version, dir: &Path, paper: Paper) -> Result<String> {
+    let bytes = pdf_for(doc.kind, &cur.content, paper)?;
+    std::fs::create_dir_all(dir)?;
+    let path = dir.join(format!("{}.pdf", file_stem(&doc.title)));
+    std::fs::write(&path, bytes)?;
+    Ok(path.display().to_string())
+}
+
 /// The posting as the drafting model saw it: title, company, place and text.
-async fn posting_text(db: &Db, p: &postings::Posting) -> String {
+pub(crate) async fn posting_text(db: &Db, p: &postings::Posting) -> String {
     let company = match p.company_id {
         Some(c) => companies::get(db, c).await.ok().map(|c| c.name),
         None => None,
@@ -176,24 +198,8 @@ async fn check_resume(db: &Db, content: &str, posting: &postings::Posting) -> Re
 /// The resume that would be attached for this posting, as its title and content: the one saved
 /// for the posting's application, else the newest base resume.
 pub async fn resume_for(db: &Db, posting_id: i64) -> Result<Option<(String, String)>> {
-    let application =
-        ceevee_search::tracking::list(db, &ceevee_search::tracking::Filter::default())
-            .await?
-            .into_iter()
-            .find(|a| a.posting_id == Some(posting_id))
-            .map(|a| a.id);
-    let mut candidates = Vec::new();
-    if let Some(app) = application {
-        candidates.push((DocKind::TailoredResume, Some(app)));
-    }
-    candidates.push((DocKind::BaseResume, None));
-    for (kind, app) in candidates {
-        if let Some(doc) = store::list(db, Some(kind), app).await?.into_iter().next() {
-            let cur = store::current(db, doc.id).await?;
-            return Ok(Some((doc.title, cur.content)));
-        }
-    }
-    Ok(None)
+    let resume = documents(db, posting_id).await?.resume;
+    Ok(resume.map(|(doc, cur)| (doc.title, cur.content)))
 }
 
 /// The answers the person's profile gives: name, contact details, links and the answers they

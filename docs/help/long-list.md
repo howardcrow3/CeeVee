@@ -25,4 +25,5 @@ Type in **Filter by title, company or place**. If a job seems to be missing, cle
 - A deleted job is not found again.
 - Seeing the same kind of poor match over and over? Fix the job type rather than deleting one at a time. See [What Strong, Possible and Skip mean](fit.md).
 - **Check** beside a title means the title may be wrong. Open the posting to be sure.
+- To send many with one approval, use **Add to batch**. See [Apply to many jobs at once](apply-to-many.md).
 - Starting many applications at once writes many letters. Start only as many as you will read and send today.

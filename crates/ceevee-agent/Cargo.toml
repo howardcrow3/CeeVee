@@ -18,12 +18,14 @@ ceevee-apply.workspace = true
 chrono.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+specta.workspace = true
 sqlx.workspace = true
 starship-battery.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]
+ceevee-apply = { workspace = true, features = ["chrome"] }
 tempfile = "3"
 
 [lints]

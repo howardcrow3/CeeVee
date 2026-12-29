@@ -4,6 +4,9 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- New: apply to many jobs with one approval. In Jobs, tick the ones you want and choose Add to batch. CeeVee writes a resume and cover letter for each, reads its form and drafts the answers it can. You read what would be sent, answer what is left and approve, and CeeVee sends them one at a time.
+- The batch sends at most 10 applications a day and waits 30 days before applying to the same company again; you can change both. You can pause it at any time. It never sends anything you did not approve, stops if a form or document changed after you approved it, and never resends one that may have gone through unless you say it did not.
+- Fixed: with several applications open in the browser at once, submitting one could close the others.
 - Each job now has one tailored resume and one cover letter. Writing one again adds a version to it instead of a second copy with the same name, and Undo brings the old one back. Start application uses the ones you already have, with your edits, and only writes what is missing.
 - "Tell CeeVee what you want" now works for tailored resumes too, not only for cover letters.
 - Profile and Documents say plainly which changes reach which documents, and "Rebuild my base resume now" is always there on Profile.

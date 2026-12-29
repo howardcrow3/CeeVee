@@ -225,6 +225,17 @@ pub const WRITE_COVER_LETTER: TaskSpec = TaskSpec {
     temperature: 0.3,
 };
 
+/// Answer one written question on an application form. The caller runs the fact guard on the result
+/// and shows it to the person before it is sent.
+pub const ANSWER_QUESTION: TaskSpec = TaskSpec {
+    id: "answer_question",
+    version: 1,
+    prompt: include_str!("../prompts/answer_question.md"),
+    schema: include_str!("../prompts/answer_question.schema.json"),
+    max_tokens: 500,
+    temperature: 0.3,
+};
+
 /// Say what kind of message an employer email is, whether it needs a reply, and any interview
 /// time. The answer can only choose a label; it cannot trigger an action.
 pub const LABEL_EMAIL: TaskSpec = TaskSpec {

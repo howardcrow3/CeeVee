@@ -288,6 +288,14 @@ pub async fn start_application(app: tauri::AppHandle, id: u32) -> Result<StartRe
     })
 }
 
+/// Write the documents for a job in the batch, before its form is read. What could not be written is
+/// logged; the application then goes with the base resume, and the person sees that before approving.
+pub(crate) async fn write_documents(app: &tauri::AppHandle, id: u32) {
+    for note in draft_both(app, id).await {
+        tracing::info!("batch documents: {note}");
+    }
+}
+
 /// Register the chat tool. It adds the job and drafts its documents; opening the application
 /// form is a separate `apply.prepare` step that waits for approval.
 pub fn register(registry: &mut Registry, app: &tauri::AppHandle) -> Result<()> {

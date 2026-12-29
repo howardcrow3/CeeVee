@@ -20,6 +20,9 @@ pub enum Outcome {
     Unconfirmed,
     /// CeeVee did not (or could not) submit; the person finishes in the window. Says why.
     NeedsYou(String),
+    /// The button was pressed and something still stands in the way. The employer may or may not have
+    /// it, so it must not simply be sent again.
+    HeldUp(String),
 }
 
 /// Whether a filled form may be submitted without a person reading it first. A required field
@@ -118,7 +121,8 @@ pub async fn submit_application<D: BrowserDriver>(driver: &mut D) -> Result<Outc
     let after = driver.page_text().await?;
     let url = driver.current_url().await?;
     if check_navigation(&url, Some(&after)).is_err() {
-        return needs("a CAPTCHA appeared after pressing submit");
+        let why = "a CAPTCHA appeared after pressing submit";
+        return Ok(Outcome::HeldUp(why.into()));
     }
     Ok(if is_confirmation(&after) {
         Outcome::Submitted

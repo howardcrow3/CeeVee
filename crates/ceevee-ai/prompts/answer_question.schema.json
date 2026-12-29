@@ -1,0 +1,8 @@
+{
+  "type": "object",
+  "required": ["known", "answer"],
+  "properties": {
+    "known": {"type": "boolean"},
+    "answer": {"type": "string", "maxLength": 1500}
+  }
+}

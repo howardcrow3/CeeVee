@@ -28,4 +28,4 @@ It compares the draft with your facts and the posting, and lists anything it can
 
 ## Good to know
 
-**Start application** saves its drafts without showing them first. Read them in **Documents** before you press Submit. See [Three ways to apply](ways-to-apply.md).
+**Start application** saves its drafts without showing them first. Read them in **Documents** before you press Submit. See [Ways to apply](ways-to-apply.md).

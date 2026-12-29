@@ -169,6 +169,27 @@ export const commands = {
 	 *  or work authorization deserves a look.
 	 */
 	setAutoApply: (on: boolean) => typedError<null, string>(__TAURI_INVOKE("set_auto_apply", { on })),
+	/**  The batch: every job in it, what would be sent, and the person's limits. */
+	batchView: () => typedError<BatchView, string>(__TAURI_INVOKE("batch_view")),
+	/**
+	 *  Put jobs in the batch. CeeVee writes their documents and reads their forms; nothing is sent until
+	 *  the person approves it.
+	 */
+	batchAdd: (jobs: number[]) => typedError<BatchAdded, string>(__TAURI_INVOKE("batch_add", { jobs })),
+	/**  Take a job out of the batch. One that was sent, or may have been, stays. */
+	batchRemove: (id: number) => typedError<null, string>(__TAURI_INVOKE("batch_remove", { id })),
+	/**  The person's own answer to one question. Changing one takes back an approval. */
+	batchAnswer: (id: number, question: number, answer: string) => typedError<null, string>(__TAURI_INVOKE("batch_answer", { id, question, answer })),
+	/**  Approve applications as they are shown. CeeVee sends them one at a time, within the limits. */
+	batchApprove: (ids: number[]) => typedError<null, string>(__TAURI_INVOKE("batch_approve", { ids })),
+	/**  Start one that stopped again from the beginning. It has to be approved again before it is sent. */
+	batchRetry: (id: number) => typedError<null, string>(__TAURI_INVOKE("batch_retry", { id })),
+	/**  The person says this one was sent: they finished it by hand, or the employer confirmed it. */
+	batchMarkSent: (id: number) => typedError<null, string>(__TAURI_INVOKE("batch_mark_sent", { id })),
+	/**  How many applications may go out in a day, and how long to wait before the same company again. */
+	batchSetLimits: (perDay: number, companyDays: number) => typedError<null, string>(__TAURI_INVOKE("batch_set_limits", { perDay, companyDays })),
+	/**  Pause or resume sending. The one being sent finishes; forms are still read. */
+	batchSetPaused: (paused: boolean) => typedError<null, string>(__TAURI_INVOKE("batch_set_paused", { paused })),
 	/**  Read every watched board once and store what is new. */
 	runSearch: () => typedError<SearchResult, string>(__TAURI_INVOKE("run_search")),
 	/**
@@ -776,6 +797,65 @@ export type BackupView_Serialize = {
 	/**  The cloud service syncing the folder, when one does. */
 	cloudService: string | null,
 	backups: BackupFileView[],
+};
+
+/**  What adding jobs to the batch did. */
+export type BatchAdded = {
+	added: number,
+	/**  The jobs left out, each as a sentence. */
+	left_out: string[],
+};
+
+/**  A resume or cover letter that would be attached. */
+export type BatchDocument = {
+	id: number,
+	title: string,
+	cover_letter: boolean,
+	/**  The letter's words. Empty for a resume. */
+	text: string,
+};
+
+/**  One job in the batch. */
+export type BatchLine = {
+	id: number,
+	job_id: number,
+	title: string,
+	company: string,
+	url: string,
+	/**  `queued`, `checking`, `review`, `approved`, `sending`, `sent`, `needs_you` or `failed`. */
+	state: string,
+	/**  Why it stopped, or something to read before approving. Empty when there is nothing to say. */
+	note: string,
+	/**  CeeVee pressed Submit, or may have, so the employer may already have this one. */
+	maybe_sent: boolean,
+	questions: BatchQuestion[],
+	documents: BatchDocument[],
+};
+
+/**  A question on the form with the answer that would be given. */
+export type BatchQuestion = {
+	label: string,
+	required: boolean,
+	/**  The choices, when the form takes only one of them. */
+	options: string[],
+	/**  It asks the person to agree to something, so CeeVee leaves it to them. */
+	agreement: boolean,
+	answer: string,
+	/**  Things a drafted answer says that the profile does not. */
+	unsupported: string[],
+	/**  CeeVee wrote this answer and nobody has changed it. */
+	drafted: boolean,
+};
+
+/**  The whole batch, with the person's limits. */
+export type BatchView = {
+	items: BatchLine[],
+	paused: boolean,
+	/**  Why approved ones wait: `day_full`, `company_wait`, or empty. */
+	waiting: string,
+	per_day: number,
+	/**  Days before another application to the same company. */
+	company_days: number,
 };
 
 /**  What "Add a job board" did with a site, in plain words. */

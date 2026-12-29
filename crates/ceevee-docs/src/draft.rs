@@ -2,7 +2,7 @@
 //! (TECHNICAL_PLAN section 5). A draft with flags is returned to the caller, who shows them to the
 //! user; the user either edits the draft or accepts specific flagged items, and only then is it saved.
 
-use ceevee_ai::task::{run, TAILOR_RESUME, WRITE_COVER_LETTER};
+use ceevee_ai::task::{run, ANSWER_QUESTION, TAILOR_RESUME, WRITE_COVER_LETTER};
 use ceevee_ai::{ModelWorker, Priority};
 use ceevee_core::{Error, Result};
 use ceevee_db::Db;
@@ -60,6 +60,38 @@ pub async fn draft_cover_letter(
         flags,
         created_with: format!("{}@{}", out.task_id, out.version),
     })
+}
+
+#[derive(Deserialize)]
+struct Reply {
+    known: bool,
+    answer: String,
+}
+
+/// Draft the answer to one written question on an application form, and check it against the profile
+/// and posting. `None` when the profile does not hold the answer, so the person has to give it.
+pub async fn draft_answer(
+    worker: &ModelWorker,
+    profile_text: &str,
+    posting_text: &str,
+    question: &str,
+) -> Result<Option<Draft>> {
+    let vars = [
+        ("profile", profile_text),
+        ("posting", posting_text),
+        ("question", question),
+    ];
+    let out = run::<Reply>(worker, &ANSWER_QUESTION, &vars, Priority::Interactive).await?;
+    let answer = out.value.answer.trim();
+    if !out.value.known || answer.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(Draft {
+        content: answer.to_string(),
+        // Not the question: it could name something the person never did.
+        flags: check(answer, &[profile_text, posting_text]),
+        created_with: format!("{}@{}", out.task_id, out.version),
+    }))
 }
 
 /// Tailor a resume (JSON in the `import_resume` shape) to a posting and check that it only uses
