@@ -15,7 +15,8 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
 use crate::protocol::{
-    CheckLine, Document, PairRequest, PairStarted, PairStatus, Ping, PlanReply, PlanRequest, Step,
+    CaptureReply, CaptureRequest, CheckLine, Document, PairRequest, PairStarted, PairStatus, Ping,
+    PlanReply, PlanRequest, Step,
 };
 
 pub type BoxFuture<T> = Pin<Box<dyn Future<Output = T> + Send>>;
@@ -49,14 +50,10 @@ pub struct Backend {
             + Send
             + Sync,
     >,
-    /// Stores listings the person sent from a job search page; returns how many were new and how many
-    /// were already known.
+    /// Stores listings the person sent from a job search page, and shows them in the app when asked.
     #[allow(clippy::type_complexity)]
-    pub capture: Box<
-        dyn Fn(Vec<crate::protocol::CapturedJob>) -> BoxFuture<Result<(u32, u32), String>>
-            + Send
-            + Sync,
-    >,
+    pub capture:
+        Box<dyn Fn(CaptureRequest) -> BoxFuture<Result<CaptureReply, String>> + Send + Sync>,
     /// Called with the full list of approved tokens whenever it changes, so the app can keep it.
     pub tokens_changed: Box<dyn Fn(Vec<String>) + Send + Sync>,
 }
@@ -458,11 +455,11 @@ async fn route(req: &Request, shared: &Arc<Shared>) -> Response {
 }
 
 async fn capture(req: &Request, shared: &Arc<Shared>) -> Response {
-    let Ok(r) = serde_json::from_slice::<crate::protocol::CaptureRequest>(&req.body) else {
+    let Ok(r) = serde_json::from_slice::<CaptureRequest>(&req.body) else {
         return error(400, "expected a list of jobs");
     };
-    match (shared.backend.capture)(r.jobs).await {
-        Ok((new, duplicates)) => json(200, &crate::protocol::CaptureReply { new, duplicates }),
+    match (shared.backend.capture)(r).await {
+        Ok(reply) => json(200, &reply),
         Err(e) => error(400, &e),
     }
 }

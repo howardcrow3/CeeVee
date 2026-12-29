@@ -3,16 +3,20 @@
 
 use std::sync::{Arc, Mutex};
 
+use ceevee_bridge::protocol::CaptureReply;
 use ceevee_bridge::{Backend, Bridge, Prepared};
 use ceevee_db::Db;
 use ceevee_docs::render::Paper;
 use serde::Serialize;
 use specta::Type;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 use crate::license_cmd::{self, Service};
 
 const TOKENS: &str = "extension.tokens";
+
+/// Sent to the UI with the ids of the jobs the person wants to see, to open Jobs on them.
+const SHOW_JOBS: &str = "show-jobs";
 
 /// The running bridge, once it has started.
 #[derive(Default)]
@@ -45,7 +49,8 @@ pub fn setup(app: &tauri::App, db: Db) {
             .unwrap_or_default();
         let (answers_db, doc_db, save_db, capture_db) =
             (db.clone(), db.clone(), db.clone(), db.clone());
-        let (answers_handle, doc_handle) = (handle.clone(), handle.clone());
+        let (answers_handle, doc_handle, capture_handle) =
+            (handle.clone(), handle.clone(), handle.clone());
         let (doc_dir, answers_dir) = (dir.clone(), dir);
         let backend = Backend {
             answers: Box::new(move |url| {
@@ -85,10 +90,11 @@ pub fn setup(app: &tauri::App, db: Db) {
                     Ok(Some((name, bytes)))
                 })
             }),
-            capture: Box::new(move |jobs| {
-                let db = capture_db.clone();
+            capture: Box::new(move |sent| {
+                let (db, handle) = (capture_db.clone(), capture_handle.clone());
                 Box::pin(async move {
-                    let jobs: Vec<_> = jobs
+                    let jobs: Vec<_> = sent
+                        .jobs
                         .into_iter()
                         .map(|j| ceevee_search::captured::BrowserJob {
                             title: j.title,
@@ -105,7 +111,16 @@ pub fn setup(app: &tauri::App, db: Db) {
                     )
                     .await
                     .map_err(|e| e.to_string())?;
-                    Ok((s.new, s.duplicates))
+                    if sent.show {
+                        crate::show_main_window(&handle);
+                        let _ = handle.emit(SHOW_JOBS, &s.ids);
+                    }
+                    Ok(CaptureReply {
+                        new: s.new,
+                        duplicates: s.duplicates,
+                        blocked: s.blocked,
+                        shown: sent.show,
+                    })
                 })
             }),
             tokens_changed: Box::new(move |list| {

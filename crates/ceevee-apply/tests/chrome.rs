@@ -16,6 +16,10 @@ fn browser() -> Option<std::path::PathBuf> {
     found
 }
 
+/// Two browsers at a time. With one per test all starting at once, a small CI machine could leave a
+/// browser without an answer for the 30 seconds after which a request is given up.
+static TURNS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+
 /// Serve `body` as a web page from a free local port, for as long as the test runs.
 fn serve(body: &'static str) -> String {
     use std::io::{Read, Write};
@@ -57,6 +61,7 @@ const FORM: &str = r#"<!doctype html><html><body>
 #[tokio::test]
 async fn fills_a_real_form_and_never_submits() {
     let Some(exe) = browser() else { return };
+    let _turn = TURNS.acquire().await.unwrap();
     let dir = std::env::temp_dir().join(format!("ceevee-chrome-test-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let resume = dir.join("resume.pdf");
@@ -112,6 +117,7 @@ const NO_FINAL: &str = r#"<!doctype html><html><body>
 #[tokio::test]
 async fn presses_only_a_final_submit_button() {
     let Some(exe) = browser() else { return };
+    let _turn = TURNS.acquire().await.unwrap();
     let dir = std::env::temp_dir().join(format!("ceevee-chrome-submit-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut d = ChromeDriver::launch(&exe, &dir.join("profile"), true)
@@ -161,6 +167,7 @@ const CHOICES: &str = r##"<!doctype html><html><body>
 #[tokio::test]
 async fn answers_radio_buttons_and_yes_no_buttons() {
     let Some(exe) = browser() else { return };
+    let _turn = TURNS.acquire().await.unwrap();
     let dir = std::env::temp_dir().join(format!("ceevee-chrome-choices-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut d = ChromeDriver::launch(&exe, &dir.join("profile"), true)
@@ -225,6 +232,7 @@ const HIDDEN_AT_FIRST: &str = r#"<!doctype html><html><body><div id="r" style="d
 #[tokio::test]
 async fn reads_a_form_the_page_shows_late() {
     let Some(exe) = browser() else { return };
+    let _turn = TURNS.acquire().await.unwrap();
     let dir = std::env::temp_dir().join(format!("ceevee-chrome-shown-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut d = ChromeDriver::launch(&exe, &dir.join("profile"), true)
@@ -257,6 +265,7 @@ const BOXES: &str = r#"<!doctype html><html><body>
 #[tokio::test]
 async fn reads_tick_boxes_as_one_question_with_what_it_asks() {
     let Some(exe) = browser() else { return };
+    let _turn = TURNS.acquire().await.unwrap();
     let dir = std::env::temp_dir().join(format!("ceevee-chrome-boxes-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut d = ChromeDriver::launch(&exe, &dir.join("profile"), true)
@@ -316,6 +325,7 @@ const LATE: &str = r#"<!doctype html><html><body><div id="r"></div><script>
 #[tokio::test]
 async fn waits_for_a_form_the_page_builds_after_it_loads() {
     let Some(exe) = browser() else { return };
+    let _turn = TURNS.acquire().await.unwrap();
     let dir = std::env::temp_dir().join(format!("ceevee-chrome-late-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut d = ChromeDriver::launch(&exe, &dir.join("profile"), true)
@@ -385,6 +395,7 @@ const DROPDOWNS: &str = r##"<!doctype html><html><body>
 #[tokio::test]
 async fn picks_from_dropdowns_built_by_script_and_never_types_into_them() {
     let Some(exe) = browser() else { return };
+    let _turn = TURNS.acquire().await.unwrap();
     let dir = std::env::temp_dir().join(format!("ceevee-chrome-drop-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut d = ChromeDriver::launch(&exe, &dir.join("profile"), true)
@@ -443,6 +454,7 @@ async fn picks_from_dropdowns_built_by_script_and_never_types_into_them() {
 #[tokio::test]
 async fn forms_open_side_by_side_in_one_browser() {
     let Some(exe) = browser() else { return };
+    let _turn = TURNS.acquire().await.unwrap();
     let dir = std::env::temp_dir().join(format!("ceevee-chrome-shared-{}", std::process::id()));
     let url = serve(FORM);
     let mut first = ChromeDriver::launch(&exe, &dir, true).await.unwrap();

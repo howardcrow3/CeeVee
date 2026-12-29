@@ -100,6 +100,8 @@ async fn stored_jobs_are_scored_and_not_repeated() {
     assert_eq!((a.new, a.duplicates), (1, 0));
     let b = store(&db, &p, "2026-12-14T11:00:00Z").await.unwrap();
     assert_eq!((b.new, b.duplicates), (0, 1));
+    // Known jobs are named too, so the app can show them when asked.
+    assert_eq!((a.ids.len(), &a.ids), (1, &b.ids));
 }
 
 #[test]

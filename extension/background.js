@@ -1,5 +1,6 @@
 // Talks to the CeeVee desktop app on this computer. The page never does: it asks this script.
-// Nothing here goes to the internet, and the only thing stored is the pairing token.
+// Nothing here goes to the internet. What is stored: the pairing token, and until the browser closes,
+// which listings the person already sent, so the same jobs are not offered again.
 /* global chrome, browser */
 const api = typeof browser !== 'undefined' ? browser : chrome;
 const FIRST_PORT = 47831;
@@ -100,11 +101,27 @@ api.runtime.onInstalled.addListener((d) => {
   if (d.reason === 'install') api.tabs.create({ url: api.runtime.getURL('welcome.html') });
 });
 
+/** Links of the listings sent since the browser opened. */
+async function sentLinks() {
+  const v = await api.storage.session.get('sent');
+  return v.sent || [];
+}
+
+async function capture(m) {
+  const reply = await call('POST', '/capture', { jobs: m.jobs, show: !!m.show }, true);
+  if (reply.new + reply.duplicates > 0) {
+    const all = new Set([...(await sentLinks()), ...m.jobs.map((j) => j.url)]);
+    await api.storage.session.set({ sent: [...all].slice(-2000) });
+  }
+  return reply;
+}
+
 const handlers = {
+  sent: sentLinks,
   status,
   pair,
   plan: (m) => call('POST', '/plan', m.request, true),
-  capture: (m) => call('POST', '/capture', { jobs: m.jobs }, true),
+  capture,
   document: (m) => call('GET', `/document/${m.kind}`, undefined, true)
 };
 
@@ -112,7 +129,7 @@ api.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   const h = handlers[msg && msg.type];
   if (!h) return false;
   (async () => {
-    if (msg.type !== 'status' && msg.type !== 'pair' && !(await findApp())) {
+    if (!['status', 'pair', 'sent'].includes(msg.type) && !(await findApp())) {
       sendResponse({ error: 'CeeVee is not running.' });
       return;
     }

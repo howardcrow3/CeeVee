@@ -17,6 +17,7 @@
   import DownloadsPanel from './DownloadsPanel.svelte';
   import { modelDownload } from '$lib/downloads.svelte';
   import { onMount } from 'svelte';
+  import { listen, type UnlistenFn } from '@tauri-apps/api/event';
   import { commands } from '$lib/bindings';
   import { goto } from '$app/navigation';
   import { syncTerms } from '$lib/terms';
@@ -32,6 +33,16 @@
   }
   let canFeedback = $state(false);
   let feedbackOpen = $state(false);
+  // The browser extension's "Review in CeeVee": open Jobs on the jobs that were sent.
+  onMount(() => {
+    let stop: UnlistenFn | undefined;
+    listen<number[]>('show-jobs', async (e) => {
+      // The path goes through resolve(); only the query is added after it.
+      // eslint-disable-next-line svelte/no-navigation-without-resolve
+      if (await syncTerms()) void goto(`${resolve('/jobs')}?sent=${e.payload.join(',')}`);
+    }).then((u) => (stop = u), () => { /* outside the desktop app */ });
+    return () => stop?.();
+  });
   onMount(async () => {
     // Links inside empty states and hints go to a page by its path.
     setGoHandler((to: string) => {

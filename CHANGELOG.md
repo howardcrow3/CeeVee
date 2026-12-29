@@ -4,6 +4,8 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- Browser extension: after you send the jobs on a page, the button now leads to them. Review them in CeeVee opens Jobs on just those jobs, ticked and ready for Start application or Add to batch. Jobs you already sent are not offered again. Needs the updated extension.
+
 ## 0.2.20
 
 - Batch: a box that says only "Acknowledge" or "I agree" now shows the full text you would be agreeing to. If CeeVee cannot read that text, it leaves the application to you.

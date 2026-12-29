@@ -19,14 +19,24 @@ export function installTauriMock(args: { fixtures: Fixtures; storage: Record<str
   const state: Record<string, unknown> = JSON.parse(JSON.stringify(args.fixtures));
   w.__state = state;
   let cb = 1;
+  // Events: a test sends one to the page with `window.__emit(name, payload)`.
+  const callbacks = new Map<number, (e: unknown) => void>();
+  const listeners: { event: string; handler: number }[] = [];
+  w.__emit = (event: string, payload: unknown) => {
+    for (const l of listeners) if (l.event === event) callbacks.get(l.handler)?.({ event, id: 0, payload });
+  };
   w.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: () => {} };
   w.__TAURI_INTERNALS__ = {
     metadata: { currentWindow: { label: 'main' }, currentWebview: { windowLabel: 'main', label: 'main' } },
     convertFileSrc: (p: string) => p,
-    transformCallback: () => cb++,
+    transformCallback: (f: (e: unknown) => void) => {
+      callbacks.set(cb, f);
+      return cb++;
+    },
     unregisterCallback: () => {},
     invoke: async (cmd: string, a: unknown) => {
       calls.push({ cmd, args: a });
+      if (cmd === 'plugin:event|listen') listeners.push(a as { event: string; handler: number });
       if (cmd.startsWith('plugin:event|')) return cmd.endsWith('listen') ? cb++ : null;
       if (cmd.startsWith('plugin:')) return null;
       if (!(cmd in state)) {

@@ -192,6 +192,13 @@ export function filterJobs<T extends Pick<JobLine, 'id' | 'title' | 'company' | 
   });
 }
 
+/** The jobs in a `?sent=1,2` link from the browser extension, or null when the link has none. */
+export function sentIds(search: string): Set<number> | null {
+  const v = new globalThis.URLSearchParams(search).get('sent');
+  if (v === null) return null;
+  return new Set(v.split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0));
+}
+
 /** A new selection with `id` added, or removed when it was already there. */
 export function toggleId(selected: ReadonlySet<number>, id: number): Set<number> {
   const next = new Set(selected);

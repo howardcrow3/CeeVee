@@ -8,6 +8,8 @@ import { join } from 'node:path';
 
 type Field = { id: string; label: string; kind: string; options: string[]; required: boolean };
 let asked: Field[] = [];
+/** What the stand-in app was sent from a job search page. */
+const captured: { jobs: { url: string }[]; show: boolean }[] = [];
 const ANSWERS: [RegExp, string][] = [
   [/first name/i, 'Ada'],
   [/last name/i, 'Lovelace'],
@@ -91,6 +93,14 @@ const choices = `${fields}
       };
   </script>`;
 
+function captureReply(r: (typeof captured)[number]) {
+  captured.push(r);
+  return { new: r.show ? 0 : r.jobs.length, duplicates: r.show ? r.jobs.length : 0, blocked: 0, shown: r.show };
+}
+
+const listing = (n: number) => `<li><a class="jcs-JobTitle" data-jk="0000000${n}">Nurse ${n}</a><span data-testid="company-name">Acme</span></li>`;
+const results = `<ul id="r">${listing(1)}${listing(2)}</ul><button id="more" onclick="r.insertAdjacentHTML('beforeend', '${listing(3).replace(/"/g, '&quot;')}')">More</button>`;
+
 const signIn = `<label for="n">Full name</label><input id="n"><label for="e">Email</label><input id="e"><input type="password">`;
 
 test.describe.configure({ mode: 'serial' });
@@ -106,6 +116,7 @@ test.beforeAll(async () => {
         req.url === '/ping' ? { app: 'CeeVee' }
         : req.url === '/pair' ? { id: 'p1' }
         : req.url === '/pair/p1' ? { state: 'approved', token: 't' }
+        : req.url === '/capture' ? captureReply(JSON.parse(body))
         : req.url === '/plan' ? planFor(JSON.parse(body).fields)
         : { file_name: 'resume.pdf', data_base64: Buffer.from('%PDF').toString('base64') };
       res.setHeader('Content-Type', 'application/json').end(JSON.stringify(reply));
@@ -128,6 +139,7 @@ test.beforeAll(async () => {
     'jobs.workable.com': search,
     'jobs.smartrecruiters.com': components,
     'jobs.lever.co': choices,
+    'www.indeed.com': results,
     'acme.icims.com': signIn,
     'careers.acme.example': fields
   };
@@ -210,6 +222,51 @@ test('answers radio buttons and Yes / No buttons, once per question', async () =
   await pressFill();
   await settle();
   await check();
+});
+
+/** The words in the "send jobs" panel. Its shadow root is closed, so they are read through the debugger. */
+async function panelText(): Promise<string> {
+  const cdp = await context.newCDPSession(page);
+  const { root } = await cdp.send('DOM.getDocument', { depth: -1, pierce: true });
+  await cdp.detach();
+  type Node = typeof root;
+  const attr = (n: Node, name: string) => { const i = (n.attributes ?? []).indexOf(name); return i < 0 ? null : n.attributes![i + 1]; };
+  const find = (n: Node): Node | undefined => (attr(n, 'data-ceevee') === 'send' ? n : (n.children ?? []).map(find).find(Boolean));
+  const words = (n: Node): string => (n.nodeName === 'STYLE' || attr(n, 'hidden') !== null ? '' : n.nodeValue || [...(n.shadowRoots ?? []), ...(n.children ?? [])].map(words).filter((w) => w.trim()).join(' | '));
+  const host = find(root);
+  return host ? words(host) : '';
+}
+/** Press the panel's main button, the lowest one, or the last when there are two. */
+async function pressPanel(up = 25) {
+  const b = (await page.locator('[data-ceevee="send"]').boundingBox())!;
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height - up);
+}
+
+test('jobs are sent once, then the button leads to them in CeeVee', async () => {
+  const urls = (i: number) => captured[i].jobs.map((j) => j.url.slice(-1)).join('');
+  await page.goto('https://www.indeed.com/jobs?q=nurse');
+  await expect.poll(panelText).toContain('Send 2 jobs to CeeVee');
+  await page.screenshot({ path: test.info().outputPath('1-send.png') });
+  // A double click sends once and does not also open CeeVee.
+  await pressPanel();
+  await pressPanel();
+  await expect.poll(panelText).toBe('2 jobs added. Next: choose which to apply to. | Review them in CeeVee');
+  await page.screenshot({ path: test.info().outputPath('2-sent.png') });
+  expect(captured.map((c) => c.show)).toEqual([false]);
+  await pressPanel();
+  await expect.poll(panelText).toContain('Open in CeeVee now.');
+  expect(captured[1].show).toBe(true);
+  expect(urls(1)).toBe('12');
+  // More jobs on the page: only those are offered.
+  await page.click('#more');
+  await expect.poll(panelText).toBe('2 jobs on this page are already in CeeVee. | Send 1 more job | Review in CeeVee');
+  await page.screenshot({ path: test.info().outputPath('3-more.png') });
+  await pressPanel(65);
+  await expect.poll(panelText).toContain('1 job added.');
+  expect(urls(2)).toBe('3');
+  // Coming back to the page does not offer the same jobs again.
+  await page.reload();
+  await expect.poll(panelText).toBe('These 2 jobs are in CeeVee. Next: choose which to apply to. | Review them in CeeVee');
 });
 
 test('leaves sign-in pages alone', async () => {

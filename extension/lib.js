@@ -215,12 +215,53 @@
     return hit === undefined ? null : hit;
   }
 
+  /** The most listings the app takes at once. */
+  const MAX_SEND = 100;
+
+  /**
+   * What the "send jobs" panel offers: `main` and `second` are `{act, label}` with act 'send' or 'review'.
+   * `unsent` and `sent` count the listings on the page; `said` is the outcome of the last press, if any.
+   * Once every job on the page is in CeeVee there is nothing left to send, so the button leads on.
+   */
+  function capturePanel(unsent, sent, said) {
+    const n = Math.min(unsent, MAX_SEND);
+    const jobs = (k) => `${k} job${k === 1 ? '' : 's'}`;
+    if (unsent === 0) {
+      const one = sent === 1;
+      return {
+        main: { act: 'review', label: `Review ${one ? 'it' : 'them'} in CeeVee` },
+        second: null,
+        note: said || `${one ? 'This job is' : `These ${sent} jobs are`} in CeeVee. ${nextStep(sent)}`
+      };
+    }
+    if (sent === 0) {
+      return { main: { act: 'send', label: `Send ${jobs(n)} to CeeVee` }, second: null, note: said || 'Only the jobs shown on this page, only when you click.' };
+    }
+    return {
+      main: { act: 'send', label: `Send ${n} more job${n === 1 ? '' : 's'}` },
+      second: { act: 'review', label: 'Review in CeeVee' },
+      note: said || `${jobs(sent)} on this page ${sent === 1 ? 'is' : 'are'} already in CeeVee.`
+    };
+  }
+
+  const nextStep = (n) => (n === 1 ? 'Next: open it and apply.' : 'Next: choose which to apply to.');
+
+  /** What to say after sending, from the app's reply. */
+  function sentText(reply) {
+    const { new: added = 0, duplicates = 0, blocked = 0 } = reply || {};
+    const left = blocked > 0 ? ` ${blocked} left out, because you blocked the company.` : '';
+    if (added + duplicates === 0) return left.trim() || 'CeeVee could not read these jobs.';
+    const had = duplicates > 0 ? `${duplicates} ${added > 0 ? '' : duplicates === 1 ? 'job ' : 'jobs '}already in CeeVee` : '';
+    const got = added > 0 ? `${added} job${added === 1 ? '' : 's'} added` : '';
+    return `${[got, had].filter(Boolean).join(', ')}.${left} ${nextStep(added + duplicates)}`;
+  }
+
   /** Where to download the CeeVee app. `from` says which part of the extension was used, and nothing about the person. */
   function getAppUrl(from) {
     return `https://ceevee.jobs/?utm_source=browser-extension&utm_medium=${from}#download`;
   }
 
-  const lib = { getAppUrl, isYesNo, marksRequired, isFormHost, identityKind, looksLikeApplication, isCapturePage, markFailed, matchOption, cleanLabel, pickLabel, humanize, displayLabel, controlKind, summarize, summaryText, candidatePorts, cleanText, buildListing, siteOf, companyFromHost };
+  const lib = { MAX_SEND, capturePanel, sentText, getAppUrl, isYesNo, marksRequired, isFormHost, identityKind, looksLikeApplication, isCapturePage, markFailed, matchOption, cleanLabel, pickLabel, humanize, displayLabel, controlKind, summarize, summaryText, candidatePorts, cleanText, buildListing, siteOf, companyFromHost };
   if (typeof module !== 'undefined' && module.exports) module.exports = lib;
   else root.CeeVeeLib = lib;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
