@@ -2,6 +2,7 @@
 //! version history (TECHNICAL_PLAN section 7). `render` makes PDFs and `docx` Word files.
 
 pub mod chat;
+pub mod day;
 pub mod docx;
 pub mod draft;
 pub mod export;

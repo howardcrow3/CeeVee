@@ -8,10 +8,14 @@
   import { resolve } from '$app/paths';
   import { commands, type ApplicationDetail_Serialize as ApplicationDetail, type ApplicationLine } from '$lib/bindings';
   import { agoText, applicationName, applicationFocus, cardTitle, fullDateText, hasNoRole, needsConfirm, nextStep, sourceText, starsText, statusLabel, statuses, stepText } from '$lib/applications';
+  import { orMake, wantsGuide } from '$lib/guide';
   import TbSheet from '$lib/turtlebox/TbSheet.svelte';
   import { chatFocus } from '$lib/chat-ui.svelte';
 
-  let { app, today, onclose, onchanged }: { app: ApplicationLine; today: string; onclose: () => void; onchanged: () => void } = $props();
+  let { app, today, guides = [], onclose, onchanged }: { app: ApplicationLine; guides?: number[]; today: string; onclose: () => void; onchanged: () => void } = $props();
+  // The path goes through resolve(); only the query is added after it.
+  // eslint-disable-next-line svelte/no-navigation-without-resolve
+  const openGuide = () => void goto(`${resolve('/applications/guide')}?id=${app.id}${orMake(app.id, guides)}`);
 
   let detail = $state<ApplicationDetail | null>(null);
   let error = $state('');
@@ -89,6 +93,10 @@
         {#if app.follow_up_on}<dt>Follow up</dt><dd>{fullDateText(app.follow_up_on)}</dd>{/if}
         {#if starsText(app.excitement)}<dt>Excitement</dt><dd>{starsText(app.excitement)}</dd>{/if}
       </dl>
+
+      {#if wantsGuide(app, guides)}
+        <p>Who you will meet, likely questions and what to ask: <button class="link" onclick={openGuide}>{guides.includes(app.id) ? 'Open the guide' : 'Make the guide'}</button></p>
+      {/if}
 
       <section aria-label="Links">
         <h3>Links {#if detail}<span class="note">{detail.links.length}</span>{/if}</h3>

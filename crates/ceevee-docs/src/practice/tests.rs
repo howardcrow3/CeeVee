@@ -56,3 +56,24 @@ async fn an_empty_note_is_refused() {
     assert!(save_note(&db, a, "", "x", "").await.is_err());
     assert!(save_note(&db, a, "q", "  ", "").await.is_err());
 }
+
+#[tokio::test]
+async fn an_answer_is_kept_in_place_as_it_is_typed() {
+    let db = Db::open_in_memory().await.unwrap();
+    let a = an_application(&db).await;
+    keep_answer(&db, a, "Why us?", "", None).await.unwrap();
+    assert!(notes(&db, a).await.unwrap().is_empty());
+    keep_answer(&db, a, "Why us?", "Maps", None).await.unwrap();
+    keep_answer(&db, a, "Why us?", "I like maps", Some("Good."))
+        .await
+        .unwrap();
+    keep_answer(&db, a, "Why us?", "I like your maps", None)
+        .await
+        .unwrap();
+    let list = notes(&db, a).await.unwrap();
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0].answer, "I like your maps");
+    assert_eq!(list[0].feedback, "Good.");
+    keep_answer(&db, a, "Why us?", " ", None).await.unwrap();
+    assert!(notes(&db, a).await.unwrap().is_empty());
+}

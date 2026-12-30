@@ -190,6 +190,34 @@ export const commands = {
 	batchSetLimits: (perDay: number, companyDays: number) => typedError<null, string>(__TAURI_INVOKE("batch_set_limits", { perDay, companyDays })),
 	/**  Pause or resume sending. The one being sent finishes; forms are still read. */
 	batchSetPaused: (paused: boolean) => typedError<null, string>(__TAURI_INVOKE("batch_set_paused", { paused })),
+	/**
+	 *  The interview guide of an application: the process, the people, likely questions with your
+	 *  answers, your stories and what to ask.
+	 */
+	interviewGuide: (id: number) => typedError<InterviewGuide_Serialize, string>(__TAURI_INVOKE("interview_guide", { id })),
+	/**  The applications that have an interview guide. */
+	interviewGuides: () => typedError<number[], string>(__TAURI_INVOKE("interview_guides")),
+	/**
+	 *  Make the interview guide of an application, or all of it again when `fresh`. Questions you
+	 *  answered and people you added stay.
+	 */
+	interviewGuideMake: (id: number, fresh: boolean) => typedError<null, string>(__TAURI_INVOKE("interview_guide_make", { id, fresh })),
+	/**  Keep your answer to a question in the guide as you type it. An empty answer removes it. */
+	interviewGuideAnswer: (id: number, question: string, answer: string) => typedError<null, string>(__TAURI_INVOKE("interview_guide_answer", { id, question, answer })),
+	/**  Coaching feedback on your answer to a question in the guide, kept with the answer. */
+	interviewGuideFeedback: (id: number, question: string, answer: string) => typedError<string, string>(__TAURI_INVOKE("interview_guide_feedback", { id, question, answer })),
+	/**
+	 *  Keep the list of people you will meet as you have it: add, correct or leave out anyone. CeeVee
+	 *  then writes what to ask the new ones.
+	 */
+	interviewGuidePeople: (id: number, people: Entry_Deserialize[]) => typedError<Interviewer[], string>(__TAURI_INVOKE("interview_guide_people", { id, people })),
+	/**  Open Google Calendar in your browser with the interview filled in. You save it there. */
+	interviewGoogleCalendar: (id: number) => typedError<null, string>(__TAURI_INVOKE("interview_google_calendar", { id })),
+	/**
+	 *  Save the one page for the day as a PDF in your Documents folder, under "CeeVee". Returns the
+	 *  full path of the file.
+	 */
+	interviewDayPdf: (id: number, a4: boolean) => typedError<string, string>(__TAURI_INVOKE("interview_day_pdf", { id, a4 })),
 	/**  Read every watched board once and store what is new. */
 	runSearch: () => typedError<SearchResult, string>(__TAURI_INVOKE("run_search")),
 	/**
@@ -723,6 +751,14 @@ export type ApplicationsImport = {
 	skipped: number,
 };
 
+/**  Something for the person to ask. */
+export type Ask = {
+	/**  The interviewer it is for, or empty when it fits anyone. */
+	person: string,
+	question: string,
+	why: string,
+};
+
 export type BackupFileView = {
 	name: string,
 	/**  Where the file is, for restoring it. */
@@ -1049,6 +1085,17 @@ export type Credits_Serialize = {
 	resetsAt: string | null,
 };
 
+/**  One line: the main words, and a smaller note after them. */
+export type DayLine = {
+	main: string,
+	note: string,
+};
+
+export type DaySection = {
+	title: string,
+	lines: DayLine[],
+};
+
 export type Diagnostics = Diagnostics_Serialize | Diagnostics_Deserialize;
 
 export type Diagnostics_Deserialize = {
@@ -1108,6 +1155,23 @@ export type DueLine = {
 /**  Where AI runs. There is no "off": AI is what CeeVee does, so the only choice is where. */
 export type Engine = "local" | "cloud";
 
+/**  A row as the person has it on the screen. A new one has no id yet. */
+export type Entry = Entry_Serialize | Entry_Deserialize;
+
+/**  A row as the person has it on the screen. A new one has no id yet. */
+export type Entry_Deserialize = {
+	id?: number | null,
+	name: string,
+	role: string,
+};
+
+/**  A row as the person has it on the screen. A new one has no id yet. */
+export type Entry_Serialize = {
+	id: number | null,
+	name: string,
+	role: string,
+};
+
 /**  Events published by feature crates. Variants are added as features land. */
 export type Event = 
 /**  A job row changed state or progress (`job` table). */
@@ -1148,6 +1212,15 @@ export type ExtensionView_Serialize = {
 	last_seen_secs: number | null,
 	/**  The extension's Chrome Web Store page, where it is installed from. */
 	store_url: string,
+};
+
+/**  One line of the person's own work history. */
+export type Fact = {
+	text: string,
+	/**  `Senior Analyst, Northfield Logistics`. */
+	job: string,
+	/**  `2021 to now`, or empty when the profile has no dates. */
+	years: string,
 };
 
 /**  Why an answer came from this computer although the cloud was chosen. */
@@ -1276,6 +1349,68 @@ export type GapTerm = {
 	status: string,
 };
 
+/**  Someone the person will meet, with what to ask them. */
+export type GuidePerson = {
+	id: number,
+	name: string,
+	role: string,
+	from_email: boolean,
+	asks: Ask[],
+};
+
+/**  The guide as the screen shows it. */
+export type GuideView = GuideView_Serialize | GuideView_Deserialize;
+
+/**  The guide as the screen shows it. */
+export type GuideView_Deserialize = {
+	id: number,
+	/**  The job this is for, when CeeVee has the posting. */
+	job?: number | null,
+	title: string,
+	company: string,
+	/**  `YYYY-MM-DDTHH:MM` as the email gave it, or empty. */
+	interview_at: string,
+	/**  The guide has been made at least once. */
+	ready: boolean,
+	made_at: string,
+	format: string,
+	opening: string,
+	website: string,
+	steps: Step[],
+	questions: QuestionLine_Deserialize[],
+	stories: Story[],
+	people: GuidePerson[],
+	/**  Questions that fit any interviewer. */
+	asks: Ask[],
+	/**  The one page for the day. */
+	day: DaySection[],
+};
+
+/**  The guide as the screen shows it. */
+export type GuideView_Serialize = {
+	id: number,
+	/**  The job this is for, when CeeVee has the posting. */
+	job: number | null,
+	title: string,
+	company: string,
+	/**  `YYYY-MM-DDTHH:MM` as the email gave it, or empty. */
+	interview_at: string,
+	/**  The guide has been made at least once. */
+	ready: boolean,
+	made_at: string,
+	format: string,
+	opening: string,
+	website: string,
+	steps: Step[],
+	questions: QuestionLine_Serialize[],
+	stories: Story[],
+	people: GuidePerson[],
+	/**  Questions that fit any interviewer. */
+	asks: Ask[],
+	/**  The one page for the day. */
+	day: DaySection[],
+};
+
 /**  Server settings CeeVee knows for an address, so the form can fill them in. */
 export type ImapPreset = {
 	host: string,
@@ -1314,6 +1449,28 @@ export type InboxLine_Serialize = {
 	application_id: number | null,
 	/**  `Company, Job title` of the linked application. */
 	application: string | null,
+};
+
+/**  A guide with whether it is being made or brought up to date right now. */
+export type InterviewGuide = InterviewGuide_Serialize | InterviewGuide_Deserialize;
+
+/**  A guide with whether it is being made or brought up to date right now. */
+export type InterviewGuide_Deserialize = {
+	guide: GuideView_Deserialize,
+	making: boolean,
+};
+
+/**  A guide with whether it is being made or brought up to date right now. */
+export type InterviewGuide_Serialize = {
+	guide: GuideView_Serialize,
+	making: boolean,
+};
+
+/**  Someone on the list of people you will meet. */
+export type Interviewer = {
+	id: number,
+	name: string,
+	role: string,
 };
 
 /**  Someone who could introduce you at a job's company. */
@@ -1730,6 +1887,31 @@ export type ProposalLine = {
 	created_at: string,
 };
 
+/**  A question with what the person wrote. */
+export type QuestionLine = QuestionLine_Serialize | QuestionLine_Deserialize;
+
+/**  A question with what the person wrote. */
+export type QuestionLine_Deserialize = {
+	question: string,
+	why: string,
+	fact?: Fact | null,
+	/**  The title of the story that tells this fact, when there is one. */
+	story: string,
+	answer: string,
+	feedback: string,
+};
+
+/**  A question with what the person wrote. */
+export type QuestionLine_Serialize = {
+	question: string,
+	why: string,
+	fact: Fact | null,
+	/**  The title of the story that tells this fact, when there is one. */
+	story: string,
+	answer: string,
+	feedback: string,
+};
+
 export type ReplyResult = {
 	document_id: number,
 	/**  Names, numbers or acronyms in the draft that the profile, posting and email do not contain. */
@@ -1854,6 +2036,13 @@ export type SheetWatched = {
 	note: string,
 };
 
+/**  Where a step of the process was read. */
+export type Source = "email" | "posting" | "website" | 
+/**  Nobody said so: it is only usual for this kind of job. */
+"guess";
+
+export type Stage = "done" | "next" | "later";
+
 /**  What starting an application did, in plain sentences. */
 export type StartResult = StartResult_Serialize | StartResult_Deserialize;
 
@@ -1896,6 +2085,24 @@ export type StatusStep_Serialize = {
 	/**  `manual`, `email`, `autofill` or `agent`. */
 	cause: string,
 	at: string,
+};
+
+/**  One step of the hiring process. */
+export type Step = {
+	name: string,
+	detail: string,
+	stage: Stage,
+	source: Source,
+	/**  The words that say so. Empty for a guess. */
+	quote: string,
+};
+
+/**  Something to tell in the interview. */
+export type Story = {
+	title: string,
+	/**  How to tell it for this job. May be empty; the fact always stands. */
+	tell: string,
+	fact: Fact,
 };
 
 export type SyncLine = {

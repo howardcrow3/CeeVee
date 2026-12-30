@@ -47,6 +47,24 @@ fn compact(at: &str, minutes: i64) -> Option<String> {
     Some(format!("{y:04}{mo:02}{d:02}T{h:02}{mi:02}00"))
 }
 
+fn summary(title: &str, company: Option<&str>) -> String {
+    match company {
+        Some(c) => format!("Interview: {title} at {c}"),
+        None => format!("Interview: {title}"),
+    }
+}
+
+fn notes(posting_url: Option<&str>) -> String {
+    let mut notes = String::from(
+        "Before you go: reread the job posting, reread the resume you sent, and write down two \
+         questions to ask.",
+    );
+    if let Some(u) = posting_url.filter(|u| u.starts_with("http")) {
+        notes.push_str(&format!("\nPosting: {u}"));
+    }
+    notes
+}
+
 /// A one hour calendar file for an interview, with a short list of things to do before it.
 pub fn calendar_file(
     application_id: i64,
@@ -57,26 +75,33 @@ pub fn calendar_file(
 ) -> Option<String> {
     let start = compact(at, 0)?;
     let end = compact(at, 60)?;
-    let summary = match company {
-        Some(c) => format!("Interview: {title} at {c}"),
-        None => format!("Interview: {title}"),
-    };
-    let mut notes = String::from(
-        "Before you go: reread the job posting, reread the resume you sent, and write down two \
-         questions to ask.",
-    );
-    if let Some(u) = posting_url.filter(|u| u.starts_with("http")) {
-        notes.push_str(&format!("\nPosting: {u}"));
-    }
     Some(format!(
         "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//CeeVee//Interviews//EN\r\nBEGIN:VEVENT\r\n\
          UID:ceevee-interview-{application_id}@ceevee.local\r\nDTSTAMP:{start}\r\n\
          DTSTART:{start}\r\nDTEND:{end}\r\nSUMMARY:{}\r\nDESCRIPTION:{}\r\n\
          BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Interview in one hour\r\n\
          TRIGGER:-PT1H\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
-        escape(&summary),
-        escape(&notes)
+        escape(&summary(title, company)),
+        escape(&notes(posting_url))
     ))
+}
+
+/// A Google Calendar page with the interview filled in, for the person to save there. It has no
+/// time zone, so Google uses the calendar's own.
+pub fn google_calendar_link(
+    title: &str,
+    company: Option<&str>,
+    at: &str,
+    posting_url: Option<&str>,
+) -> Option<String> {
+    let (start, end) = (compact(at, 0)?, compact(at, 60)?);
+    let mut link = url::Url::parse("https://calendar.google.com/calendar/render").ok()?;
+    link.query_pairs_mut()
+        .append_pair("action", "TEMPLATE")
+        .append_pair("text", &summary(title, company))
+        .append_pair("dates", &format!("{start}/{end}"))
+        .append_pair("details", &notes(posting_url));
+    Some(link.into())
 }
 
 #[cfg(test)]

@@ -4,6 +4,9 @@ User-facing notes, one section per release. The release workflow copies the sect
 
 ## Unreleased
 
+- New: an interview guide. When an email gives an interview time, CeeVee writes a guide for that job: how their process works and where each step came from, questions to expect with the story from your own work history that fits each one, and what to ask. It lists everyone you will meet, with questions for each person, and you can add or correct names. Open it from Applications.
+- The guide opens Google Calendar with the interview filled in, or makes a file for any other calendar, and puts the time, the people, your stories and your questions on one page to print.
+
 ## 0.2.21
 
 - Fixed: newsletters, offers and account notices were attached to an application just because they came from, or named, the company. An email now has to be about your application. Ones already attached by mistake come off the next time CeeVee checks your mail; nothing changes in your mailbox.

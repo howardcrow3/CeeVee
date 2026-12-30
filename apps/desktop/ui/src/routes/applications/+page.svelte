@@ -4,6 +4,11 @@
   import { onMount } from 'svelte';
   import { commands, type ApplicationLine, type ProposalLine } from '$lib/bindings';
   import { agoText, appliedText, applicationName, boardColumns, cardTitle, columnHint, dropStatus, hasNoRole, importedText, isDue, matchesAttention, needsConfirm, needsYou, nextStep, isControlClick, sourceText, starsText, statusTone, statuses } from '$lib/applications';
+  import { goto } from '$app/navigation';
+  import { resolve } from '$app/paths';
+  import { saveInterviewFile } from '$lib/calendar';
+  import { orMake, nextWithGuide, wantsGuide, whenText } from '$lib/guide';
+  import TbIcon from '$lib/turtlebox/TbIcon.svelte';
   import { actionWords } from '$lib/approvals';
   import FormChatBinding from '$lib/components/FormChatBinding.svelte';
   import { applicationFormFrom, applicationValues, type FormUpdate } from '$lib/formchat';
@@ -24,20 +29,14 @@
   let importing = $state(false);
 
   async function calendar(id: number) {
-    const r = await commands.interviewCalendarFile(id);
-    if (r.status !== 'ok') {
-      error = plainError(r.error).text;
-      return;
-    }
-    // eslint-disable-next-line no-undef
-    const url = URL.createObjectURL(new Blob([r.data], { type: 'text/calendar' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'interview.ics';
-    a.click();
-    // eslint-disable-next-line no-undef
-    URL.revokeObjectURL(url);
+    error = await saveInterviewFile(id);
   }
+
+  /** Applications that have an interview guide. */
+  let guides = $state<number[]>([]);
+  // The path goes through resolve(); only the query is added after it.
+  // eslint-disable-next-line svelte/no-navigation-without-resolve
+  const openGuide = (a: ApplicationLine) => void goto(`${resolve('/applications/guide')}?id=${a.id}${orMake(a.id, guides)}`);
 
   const CLOSED = ['rejected', 'declined', 'withdrawn', 'closed'];
   const tiles: StatTile[] = $derived.by(() => {
@@ -53,6 +52,7 @@
   });
   const now = new Date();
   const today = now.toISOString().slice(0, 10);
+  const guided = $derived(nextWithGuide(apps, guides, today));
 
   /** Save a change to an application's deadline, follow-up date or excitement. */
   async function plan(a: ApplicationLine, change: { deadline?: string; follow_up_on?: string; excitement?: number }) {
@@ -108,6 +108,8 @@
       const a = await commands.listApplications();
       if (a.status === 'ok') apps = a.data;
       else error = plainError(a.error).text;
+      const g = await commands.interviewGuides();
+      if (g.status === 'ok') guides = g.data;
       const want = deepLinked ? 0 : Number(new globalThis.URLSearchParams(globalThis.location.search).get('open'));
       if (want && apps.some((x) => x.id === want)) { openId = want; deepLinked = true; }
     } catch (e) {
@@ -291,6 +293,9 @@
     </div>
   </details>
 {/snippet}
+{#snippet guideLink(a: ApplicationLine)}
+  {#if wantsGuide(a, guides)}<button class="link guide" onclick={() => openGuide(a)}>{guides.includes(a.id) ? 'Open the guide' : 'Make the guide'}</button>{/if}
+{/snippet}
 {#snippet titleEdit(a: ApplicationLine)}
   <form class="fix" onsubmit={(e) => { e.preventDefault(); saveTitle(a); }}>
     <input aria-label={`Job title at ${a.company ?? 'the company'}`} placeholder="What was the job title? Press Enter to keep it" bind:value={editTitle} required />
@@ -326,6 +331,16 @@
       <button class="chip" class:on={focus === n.key} aria-pressed={focus === n.key} title={focus === n.key ? 'Show everything again' : 'Show only these'} onclick={() => (focus = focus === n.key ? null : n.key)}>{n.count} {n.label}</button>
     {/each}
     {#if focus}<button class="ghost clear" onclick={() => (focus = null)}>Show all</button>{/if}
+  </section>
+{/if}
+{#if guided}
+  <section class="ready" aria-label="Interview guide">
+    <span class="tile"><TbIcon name="notebook" weight="duotone" size={22} /></span>
+    <div>
+      <h2>Your interview guide for {guided.company ?? guided.title} is ready</h2>
+      <p class="sub">{whenText(guided.interview_at)}. Who you will meet, questions to practice and what to ask.</p>
+    </div>
+    <button class="primary" onclick={() => guided && openGuide(guided)}>Open the guide</button>
   </section>
 {/if}
 <TbStatTiles tiles={tiles} />
@@ -397,6 +412,7 @@
               {#if editing === a.id}{@render titleEdit(a)}{/if}
               {#if appliedText(a, now)}<span class="note">{appliedText(a, now)}</span>{/if}
               {#if nextStep(a, today)}<span class="next" class:due={isDue(a.follow_up_on, today)}>{nextStep(a, today)}{#if starsText(a.excitement)} · {starsText(a.excitement)}{/if}</span>{/if}
+              {@render guideLink(a)}
               {#if a.interview_at}<button class="link" onclick={() => calendar(a.id)}>Add to calendar</button>{/if}
               <span class="meta">{needsConfirm(a) ? '' : `${sourceText(a)} · `}active {agoText(a.last_activity, now)}</span>
               {#if needsConfirm(a)}
@@ -446,6 +462,7 @@
             <td class="note">{agoText(a.last_activity, now) || '—'}</td>
             <td class:due={isDue(a.follow_up_on, today)}>
               {nextStep(a, today) || '—'}
+              {@render guideLink(a)}
               {#if a.interview_at}<button class="link" onclick={() => calendar(a.id)}>Add to calendar</button>{/if}
             </td>
             <td>
@@ -470,7 +487,7 @@
   <EmptyState title="No applications yet"><p>Applications you start appear here with their status. <TbGoLink to="Add application" onclick={() => (adding = true)}>Add an application</TbGoLink> you applied to elsewhere, or <TbGoLink to="/inbox">sign in with Gmail</TbGoLink> and CeeVee finds the ones already in your mail.</p></EmptyState>
 {/if}
 {#if openApp}
-  <ApplicationDetail app={openApp} {today} onclose={() => (openId = null)} onchanged={load} />
+  <ApplicationDetail app={openApp} {today} {guides} onclose={() => (openId = null)} onchanged={load} />
 {/if}
 </ChatLayout>
 
@@ -484,6 +501,11 @@
   .chip:hover { background: var(--hover); }
   .chip.on { outline: 2px solid var(--accent); }
   .clear { margin-left: auto; }
+  .ready { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; background: var(--surface); box-shadow: var(--sheen), var(--elev-1); border-radius: 16px; padding: 14px 18px; }
+  .ready div { flex: 1 1 280px; min-width: 0; }
+  .ready h2 { font-size: 15px; margin: 0 0 2px; }
+  .tile { width: 40px; height: 40px; border-radius: 12px; flex: none; display: grid; place-items: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--raised)); }
+  .guide { font-size: 12.5px; display: block; white-space: nowrap; }
   .ask { margin: 2px 0 0; font-size: 12px; color: var(--accent); }
   .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   @media (max-width: 900px) { .pair { grid-template-columns: minmax(0, 1fr); } }

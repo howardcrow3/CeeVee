@@ -37,3 +37,12 @@ fn a_time_that_is_not_a_time_gives_nothing() {
     assert_eq!(calendar_file(1, "A", None, "next week", None), None);
     assert_eq!(calendar_file(1, "A", None, "2026-13-03T09:00", None), None);
 }
+
+#[test]
+fn google_gets_the_same_hour_with_no_time_zone() {
+    let l = google_calendar_link("R&D Lead", Some("Acme"), "2026-12-31T23:30", None).unwrap();
+    assert!(l.starts_with("https://calendar.google.com/calendar/render?action=TEMPLATE&"));
+    assert!(l.contains("text=Interview%3A+R%26D+Lead+at+Acme"), "{l}");
+    assert!(l.contains("dates=20261231T233000%2F20270101T003000"), "{l}");
+    assert_eq!(google_calendar_link("A", None, "soon", None), None);
+}

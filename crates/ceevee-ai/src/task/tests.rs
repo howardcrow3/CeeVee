@@ -231,6 +231,29 @@ fn interview_tasks_are_well_formed() {
 }
 
 #[test]
+fn interview_guide_tasks_are_well_formed() {
+    let vars = [
+        ("profile", "P"),
+        ("facts", "F"),
+        ("posting", "J"),
+        ("candidate", "C"),
+        ("standing", "S"),
+        ("emails", "E"),
+        ("website", "W"),
+        ("people", "N"),
+    ];
+    for spec in [&INTERVIEW_GUIDE, &INTERVIEW_PROCESS, &INTERVIEW_ASKS] {
+        assert!(spec.grammar().unwrap().contains("root ::="), "{}", spec.id);
+        assert!(!render(spec.prompt, &vars).unwrap().contains("{{"));
+        // The most the cloud gives an interview task.
+        assert!(spec.max_tokens <= 1200, "{}", spec.id);
+    }
+    let q = INTERVIEW_PROCESS.schema_value().unwrap();
+    let none = r#"{"steps":[],"interviewers":[],"format":""}"#;
+    assert!(parse_output::<Value>(&q, none).is_ok());
+}
+
+#[test]
 fn import_resume_keeps_an_executive_resume_with_long_skills() {
     let schema = IMPORT_RESUME.schema_value().unwrap();
     let long = "Enterprise strategy, P&L ownership, mergers and acquisitions integration, board and investor reporting, global operations leadership, change management across regions and functions, executive coaching and talent development programs";

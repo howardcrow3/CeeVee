@@ -288,6 +288,37 @@ pub const INTERVIEW_FEEDBACK: TaskSpec = TaskSpec {
     temperature: 0.3,
 };
 
+/// The interview guide: an opening line, stories to tell and likely questions, each tied to a
+/// numbered fact from the person's work history.
+pub const INTERVIEW_GUIDE: TaskSpec = TaskSpec {
+    id: "interview_guide",
+    version: 1,
+    prompt: include_str!("../prompts/interview_guide.md"),
+    schema: include_str!("../prompts/interview_guide.schema.json"),
+    max_tokens: 1200,
+    temperature: 0.4,
+};
+
+/// How an employer's hiring process goes and who the interviewers are, with the words that say so.
+pub const INTERVIEW_PROCESS: TaskSpec = TaskSpec {
+    id: "interview_process",
+    version: 1,
+    prompt: include_str!("../prompts/interview_process.md"),
+    schema: include_str!("../prompts/interview_process.schema.json"),
+    max_tokens: 1100,
+    temperature: 0.0,
+};
+
+/// What to ask each interviewer.
+pub const INTERVIEW_ASKS: TaskSpec = TaskSpec {
+    id: "interview_asks",
+    version: 1,
+    prompt: include_str!("../prompts/interview_asks.md"),
+    schema: include_str!("../prompts/interview_asks.schema.json"),
+    max_tokens: 1200,
+    temperature: 0.4,
+};
+
 #[cfg(test)]
 mod tests;
 

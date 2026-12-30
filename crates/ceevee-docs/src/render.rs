@@ -121,7 +121,7 @@ pub(crate) fn list<'a>(v: &'a Value, key: &str) -> &'a [Value] {
         .map_or(&[], Vec::as_slice)
 }
 
-fn preamble(paper: Paper) -> String {
+pub(crate) fn preamble(paper: Paper) -> String {
     format!(
         "#set page(paper: \"{}\", margin: (x: 0.8in, y: 0.7in))\n\
          #set text(font: \"Libertinus Serif\", size: 10.5pt)\n\

@@ -25,6 +25,7 @@ export const formLabels: Record<string, string> = {
   application: 'an application',
   job_type: 'a job type',
   company: 'a company to watch',
+  interviewers: 'the people you will meet',
   document: 'this document',
   reply_draft: 'your reply draft'
 };

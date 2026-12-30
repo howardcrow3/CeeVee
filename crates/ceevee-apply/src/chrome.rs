@@ -223,6 +223,9 @@ impl Drop for Running {
 /// nothing in the folder that says one is running.
 static OPEN: LazyLock<Mutex<HashMap<PathBuf, Weak<Running>>>> = LazyLock::new(Mutex::default);
 
+/// How long a browser may take to start. A busy or slow computer can need more than the 20 seconds
+/// the library allows, above all the first time.
+const START_WAIT: Duration = Duration::from_secs(60);
 /// How long a browser that should be running may take to open a page.
 const PAGE_WAIT: Duration = Duration::from_secs(10);
 
@@ -324,6 +327,7 @@ impl ChromeDriver {
     async fn start(executable: &Path, profile_dir: &Path, headless: bool) -> Result<Self> {
         let mut cfg = BrowserConfig::builder()
             .chrome_executable(executable)
+            .launch_timeout(START_WAIT)
             .user_data_dir(profile_dir);
         if !headless {
             cfg = cfg.with_head();

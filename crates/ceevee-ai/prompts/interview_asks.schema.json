@@ -1,0 +1,16 @@
+{
+  "x-lenient": true,
+  "type": "object",
+  "required": ["asks"],
+  "properties": {
+    "asks": {"type": "array", "minItems": 2, "maxItems": 14, "items": {
+      "type": "object",
+      "required": ["person", "question", "why"],
+      "properties": {
+        "person": {"type": "string", "maxLength": 80},
+        "question": {"type": "string", "minLength": 12, "maxLength": 240},
+        "why": {"type": "string", "maxLength": 160}
+      }
+    }}
+  }
+}
