@@ -1,6 +1,6 @@
 {
   "itemId": "oahlgpbliolhollaehddaiiheipdafon",
   "publisherId": "",
-  "serviceAccount": "",
-  "workloadIdentityProvider": ""
+  "serviceAccount": "ceevee-store-upload@ceevee-store-1798609756.iam.gserviceaccount.com",
+  "workloadIdentityProvider": "projects/384246361255/locations/global/workloadIdentityPools/github/providers/ceevee"
 }
