@@ -1,6 +1,6 @@
 # Chrome Web Store listing for the CeeVee extension
 
-Paste these into the developer dashboard. Nothing here is sent anywhere by itself.
+Paste these into the developer dashboard: Google has no way to send listing text or pictures automatically. The extension itself is uploaded by the Release workflow (`docs/RELEASE_SETUP.md`, "Chrome Web Store").
 
 **Never list job systems or job boards at length in the name, summary or description.** Google rejected 0.2.17 and
 0.2.17.1 on 2026-12-27 for "Keyword Spam" (Yellow Argon) and quoted the long "Works on Greenhouse, ..." list. Name three

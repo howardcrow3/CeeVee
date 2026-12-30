@@ -64,3 +64,16 @@ Anonymous usage statistics need no setup. Release builds send one summary a day 
 ## Send feedback
 
 The Send feedback form needs no key or secret in the build: each install signs its own requests (see [FEEDBACK_API.md](FEEDBACK_API.md)). The old `FEEDBACK_KEY` repository secret is no longer used and can be deleted once the feedback service accepts install signatures.
+
+## Chrome Web Store
+
+After a stable release, `.github/workflows/extension-store.yml` uploads the browser extension and submits it for Google's review. It does nothing when the extension has not changed since the version in the store. It replaces an older version still in review. After Google rejects a version it stops until someone runs it by hand with "after rejection" ticked. The app release stands whether or not this part works. Listing text and pictures are still pasted into the dashboard by hand (`extension/store/LISTING.md`).
+
+One-time setup, by the owner:
+
+1. Open https://shell.cloud.google.com and run `bash <(curl -fsSL https://raw.githubusercontent.com/howardcrow3/CeeVee/main/scripts/setup-webstore-access.sh)`. It makes a Google Cloud project of its own with one robot account, and prints two lines. There is no key to store: Google trusts this repository's workflow runs on `main` and on version tags.
+2. In the [developer dashboard](https://chrome.google.com/webstore/devconsole), under Account, add the robot account's email. Google allows one per publisher. The publisher ID is under Publisher, Settings.
+3. Put the two lines and the publisher ID in `extension/store/publish.json`. None of them is secret.
+4. Actions, Chrome Web Store, Run workflow with `check` on `main`. It prints what the store has and changes nothing.
+
+Between app releases, run it by hand with `submit` and a fourth version number, such as `0.2.22.1`.

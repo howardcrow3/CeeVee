@@ -21,6 +21,7 @@ We release in small steps, often, so what we ship is tested on real machines. In
 4. A stable run waits for approval in the `release` environment. Approve it; the run then publishes the GitHub release itself.
 5. On a test machine, open the previous version and check that "Check for updates" finds and installs the new one.
 6. In highturtle, run `python3 ceeveejobs/sync_help.py ../CeeVee vX.Y.Z` and merge the result, so ceevee.jobs/help shows the articles for this version.
+7. If the browser extension changed, the run's last job sends it to the Chrome Web Store for review. Check that job passed. If it warns that `extension/store/LISTING.md` changed, paste the new text into the developer dashboard.
 
 Pushing a `vX.Y.Z` tag by hand still works the same way.
 
