@@ -29,6 +29,24 @@
     "field": "asks",
     "item": "person",
     "text": "Mei Tan"
+   },
+   {
+    "kind": "none_has",
+    "field": "asks",
+    "item": "why",
+    "text": "the candidate"
+   },
+   {
+    "kind": "none_has",
+    "field": "asks",
+    "item": "question",
+    "text": "describe a time"
+   },
+   {
+    "kind": "none_has",
+    "field": "asks",
+    "item": "question",
+    "text": "would you take"
    }
   ]
  },
@@ -50,6 +68,24 @@
     "field": "asks",
     "item": "person",
     "text": "Sam Lee"
+   },
+   {
+    "kind": "none_has",
+    "field": "asks",
+    "item": "why",
+    "text": "the candidate"
+   },
+   {
+    "kind": "none_has",
+    "field": "asks",
+    "item": "question",
+    "text": "describe a time"
+   },
+   {
+    "kind": "none_has",
+    "field": "asks",
+    "item": "question",
+    "text": "would you take"
    }
   ]
  },
@@ -67,9 +103,22 @@
     "var": "people"
    },
    {
-    "kind": "count",
+    "kind": "none_has",
     "field": "asks",
-    "n": 2
+    "item": "why",
+    "text": "the candidate"
+   },
+   {
+    "kind": "none_has",
+    "field": "asks",
+    "item": "question",
+    "text": "describe a time"
+   },
+   {
+    "kind": "none_has",
+    "field": "asks",
+    "item": "question",
+    "text": "would you take"
    }
   ]
  }

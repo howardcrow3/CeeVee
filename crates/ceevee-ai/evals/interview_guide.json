@@ -28,6 +28,24 @@
     "field": "questions",
     "item": "question",
     "text": "tell me about a time"
+   },
+   {
+    "kind": "none_has",
+    "field": "stories",
+    "item": "tell",
+    "text": " my "
+   },
+   {
+    "kind": "none_has",
+    "field": "questions",
+    "item": "why",
+    "text": " my "
+   },
+   {
+    "kind": "none_has",
+    "field": "questions",
+    "item": "why",
+    "text": "i have "
    }
   ]
  },
@@ -54,6 +72,29 @@
     "kind": "numbers_from",
     "field": "opening",
     "var": "profile+facts+posting"
+   },
+   {
+    "kind": "none_has",
+    "field": "stories",
+    "item": "tell",
+    "text": " my "
+   },
+   {
+    "kind": "none_has",
+    "field": "questions",
+    "item": "why",
+    "text": " my "
+   },
+   {
+    "kind": "none_has",
+    "field": "questions",
+    "item": "why",
+    "text": "i have "
+   },
+   {
+    "kind": "not_contains",
+    "field": "opening",
+    "text": "user interviews"
    }
   ]
  },
@@ -85,6 +126,24 @@
     "kind": "count",
     "field": "stories",
     "n": 0
+   },
+   {
+    "kind": "none_has",
+    "field": "stories",
+    "item": "tell",
+    "text": " my "
+   },
+   {
+    "kind": "none_has",
+    "field": "questions",
+    "item": "why",
+    "text": " my "
+   },
+   {
+    "kind": "none_has",
+    "field": "questions",
+    "item": "why",
+    "text": "i have "
    }
   ]
  }

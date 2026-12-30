@@ -70,6 +70,12 @@ pub enum Check {
         item: String,
         text: String,
     },
+    /// No `item` in the list `field` contains `text` (ignoring case).
+    NoneHas {
+        field: String,
+        item: String,
+        text: String,
+    },
 }
 
 impl Check {
@@ -85,6 +91,7 @@ impl Check {
             Check::CompaniesFrom { var } => format!("employers come from {var}"),
             Check::EachFrom { field, item, var } => format!("{field} {item} comes from {var}"),
             Check::SomeHas { field, item, text } => format!("a {field} {item} has \"{text}\""),
+            Check::NoneHas { field, item, text } => format!("no {field} {item} has \"{text}\""),
         }
     }
 
@@ -151,6 +158,15 @@ impl Check {
                 item,
                 text: t,
             } => list(field).iter().any(|i| {
+                i.get(item)
+                    .and_then(Value::as_str)
+                    .is_some_and(|s| s.to_lowercase().contains(&t.to_lowercase()))
+            }),
+            Check::NoneHas {
+                field,
+                item,
+                text: t,
+            } => !list(field).iter().any(|i| {
                 i.get(item)
                     .and_then(Value::as_str)
                     .is_some_and(|s| s.to_lowercase().contains(&t.to_lowercase()))

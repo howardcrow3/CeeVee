@@ -412,3 +412,105 @@ async fn only_live_interviews_get_a_guide_by_themselves() {
 fn text_is_compared_whatever_its_punctuation() {
     assert_eq!(check::plain(" Dana  O'Reed, "), "dana o reed");
 }
+
+/// What the local model got wrong when it was tried on real wording.
+#[test]
+fn slips_of_the_model_are_not_shown() {
+    use super::check::{asks, process, Texts};
+    let written = serde_json::from_value(json!({
+        "steps": [
+            {"name": "Confirm interview date", "detail": "", "stage": "done", "source": "email", "quote": "Your interview is on January 12"},
+            {"name": "Panel interview", "detail": "", "stage": "next", "source": "email", "quote": "a panel interview on January 12"},
+        ],
+        "interviewers": [{"name": "Talent Team", "role": ""}, {"name": "Founder", "role": "Founder"}],
+        "format": "Video call, 45 minutes"
+    }))
+    .unwrap();
+    let texts = Texts {
+        emails: "From Talent Team: Your interview is on January 12. It is a panel interview on January 12 with our Founder.",
+        posting: "",
+        website: "",
+    };
+    let p = process(written, &texts, &[], true);
+    assert_eq!(p.steps.len(), 1);
+    assert_eq!(p.steps[0].name, "Panel interview");
+    assert!(p.people.is_empty());
+    assert_eq!(p.format, "", "nobody said how or how long");
+
+    let ask = |person: &str, question: &str, why: &str| Ask {
+        person: person.into(),
+        question: question.into(),
+        why: why.into(),
+    };
+    let out = asks(
+        vec![
+            ask("Dana Reed", "Can you describe a time you used SQL?", ""),
+            ask(
+                "Luis Ortega",
+                "How do you plan work?",
+                "Tests how the candidate plans.",
+            ),
+            ask("", "What is hard here?", "Tells you what to expect."),
+        ],
+        &["Dana Reed", "Luis Ortega"],
+        &["SQL"],
+    );
+    assert!(out.iter().all(|a| !a.question.contains("describe a time")));
+    for name in ["Dana Reed", "Luis Ortega"] {
+        assert!(
+            out.iter().any(|a| a.person == name),
+            "{name} has a question"
+        );
+    }
+
+    let out = asks(vec![ask("nobody", "What is hard here?", "")], &[], &[]);
+    assert_eq!((out.len(), out[0].person.as_str()), (1, ""));
+
+    let written = serde_json::from_value(json!({
+        "steps": [{"name": "Phone screen", "detail": "I will be interviewing you on Zoom.", "stage": "next", "source": "email", "quote": "I will be interviewing you on Zoom"}],
+        "interviewers": [], "format": ""
+    }))
+    .unwrap();
+    let texts = Texts {
+        emails: "I will be interviewing you on Zoom.",
+        posting: "",
+        website: "",
+    };
+    let p = process(written, &texts, &[], true);
+    assert_eq!(
+        (p.steps[0].name.as_str(), p.steps[0].detail.as_str()),
+        ("Interview", "")
+    );
+
+    let fact = Fact {
+        text: "Redesigned the checkout page".into(),
+        job: "Marketing coordinator, Bluebonnet Foods".into(),
+        years: String::new(),
+    };
+    let written = serde_json::from_value(json!({
+        "opening": "",
+        "stories": [{"fact": 1, "title": "Checkout page", "tell": "I redesigned it, which reduced cart abandonment."}],
+        "questions": [{"question": "Why this job?", "why": "I have taken courses in it.", "fact": 0}]
+    }))
+    .unwrap();
+    let history = "Redesigned the checkout page";
+    let list = [fact];
+    let g = super::check::guide(written, &list, history, "");
+    assert_eq!(g.stories[0].tell, "", "it claims a result nobody gave");
+    assert_eq!(g.questions[0].why, "");
+
+    let opening = |text: &str, list: &[Fact]| {
+        let written = serde_json::from_value(json!({
+            "opening": text, "stories": [], "questions": []
+        }))
+        .unwrap();
+        let posting = "Junior Product Designer at Orbit Labs. Requirements: user interviews.";
+        super::check::guide(written, list, history, posting).opening
+    };
+    assert_eq!(
+        opening("I have experience with user interviews.", &list),
+        ""
+    );
+    assert_ne!(opening("I redesigned the checkout page.", &list), "");
+    assert_eq!(opening("I redesigned the checkout page.", &[]), "");
+}
