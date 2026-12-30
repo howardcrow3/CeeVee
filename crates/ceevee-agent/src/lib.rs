@@ -11,6 +11,7 @@ pub mod batch_run;
 pub mod batch_view;
 pub mod builtin;
 pub mod chat_history;
+pub mod interview_guide;
 pub mod notifications;
 pub mod policy;
 pub mod power;

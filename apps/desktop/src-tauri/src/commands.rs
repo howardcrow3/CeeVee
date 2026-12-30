@@ -1243,6 +1243,40 @@ pub async fn chat_edit_document(
 type Render =
     fn(ceevee_docs::DocKind, &str, ceevee_docs::render::Paper) -> ceevee_core::Result<Vec<u8>>;
 
+/// The paper to print on.
+pub(crate) fn paper(a4: bool) -> ceevee_docs::render::Paper {
+    if a4 {
+        ceevee_docs::render::Paper::A4
+    } else {
+        ceevee_docs::render::Paper::UsLetter
+    }
+}
+
+/// Write a file to the Documents folder, under "CeeVee", named after `title`.
+pub(crate) fn save_to_documents(
+    app: &tauri::AppHandle,
+    title: &str,
+    extension: &str,
+    bytes: &[u8],
+) -> Result<String, String> {
+    use tauri::Manager;
+    let dir = app
+        .path()
+        .document_dir()
+        .map_err(|e| e.to_string())?
+        .join("CeeVee");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let name = ceevee_docs::export::file_stem(title);
+    let path = dir.join(format!("{name}.{extension}"));
+    std::fs::write(&path, bytes).map_err(|e| {
+        format!(
+            "Couldn't save {}. If it is open in another app, close it there and try again. ({e})",
+            path.display()
+        )
+    })?;
+    Ok(path.display().to_string())
+}
+
 /// Write the current version of a document to the Documents folder, under "CeeVee".
 async fn export_document(
     app: &tauri::AppHandle,
@@ -1252,38 +1286,19 @@ async fn export_document(
     extension: &str,
     render: Render,
 ) -> Result<String, String> {
-    use tauri::Manager;
     let d = ceevee_docs::store::get(db, i64::from(id))
         .await
         .map_err(|e| e.to_string())?;
     let cur = ceevee_docs::store::current(db, i64::from(id))
         .await
         .map_err(|e| e.to_string())?;
-    let paper = if a4 {
-        ceevee_docs::render::Paper::A4
-    } else {
-        ceevee_docs::render::Paper::UsLetter
-    };
+    let paper = paper(a4);
     let title = d.title;
     let bytes = tauri::async_runtime::spawn_blocking(move || render(d.kind, &cur.content, paper))
         .await
         .map_err(|e| e.to_string())?
         .map_err(|e| e.to_string())?;
-    let dir = app
-        .path()
-        .document_dir()
-        .map_err(|e| e.to_string())?
-        .join("CeeVee");
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let name = ceevee_docs::export::file_stem(&title);
-    let path = dir.join(format!("{name}.{extension}"));
-    std::fs::write(&path, bytes).map_err(|e| {
-        format!(
-            "Couldn't save {}. If it is open in another app, close it there and try again. ({e})",
-            path.display()
-        )
-    })?;
-    Ok(path.display().to_string())
+    save_to_documents(app, &title, extension, &bytes)
 }
 
 /// Save the current version of a document as a PDF in your Documents folder, under "CeeVee".

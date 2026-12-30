@@ -46,6 +46,12 @@ pub fn list() -> Vec<Value> {
             "annotations": { "readOnlyHint": true }
         }),
         json!({
+            "name": "get_interview_guide",
+            "description": "The interview guide CeeVee made for one application (use the id from list_applications): likely questions with the answers the user has written, stories from their resume, the interviewers the user added, and what to ask. What came from the employer's emails (steps of the process, people named in them) is left out and can only be seen in CeeVee. guide is null when none has been made yet. Changes nothing.",
+            "inputSchema": { "type": "object", "properties": { "application_id": { "type": "integer" } }, "required": ["application_id"] },
+            "annotations": { "readOnlyHint": true }
+        }),
+        json!({
             "name": "list_batch",
             "description": "Jobs in the user's batch of applications, which CeeVee sends after the user approves them. Each has its state (queued, checking, review, approved, sending, sent, needs_you, failed), why it stopped, and how many required questions still need the user's answer. The answers themselves are not included. Changes nothing.",
             "inputSchema": none,
@@ -279,6 +285,63 @@ async fn batch(db: &Db) -> Result<Value, String> {
         .map(Value::from)
 }
 
+/// The interview guide, the people the user added and their practice answers. Whatever may have been
+/// read from the employer's emails is left out: the steps, the format, and people found in them.
+async fn interview_guide(db: &Db, id: i64) -> Result<Value, String> {
+    use sqlx::Row;
+    let e = |e: sqlx::Error| e.to_string();
+    let app = tracking::get(db, id).await.map_err(|e| e.to_string())?;
+    let content: Option<String> =
+        sqlx::query_scalar("SELECT content FROM interview_guide WHERE application_id = ?")
+            .bind(id)
+            .fetch_optional(db.pool())
+            .await
+            .map_err(e)?;
+    let mut guide: Value = match content {
+        Some(c) => serde_json::from_str(&c).map_err(|e| e.to_string())?,
+        None => Value::Null,
+    };
+    let people = sqlx::query(
+        "SELECT name, role FROM interviewer \
+         WHERE application_id = ? AND removed = 0 AND from_email = 0 ORDER BY id",
+    )
+    .bind(id)
+    .fetch_all(db.pool())
+    .await
+    .map_err(e)?;
+    let people: Vec<(String, String)> = people
+        .iter()
+        .map(|r| (r.get("name"), r.get("role")))
+        .collect();
+    if let Some(guide) = guide.as_object_mut() {
+        guide.remove("steps");
+        guide.remove("format");
+        if let Some(asks) = guide.get_mut("asks").and_then(Value::as_array_mut) {
+            asks.retain(|a| {
+                let person = a["person"].as_str().unwrap_or_default();
+                person.is_empty() || people.iter().any(|(name, _)| name == person)
+            });
+        }
+    }
+    let people: Vec<Value> = people
+        .iter()
+        .map(|(name, role)| json!({ "name": name, "role": role }))
+        .collect();
+    let answers: Vec<Value> = ceevee_docs::practice::notes(db, id)
+        .await
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .map(|n| json!({ "question": n.question, "answer": n.answer, "feedback": n.feedback }))
+        .collect();
+    Ok(json!({
+        "application_id": id,
+        "interview_at": app.next_interview_at,
+        "interviewers": people,
+        "guide": guide,
+        "answers": answers,
+    }))
+}
+
 pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
     let e = |e: ceevee_core::Error| e.to_string();
     match name {
@@ -341,6 +404,7 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
                 json!({ "application": app, "history": history, "emails": emails, "links": links, "documents": documents }),
             )
         }
+        "get_interview_guide" => interview_guide(db, int(args, "application_id")?).await,
         "list_batch" => batch(db).await,
         "list_companies" => to_json(&companies::list(db).await.map_err(e)?),
         "list_job_boards" => to_json(&ceevee_search::boards::followed(db).await.map_err(e)?),

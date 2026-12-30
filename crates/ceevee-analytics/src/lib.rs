@@ -105,6 +105,11 @@ pub const CATALOG: &[&str] = &[
     "ceevee.practice.feedback",
     "ceevee.practice.save",
     "ceevee.interview.calendar",
+    "ceevee.interview.guide",
+    "ceevee.interview.guide_make",
+    "ceevee.interview.guide_answer",
+    "ceevee.interview.guide_people",
+    "ceevee.interview.day_page",
     "ceevee.chat.ask",
     "ceevee.chat.act",
     "ceevee.chat.form",
@@ -205,7 +210,16 @@ pub fn command_feature(command: &str) -> Option<(&'static str, Signal)> {
         "practice_questions" | "practice_notes" => ("ceevee.practice.questions", Opened),
         "practice_feedback" => ("ceevee.practice.feedback", Used),
         "practice_save" | "practice_delete" => ("ceevee.practice.save", Used),
-        "interview_calendar_file" => ("ceevee.interview.calendar", Used),
+        "interview_calendar_file" | "interview_google_calendar" => {
+            ("ceevee.interview.calendar", Used)
+        }
+        "interview_guide" => ("ceevee.interview.guide", Opened),
+        "interview_guide_make" => ("ceevee.interview.guide_make", Used),
+        "interview_guide_answer" | "interview_guide_feedback" => {
+            ("ceevee.interview.guide_answer", Used)
+        }
+        "interview_guide_people" => ("ceevee.interview.guide_people", Used),
+        "interview_day_pdf" => ("ceevee.interview.day_page", Used),
         "ask_model" => ("ceevee.chat.ask", Used),
         "chat_act" => ("ceevee.chat.act", Used),
         "form_chat" => ("ceevee.chat.form", Used),

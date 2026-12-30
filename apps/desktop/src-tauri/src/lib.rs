@@ -16,6 +16,7 @@ mod diagnostics;
 mod extension_cmd;
 mod feedback_cmd;
 mod form_chat;
+mod guide_cmd;
 mod jobsite_cmd;
 mod license_cmd;
 mod mail_cmd;
@@ -128,6 +129,14 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             batch_cmd::batch_mark_sent,
             batch_cmd::batch_set_limits,
             batch_cmd::batch_set_paused,
+            guide_cmd::interview_guide,
+            guide_cmd::interview_guides,
+            guide_cmd::interview_guide_make,
+            guide_cmd::interview_guide_answer,
+            guide_cmd::interview_guide_feedback,
+            guide_cmd::interview_guide_people,
+            guide_cmd::interview_google_calendar,
+            guide_cmd::interview_day_pdf,
             commands::run_search,
             commands::preview_resume_import,
             commands::read_resume_file,
@@ -343,6 +352,7 @@ pub fn run() {
             extension_cmd::setup(app, db.clone());
             mcp_cmd::setup(app, db.clone());
             batch_cmd::spawn(app.handle().clone(), db.clone());
+            guide_cmd::spawn(app.handle().clone(), db.clone());
             backup_cmd::spawn(app.handle().clone(), db.clone());
             deep_link::setup(app);
             app.manage(db);

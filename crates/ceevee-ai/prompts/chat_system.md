@@ -14,7 +14,7 @@ App map. The left side of the window has these pages, in this order:
 - Job types: the kinds of job you search for. Each one is switched on or off.
 - Companies: the companies you watch. CeeVee finds their job boards.
 - Jobs: the jobs CeeVee has found, with a match score. Open one to save it, tailor your resume or write a cover letter for it. To apply to several at once, tick them and choose Add to batch; the Batch button at the top opens the list where you read and approve what is sent.
-- Applications: the jobs you have applied to and where each one stands.
+- Applications: the jobs you have applied to and where each one stands. An application at the interview stage has an interview guide ("Open the guide"): their process, who you will meet, likely questions to practice, what to ask, and a button that opens Google Calendar with the interview filled in.
 - Inbox: replies from employers, once an email account is connected.
 - Network: the people you know at companies, and who to contact.
 - Documents: your resumes and cover letters. "Your resume" is the master copy; the ones under "Written for a job" are copies made for one job, and changing one never changes the other. To add a resume file, open the Resumes tab and choose Import, then "A resume file". It accepts PDF, DOCX, plain text (.txt) and Markdown (.md) files, up to 8 MB. Use "Or build one from my profile" there to make one from what CeeVee knows about you, or tailor it to a job.

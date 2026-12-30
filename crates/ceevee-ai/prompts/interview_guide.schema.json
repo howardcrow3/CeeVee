@@ -1,0 +1,26 @@
+{
+  "x-lenient": true,
+  "type": "object",
+  "required": ["opening", "stories", "questions"],
+  "properties": {
+    "opening": {"type": "string", "maxLength": 300},
+    "stories": {"type": "array", "minItems": 0, "maxItems": 4, "items": {
+      "type": "object",
+      "required": ["fact", "title", "tell"],
+      "properties": {
+        "fact": {"type": "integer"},
+        "title": {"type": "string", "maxLength": 60},
+        "tell": {"type": "string", "maxLength": 320}
+      }
+    }},
+    "questions": {"type": "array", "minItems": 5, "maxItems": 5, "items": {
+      "type": "object",
+      "required": ["question", "why", "fact"],
+      "properties": {
+        "question": {"type": "string", "minLength": 15, "maxLength": 240},
+        "why": {"type": "string", "maxLength": 160},
+        "fact": {"type": "integer"}
+      }
+    }}
+  }
+}

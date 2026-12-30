@@ -286,6 +286,20 @@ pub fn profile_school_form() -> FormSpec {
     }
 }
 
+/// Who the person will meet in an interview.
+pub fn interviewers_form() -> FormSpec {
+    FormSpec {
+        id: "interviewers",
+        about: "the people who will interview the person for one job",
+        fields: vec![FieldSpec {
+            key: "people",
+            label: "Interviewers",
+            hint: "One entry for each person as \"Name, job title\", or only the name when no job title is given. Keep everyone already listed unless told to remove or correct them.",
+            kind: FieldKind::List,
+        }],
+    }
+}
+
 /// The form behind an id, or `None` for a form that cannot be filled by chat yet.
 pub fn form_spec(id: &str) -> Option<FormSpec> {
     match id {
@@ -293,6 +307,7 @@ pub fn form_spec(id: &str) -> Option<FormSpec> {
         "application" => Some(application_form()),
         "add_job" => Some(add_job_form()),
         "company" => Some(company_form()),
+        "interviewers" => Some(interviewers_form()),
         "profile" => Some(profile_form()),
         "profile_job" => Some(profile_job_form()),
         "profile_school" => Some(profile_school_form()),
@@ -397,6 +412,13 @@ mod tests {
         let f = form_spec("company").expect("form is listed");
         let keys: Vec<_> = f.fields.iter().map(|x| x.key).collect();
         assert_eq!(keys, ["name", "link"]);
+        assert!(ceevee_ai::grammar::json_schema_to_gbnf(&f.schema()).is_ok());
+    }
+
+    #[test]
+    fn the_interviewers_can_be_filled_by_chat() {
+        let f = form_spec("interviewers").expect("form is listed");
+        assert_eq!(f.fields.len(), 1);
         assert!(ceevee_ai::grammar::json_schema_to_gbnf(&f.schema()).is_ok());
     }
 

@@ -860,3 +860,67 @@ async fn the_batch_is_listed_without_the_answers() {
     assert_eq!(v[0]["questions_to_answer"], 1);
     assert!(!v.to_string().contains("Private"));
 }
+
+#[tokio::test]
+async fn the_interview_guide_is_read_without_anything_from_emails() {
+    use ceevee_search::tracking::{add_manual, Status};
+    let db = Db::open_in_memory().await.unwrap();
+    let app = add_manual(
+        &db,
+        "Acme",
+        "Analyst",
+        Status::Interview,
+        "2027-01-05T09:00:00Z",
+    )
+    .await
+    .unwrap();
+    let args = json!({ "application_id": app.id });
+    let get = || crate::tools::call(&db, "get_interview_guide", &args);
+    assert_eq!(get().await.unwrap()["guide"], Value::Null);
+    let content = json!({
+        "questions": [{ "question": "Why us?", "why": "", "fact": null }],
+        "steps": [{ "name": "Panel", "source": "email", "quote": "secret words" }],
+        "format": "Video call",
+        "asks": [
+            { "person": "Dana Reed", "question": "From an email?", "why": "" },
+            { "person": "Luis Ortega", "question": "Added by hand?", "why": "" },
+            { "person": "", "question": "For anyone?", "why": "" }
+        ]
+    });
+    sqlx::query(
+        "INSERT INTO interview_guide (application_id, content, inputs, made_at) VALUES (?, ?, '{}', '')",
+    )
+    .bind(app.id)
+    .bind(content.to_string())
+    .execute(db.pool())
+    .await
+    .unwrap();
+    for (name, removed, from_email) in [
+        ("Dana Reed", 0, 1),
+        ("Luis Ortega", 0, 0),
+        ("Sam Lee", 1, 0),
+    ] {
+        sqlx::query("INSERT INTO interviewer (application_id, name, removed, from_email) VALUES (?, ?, ?, ?)")
+            .bind(app.id)
+            .bind(name)
+            .bind(removed)
+            .bind(from_email)
+            .execute(db.pool())
+            .await
+            .unwrap();
+    }
+    ceevee_docs::practice::keep_answer(&db, app.id, "Why us?", "Maps.", None)
+        .await
+        .unwrap();
+    let v = get().await.unwrap();
+    assert_eq!(
+        v["interviewers"],
+        json!([{ "name": "Luis Ortega", "role": "" }])
+    );
+    assert_eq!(v["guide"]["questions"][0]["question"], "Why us?");
+    assert_eq!(v["guide"]["asks"].as_array().unwrap().len(), 2);
+    for word in ["secret words", "Panel", "Video call", "Dana", "Sam"] {
+        assert!(!v.to_string().contains(word), "{word}");
+    }
+    assert_eq!(v["answers"][0]["answer"], "Maps.");
+}

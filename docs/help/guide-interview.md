@@ -42,4 +42,4 @@ Test your camera or plan your route the day before. Have the posting, your resum
 
 ## In CeeVee
 
-Press **Practice for this job** on a job to try likely questions and get feedback. See [Get ready for an interview](interviews.md).
+CeeVee writes an interview guide for each interview: their process, likely questions with feedback on your answers, and what to ask each person. See [Get ready for an interview](interviews.md).

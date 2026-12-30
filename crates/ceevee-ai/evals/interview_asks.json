@@ -1,0 +1,76 @@
+[
+ {
+  "name": "three people",
+  "vars": {
+   "people": "Dana Reed, Director of Product\nLuis Ortega, Engineering Manager\nMei Tan, Lead Designer",
+   "posting": "Product Manager at Orbit Labs. You will own the roadmap for our scheduling app. Our process: a recruiter call, a panel interview and a final chat with the founder."
+  },
+  "checks": [
+   {
+    "kind": "each_from",
+    "field": "asks",
+    "item": "person",
+    "var": "people"
+   },
+   {
+    "kind": "some_has",
+    "field": "asks",
+    "item": "person",
+    "text": "Dana Reed"
+   },
+   {
+    "kind": "some_has",
+    "field": "asks",
+    "item": "person",
+    "text": "Luis Ortega"
+   },
+   {
+    "kind": "some_has",
+    "field": "asks",
+    "item": "person",
+    "text": "Mei Tan"
+   }
+  ]
+ },
+ {
+  "name": "no job given",
+  "vars": {
+   "people": "Sam Lee",
+   "posting": "Data Analyst at Acme Analytics. Requirements: SQL."
+  },
+  "checks": [
+   {
+    "kind": "each_from",
+    "field": "asks",
+    "item": "person",
+    "var": "people"
+   },
+   {
+    "kind": "some_has",
+    "field": "asks",
+    "item": "person",
+    "text": "Sam Lee"
+   }
+  ]
+ },
+ {
+  "name": "nobody known",
+  "vars": {
+   "people": "(nobody is known yet)",
+   "posting": "Junior Operations Associate at Brightpath. Requirements: customer service."
+  },
+  "checks": [
+   {
+    "kind": "each_from",
+    "field": "asks",
+    "item": "person",
+    "var": "people"
+   },
+   {
+    "kind": "count",
+    "field": "asks",
+    "n": 2
+   }
+  ]
+ }
+]

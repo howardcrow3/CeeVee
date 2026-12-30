@@ -79,9 +79,15 @@ impl Feature {
             "tailor_resume" => Feature::Tailor,
             "write_cover_letter" => Feature::CoverLetter,
             "score_match" => Feature::Score,
-            "interview_questions" | "interview_feedback" => Feature::Interview,
+            "interview_questions" | "interview_feedback" | "interview_guide" => Feature::Interview,
             "import_resume" | "extract_posting" => Feature::Reading,
-            "label_email" | "draft_reply" => Feature::Email,
+            // These read the employer's emails, or the names found in them, so they follow the
+            // switch for emails.
+            "label_email"
+            | "draft_reply"
+            | "interview_process"
+            | "interview_asks"
+            | "form_fill_interviewers" => Feature::Email,
             _ => Feature::Chat,
         }
     }
@@ -100,7 +106,13 @@ impl Feature {
             "interview_feedback",
             "chat",
         ];
-        let t = task.filter(|t| KNOWN.contains(t)).unwrap_or("chat");
+        let t = match task {
+            // The parts of the interview guide run as the service's interview task.
+            Some("interview_guide" | "interview_process" | "interview_asks") => {
+                "interview_questions"
+            }
+            t => t.filter(|t| KNOWN.contains(t)).unwrap_or("chat"),
+        };
         format!("{APP_ID}.{t}")
     }
 
@@ -127,8 +139,8 @@ impl Feature {
                 "job",
             ),
             Feature::Interview => (
-                "Interview practice",
-                "Your answers, your profile and the job listing",
+                "Interview guide and practice",
+                "Your answers, your profile, the job listing and who you will meet",
                 1,
                 "turn",
             ),
@@ -145,8 +157,8 @@ impl Feature {
                 "read",
             ),
             Feature::Email => (
-                "Email labels and reply drafts",
-                "The employer email and your profile",
+                "Email labels, reply drafts, interview steps and interviewers",
+                "The employer's emails, the job listing and your profile",
                 1,
                 "email",
             ),

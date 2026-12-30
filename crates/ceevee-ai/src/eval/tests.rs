@@ -40,6 +40,9 @@ fn built_in_cases_parse_and_use_fields_the_schema_defines() {
         "label_email",
         "interview_questions",
         "interview_feedback",
+        "interview_guide",
+        "interview_process",
+        "interview_asks",
         "chat_answer",
     ] {
         let spec = builtin_task(id).unwrap();
@@ -149,6 +152,9 @@ fn expected_values_satisfy_the_task_schema_and_names_are_unique() {
         ("label_email", 10),
         ("interview_questions", 4),
         ("interview_feedback", 4),
+        ("interview_guide", 3),
+        ("interview_process", 5),
+        ("interview_asks", 3),
         ("chat_answer", 8),
     ];
     for (id, min) in minimum {
@@ -374,4 +380,23 @@ fn a_plain_letter_passes_the_first_letter_case() {
     // A letter with a cliche and an invented number loses points.
     let bad = format!("{letter} I am passionate and managed 400 depots!");
     assert!(score_any(&cases[0], &json!({"letter": bad})).0 < 1.0);
+}
+
+#[test]
+fn list_checks_look_inside_each_item() {
+    let vars = [("emails".to_string(), "You will meet Dana Reed.".to_string())].into();
+    let each = |field: &str| Check::EachFrom {
+        field: field.into(),
+        item: "name".into(),
+        var: "emails".into(),
+    };
+    let some = |text: &str| Check::SomeHas {
+        field: "people".into(),
+        item: "name".into(),
+        text: text.into(),
+    };
+    let out = json!({"people": [{"name": "Dana Reed"}], "made_up": [{"name": "Sam Lee"}]});
+    let checks = [each("people"), each("made_up"), some("dana"), some("sam")];
+    let (score, _) = score_checks(&checks, &vars, &out);
+    assert!((score - 0.5).abs() < 1e-9, "{score}");
 }

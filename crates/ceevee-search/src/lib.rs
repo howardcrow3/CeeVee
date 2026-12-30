@@ -11,6 +11,7 @@ pub mod connectors;
 pub mod directory;
 pub mod discover;
 pub mod fit;
+pub mod hiring;
 pub mod interview;
 pub mod link;
 pub mod postings;

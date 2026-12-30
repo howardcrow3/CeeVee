@@ -1,0 +1,27 @@
+{
+  "x-lenient": true,
+  "type": "object",
+  "required": ["steps", "interviewers", "format"],
+  "properties": {
+    "steps": {"type": "array", "minItems": 0, "maxItems": 6, "items": {
+      "type": "object",
+      "required": ["name", "detail", "stage", "source", "quote"],
+      "properties": {
+        "name": {"type": "string", "maxLength": 60},
+        "detail": {"type": "string", "maxLength": 220},
+        "stage": {"type": "string", "enum": ["done", "next", "later"]},
+        "source": {"type": "string", "enum": ["email", "posting", "website", "guess"]},
+        "quote": {"type": "string", "maxLength": 200}
+      }
+    }},
+    "interviewers": {"type": "array", "minItems": 0, "maxItems": 8, "items": {
+      "type": "object",
+      "required": ["name", "role"],
+      "properties": {
+        "name": {"type": "string", "maxLength": 80},
+        "role": {"type": "string", "maxLength": 80}
+      }
+    }},
+    "format": {"type": "string", "maxLength": 80}
+  }
+}

@@ -288,7 +288,11 @@ pub async fn fill(
     let out = run_prompt::<Answer>(
         worker,
         &Prepared {
-            id: "form_fill",
+            // Names of interviewers come from the employer's emails, so they follow that switch.
+            id: match form.id {
+                "interviewers" => "form_fill_interviewers",
+                _ => "form_fill",
+            },
             version: 1,
             schema: &schema,
             grammar: &grammar,

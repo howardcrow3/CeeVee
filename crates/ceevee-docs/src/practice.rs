@@ -107,6 +107,45 @@ pub async fn save_note(
     Ok(id)
 }
 
+/// Keep the answer to one question as the person types it: one note a question, changed in place.
+/// An empty answer takes the note away. `feedback` replaces what is there only when given.
+pub async fn keep_answer(
+    db: &Db,
+    application_id: i64,
+    question: &str,
+    answer: &str,
+    feedback: Option<&str>,
+) -> Result<()> {
+    let question = question.trim();
+    let all = notes(db, application_id).await?;
+    let known = all.iter().rfind(|n| n.question == question);
+    match (known, answer.trim()) {
+        (Some(n), "") => delete_note(db, n.id).await,
+        (None, "") => Ok(()),
+        (Some(n), answer) => {
+            sqlx::query("UPDATE practice_note SET answer = ?, feedback = ? WHERE id = ?")
+                .bind(answer)
+                .bind(feedback.map_or(n.feedback.as_str(), str::trim))
+                .bind(n.id)
+                .execute(db.pool())
+                .await
+                .map_err(|e| Error::Database(e.to_string()))?;
+            Ok(())
+        }
+        (None, answer) => {
+            save_note(
+                db,
+                application_id,
+                question,
+                answer,
+                feedback.unwrap_or_default(),
+            )
+            .await?;
+            Ok(())
+        }
+    }
+}
+
 /// The notes kept with an application, oldest first.
 pub async fn notes(db: &Db, application_id: i64) -> Result<Vec<Note>> {
     let rows = sqlx::query(

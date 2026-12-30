@@ -58,6 +58,18 @@ pub enum Check {
     FirstContains { field: String, text: String },
     /// Every `company` in the `work` list appears in the case variable `var`.
     CompaniesFrom { var: String },
+    /// Every `item` in the list `field` appears in the case variable `var`, unless it is empty.
+    EachFrom {
+        field: String,
+        item: String,
+        var: String,
+    },
+    /// Some `item` in the list `field` contains `text` (ignoring case).
+    SomeHas {
+        field: String,
+        item: String,
+        text: String,
+    },
 }
 
 impl Check {
@@ -71,6 +83,8 @@ impl Check {
             Check::Count { field, n } => format!("{field} has {n} items"),
             Check::FirstContains { field, text } => format!("{field} starts with \"{text}\""),
             Check::CompaniesFrom { var } => format!("employers come from {var}"),
+            Check::EachFrom { field, item, var } => format!("{field} {item} comes from {var}"),
+            Check::SomeHas { field, item, text } => format!("a {field} {item} has \"{text}\""),
         }
     }
 
@@ -120,6 +134,27 @@ impl Check {
                 .first()
                 .and_then(Value::as_str)
                 .is_some_and(|s| s.to_lowercase().contains(&t.to_lowercase())),
+            Check::EachFrom {
+                field,
+                item,
+                var: v,
+            } => {
+                let source = var(v);
+                list(field).iter().all(|i| {
+                    i.get(item)
+                        .and_then(Value::as_str)
+                        .is_some_and(|s| source.contains(&s.to_lowercase()))
+                })
+            }
+            Check::SomeHas {
+                field,
+                item,
+                text: t,
+            } => list(field).iter().any(|i| {
+                i.get(item)
+                    .and_then(Value::as_str)
+                    .is_some_and(|s| s.to_lowercase().contains(&t.to_lowercase()))
+            }),
             Check::CompaniesFrom { var: v } => {
                 let source = var(v);
                 list("work").iter().all(|j| {
@@ -451,6 +486,9 @@ pub fn builtin_cases(task_id: &str) -> Option<&'static str> {
         "label_email" => Some(include_str!("../evals/label_email.json")),
         "interview_questions" => Some(include_str!("../evals/interview_questions.json")),
         "interview_feedback" => Some(include_str!("../evals/interview_feedback.json")),
+        "interview_guide" => Some(include_str!("../evals/interview_guide.json")),
+        "interview_process" => Some(include_str!("../evals/interview_process.json")),
+        "interview_asks" => Some(include_str!("../evals/interview_asks.json")),
         "chat_answer" => Some(include_str!("../evals/chat_answer.json")),
         _ => None,
     }
@@ -468,6 +506,9 @@ pub fn builtin_task(task_id: &str) -> Option<&'static TaskSpec> {
         "label_email" => Some(&crate::task::LABEL_EMAIL),
         "interview_questions" => Some(&crate::task::INTERVIEW_QUESTIONS),
         "interview_feedback" => Some(&crate::task::INTERVIEW_FEEDBACK),
+        "interview_guide" => Some(&crate::task::INTERVIEW_GUIDE),
+        "interview_process" => Some(&crate::task::INTERVIEW_PROCESS),
+        "interview_asks" => Some(&crate::task::INTERVIEW_ASKS),
         "chat_answer" => Some(&crate::task::CHAT_ANSWER),
         _ => None,
     }

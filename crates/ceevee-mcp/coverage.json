@@ -231,7 +231,7 @@
   "exempt": "The outside AI app can write this itself from the read tools; CeeVee's own drafting adds nothing for it."
  },
  "commands::practice_notes": {
-  "exempt": "TODO tool: propose_network_change (a contact or meeting change as a proposal)."
+  "tool": "get_interview_guide"
  },
  "commands::practice_questions": {
   "exempt": "The outside AI app can write this itself from the read tools; CeeVee's own drafting adds nothing for it."
@@ -550,5 +550,29 @@
  },
  "data_cmd::set_open_at_login": {
   "exempt": "A setting of the app on this computer; settings are changed in the app only."
+ },
+ "guide_cmd::interview_guide": {
+  "tool": "get_interview_guide"
+ },
+ "guide_cmd::interview_guides": {
+  "tool": "get_interview_guide"
+ },
+ "guide_cmd::interview_guide_make": {
+  "exempt": "CeeVee makes the guide by itself when an interview comes up, and get_interview_guide reads it."
+ },
+ "guide_cmd::interview_guide_answer": {
+  "exempt": "The person's own practice and list of people, which they write in CeeVee."
+ },
+ "guide_cmd::interview_guide_people": {
+  "exempt": "The person's own practice and list of people, which they write in CeeVee."
+ },
+ "guide_cmd::interview_guide_feedback": {
+  "exempt": "The outside AI app can write this itself from the read tools; CeeVee's own drafting adds nothing for it."
+ },
+ "guide_cmd::interview_google_calendar": {
+  "exempt": "Opens a window or file on screen for the person; nothing to return to an outside app."
+ },
+ "guide_cmd::interview_day_pdf": {
+  "exempt": "Opens a window or file on screen for the person; nothing to return to an outside app."
  }
 }

@@ -34,8 +34,8 @@ export const tips = [
 
   { id: 'drag-card', about: 'Applications and email', article: 'applications', when: 'The board is opened with applications on it', text: 'Drag a card to another column to change its status.' },
   { id: 'follow-up', about: 'Applications and email', article: 'applications', when: 'An application has had no news for a week and has no follow-up date', text: 'Set a **Follow up** date in the **Table**, so an application does not go quiet without you noticing.' },
-  { id: 'interview-calendar', about: 'Applications and email', article: 'interviews', when: 'An application has an interview time', text: 'Press **Add to calendar** on an interview to put it in your calendar. Check the time zone against the email.' },
-  { id: 'practice', about: 'Applications and email', article: 'interviews', when: 'An application is at the interview stage', text: 'Open the job on **Jobs** and press **Practice for this job** for likely questions and feedback on your answers.' },
+  { id: 'interview-calendar', about: 'Applications and email', article: 'interviews', when: 'An application has an interview time', text: 'Press **Add to Google Calendar** in the interview guide, or **Other calendar** for any other one. Check the time zone against the email.' },
+  { id: 'practice', about: 'Applications and email', article: 'interviews', when: 'An application is at the interview stage', text: 'Press **Open the guide** on the application for who you will meet, likely questions with feedback on your answers, and what to ask.' },
 
   { id: 'import-people', about: 'Network', article: 'import-contacts', when: 'A strong fit is opened, after the resume tip', text: 'Import your LinkedIn connections on **Network**, and **Find an introduction** on a job shows who you know there.' }
 ] as const satisfies readonly Tip[];

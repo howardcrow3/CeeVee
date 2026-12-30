@@ -194,6 +194,26 @@ fn tasks_map_to_features_and_service_task_names() {
     ] {
         assert_eq!(Feature::cloud_task(Some(t)), format!("ceevee.{t}"));
     }
+    // The interview guide's parts run as the service's interview task. The ones that use
+    // emails, or names found in them, follow the switch for emails.
+    for t in ["interview_guide", "interview_process", "interview_asks"] {
+        assert_eq!(
+            Feature::cloud_task(Some(t)),
+            "ceevee.interview_questions",
+            "{t}"
+        );
+    }
+    assert_eq!(
+        Feature::of_task(Some("interview_guide")),
+        Feature::Interview
+    );
+    for t in [
+        "interview_process",
+        "interview_asks",
+        "form_fill_interviewers",
+    ] {
+        assert_eq!(Feature::of_task(Some(t)), Feature::Email, "{t}");
+    }
     // Every feature has a cost to show.
     for f in Feature::ALL {
         assert!(f.info().credits >= 1, "{f:?}");

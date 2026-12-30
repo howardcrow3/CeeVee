@@ -42,6 +42,34 @@ export const batchItems = [
   batchLine(8, 'Brand Designer', 'Initech', 'review', { questions: [question('Do you need sponsorship?', 'No', { options: ['Yes', 'No'] })] })
 ];
 
+const fact = (text: string) => ({ text, job: 'Designer, Acme', years: '2019 to 2024' });
+const interviewers = [{ id: 1, name: 'Dana Reed', role: 'Head of Design' }, { id: 2, name: 'Luis Ortega', role: '' }];
+/** A guide with two interviewers, one of them named by an email and one added by hand. */
+export const guide = {
+  id: 2, job: 2, title: 'UX Researcher', company: 'Hooli', interview_at: '2099-01-12T10:00', ready: true, made_at: '2026-12-12T10:00:00Z',
+  format: 'Video call, 60 minutes', opening: 'I have run research for maps used by two million people.', website: 'https://example.com/how-we-hire',
+  steps: [
+    { name: 'Recruiter call', detail: 'Half an hour by phone.', stage: 'done', source: 'email', quote: 'Thanks for the call today' },
+    { name: 'Panel', detail: 'You meet two people from the team.', stage: 'next', source: 'email', quote: 'You will meet Dana Reed' },
+    { name: 'Case study', detail: 'You present past work.', stage: 'later', source: 'website', quote: 'We ask you to present a project' },
+    { name: 'Offer', detail: '', stage: 'later', source: 'guess', quote: '' }
+  ],
+  questions: [
+    { question: 'Tell us about a study that changed a decision.', why: 'The posting asks for influence.', fact: fact('Ran 40 interviews that stopped a launch'), story: 'The stopped launch', answer: 'We were about to launch.', feedback: 'Say what happened after.' },
+    { question: 'How do you choose a method?', why: 'The posting lists several.', fact: null, story: '', answer: '', feedback: '' }
+  ],
+  stories: [{ title: 'The stopped launch', tell: 'Start with what was about to go wrong.', fact: fact('Ran 40 interviews that stopped a launch') }],
+  people: [
+    { ...interviewers[0], from_email: true, asks: [{ person: 'Dana Reed', question: 'How does design work with research here?', why: 'Dana leads design.' }] },
+    { ...interviewers[1], from_email: false, asks: [] }
+  ],
+  asks: [{ person: '', question: 'What would a good first three months look like?', why: 'It shows what they need.' }],
+  day: [
+    { title: 'The interview', lines: [{ main: 'Tue 12 Jan, 10:00', note: 'Video call, 60 minutes' }] },
+    { title: 'Who you will meet', lines: [{ main: 'Dana Reed', note: 'Head of Design' }, { main: 'Luis Ortega', note: '' }] }
+  ]
+};
+
 export function fixtures(persona: Persona): { fixtures: Fixtures; storage: Record<string, string> } {
   const installed = persona !== 'fresh';
   const signedIn = persona === 'signedIn' || persona === 'licensed';
@@ -99,6 +127,14 @@ export function fixtures(persona: Persona): { fixtures: Fixtures; storage: Recor
     sync_mail: null,
     unread_mail_count: 0,
     practice_notes: [],
+    interview_guides: populated ? [2] : [],
+    interview_guide: { guide, making: false },
+    interview_guide_make: null,
+    interview_guide_answer: null,
+    interview_guide_feedback: 'Say what happened after.',
+    interview_guide_people: interviewers,
+    interview_google_calendar: null,
+    interview_day_pdf: '/tmp/Hooli, the day.pdf',
     extension_status: { running: true, connected: 0, pending_id: '', pending_browser: '', last_seen_secs: null, store_url: 'https://example.com/store' },
     extension_open_store: null,
     mcp_status: { enabled: true, running: true, url: 'http://127.0.0.1:3333/mcp', token: 'tok', claude_code_command: 'claude mcp add ceevee', claude_desktop_config: '{}' },

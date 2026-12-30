@@ -59,6 +59,11 @@
    "articles": [
     "apply-to-many"
    ]
+  },
+  "/applications/guide": {
+   "articles": [
+    "interviews"
+   ]
   }
  },
  "settings": {
@@ -1060,6 +1065,46 @@
   "batch_cmd::batch_set_paused": {
    "articles": [
     "apply-to-many"
+   ]
+  },
+  "guide_cmd::interview_guide": {
+   "articles": [
+    "interviews"
+   ]
+  },
+  "guide_cmd::interview_guides": {
+   "articles": [
+    "interviews"
+   ]
+  },
+  "guide_cmd::interview_guide_make": {
+   "articles": [
+    "interviews"
+   ]
+  },
+  "guide_cmd::interview_guide_answer": {
+   "articles": [
+    "interviews"
+   ]
+  },
+  "guide_cmd::interview_guide_people": {
+   "articles": [
+    "interviews"
+   ]
+  },
+  "guide_cmd::interview_guide_feedback": {
+   "articles": [
+    "interviews"
+   ]
+  },
+  "guide_cmd::interview_google_calendar": {
+   "articles": [
+    "interviews"
+   ]
+  },
+  "guide_cmd::interview_day_pdf": {
+   "articles": [
+    "interviews"
    ]
   }
  }
