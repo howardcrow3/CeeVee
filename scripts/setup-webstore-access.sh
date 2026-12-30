@@ -11,6 +11,20 @@ ACCOUNT=ceevee-store-upload
 POOL=github
 PROVIDER=ceevee
 
+# Google can take minutes to apply who may do what in a new project, and says "permission denied" until then.
+patiently() {
+  local err tries=30
+  until err="$(CLOUDSDK_CORE_DISABLE_PROMPTS=1 "$@" 2>&1 >/dev/null)"; do
+    tries=$((tries - 1))
+    if [ "$tries" = 0 ]; then
+      printf '\n%s\n\nGoogle still refuses this step. Send the lines above to Claude.\n' "$err"
+      exit 1
+    fi
+    [ "$tries" = 29 ] && echo "  Waiting for Google to finish setting up the project (up to 10 minutes, leave this open)"
+    sleep "${WAIT:-20}"
+  done
+}
+
 PROJECT="${1:-$(gcloud projects list --filter='labels.purpose=ceevee-store' --format='value(projectId)' --limit=1)}"
 if [ -z "$PROJECT" ]; then
   PROJECT="ceevee-store-$(date +%s)"
@@ -20,29 +34,29 @@ fi
 EMAIL="$ACCOUNT@$PROJECT.iam.gserviceaccount.com"
 
 echo "Turning on the services it needs (about a minute)"
-gcloud services enable chromewebstore.googleapis.com iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com --project="$PROJECT"
+gcloud services enable cloudresourcemanager.googleapis.com chromewebstore.googleapis.com iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com --project="$PROJECT"
 
 gcloud iam service-accounts describe "$EMAIL" --project="$PROJECT" >/dev/null 2>&1 ||
   gcloud iam service-accounts create "$ACCOUNT" --project="$PROJECT" --display-name="CeeVee store upload"
 
+# The project's owner already has this right on paper; granting it by name makes sure.
+echo "Linking GitHub to the robot account"
+patiently gcloud projects add-iam-policy-binding "$PROJECT" --member="user:$(gcloud config get-value account 2>/dev/null)" \
+  --role=roles/iam.workloadIdentityPoolAdmin --condition=None
+
 gcloud iam workload-identity-pools describe "$POOL" --project="$PROJECT" --location=global >/dev/null 2>&1 ||
-  gcloud iam workload-identity-pools create "$POOL" --project="$PROJECT" --location=global --display-name="GitHub Actions"
+  patiently gcloud iam workload-identity-pools create "$POOL" --project="$PROJECT" --location=global --display-name="GitHub Actions"
 
 gcloud iam workload-identity-pools providers describe "$PROVIDER" --project="$PROJECT" --location=global --workload-identity-pool="$POOL" >/dev/null 2>&1 ||
-  gcloud iam workload-identity-pools providers create-oidc "$PROVIDER" --project="$PROJECT" --location=global \
+  patiently gcloud iam workload-identity-pools providers create-oidc "$PROVIDER" --project="$PROJECT" --location=global \
     --workload-identity-pool="$POOL" --issuer-uri="https://token.actions.githubusercontent.com" \
     --attribute-mapping="google.subject=assertion.sub,attribute.repository_id=assertion.repository_id" \
     --attribute-condition="assertion.repository_id == '$REPO_ID' && (assertion.ref == 'refs/heads/main' || assertion.ref.startsWith('refs/tags/v'))"
 
 POOL_NAME="$(gcloud iam workload-identity-pools describe "$POOL" --project="$PROJECT" --location=global --format='value(name)')"
 
-# A new robot account can take a few seconds to be found.
-for try in 1 2 3 4 5 6; do
-  gcloud iam service-accounts add-iam-policy-binding "$EMAIL" --project="$PROJECT" --role=roles/iam.workloadIdentityUser \
-    --member="principalSet://iam.googleapis.com/$POOL_NAME/attribute.repository_id/$REPO_ID" >/dev/null && break
-  [ "$try" = 6 ] && { echo "Could not link GitHub to the robot account. Run this again in a minute."; exit 1; }
-  sleep 10
-done
+patiently gcloud iam service-accounts add-iam-policy-binding "$EMAIL" --project="$PROJECT" --role=roles/iam.workloadIdentityUser \
+  --member="principalSet://iam.googleapis.com/$POOL_NAME/attribute.repository_id/$REPO_ID"
 
 cat <<DONE
 
