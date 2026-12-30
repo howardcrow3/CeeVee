@@ -211,6 +211,11 @@ export const commands = {
 	 *  then writes what to ask the new ones.
 	 */
 	interviewGuidePeople: (id: number, people: Entry_Deserialize[]) => typedError<Interviewer[], string>(__TAURI_INVOKE("interview_guide_people", { id, people })),
+	/**
+	 *  Set the company's website for the guide, when CeeVee found none or the wrong one. CeeVee then
+	 *  writes about the company again. An empty address lets CeeVee look for it.
+	 */
+	interviewGuideSite: (id: number, address: string) => typedError<null, string>(__TAURI_INVOKE("interview_guide_site", { id, address })),
 	/**  Open Google Calendar in your browser with the interview filled in. You save it there. */
 	interviewGoogleCalendar: (id: number) => typedError<null, string>(__TAURI_INVOKE("interview_google_calendar", { id })),
 	/**
@@ -486,6 +491,18 @@ export const commands = {
 };
 
 /* Types */
+/**  About the company, as it is kept and shown. */
+export type About = {
+	summary: string,
+	facts: CompanyFact[],
+	/**  Their website, when it could be read. */
+	site: string,
+	/**  The website is only a likely one for the company's name. */
+	guessed: boolean,
+	/**  Their press or news page, when there is one. */
+	press: string,
+};
+
 /**  A job that was added. */
 export type AddedJob = {
 	id: number,
@@ -1029,6 +1046,16 @@ export type CloudStatus_Serialize = {
 	last_chat: LastAnswer_Serialize | null,
 };
 
+/**  Something worth knowing about the company. */
+export type CompanyFact = {
+	kind: FactKind,
+	text: string,
+	/**  The words that say so. */
+	quote: string,
+	/**  The page of their website it was read on. Empty when it was read in the posting. */
+	url: string,
+};
+
 /**  A company the person watches. */
 export type CompanyLine = CompanyLine_Serialize | CompanyLine_Deserialize;
 
@@ -1223,6 +1250,8 @@ export type Fact = {
 	years: string,
 };
 
+export type FactKind = "products" | "customers" | "size" | "location" | "history";
+
 /**  Why an answer came from this computer although the cloud was chosen. */
 export type Fallback = 
 /**  `402 CREDITS`: this month's credits are used up. */
@@ -1368,6 +1397,8 @@ export type GuideView_Deserialize = {
 	job?: number | null,
 	title: string,
 	company: string,
+	/**  What the company does. Its website may be known before the rest is written. */
+	about: About,
 	/**  `YYYY-MM-DDTHH:MM` as the email gave it, or empty. */
 	interview_at: string,
 	/**  The guide has been made at least once. */
@@ -1393,6 +1424,8 @@ export type GuideView_Serialize = {
 	job: number | null,
 	title: string,
 	company: string,
+	/**  What the company does. Its website may be known before the rest is written. */
+	about: About,
 	/**  `YYYY-MM-DDTHH:MM` as the email gave it, or empty. */
 	interview_at: string,
 	/**  The guide has been made at least once. */

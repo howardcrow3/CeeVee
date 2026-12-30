@@ -6,7 +6,7 @@
   import { Autosave } from '$lib/autosave.svelte';
   import { saveInterviewFile } from '$lib/calendar';
   import { plainError } from '$lib/errors';
-  import { answered, daysText, fitsText, giveIds, namesText, partsMissing, peopleValues, rowsFor, rowsFromChat, SOURCES, whenText, withBlank, type Row } from '$lib/guide';
+  import { answered, daysText, FACTS, fitsText, giveIds, namesText, newsSearch, partsMissing, peopleValues, rowsFor, rowsFromChat, siteText, SOURCES, whenText, withBlank, type Row } from '$lib/guide';
   import { localDay } from '$lib/tips';
   import Busy from '$lib/components/Busy.svelte';
   import ChatLayout from '$lib/components/ChatLayout.svelte';
@@ -29,6 +29,8 @@
   let edits = $state<Record<string, string>>({});
   let reading = $state('');
   let rows = $state<Row[]>([]);
+  /** The website as it is being corrected, or null while the kept one shows. */
+  let address = $state<string | null>(null);
   let day = $state(false);
   let a4 = $state(false);
   let pdf = $state('');
@@ -91,6 +93,19 @@
     rows = giveIds(rows, sent, r.data);
     return null;
   });
+  const site = new Autosave(async () => {
+    const typed = address;
+    if (typed === null) return null;
+    const r = await commands.interviewGuideSite(id, typed);
+    if (r.status !== 'ok') return plainError(r.error).text;
+    await load();
+    return null;
+  });
+  // The new address shows as typed until CeeVee has read the website.
+  $effect(() => {
+    if (address !== null && site.state === 'saved' && g && g.about.site !== '' && siteText(g.about.site) === siteText(address.trim())) address = null;
+  });
+
   function edited() {
     rows = withBlank(rows);
     people.touch();
@@ -133,6 +148,7 @@
     window.clearInterval(timer);
     void answers.flush();
     void people.flush();
+    void site.flush();
   });
 </script>
 
@@ -163,7 +179,7 @@
 
   {#if !g.ready && !working}
     <EmptyState title="No guide yet">
-      <p>CeeVee reads the posting, the employer's emails and their website, and picks stories from your resume. You get their process, likely questions and what to ask each person.</p>
+      <p>CeeVee reads the posting, the employer's emails and their website, and picks stories from your resume. You get what the company does, their process, likely questions and what to ask each person.</p>
       <div><button class="primary" onclick={() => make(false)}>Make the guide</button></div>
     </EmptyState>
   {/if}
@@ -189,6 +205,37 @@
       </div>
     {/if}
   </section>
+
+  {#if g.ready && g.company}
+    <section class="panel" aria-labelledby="h-about">
+      <div class="head"><h2 id="h-about">About {g.company}</h2><SaveStatus save={site} /></div>
+      {#if g.about.summary}
+        <p>{g.about.summary}</p>
+      {:else}
+        <p class="note">{working ? 'CeeVee is reading about them.' : 'CeeVee found nothing it could check. Add their website below and it reads that.'}</p>
+      {/if}
+      {#if g.about.facts.length > 0}
+        <ul class="known">
+          {#each g.about.facts as f (f.kind)}
+            <li>
+              <b>{FACTS[f.kind]}</b>
+              <span>{f.text}</span>
+              {#if f.url}<button class="link" title={`“${f.quote}”`} aria-label={`${FACTS[f.kind]}: open the page this is from`} onclick={() => commands.openPosting(f.url)}>From their website</button>{:else}<span class="note" title={`“${f.quote}”`}>From the posting</span>{/if}
+            </li>
+          {/each}
+        </ul>
+      {/if}
+      <div class="links">
+        {#if g.about.site}<button class="ghost" onclick={() => commands.openPosting(g.about.site)}>Open their website</button>{/if}
+        {#if g.about.press}<button class="ghost" onclick={() => commands.openPosting(g.about.press)}>Their press page</button>{/if}
+        <button class="ghost" title="Opens Google News in your browser with the company's name" onclick={() => commands.openPosting(newsSearch(g.company))}>Search the news</button>
+      </div>
+      <label class="site">Their website
+        <input type="text" inputmode="url" maxlength="200" placeholder="acme.com" value={address ?? siteText(g.about.site)} oninput={(e) => (address = e.currentTarget.value)} onchange={() => { site.touch(); void site.flush(); }} />
+      </label>
+      {#if g.about.guessed}<p class="note">CeeVee found this website by the company's name. If it is not theirs, correct it here.</p>{/if}
+    </section>
+  {/if}
 
   {#if g.steps.length > 0}
     <section class="panel" aria-labelledby="h-process">
@@ -341,6 +388,12 @@
   .mark { height: 6px; border-radius: 6px; margin-bottom: 6px; background: var(--sunken); box-shadow: var(--well); }
   .mark.done { background: var(--ok); }
   .mark.next { background: var(--accent); }
+  .known { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+  .known li { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+  .known .link { font-size: 12.5px; }
+  .links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .site { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 12.5px; }
+  .site input { flex: 0 1 260px; min-width: 0; }
   .people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
   .people li { display: flex; gap: 8px; flex-wrap: wrap; }
   .people input { flex: 1 1 160px; min-width: 0; }

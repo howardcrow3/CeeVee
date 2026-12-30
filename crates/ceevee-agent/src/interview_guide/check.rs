@@ -48,7 +48,7 @@ const NOT_A_STEP: [&str; 13] = [
 ];
 
 /// One of `words` is in `text`.
-fn any_word(text: &str, words: &[&str]) -> bool {
+pub(super) fn any_word(text: &str, words: &[&str]) -> bool {
     plain(text).split(' ').any(|w| words.contains(&w))
 }
 
@@ -62,7 +62,7 @@ pub fn plain(s: &str) -> String {
 }
 
 /// `part` appears in `whole` as whole words.
-fn has(whole: &str, part: &str) -> bool {
+pub(super) fn has(whole: &str, part: &str) -> bool {
     let part = plain(part);
     !part.is_empty() && format!(" {} ", plain(whole)).contains(&format!(" {part} "))
 }

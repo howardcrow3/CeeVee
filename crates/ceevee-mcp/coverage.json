@@ -566,6 +566,9 @@
  "guide_cmd::interview_guide_people": {
   "exempt": "The person's own practice and list of people, which they write in CeeVee."
  },
+ "guide_cmd::interview_guide_site": {
+  "exempt": "A correction the person makes in CeeVee. get_interview_guide shows the website it uses."
+ },
  "guide_cmd::interview_guide_feedback": {
   "exempt": "The outside AI app can write this itself from the read tools; CeeVee's own drafting adds nothing for it."
  },

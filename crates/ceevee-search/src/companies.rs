@@ -223,6 +223,29 @@ pub async fn set_careers_url(db: &Db, id: i64, url: &str) -> Result<()> {
     Ok(())
 }
 
+/// Keep a company's website as the person gives it. Empty forgets it.
+pub async fn set_website(db: &Db, id: i64, site: &str) -> Result<()> {
+    let site = site.trim();
+    let site = if site.is_empty() {
+        None
+    } else {
+        let full = if site.contains("://") {
+            site.to_string()
+        } else {
+            format!("https://{site}")
+        };
+        let bad = || Error::Invalid("That does not look like a web address.".into());
+        Some(crate::link::validate_url(&full).map_err(|_| bad())?)
+    };
+    sqlx::query("UPDATE company SET website = ? WHERE id = ?")
+        .bind(site.map(String::from))
+        .bind(id)
+        .execute(db.pool())
+        .await
+        .map_err(db_err)?;
+    Ok(())
+}
+
 /// The careers page saved for a company, if any.
 pub async fn careers_url(db: &Db, id: i64) -> Result<Option<String>> {
     sqlx::query_scalar("SELECT careers_url FROM company WHERE id = ?")

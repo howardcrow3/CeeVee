@@ -22,6 +22,23 @@ test('people are added, corrected and removed without a save button', async ({ p
   await expect.poll(async () => JSON.stringify(await last())).not.toContain('Dana');
 });
 
+test('about the company: each fact leads to its page, and the website can be corrected', async ({ page }) => {
+  await openApp(page, at, 'signedIn');
+  const about = page.getByRole('region', { name: 'About Hooli' });
+  await expect(about.getByText('About 1,200 people work there.')).toBeVisible();
+  const opened = async () => (await calls(page)).filter((c) => c.cmd === 'open_posting').map((c) => c.args?.url);
+  await about.getByRole('button', { name: 'Size: open the page this is from' }).click();
+  await about.getByRole('button', { name: 'Their press page' }).click();
+  await about.getByRole('button', { name: 'Search the news' }).click();
+  await expect.poll(opened).toEqual(['https://hooli.com/about', 'https://hooli.com/press', 'https://news.google.com/search?q=%22Hooli%22']);
+  await about.getByLabel('Their website').fill('hooli.xyz');
+  // Nothing is sent while typing, so CeeVee does not read half an address.
+  expect((await calls(page)).some((c) => c.cmd === 'interview_guide_site')).toBe(false);
+  await about.getByLabel('Their website').press('Enter');
+  await expect.poll(async () => (await calls(page)).find((c) => c.cmd === 'interview_guide_site')?.args).toEqual({ id: 2, address: 'hooli.xyz' });
+  await expect(about.getByLabel('Their website')).toHaveValue('hooli.xyz');
+});
+
 test('an answer is kept as it is typed', async ({ page }, info) => {
   const errors = await openApp(page, at, 'signedIn');
   await page.getByRole('button', { name: /How do you choose a method/ }).click();
@@ -56,7 +73,7 @@ test('one page for the day opens beside the guide and makes a PDF', async ({ pag
 });
 
 test('with no guide yet, one button makes it', async ({ page }) => {
-  const none = { ...guide, ready: false, steps: [], questions: [], stories: [], asks: [], people: [], day: [], opening: '', format: '' };
+  const none = { ...guide, ready: false, steps: [], questions: [], stories: [], asks: [], people: [], day: [], opening: '', format: '', about: { summary: '', facts: [], site: '', guessed: false, press: '' } };
   await openApp(page, at, 'signedIn', { interview_guide: { guide: none, making: false } });
   await page.getByRole('button', { name: 'Make the guide' }).click();
   await expect.poll(async () => (await calls(page)).find((c) => c.cmd === 'interview_guide_make')?.args).toEqual({ id: 2, fresh: false });

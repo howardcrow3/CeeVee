@@ -219,6 +219,7 @@ pub fn command_feature(command: &str) -> Option<(&'static str, Signal)> {
             ("ceevee.interview.guide_answer", Used)
         }
         "interview_guide_people" => ("ceevee.interview.guide_people", Used),
+        "interview_guide_site" => ("ceevee.interview.guide_site", Used),
         "interview_day_pdf" => ("ceevee.interview.day_page", Used),
         "ask_model" => ("ceevee.chat.ask", Used),
         "chat_act" => ("ceevee.chat.act", Used),

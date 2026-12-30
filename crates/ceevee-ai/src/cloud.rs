@@ -79,7 +79,10 @@ impl Feature {
             "tailor_resume" => Feature::Tailor,
             "write_cover_letter" => Feature::CoverLetter,
             "score_match" => Feature::Score,
-            "interview_questions" | "interview_feedback" | "interview_guide" => Feature::Interview,
+            "interview_questions"
+            | "interview_feedback"
+            | "interview_guide"
+            | "interview_about" => Feature::Interview,
             "import_resume" | "extract_posting" => Feature::Reading,
             // These read the employer's emails, or the names found in them, so they follow the
             // switch for emails.
@@ -108,9 +111,9 @@ impl Feature {
         ];
         let t = match task {
             // The parts of the interview guide run as the service's interview task.
-            Some("interview_guide" | "interview_process" | "interview_asks") => {
-                "interview_questions"
-            }
+            Some(
+                "interview_guide" | "interview_about" | "interview_process" | "interview_asks",
+            ) => "interview_questions",
             t => t.filter(|t| KNOWN.contains(t)).unwrap_or("chat"),
         };
         format!("{APP_ID}.{t}")

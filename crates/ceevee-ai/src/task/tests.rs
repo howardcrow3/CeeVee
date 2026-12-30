@@ -240,9 +240,17 @@ fn interview_guide_tasks_are_well_formed() {
         ("standing", "S"),
         ("emails", "E"),
         ("website", "W"),
+        ("company", "O"),
+        ("home", "H"),
+        ("about", "A"),
         ("people", "N"),
     ];
-    for spec in [&INTERVIEW_GUIDE, &INTERVIEW_PROCESS, &INTERVIEW_ASKS] {
+    for spec in [
+        &INTERVIEW_GUIDE,
+        &INTERVIEW_ABOUT,
+        &INTERVIEW_PROCESS,
+        &INTERVIEW_ASKS,
+    ] {
         assert!(spec.grammar().unwrap().contains("root ::="), "{}", spec.id);
         assert!(!render(spec.prompt, &vars).unwrap().contains("{{"));
         // The most the cloud gives an interview task.

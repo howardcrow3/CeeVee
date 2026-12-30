@@ -36,6 +36,13 @@ pub fn sections(g: &GuideView) -> Vec<DaySection> {
     };
     let mut out = vec![
         DaySection {
+            title: format!("About {}", g.company),
+            lines: match g.about.summary.as_str() {
+                "" => Vec::new(),
+                s => vec![line(s, "")],
+            },
+        },
+        DaySection {
             title: "Who you will meet".into(),
             lines: g.people.iter().map(|p| line(&p.name, &p.role)).collect(),
         },

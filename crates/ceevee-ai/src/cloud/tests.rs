@@ -196,17 +196,21 @@ fn tasks_map_to_features_and_service_task_names() {
     }
     // The interview guide's parts run as the service's interview task. The ones that use
     // emails, or names found in them, follow the switch for emails.
-    for t in ["interview_guide", "interview_process", "interview_asks"] {
+    for t in [
+        "interview_guide",
+        "interview_about",
+        "interview_process",
+        "interview_asks",
+    ] {
         assert_eq!(
             Feature::cloud_task(Some(t)),
             "ceevee.interview_questions",
             "{t}"
         );
     }
-    assert_eq!(
-        Feature::of_task(Some("interview_guide")),
-        Feature::Interview
-    );
+    for t in ["interview_guide", "interview_about"] {
+        assert_eq!(Feature::of_task(Some(t)), Feature::Interview, "{t}");
+    }
     for t in [
         "interview_process",
         "interview_asks",

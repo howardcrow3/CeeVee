@@ -5,6 +5,7 @@ User-facing notes, one section per release. The release workflow copies the sect
 ## Unreleased
 
 - New: an interview guide. When an email gives an interview time, CeeVee writes a guide for that job: how their process works and where each step came from, questions to expect with the story from your own work history that fits each one, and what to ask. It lists everyone you will meet, with questions for each person, and you can add or correct names. Open it from Applications.
+- The guide says what the company does: a short summary and a few facts from the posting and the company's own website, each with the page it came from. It links to their press page and to a news search. If CeeVee picked the wrong website, type the right one.
 - The guide opens Google Calendar with the interview filled in, or makes a file for any other calendar, and puts the time, the people, your stories and your questions on one page to print.
 - Fixed: CeeVee now waits until its database is fully closed before it restarts to restore a backup or delete your data. Before, a restore or delete could sometimes run into a file still in use.
 
