@@ -1215,7 +1215,9 @@ pub async fn chat_edit_document(
         .await
         .map_err(|e| e.to_string())?;
     let prompt = chat::edit_prompt(d.kind, &cur.content, &instruction);
-    let raw = crate::models::generate(&app, &engine, prompt).await?;
+    // A reply draft holds what an employer wrote, so it follows the switch for email, not chat.
+    let task = (d.kind == ceevee_docs::DocKind::Email).then_some("draft_reply");
+    let raw = crate::models::generate(&app, &engine, prompt, task).await?;
     let proposed = chat::clean_reply(&raw);
     if proposed.is_empty() {
         return Err("The assistant did not return a document.".into());

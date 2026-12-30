@@ -35,4 +35,5 @@ ChatGPT in your browser cannot reach CeeVee, because CeeVee is only on your comp
 - CeeVee has to be running.
 - What the other app reads goes to that app's company, under its own privacy terms. Turn the switch off if you do not want that.
 - The secret lets an app in, so do not share it. **Make a new secret** shuts out every app until you set it up again.
+- Your emails and email reply drafts stay in CeeVee. The other app does see your applications, including ones CeeVee made from your mail.
 - Other apps cannot see your license or change your settings.

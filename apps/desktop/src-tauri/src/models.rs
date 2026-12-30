@@ -262,18 +262,18 @@ pub fn worker_for(
         .ok_or_else(|| "The model did not start.".into())
 }
 
-/// Run one prompt on the local model, starting the engine if needed.
+/// Run one prompt, starting the engine if needed. `task` decides which Turtle AI cloud switch
+/// applies; `None` counts as chat.
 pub async fn generate(
     app: &tauri::AppHandle,
     engine: &Engine,
     prompt: String,
+    task: Option<&str>,
 ) -> Result<String, String> {
     let worker = crate::ai_cmd::worker(app, engine).await?;
-    let job = worker.submit(
-        ceevee_ai::Priority::Interactive,
-        ceevee_ai::GenerateRequest::new(prompt),
-        None,
-    );
+    let mut req = ceevee_ai::GenerateRequest::new(prompt);
+    req.task = task.map(str::to_string);
+    let job = worker.submit(ceevee_ai::Priority::Interactive, req, None);
     job.result
         .await
         .map_err(|_| "The model stopped before it answered.".to_string())?

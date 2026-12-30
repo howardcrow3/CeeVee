@@ -15,6 +15,8 @@ computer (Claude Code, Claude Desktop, others) can use the person's job search.
   approvals queue. The person approves it in CeeVee; only then does it run (as cause `agent`). The
   `application.status` policy set to Off blocks it.
 
+- **Mail stays in the app.** No tool returns an email's subject, sender, summary or text, or an email reply draft. The other app's company may train on what it reads, which Google's Limited Use rules forbid for Gmail data. Applications CeeVee made from mail are still listed (company, title, status, dates).
+
 ## Keeping it current
 
 `crates/ceevee-mcp/coverage.json` maps every app command to a tool or a written reason it has none.
@@ -23,4 +25,4 @@ marked "TODO tool" are the backlog. See CLAUDE.md.
 
 ## Where things stand
 
-Every app command has a decision in `coverage.json`: a tool, an exemption with its reason (the approvals queue, mail account access and screen-only actions are never exposed), or a "TODO tool" backlog entry with the tool it should become (document edits, job type changes, network changes and read-only mail summaries are next).
+Every app command has a decision in `coverage.json`: a tool, an exemption with its reason (the approvals queue, mail account access and screen-only actions are never exposed), or a "TODO tool" backlog entry with the tool it should become (document edits, job type changes, and network changes are next).

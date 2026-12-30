@@ -41,7 +41,7 @@ pub fn list() -> Vec<Value> {
         }),
         json!({
             "name": "get_application",
-            "description": "One application with its status history, its links (posting and application forms), its documents (read one with get_document) and the emails linked to it, oldest first (subject, sender, date and summary).",
+            "description": "One application with its status history, its links (posting and application forms) and its documents (read one with get_document). Emails stay in CeeVee and are never included.",
             "inputSchema": { "type": "object", "properties": { "id": { "type": "integer" } }, "required": ["id"] },
             "annotations": { "readOnlyHint": true }
         }),
@@ -77,7 +77,7 @@ pub fn list() -> Vec<Value> {
         }),
         json!({
             "name": "list_documents",
-            "description": "The user's saved resumes and cover letters (titles and kinds), newest first. Optionally only one application's.",
+            "description": "The user's saved resumes and cover letters (titles and kinds), newest first. Optionally only one application's. Email reply drafts stay in CeeVee.",
             "inputSchema": { "type": "object", "properties": { "application_id": { "type": "integer" } } },
             "annotations": { "readOnlyHint": true }
         }),
@@ -236,6 +236,12 @@ pub fn exists(name: &str) -> bool {
     list().iter().any(|t| t["name"] == name)
 }
 
+/// Whether an outside app may read this kind of document. Reply drafts hold what an employer wrote
+/// in an email, and mail never leaves the app this way (`docs/MCP.md`).
+fn shared(kind: ceevee_docs::DocKind) -> bool {
+    kind != ceevee_docs::DocKind::Email
+}
+
 fn to_json<T: serde::Serialize>(v: &T) -> Result<Value, String> {
     serde_json::to_value(v).map_err(|e| e.to_string())
 }
@@ -310,13 +316,6 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
             let id = int(args, "id")?;
             let app = tracking::get(db, id).await.map_err(e)?;
             let history = tracking::history(db, id).await.map_err(e)?;
-            // Subject, sender, date and summary only: message bodies stay in the app.
-            let emails: Vec<Value> = tracking::emails(db, id)
-                .await
-                .map_err(e)?
-                .into_iter()
-                .map(|m| json!({ "subject": m.subject, "from": m.from, "received_at": m.received_at, "summary": m.summary }))
-                .collect();
             let mut links: Vec<Value> = Vec::new();
             if let Some(p) = app.posting_id {
                 if let Ok(p) = ceevee_search::postings::get(db, p).await {
@@ -335,10 +334,11 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
                 .await
                 .map_err(e)?
                 .into_iter()
+                .filter(|d| shared(d.kind))
                 .map(|d| json!({ "id": d.id, "kind": d.kind.as_str(), "title": d.title }))
                 .collect();
             Ok(
-                json!({ "application": app, "history": history, "emails": emails, "links": links, "documents": documents }),
+                json!({ "application": app, "history": history, "links": links, "documents": documents }),
             )
         }
         "list_batch" => batch(db).await,
@@ -378,6 +378,7 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
                 .map_err(e)?;
             Ok(Value::Array(
                 docs.into_iter()
+                    .filter(|d| shared(d.kind))
                     .map(|d| json!({ "id": d.id, "kind": d.kind.as_str(), "title": d.title, "application_id": d.application_id }))
                     .collect(),
             ))
@@ -385,6 +386,9 @@ pub async fn call(db: &Db, name: &str, args: &Value) -> Result<Value, String> {
         "get_document" => {
             let id = int(args, "id")?;
             let d = ceevee_docs::store::get(db, id).await.map_err(e)?;
+            if !shared(d.kind) {
+                return Err("Email reply drafts stay in CeeVee.".into());
+            }
             let v = ceevee_docs::store::current(db, id).await.map_err(e)?;
             Ok(
                 json!({ "id": d.id, "kind": d.kind.as_str(), "title": d.title,

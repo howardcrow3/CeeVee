@@ -201,7 +201,58 @@ async fn lists_applications_with_a_date_that_is_due() {
     let v: Value = serde_json::from_str(r["content"][0]["text"].as_str().unwrap()).unwrap();
     assert_eq!(v["documents"][0]["title"], "Cover letter: Acme");
     assert_eq!(v["documents"][0]["kind"], "cover_letter");
-    assert!(v["links"].is_array() && v["emails"].is_array());
+    assert!(v["links"].is_array());
+}
+
+#[tokio::test]
+async fn mail_and_reply_drafts_stay_in_the_app() {
+    use ceevee_search::tracking::{self, Status};
+    let (mcp, db) = start().await;
+    let a = tracking::add_manual(&db, "Acme", "Analyst", Status::Sent, "2026-12-01T10:00:00Z")
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO mail_account (id, provider, address) VALUES (1, 'gmail', 'me@example.com')",
+    )
+    .execute(db.pool())
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO email_message (account_id, message_id, direction, application_id, from_addr, \
+         subject, body, summary, received_at) VALUES (1, 'm1', 'in', ?, 'secret@acme.com', \
+         'Secret subject', 'Secret body', 'Secret summary', '2026-12-02T10:00:00Z')",
+    )
+    .bind(a.id)
+    .execute(db.pool())
+    .await
+    .unwrap();
+    let draft = ceevee_docs::store::create(
+        &db,
+        ceevee_docs::DocKind::Email,
+        "Reply: Secret subject",
+        Some(a.id),
+        None,
+        "Secret reply",
+        "drafted",
+    )
+    .await
+    .unwrap();
+    for (tool, args) in [
+        ("get_application", json!({"id": a.id})),
+        ("list_applications", json!({})),
+        ("list_documents", json!({})),
+        ("list_documents", json!({"application_id": a.id})),
+    ] {
+        let r = call(mcp.port(), tool, args).await;
+        assert_eq!(r["isError"], false, "{r}");
+        assert!(
+            !r.to_string().to_lowercase().contains("secret"),
+            "{tool}: {r}"
+        );
+    }
+    let r = call(mcp.port(), "get_document", json!({"id": draft})).await;
+    assert_eq!(r["isError"], true, "{r}");
+    assert!(!r.to_string().contains("Secret"), "{r}");
 }
 
 #[tokio::test]
