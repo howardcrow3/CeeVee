@@ -1,6 +1,6 @@
 {
   "itemId": "oahlgpbliolhollaehddaiiheipdafon",
-  "publisherId": "",
+  "publisherId": "076725ca-c2fa-4d03-a7ea-d05217416a6e",
   "serviceAccount": "ceevee-store-upload@ceevee-store-1798609756.iam.gserviceaccount.com",
   "workloadIdentityProvider": "projects/384246361255/locations/global/workloadIdentityPools/github/providers/ceevee"
 }
