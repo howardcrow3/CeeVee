@@ -1,0 +1,72 @@
+name: Chrome Web Store
+
+# Uploads the browser extension to the Chrome Web Store and submits it for Google's review. The Release workflow calls
+# this after a stable release; it does nothing when the extension has not changed. By hand: "check" shows what the store
+# has, "submit" sends the extension from main. One-time setup: docs/RELEASE_SETUP.md. Until then this only says so.
+on:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      action:
+        type: choice
+        options: [check, submit]
+        default: check
+      version:
+        description: Only between app releases, a fourth number (for example 0.2.22.1)
+        required: false
+      after_rejection:
+        description: Google rejected the last version and what they named is fixed
+        type: boolean
+        default: false
+
+concurrency: chrome-web-store
+
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # keyless sign-in to Google
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 } # version tags, to see if the extension changed
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Is the store access set up?
+        id: config
+        run: |
+          jq -r 'to_entries[] | "\(.key)=\(.value)"' extension/store/publish.json >> "$GITHUB_OUTPUT"
+          if jq -e 'all(.[]; . != "")' extension/store/publish.json >/dev/null; then
+            echo "ready=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Chrome Web Store access is not set up (extension/store/publish.json), so nothing was uploaded."
+          fi
+      - name: Package
+        if: steps.config.outputs.ready == 'yes'
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          node --test extension/test/lib.test.mjs scripts/webstore-publish.test.mjs
+          node scripts/package-extension.mjs ${VERSION:+--version "$VERSION"}
+          echo "PACKAGED=$(unzip -p dist/ceevee-extension.zip manifest.json | jq -r .version)" >> "$GITHUB_ENV"
+      - name: Sign in to Google
+        id: google
+        if: steps.config.outputs.ready == 'yes'
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ steps.config.outputs.workloadIdentityProvider }}
+          service_account: ${{ steps.config.outputs.serviceAccount }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+          create_credentials_file: false
+      - name: Chrome Web Store
+        if: steps.config.outputs.ready == 'yes'
+        env:
+          WEBSTORE_TOKEN: ${{ steps.google.outputs.access_token }}
+          # Empty when the Release workflow calls this: a release submits.
+          ACTION: ${{ inputs.action || 'submit' }}
+          AFTER_REJECTION: ${{ inputs.after_rejection && '--after-rejection' || '' }}
+        run: |
+          if [ "$ACTION" = check ]; then node scripts/webstore-publish.mjs check; exit; fi
+          node scripts/webstore-publish.mjs submit --zip dist/ceevee-extension.zip --version "$PACKAGED" $AFTER_REJECTION

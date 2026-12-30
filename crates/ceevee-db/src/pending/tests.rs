@@ -51,7 +51,7 @@ async fn a_restore_brings_back_the_data_but_keeps_this_computers_license() {
         .unwrap();
     license(&db, "paid license").await;
     db.stage_restore(&d.0, &backup).await.unwrap();
-    db.pool().close().await;
+    db.close().await;
 
     let (db, done) = open(&d.0).await;
     assert_eq!(done, Some(Done::Restored));
@@ -69,7 +69,7 @@ async fn a_restore_brings_back_the_data_but_keeps_this_computers_license() {
     );
     assert!(backup.exists(), "the backup itself is only read");
     db.set_setting("note", "after").await.unwrap();
-    db.pool().close().await;
+    db.close().await;
 
     // It happens once: the next start leaves the data alone.
     let (db, done) = open(&d.0).await;
@@ -89,7 +89,7 @@ async fn a_restore_cut_off_between_the_two_moves_is_finished_at_the_next_start()
     db.snapshot_to(&backup).await.unwrap();
     db.set_setting("note", "new").await.unwrap();
     db.stage_restore(&d.0, &backup).await.unwrap();
-    db.pool().close().await;
+    db.close().await;
     move_db(&d.0.join(DB_FILE), &d.0.join(REPLACED))
         .await
         .unwrap();
@@ -110,7 +110,7 @@ async fn a_restore_that_will_not_open_puts_the_data_back() {
     let backup = d.0.join("elsewhere.db");
     db.snapshot_to(&backup).await.unwrap();
     db.stage_restore(&d.0, &backup).await.unwrap();
-    db.pool().close().await;
+    db.close().await;
     std::fs::write(d.0.join(STAGED), b"ruined on the way").unwrap();
 
     let (db, done) = open(&d.0).await;
@@ -119,7 +119,7 @@ async fn a_restore_that_will_not_open_puts_the_data_back() {
         db.get_setting("note").await.unwrap().as_deref(),
         Some("mine")
     );
-    db.pool().close().await;
+    db.close().await;
     assert_eq!(open(&d.0).await.1, None);
 }
 
@@ -132,12 +132,12 @@ async fn a_failed_restore_never_brings_back_what_an_earlier_restore_replaced() {
     db.snapshot_to(&backup).await.unwrap();
     db.set_setting("note", "second").await.unwrap();
     db.stage_restore(&d.0, &backup).await.unwrap();
-    db.pool().close().await;
+    db.close().await;
     let (db, _) = open(&d.0).await;
     db.set_setting("note", "latest").await.unwrap();
     db.stage_restore(&d.0, &backup).await.unwrap();
     assert!(!d.0.join(REPLACED).exists());
-    db.pool().close().await;
+    db.close().await;
     std::fs::write(d.0.join(STAGED), b"ruined").unwrap();
     let (db, done) = open(&d.0).await;
     assert!(matches!(done, Some(Done::RestoreFailed(_))));
@@ -209,7 +209,7 @@ async fn deleting_everything_leaves_only_the_license() {
     db.stage_delete(&d.0, Some(vec![outside.clone()]))
         .await
         .unwrap();
-    db.pool().close().await;
+    db.close().await;
 
     let (db, done) = open(&d.0).await;
     assert_eq!(done, Some(Done::Deleted { left: vec![] }));
@@ -231,7 +231,7 @@ async fn deleting_everything_leaves_only_the_license() {
 
     // New data is safe at the next start.
     db.set_setting("note", "fresh").await.unwrap();
-    db.pool().close().await;
+    db.close().await;
     let (db, done) = open(&d.0).await;
     assert_eq!(done, None);
     assert_eq!(
@@ -245,7 +245,7 @@ async fn deleting_everything_can_keep_the_backups() {
     let d = Dir::new("delete-keep");
     let (db, backup) = filled(&d.0).await;
     db.stage_delete(&d.0, None).await.unwrap();
-    db.pool().close().await;
+    db.close().await;
     let (db, _) = open(&d.0).await;
     assert_eq!(db.get_setting("note").await.unwrap(), None);
     assert!(backup.exists());
@@ -257,7 +257,7 @@ async fn a_damaged_note_of_what_to_do_does_nothing() {
     let d = Dir::new("damaged");
     let (db, _) = open(&d.0).await;
     db.set_setting("note", "mine").await.unwrap();
-    db.pool().close().await;
+    db.close().await;
     std::fs::write(d.0.join(MARKER), b"{\"action\":").unwrap();
     let (db, done) = open(&d.0).await;
     assert_eq!(done, None);
@@ -280,4 +280,17 @@ async fn side_files_that_vanish_or_were_never_there_do_not_stop_a_move() {
     assert!(!from.exists() && !d.0.join("b.db-shm").exists());
     // The database itself must be there.
     assert!(move_db(&from, &d.0.join("c.db")).await.is_err());
+}
+
+/// `Pool::close` alone returned with a connection often still open, and that
+/// connection then deleted the side files of the new database.
+#[tokio::test]
+async fn closing_leaves_no_connection_open() {
+    for i in 0..15 {
+        let d = Dir::new(&format!("close-{i}"));
+        let (db, _) = filled(&d.0).await;
+        db.stage_delete(&d.0, None).await.unwrap();
+        db.close().await;
+        assert_eq!(db.pool().size(), 0, "round {i}");
+    }
 }

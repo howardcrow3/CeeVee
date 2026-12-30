@@ -69,6 +69,11 @@ impl Db {
         &self.pool
     }
 
+    /// Close the database and wait until its files are let go, so they can be moved or deleted.
+    pub async fn close(&self) {
+        close_pool(&self.pool).await;
+    }
+
     /// Latest applied migration version, or 0 on an empty database.
     pub async fn schema_version(&self) -> Result<i64> {
         let row: (Option<i64>,) = sqlx::query_as("SELECT MAX(version) FROM _sqlx_migrations")
@@ -87,10 +92,23 @@ impl Db {
             .fetch_all(&pool)
             .await
             .unwrap_or_default();
-        pool.close().await;
+        close_pool(&pool).await;
         Ok(MIGRATOR
             .iter()
             .any(|m| !applied.iter().any(|(v,)| *v == m.version)))
+    }
+}
+
+/// `Pool::close` can miss a connection that was handed back a moment before: it stays open, idle, and
+/// SQLite deletes the `-wal` and `-shm` files whenever it does close. So close again until none is
+/// left, for up to 5 seconds.
+async fn close_pool(pool: &SqlitePool) {
+    for _ in 0..500 {
+        pool.close().await;
+        if pool.size() == 0 {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
     }
 }
 

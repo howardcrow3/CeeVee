@@ -177,7 +177,7 @@ async fn check(file: &Path) -> Result<()> {
         Ok(())
     }
     .await;
-    pool.close().await;
+    crate::close_pool(&pool).await;
     result
 }
 
