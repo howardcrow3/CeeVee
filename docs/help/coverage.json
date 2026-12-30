@@ -1092,6 +1092,11 @@
     "interviews"
    ]
   },
+  "guide_cmd::interview_guide_site": {
+   "articles": [
+    "interviews"
+   ]
+  },
   "guide_cmd::interview_guide_feedback": {
    "articles": [
     "interviews"

@@ -261,6 +261,25 @@ pub async fn interview_guide_people(
         .collect())
 }
 
+/// Set the company's website for the guide, when CeeVee found none or the wrong one. CeeVee then
+/// writes about the company again. An empty address lets CeeVee look for it.
+#[tauri::command]
+#[specta::specta]
+pub async fn interview_guide_site(
+    lic: State<'_, Arc<Service>>,
+    db: State<'_, Db>,
+    guides: State<'_, Arc<Guides>>,
+    id: u32,
+    address: String,
+) -> Result<(), String> {
+    require_write(&lic).await?;
+    guide::set_site(&db, i64::from(id), &address)
+        .await
+        .map_err(e)?;
+    guides.wake.notify_one();
+    Ok(())
+}
+
 /// Open Google Calendar in your browser with the interview filled in. You save it there.
 #[tauri::command]
 #[specta::specta]

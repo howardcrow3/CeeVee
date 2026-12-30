@@ -239,7 +239,8 @@ const NOT_A_SITE: &[&str] = &[
     "dice.com",
 ];
 
-fn site_of(domain: &str) -> Option<String> {
+/// The website at a domain, unless it belongs to a mail service, a job board or a hiring system.
+pub(crate) fn site_of(domain: &str) -> Option<String> {
     let d = domain
         .trim()
         .trim_start_matches("http://")

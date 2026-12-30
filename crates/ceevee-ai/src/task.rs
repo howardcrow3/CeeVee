@@ -299,6 +299,16 @@ pub const INTERVIEW_GUIDE: TaskSpec = TaskSpec {
     temperature: 0.4,
 };
 
+/// What a company does and a few facts about it, from its posting and its own website.
+pub const INTERVIEW_ABOUT: TaskSpec = TaskSpec {
+    id: "interview_about",
+    version: 1,
+    prompt: include_str!("../prompts/interview_about.md"),
+    schema: include_str!("../prompts/interview_about.schema.json"),
+    max_tokens: 700,
+    temperature: 0.0,
+};
+
 /// How an employer's hiring process goes and who the interviewers are, with the words that say so.
 pub const INTERVIEW_PROCESS: TaskSpec = TaskSpec {
     id: "interview_process",

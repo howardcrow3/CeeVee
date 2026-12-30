@@ -881,6 +881,7 @@ async fn the_interview_guide_is_read_without_anything_from_emails() {
         "questions": [{ "question": "Why us?", "why": "", "fact": null }],
         "steps": [{ "name": "Panel", "source": "email", "quote": "secret words" }],
         "format": "Video call",
+        "about": { "summary": "Acme makes maps.", "facts": [], "site": "https://acme.test/" },
         "asks": [
             { "person": "Dana Reed", "question": "From an email?", "why": "" },
             { "person": "Luis Ortega", "question": "Added by hand?", "why": "" },
@@ -918,6 +919,7 @@ async fn the_interview_guide_is_read_without_anything_from_emails() {
         json!([{ "name": "Luis Ortega", "role": "" }])
     );
     assert_eq!(v["guide"]["questions"][0]["question"], "Why us?");
+    assert_eq!(v["guide"]["about"]["summary"], "Acme makes maps.");
     assert_eq!(v["guide"]["asks"].as_array().unwrap().len(), 2);
     for word in ["secret words", "Panel", "Video call", "Dana", "Sam"] {
         assert!(!v.to_string().contains(word), "{word}");

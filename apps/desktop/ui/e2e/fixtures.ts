@@ -47,6 +47,13 @@ const interviewers = [{ id: 1, name: 'Dana Reed', role: 'Head of Design' }, { id
 /** A guide with two interviewers, one of them named by an email and one added by hand. */
 export const guide = {
   id: 2, job: 2, title: 'UX Researcher', company: 'Hooli', interview_at: '2099-01-12T10:00', ready: true, made_at: '2026-12-12T10:00:00Z',
+  about: {
+    summary: 'Hooli makes maps and search tools for phones. Delivery firms and cities use them.', site: 'https://hooli.com/', guessed: true, press: 'https://hooli.com/press',
+    facts: [
+      { kind: 'size', text: 'About 1,200 people work there.', quote: 'our 1,200 people', url: 'https://hooli.com/about' },
+      { kind: 'products', text: 'A maps app and a search box for other apps.', quote: 'a maps app and a search box', url: '' }
+    ]
+  },
   format: 'Video call, 60 minutes', opening: 'I have run research for maps used by two million people.', website: 'https://example.com/how-we-hire',
   steps: [
     { name: 'Recruiter call', detail: 'Half an hour by phone.', stage: 'done', source: 'email', quote: 'Thanks for the call today' },
@@ -133,6 +140,7 @@ export function fixtures(persona: Persona): { fixtures: Fixtures; storage: Recor
     interview_guide_answer: null,
     interview_guide_feedback: 'Say what happened after.',
     interview_guide_people: interviewers,
+    interview_guide_site: null,
     interview_google_calendar: null,
     interview_day_pdf: '/tmp/Hooli, the day.pdf',
     extension_status: { running: true, connected: 0, pending_id: '', pending_browser: '', last_seen_secs: null, store_url: 'https://example.com/store' },

@@ -1,10 +1,10 @@
 //! The interview guide: when an interview comes up, CeeVee puts together how the company's process
 //! goes, who the person will meet, likely questions, stories from their own resume and what to ask
-//! each interviewer.
+//! each interviewer, with what the company does.
 //!
 //! The model writes it and code checks it ([`check`]): a step says where it was read only when the
 //! words are really there, an interviewer's name must be in an email, and a story always points at
-//! a line of the person's own work history. The guide has three parts, and only the part whose
+//! a line of the person's own work history. The guide has four parts, and only the part whose
 //! information changed is made again, so a new email does not replace the questions someone is
 //! practicing.
 
@@ -21,10 +21,12 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use sqlx::Row;
 
+pub mod about;
 pub mod check;
 pub mod day;
 pub mod people;
 
+use about::About;
 use people::Person;
 
 /// Text given to the model, in characters, so that a long posting or thread fits its window.
@@ -123,6 +125,7 @@ pub struct Guide {
     /// The page of the company's website that the steps were read from, if any.
     pub website: String,
     pub asks: Vec<Ask>,
+    pub about: About,
 }
 
 /// What each part was made from. A part is out of date when this differs from now.
@@ -130,6 +133,7 @@ pub struct Guide {
 #[serde(default)]
 struct Inputs {
     questions: String,
+    about: String,
     process: String,
     asks: String,
     /// The interview the process was read for, to notice a new round.
@@ -141,6 +145,7 @@ struct Facts {
     app: Application,
     title: String,
     company: String,
+    company_id: Option<i64>,
     posting: String,
     starts: Vec<String>,
     /// Emails from the employer and to them, oldest first, for the model.
@@ -214,6 +219,7 @@ impl Facts {
         Ok(Self {
             title,
             company,
+            company_id,
             posting: cut(&text, POSTING_CHARS),
             starts,
             emails: or_none(&emails),
@@ -243,6 +249,7 @@ impl Facts {
             process: format!("{about}|{}|{}", self.interview_at(), self.emails_mark),
             asks: format!("{about}|{}", met.join("; ")),
             interview_at: self.interview_at().to_string(),
+            about: format!("{about}|{}|{}", self.company, self.starts.join(" ")),
             questions: about,
         }
     }
@@ -466,6 +473,12 @@ pub async fn make(
         save(db, id, &guide, &had, now).await?;
         made = true;
     }
+    if had.about != want.about {
+        guide.about = about::write(db, worker, fetcher, priority, &facts).await?;
+        had.about = want.about;
+        save(db, id, &guide, &had, now).await?;
+        made = true;
+    }
     if had.process != want.process {
         let new_round = had.interview_at != want.interview_at;
         read_process(db, worker, fetcher, priority, &facts, new_round, &mut guide).await?;
@@ -549,7 +562,12 @@ async fn read_process(
     new_round: bool,
     guide: &mut Guide,
 ) -> Result<()> {
-    let page = hiring::find(fetcher, &facts.starts).await;
+    // The careers page first, then the website, which may have been found by its name.
+    let mut starts = facts.starts.clone();
+    if !guide.about.site.is_empty() && !starts.contains(&guide.about.site) {
+        starts.push(guide.about.site.clone());
+    }
+    let page = hiring::find(fetcher, &starts).await;
     let website = page.as_ref().map(|p| p.text.as_str()).unwrap_or("");
     let me = profile::get_basics(db).await?.full_name;
     let standing = match facts.interview_at() {
@@ -652,6 +670,8 @@ pub struct GuideView {
     pub job: Option<u32>,
     pub title: String,
     pub company: String,
+    /// What the company does. Its website may be known before the rest is written.
+    pub about: About,
     /// `YYYY-MM-DDTHH:MM` as the email gave it, or empty.
     pub interview_at: String,
     /// The guide has been made at least once.
@@ -716,6 +736,7 @@ pub async fn view(db: &Db, id: i64) -> Result<GuideView> {
         interview_at: facts.interview_at().to_string(),
         title: facts.title,
         company: facts.company,
+        about: guide.about,
         ready: !made_at.is_empty(),
         made_at,
         format: guide.format,
@@ -730,6 +751,15 @@ pub async fn view(db: &Db, id: i64) -> Result<GuideView> {
     };
     view.day = day::sections(&view);
     Ok(view)
+}
+
+/// Keep the company's website as the person gives it, for every guide about that company. The part
+/// about the company is then out of date and is written again.
+pub async fn set_site(db: &Db, id: i64, address: &str) -> Result<()> {
+    let company = Facts::read(db, id).await?.company_id;
+    let company =
+        company.ok_or_else(|| Error::Invalid("CeeVee does not know the company.".into()))?;
+    companies::set_website(db, company, address).await
 }
 
 /// The applications that have a guide.

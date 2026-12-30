@@ -42,6 +42,7 @@ fn built_in_cases_parse_and_use_fields_the_schema_defines() {
         "interview_feedback",
         "interview_guide",
         "interview_process",
+        "interview_about",
         "interview_asks",
         "chat_answer",
     ] {
@@ -154,6 +155,7 @@ fn expected_values_satisfy_the_task_schema_and_names_are_unique() {
         ("interview_feedback", 4),
         ("interview_guide", 3),
         ("interview_process", 5),
+        ("interview_about", 4),
         ("interview_asks", 3),
         ("chat_answer", 8),
     ];

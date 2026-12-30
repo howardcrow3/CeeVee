@@ -1,6 +1,6 @@
 ---
 title: Get ready for an interview
-summary: Your interview guide has their process, the people you will meet and questions to practice.
+summary: Your interview guide has what the company does, their process, the people you will meet and questions to practice.
 group: Track
 order: 7
 asked: interview guide practice questions prepare mock prep calendar interviewer interviewers panel
@@ -10,10 +10,11 @@ asked: interview guide practice questions prepare mock prep calendar interviewer
 
 When an email gives an interview time, CeeVee writes a guide for that job and tells you when it is ready. Open it from **Applications** with **Open the guide**. To have one sooner, move the application to **Interview** and press **Make the guide**.
 
-The guide uses the posting, the employer's emails, the page on their website about how they hire, and your profile. It can take a few minutes on your computer. You can leave the page while it works.
+The guide uses the posting, the employer's emails, the company's website, and your profile. It can take a few minutes on your computer. You can leave the page while it works.
 
 It has:
 
+- **About** the company: what they do and a few facts, each with the page it came from.
 - **How their process works**: the steps, and where each one came from. A step that says "A guess, they have not said" is only that.
 - **Questions to expect**, each with why they may ask it and the story from your work history that fits.
 - **Your stories**, taken from your profile. CeeVee does not make up what you did.
@@ -22,6 +23,13 @@ It has:
 ## Who you will meet
 
 Most interviews have more than one interviewer. CeeVee adds the names it finds in the employer's emails to **Who you will meet**. Type the next person in the empty row, correct a name or job title, or press **Remove**. You can also tell the chat who you will meet. CeeVee then writes questions for each person.
+
+## About the company
+
+CeeVee looks for the company's website and reads its home page and the page about them. When it finds nothing it can check, it says so.
+
+- **Their press page** and **Search the news** open in your browser. Look for one recent thing to bring up.
+- If the website is another company's, type the right one under **Their website** and press Enter. CeeVee reads it and writes that part again.
 
 ## Practice your answers
 

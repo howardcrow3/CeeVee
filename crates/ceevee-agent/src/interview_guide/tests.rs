@@ -68,6 +68,7 @@ impl Model {
                 ]),
             ),
             ("interview_asks", asks_answer()),
+            ("interview_about", about_answer(true)),
         ]));
         let asked = Arc::default();
         let worker = ModelWorker::spawn(
@@ -94,6 +95,43 @@ impl Model {
             .map(|a| a.0)
             .collect()
     }
+}
+
+/// A website the fake model is told to describe.
+struct OrbitWeb;
+impl Fetcher for OrbitWeb {
+    fn get(&self, url: String) -> FetchFuture {
+        Box::pin(async move {
+            Ok(match url.as_str() {
+                "https://orbitlabs.com/" => {
+                    "<p>Orbit Labs makes a scheduling app for clinics.</p>\
+                     <a href='/about'>About us</a><a href='/press'>Press</a>"
+                }
+                "https://orbitlabs.com/about" => "<p>We are 85 people based in Denver.</p>",
+                _ => return Err(Error::Other("404".into())),
+            }
+            .into())
+        })
+    }
+}
+
+fn about_answer(same: bool) -> String {
+    json!({
+        "posting_business": "Not said",
+        "website_business": "a scheduling app for clinics",
+        "website_is": if same { "this_company" } else { "another_business" },
+        "summary": "Orbit Labs makes a scheduling app for clinics. It has raised $40 million. We love our customers.",
+        "facts": [
+            {"kind": "size", "text": "About 85 people work there.", "quote": "We are 85 people"},
+            {"kind": "size", "text": "85 people.", "quote": "We are 85 people"},
+            {"kind": "location", "text": "Based in Denver.", "quote": "based in Denver"},
+            {"kind": "history", "text": "Founded long ago.", "quote": "founded in a garage"},
+            {"kind": "products", "text": "A scheduling app used by 900 clinics.", "quote": "a scheduling app"},
+            {"kind": "history", "text": "It has 85 founders.", "quote": "a scheduling app"},
+            {"kind": "customers", "text": "Denver clinics use it.", "quote": "based in Denver"}
+        ]
+    })
+    .to_string()
 }
 
 fn guide_answer(first: &str) -> String {
@@ -269,6 +307,7 @@ async fn a_guide_holds_only_what_can_be_checked() {
     assert_eq!(
         titles,
         [
+            "About Orbit Labs",
             "Who you will meet",
             "Say this early",
             "Stories to tell",
@@ -291,6 +330,48 @@ async fn a_guide_holds_only_what_can_be_checked() {
     assert!(!is_stale(&db, id).await.unwrap());
     assert!(!make_now(&db, &m, id, false).await);
     assert!(m.tasks().is_empty());
+}
+
+#[tokio::test]
+async fn about_the_company_says_only_what_its_pages_say() {
+    let db = Db::open_in_memory().await.unwrap();
+    let id = an_interview(&db).await;
+    let m = Model::new();
+    let web = |fresh| make(&db, &m.worker, &OrbitWeb, id, fresh, NOW);
+    web(false).await.unwrap();
+    let g = view(&db, id).await.unwrap();
+    assert_eq!(
+        g.about.summary,
+        "Orbit Labs makes a scheduling app for clinics."
+    );
+    let facts: Vec<_> = g.about.facts.iter().map(|f| f.text.as_str()).collect();
+    assert_eq!(facts, ["About 85 people work there.", "Based in Denver."]);
+    assert_eq!(g.about.facts[0].url, "https://orbitlabs.com/about");
+    assert_eq!(g.about.site, "https://orbitlabs.com/");
+    assert_eq!(g.about.press, "https://orbitlabs.com/press");
+    assert!(g.about.guessed);
+    assert_eq!(g.day[0].title, "About Orbit Labs");
+
+    // The guessed website is another company's: nothing from it is kept.
+    m.answer("interview_about", about_answer(false));
+    m.tasks();
+    web(true).await.unwrap();
+    assert_eq!(
+        m.tasks().iter().filter(|t| *t == "interview_about").count(),
+        2
+    );
+    let about = view(&db, id).await.unwrap().about;
+    assert_eq!((about.site.as_str(), about.press.as_str()), ("", ""));
+    assert!(about.facts.is_empty());
+
+    // The person gives the right one: only that part is written again, and it is trusted.
+    set_site(&db, id, "orbitlabs.com").await.unwrap();
+    assert_eq!(due(&db, TODAY).await.unwrap(), [id]);
+    web(false).await.unwrap();
+    assert_eq!(m.tasks(), ["interview_about"]);
+    let about = view(&db, id).await.unwrap().about;
+    assert_eq!(about.site, "https://orbitlabs.com/");
+    assert!(!about.guessed && about.facts.len() == 2);
 }
 
 #[tokio::test]

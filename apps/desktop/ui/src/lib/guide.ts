@@ -1,5 +1,5 @@
 /** The interview guide page: the words around what the guide holds, and the list of people. */
-import type { ApplicationLine, GuideView, Interviewer, QuestionLine, Source, Story } from './bindings';
+import type { ApplicationLine, FactKind, GuideView, Interviewer, QuestionLine, Source, Story } from './bindings';
 import { interviewText } from './applications';
 
 /** "Tue 12 Jan, 10:00", or nothing when no time is known. */
@@ -21,6 +21,20 @@ export const SOURCES: Record<Source, string> = {
   website: 'From their website',
   guess: 'A guess, they have not said'
 };
+
+export const FACTS: Record<FactKind, string> = {
+  products: 'What they offer',
+  customers: 'Who uses it',
+  size: 'Size',
+  location: 'Where they are',
+  history: 'History'
+};
+
+/** "acme.com" for "https://www.acme.com/", as people write it. */
+export const siteText = (url: string): string => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+
+/** A search for the company in the news, opened in the person's own browser. */
+export const newsSearch = (company: string): string => `https://news.google.com/search?q=${encodeURIComponent(`"${company}"`)}`;
 
 export const answered = (questions: QuestionLine[]): number => questions.filter((q) => q.answer.trim() !== '').length;
 
