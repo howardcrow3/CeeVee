@@ -17,7 +17,7 @@ fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
 
 /// Close the database, so the next start can move its file, and start again.
 async fn restart(app: &AppHandle, db: &Db) -> ! {
-    let _ = tokio::time::timeout(Duration::from_secs(5), db.pool().close()).await;
+    let _ = tokio::time::timeout(Duration::from_secs(5), db.close()).await;
     app.restart()
 }
 
