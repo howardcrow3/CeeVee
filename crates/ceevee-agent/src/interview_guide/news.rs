@@ -1,6 +1,6 @@
 //! Recent news about the company, for the guide. Turtlebox's news lookup groups the articles into
 //! stories; the model adds one line on how to bring each up. Only the company's name and website
-//! leave this computer. Nothing is looked up until the person has asked for it once.
+//! leave this computer. It comes with the guide by itself, unless it is switched off in Settings.
 
 use std::future::Future;
 use std::pin::Pin;
@@ -12,13 +12,13 @@ use ceevee_ai::{ModelWorker, Priority};
 use ceevee_core::{Error, Result};
 use ceevee_db::Db;
 use ceevee_docs::fact_guard;
-use ceevee_search::tracking;
+use ceevee_search::tracking::{self, Application};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use super::{coming, days_between, load, save, Facts};
 
-/// Whether CeeVee looks for news by itself: `on` or `off`, and nothing until the person chose.
+/// `off` when the person does not want news in their guides.
 const SETTING: &str = "company_news";
 
 /// Where the stories come from.
@@ -65,8 +65,9 @@ pub struct News {
 impl News {
     /// The news is about this company, not one the person has since corrected. A website that
     /// could not be read this time does not count as another one.
-    fn is_about(&self, company: &str, site: &str) -> bool {
-        self.company == company && (site.is_empty() || self.site.is_empty() || self.site == site)
+    fn is_about(&self, now: &Now) -> bool {
+        self.company == now.company
+            && (now.site.is_empty() || self.site.is_empty() || self.site == now.site)
     }
 }
 
@@ -74,32 +75,40 @@ impl News {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Type)]
 pub struct NewsView {
     pub items: Vec<NewsItem>,
-    /// `YYYY-MM-DD`, or empty when nothing was looked up yet.
-    pub looked_on: String,
-    /// CeeVee looks for news before every interview. Nothing until the person chose.
-    pub always: Option<bool>,
+    /// CeeVee found the job in an email and looks for news only when the person asks.
+    pub can_ask: bool,
 }
 
-pub(super) async fn view(db: &Db, news: News, company: &str, site: &str) -> Result<NewsView> {
-    let always = always(db).await?;
-    if !news.is_about(company, site) {
-        return Ok(NewsView {
-            always,
-            ..NewsView::default()
-        });
-    }
+pub(super) async fn view(
+    db: &Db,
+    app: &Application,
+    news: News,
+    about: Now<'_>,
+) -> Result<NewsView> {
+    let on = is_on(db).await?;
+    let show = on && news.is_about(&about);
     Ok(NewsView {
-        items: news.items,
-        looked_on: news.looked_on,
-        always,
+        can_ask: on && !news.asked && !about.company.is_empty() && from_email(db, app).await,
+        items: if show { news.items } else { Vec::new() },
     })
 }
 
-pub async fn always(db: &Db) -> Result<Option<bool>> {
-    Ok(db.get_setting(SETTING).await?.map(|v| v == "on"))
+/// The company as the guide knows it now.
+pub(super) struct Now<'a> {
+    pub company: &'a str,
+    pub site: &'a str,
 }
 
-pub async fn set_always(db: &Db, on: bool) -> Result<()> {
+/// The company is known only from the person's email, so its name is not sent unless they ask.
+async fn from_email(db: &Db, app: &Application) -> bool {
+    tracking::provenance(db, app.id, &app.created_at).await.0 == "email"
+}
+
+pub async fn is_on(db: &Db) -> Result<bool> {
+    Ok(db.get_setting(SETTING).await?.as_deref() != Some("off"))
+}
+
+pub async fn set_on(db: &Db, on: bool) -> Result<()> {
     db.set_setting(SETTING, if on { "on" } else { "off" }).await
 }
 
@@ -107,7 +116,7 @@ pub async fn set_always(db: &Db, on: bool) -> Result<()> {
 /// day before the interview, and when the company was corrected. A company known only from an
 /// email is looked up only after the person asked for it. `today` is the person's own day.
 pub async fn due(db: &Db, today: &str) -> Result<Vec<i64>> {
-    if always(db).await? != Some(true) {
+    if !is_on(db).await? {
         return Ok(Vec::new());
     }
     let mut out = Vec::new();
@@ -116,8 +125,7 @@ pub async fn due(db: &Db, today: &str) -> Result<Vec<i64>> {
             continue;
         };
         // The company's website is found when the part about it is written.
-        let (origin, _, _) = tracking::provenance(db, a.id, &a.created_at).await;
-        if had.about.is_empty() || (origin == "email" && !guide.news.asked) {
+        if had.about.is_empty() || (!guide.news.asked && from_email(db, &a).await) {
             continue;
         }
         let company = Facts::read(db, a.id).await?.company;
@@ -125,7 +133,11 @@ pub async fn due(db: &Db, today: &str) -> Result<Vec<i64>> {
         let old = days_between(&news.looked_on, &at).is_some_and(|d| d > 1)
             && days_between(today, &at).is_some_and(|d| d <= 1);
         let never = news.looked_on.is_empty();
-        if !company.is_empty() && (never || old || !news.is_about(&company, &guide.about.site)) {
+        let now = Now {
+            company: &company,
+            site: &guide.about.site,
+        };
+        if !company.is_empty() && (never || old || !news.is_about(&now)) {
             out.push(a.id);
         }
     }

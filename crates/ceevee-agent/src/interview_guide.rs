@@ -743,7 +743,11 @@ pub async fn view(db: &Db, id: i64) -> Result<GuideView> {
             from_email: p.from_email,
         })
         .collect();
-    let news = news::view(db, guide.news, &facts.company, &guide.about.site).await?;
+    let now = news::Now {
+        company: &facts.company,
+        site: &guide.about.site,
+    };
+    let news = news::view(db, &facts.app, guide.news, now).await?;
     let mut view = GuideView {
         news,
         id: id as u32,

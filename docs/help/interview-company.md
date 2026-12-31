@@ -16,17 +16,15 @@ If the website is another company's, type the right one under **Their website** 
 
 ## News to bring up
 
-Knowing what is new at a company gives you better questions and shows you did your homework. The guide finds the recent stories and suggests what to say or ask about them.
+Knowing what is new at a company gives you better questions and shows you did your homework. The guide comes with the company's recent stories under **News to bring up**, and CeeVee looks again the day before the interview.
 
-1. Under **News to bring up**, press **Get the news**. It can take a minute or two.
-2. Pick the one story that fits the job best, and read **In the interview** for how to bring it up.
-3. Open one of its articles before you talk about it, because AI wrote the summary.
-
-CeeVee then looks before every interview by itself, and once more the day before, so you never walk in with old news. The first two stories are on **One page for the day**. **Look again** looks at once. To stop, turn off **Get fresh news before every interview**.
+- Pick the one story that fits the job best, and read **In the interview** for what to say or ask.
+- Open one of its articles before you talk about it, because AI wrote the summary.
+- The first two stories are also on **One page for the day**.
 
 ## Good to know
 
-- For a job CeeVee found only in your email, it waits until you press the button.
-- **No recent news found** is normal for a small company. **Their press page** and **Search the news** open in your browser.
+- For a job CeeVee found in your email, press **Get the news** in the guide first.
+- When there is no recent news, which is normal for a small company, the guide leaves this part out. **Their press page** and **Search the news** open in your browser.
 - Be careful with layoffs and lawsuits: ask about the team, not the event.
-- To find news, CeeVee sends us the company's name and website. See [What stays on your computer](privacy.md).
+- To find news, CeeVee sends us the company's name and website. To go without, open **Settings**, **General**, and turn off **Add company news to my interview guides**. See [What stays on your computer](privacy.md).

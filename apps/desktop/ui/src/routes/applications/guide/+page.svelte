@@ -14,7 +14,6 @@
   import FormChatBinding from '$lib/components/FormChatBinding.svelte';
   import IntroPanel from '$lib/components/IntroPanel.svelte';
   import SaveStatus from '$lib/components/SaveStatus.svelte';
-  import Toggle from '$lib/components/Toggle.svelte';
   import TbIcon from '$lib/turtlebox/TbIcon.svelte';
   import TbSheet from '$lib/turtlebox/TbSheet.svelte';
 
@@ -79,11 +78,6 @@
     const r = await commands.interviewGuideNews(id);
     if (r.status !== 'ok') error = plainError(r.error).text;
     looking = false;
-    await load();
-  }
-  async function newsAlways(on: boolean) {
-    const r = await commands.companyNewsAlways(on);
-    if (r.status !== 'ok') error = plainError(r.error).text;
     await load();
   }
 
@@ -253,7 +247,7 @@
     </section>
   {/if}
 
-  {#if g.ready && g.company}
+  {#if g.news.items.length > 0 || g.news.can_ask}
     <section class="panel" aria-labelledby="h-news">
       <h2 id="h-news">News to bring up</h2>
       {#if g.news.items.length > 0}
@@ -270,20 +264,9 @@
           {/each}
         </ul>
         <p class="note">Written from the articles by AI. Open one before you bring it up.</p>
-      {:else if g.news.looked_on}
-        <p class="note">No recent news found. Their website and press page above still give you something to ask about.</p>
       {:else}
-        <p>Walk in knowing what is new at {g.company}. You get the recent stories in a few lines each, with ideas for what to say or ask, so it shows you did your homework.</p>
-      {/if}
-      {#if g.news.always === null}
-        <p class="note">After that, CeeVee gets the news before every interview. It sends us the company's name and website. <button class="link" onclick={() => commands.openInfoPage('privacy')}>Privacy notice</button></p>
-      {/if}
-      <div class="links">
-        <button class={g.news.looked_on ? 'ghost' : 'primary'} disabled={looking || working} aria-busy={looking} title={looking ? 'CeeVee is looking now' : working ? 'CeeVee is writing the guide. Try again when it is done.' : ''} onclick={news}>{looking ? 'Looking for news' : g.news.looked_on ? 'Look again' : 'Get the news'}</button>
-        {#if g.news.looked_on}<span class="note">Last looked {dateText(g.news.looked_on)}</span>{/if}
-      </div>
-      {#if g.news.always !== null}
-        <div class="switch"><Toggle checked={g.news.always} label="Get fresh news before every interview" onchange={newsAlways} /><span>Get fresh news before every interview</span></div>
+        <p>Walk in knowing what is new at {g.company}, with ideas for what to say or ask.</p>
+        <div><button class="ghost" disabled={looking || working} aria-busy={looking} title={looking ? 'CeeVee is looking now' : working ? 'CeeVee is writing the guide. Try again when it is done.' : ''} onclick={news}>{looking ? 'Looking for news' : 'Get the news'}</button></div>
       {/if}
     </section>
   {/if}
@@ -446,7 +429,6 @@
   .plain li .say b { font-weight: 600; }
   .from { display: flex; flex-wrap: wrap; gap: 4px 10px; }
   .from .link { font-size: 12.5px; }
-  .switch { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
   .links { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
   .site { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 12.5px; }
   .site input { flex: 0 1 260px; min-width: 0; }

@@ -572,7 +572,10 @@
  "guide_cmd::interview_guide_news": {
   "exempt": "The person decides when a company's name is sent to look for news. get_interview_guide reads what was found."
  },
- "guide_cmd::company_news_always": {
+ "guide_cmd::company_news": {
+  "exempt": "A setting of the app. get_interview_guide reads the news itself."
+ },
+ "guide_cmd::set_company_news": {
   "exempt": "A setting of the app; settings are changed in the app only."
  },
  "guide_cmd::interview_guide_feedback": {

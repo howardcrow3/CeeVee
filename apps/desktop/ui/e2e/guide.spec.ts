@@ -39,25 +39,32 @@ test('about the company: each fact leads to its page, and the website can be cor
   await expect(about.getByLabel('Their website')).toHaveValue('hooli.xyz');
 });
 
-test('news to bring up: each story leads to its articles, and looking can be turned off', async ({ page }) => {
+test('news to bring up: the stories are there, and each leads to its articles', async ({ page }) => {
   await openApp(page, at, 'signedIn');
   const news = page.getByRole('region', { name: 'News to bring up' });
   await expect(news.getByText('Ask how the Austin office works with the research team.')).toBeVisible();
+  await expect(news.getByRole('button', { name: 'Get the news' })).toHaveCount(0);
   await news.getByRole('button', { name: 'read it at Austin Daily' }).click();
   await expect.poll(async () => (await calls(page)).filter((c) => c.cmd === 'open_posting').map((c) => c.args?.url)).toEqual(['https://news.example/austin']);
-  await news.getByRole('switch', { name: 'Get fresh news before every interview' }).click();
-  await expect.poll(async () => (await calls(page)).find((c) => c.cmd === 'company_news_always')?.args).toEqual({ on: false });
 });
 
-test('news to bring up: nothing is looked up before the button that says what is sent', async ({ page }, info) => {
-  const errors = await openApp(page, at, 'signedIn', { interview_guide: { guide: { ...guide, news: { items: [], looked_on: '', always: null } }, making: false } });
-  const news = page.getByRole('region', { name: 'News to bring up' });
-  await expect(news.getByText("sends us the company's name and website")).toBeVisible();
-  await expect(news.getByRole('switch')).toHaveCount(0);
+test('news to bring up: with no news the guide goes without, and a job from an email has a button', async ({ page }, info) => {
+  const withNews = (news: object) => ({ interview_guide: { guide: { ...guide, news }, making: false } });
+  await openApp(page, at, 'signedIn', withNews({ items: [], can_ask: false }));
+  await expect(page.getByRole('heading', { name: 'About Hooli' })).toBeVisible();
+  await expect(page.getByText('News to bring up')).toHaveCount(0);
+  const errors = await openApp(page, at, 'signedIn', withNews({ items: [], can_ask: true }));
   await expectUsable(page, errors, 'guide news', info);
-  expect((await calls(page)).some((c) => c.cmd === 'interview_guide_news')).toBe(false);
-  await news.getByRole('button', { name: 'Get the news' }).click();
+  await page.getByRole('button', { name: 'Get the news' }).click();
   await expect.poll(async () => (await calls(page)).find((c) => c.cmd === 'interview_guide_news')?.args).toEqual({ id: 2 });
+});
+
+test('company news is turned off in Settings', async ({ page }) => {
+  await openApp(page, '/jobs', 'signedIn');
+  await page.locator('button.trigger').click();
+  await page.getByRole('menuitem').first().click();
+  await page.getByRole('switch', { name: 'Add company news to my interview guides' }).click();
+  await expect.poll(async () => (await calls(page)).find((c) => c.cmd === 'set_company_news')?.args).toEqual({ on: false });
 });
 
 test('an answer is kept as it is typed', async ({ page }, info) => {

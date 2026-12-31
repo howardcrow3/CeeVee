@@ -26,8 +26,9 @@ use crate::notifications::notify;
 const REST: Duration = Duration::from_secs(60);
 /// After a failure, such as no internet, wait this long before trying the same guide again.
 const RETRY: Duration = Duration::from_secs(30 * 60);
-/// Then leave it to the person, so that a guide that cannot be made does not run all day.
+/// After this many, try only once a day, so that what cannot be made does not run all day.
 const TRIES: u32 = 3;
+const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 
 /// The background work, shared with the commands.
 #[derive(Default)]
@@ -47,7 +48,7 @@ impl Failures {
     fn wait(&self, id: i64) -> bool {
         self.0
             .get(&id)
-            .is_some_and(|(n, at)| *n >= TRIES || at.elapsed() < RETRY)
+            .is_some_and(|(n, at)| at.elapsed() < if *n >= TRIES { DAY } else { RETRY })
     }
     fn add(&mut self, id: i64) {
         let n = self.0.get(&id).map_or(0, |f| f.0) + 1;
@@ -95,6 +96,8 @@ pub fn spawn(app: AppHandle, db: Db) {
                 match make(&app, &db, &shared, id, false).await {
                     Ok(_) => {
                         failed.0.remove(&id);
+                        // The news comes with the guide, so it is there when the person opens it.
+                        bring_news(&app, &db, &shared, &mut no_news).await;
                         if first {
                             tell(&app, &db, id).await;
                         }
@@ -105,22 +108,27 @@ pub fn spawn(app: AppHandle, db: Db) {
                     }
                 }
             }
-            for id in news::due(&db, &today()).await.unwrap_or_default() {
-                if no_news.wait(id) {
-                    continue;
-                }
-                match look_up(&app, &db, &shared, id, false).await {
-                    Ok(()) => {
-                        no_news.0.remove(&id);
-                    }
-                    Err(err) => {
-                        tracing::warn!("no company news for the guide of {id}: {err}");
-                        no_news.add(id);
-                    }
-                }
-            }
+            bring_news(&app, &db, &shared, &mut no_news).await;
         }
     });
+}
+
+/// Look up the news for the guides that need it.
+async fn bring_news(app: &AppHandle, db: &Db, shared: &Guides, failed: &mut Failures) {
+    for id in news::due(db, &today()).await.unwrap_or_default() {
+        if failed.wait(id) {
+            continue;
+        }
+        match look_up(app, db, shared, id, false).await {
+            Ok(()) => {
+                failed.0.remove(&id);
+            }
+            Err(err) => {
+                tracing::warn!("no company news for the guide of {id}: {err}");
+                failed.add(id);
+            }
+        }
+    }
 }
 
 async fn tell(app: &AppHandle, db: &Db, id: i64) {
@@ -223,6 +231,8 @@ pub async fn interview_guide_make(
 ) -> Result<(), String> {
     require_write(&lic).await?;
     make(&app, &db, &guides, i64::from(id), fresh).await?;
+    // The news follows.
+    guides.wake.notify_one();
     Ok(())
 }
 
@@ -325,8 +335,8 @@ pub async fn interview_guide_site(
     Ok(())
 }
 
-/// Look for recent news about the company, sending only its name and website to Turtlebox. The
-/// first time also turns on looking before every interview, as the page says beside the button.
+/// Look for company news for the guide of a job CeeVee found in your email. For other jobs the
+/// news comes by itself.
 #[tauri::command]
 #[specta::specta]
 pub async fn interview_guide_news(
@@ -337,23 +347,25 @@ pub async fn interview_guide_news(
     id: u32,
 ) -> Result<(), String> {
     require_write(&lic).await?;
-    look_up(&app, &db, &guides, i64::from(id), true).await?;
-    if news::always(&db).await.map_err(e)?.is_none() {
-        news::set_always(&db, true).await.map_err(e)?;
-        guides.wake.notify_one();
-    }
-    Ok(())
+    look_up(&app, &db, &guides, i64::from(id), true).await
 }
 
-/// Look for company news before every interview, or only when you ask.
+/// Whether interview guides come with company news.
 #[tauri::command]
 #[specta::specta]
-pub async fn company_news_always(
+pub async fn company_news(db: State<'_, Db>) -> Result<bool, String> {
+    news::is_on(&db).await.map_err(e)
+}
+
+/// Turn company news in interview guides on or off.
+#[tauri::command]
+#[specta::specta]
+pub async fn set_company_news(
     db: State<'_, Db>,
     guides: State<'_, Arc<Guides>>,
     on: bool,
 ) -> Result<(), String> {
-    news::set_always(&db, on).await.map_err(e)?;
+    news::set_on(&db, on).await.map_err(e)?;
     guides.wake.notify_one();
     Ok(())
 }

@@ -1103,7 +1103,12 @@
     "privacy"
    ]
   },
-  "guide_cmd::company_news_always": {
+  "guide_cmd::company_news": {
+   "articles": [
+    "interview-company"
+   ]
+  },
+  "guide_cmd::set_company_news": {
    "articles": [
     "interview-company",
     "privacy"

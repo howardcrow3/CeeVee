@@ -485,7 +485,7 @@ async fn news_is_kept_with_a_line_for_each_story_that_says_only_what_it_says() {
 }
 
 #[tokio::test]
-async fn news_is_looked_up_by_itself_only_after_the_person_chose_it() {
+async fn news_comes_by_itself_and_is_fresh_the_day_before() {
     let db = Db::open_in_memory().await.unwrap();
     let id = an_interview(&db).await;
     let m = Model::new();
@@ -493,14 +493,13 @@ async fn news_is_looked_up_by_itself_only_after_the_person_chose_it() {
     make(&db, &m.worker, &OrbitWeb, id, false, NOW)
         .await
         .unwrap();
+    news::set_on(&db, false).await.unwrap();
     assert!(due(TODAY).await.unwrap().is_empty());
-    news::set_always(&db, false).await.unwrap();
-    assert!(due(TODAY).await.unwrap().is_empty());
-    news::set_always(&db, true).await.unwrap();
+    news::set_on(&db, true).await.unwrap();
     assert_eq!(due(TODAY).await.unwrap(), [id]);
 
     // Once now and once the day before.
-    let w = wire(Ok(vec![]));
+    let w = wire(Ok(vec![news_story("Orbit news", "https://a.example/1")]));
     let look = |asked, day: &'static str| news::look_up(&db, None, &w, id, asked, day);
     look(false, TODAY).await.unwrap();
     assert!(due("2027-01-08").await.unwrap().is_empty());
@@ -509,6 +508,12 @@ async fn news_is_looked_up_by_itself_only_after_the_person_chose_it() {
     assert!(due("2027-01-11").await.unwrap().is_empty());
     assert!(due("2027-01-12").await.unwrap().is_empty());
     assert!(due("2027-01-13").await.unwrap().is_empty());
+
+    // Switched off, the guide goes without the news it had.
+    assert_eq!(view(&db, id).await.unwrap().news.items.len(), 1);
+    news::set_on(&db, false).await.unwrap();
+    assert!(view(&db, id).await.unwrap().news.items.is_empty());
+    news::set_on(&db, true).await.unwrap();
 
     // The person corrects the website: the old news is hidden and looked up again.
     set_site(&db, id, "orbit.example").await.unwrap();
@@ -519,7 +524,7 @@ async fn news_is_looked_up_by_itself_only_after_the_person_chose_it() {
         }
     }
     make(&db, &m.worker, &Other, id, false, NOW).await.unwrap();
-    assert_eq!(view(&db, id).await.unwrap().news.looked_on, "");
+    assert!(view(&db, id).await.unwrap().news.items.is_empty());
     assert_eq!(due("2027-01-11").await.unwrap(), [id]);
     look(false, "2027-01-11").await.unwrap();
 
@@ -530,7 +535,9 @@ async fn news_is_looked_up_by_itself_only_after_the_person_chose_it() {
         .unwrap();
     look(false, "2027-01-02").await.unwrap();
     assert!(due("2027-01-11").await.unwrap().is_empty());
+    assert!(view(&db, id).await.unwrap().news.can_ask);
     look(true, "2027-01-02").await.unwrap();
+    assert!(!view(&db, id).await.unwrap().news.can_ask);
     assert_eq!(due("2027-01-11").await.unwrap(), [id]);
 }
 
