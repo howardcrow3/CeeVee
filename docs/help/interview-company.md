@@ -24,7 +24,7 @@ After the first time, CeeVee looks for news before each interview by itself, and
 
 ## Good to know
 
-- To find news, CeeVee sends only the company's name and website to Turtlebox. It sends nothing about you or the job. See [What stays on your computer](privacy.md).
+- To find news, CeeVee sends Turtlebox only the company's name and website, with a scrambled number for this computer. It does not send your name, your resume or the job. See [What stays on your computer](privacy.md).
 - For a job CeeVee found only in your email, it waits until you press the button.
 - **No recent news found** is normal for a small company. **Their press page** and **Search the news** open in your browser.
 - One recent thing to bring up is enough. Be careful with layoffs and lawsuits: ask about the team, not the event.

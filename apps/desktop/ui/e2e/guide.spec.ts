@@ -52,7 +52,7 @@ test('in the news: each story leads to its articles, and looking can be turned o
 test('in the news: nothing is looked up before the button that says what is sent', async ({ page }, info) => {
   const errors = await openApp(page, at, 'signedIn', { interview_guide: { guide: { ...guide, news: { items: [], looked_on: '', always: null } }, making: false } });
   const news = page.getByRole('region', { name: 'In the news' });
-  await expect(news.getByText("sends only the company's name and website")).toBeVisible();
+  await expect(news.getByText("sends Turtlebox only the company's name and website")).toBeVisible();
   await expect(news.getByRole('switch')).toHaveCount(0);
   await expectUsable(page, errors, 'guide news', info);
   expect((await calls(page)).some((c) => c.cmd === 'interview_guide_news')).toBe(false);

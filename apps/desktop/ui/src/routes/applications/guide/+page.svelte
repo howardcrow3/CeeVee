@@ -273,10 +273,10 @@
       {:else if g.news.looked_on}
         <p class="note">No recent news found.</p>
       {:else}
-        <p class="note">See what has happened at {g.company} lately, and how to bring it up.</p>
+        <p class="note">Prepare with what has happened at {g.company} lately, and how to bring it up in the interview.</p>
       {/if}
       {#if g.news.always === null}
-        <p class="note">CeeVee sends only the company's name and website to Turtlebox, and nothing about you or the job. After this it looks for news before each interview. You can turn that off here.</p>
+        <p class="note">CeeVee sends Turtlebox only the company's name and website, with a scrambled number for this computer. After this it looks for news before each interview. You can turn that off here.</p>
       {/if}
       <div class="links">
         <button class="ghost" disabled={looking || working} aria-busy={looking} title={looking ? 'CeeVee is looking now' : working ? 'CeeVee is writing the guide. Try again when it is done.' : ''} onclick={news}>{looking ? 'Looking for news' : g.news.looked_on ? 'Look again' : 'Get the news'}</button>
