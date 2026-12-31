@@ -168,6 +168,7 @@ impl news::NewsSource for Wire {
         Box::pin(async move { stories })
     }
 }
+type Turn = tokio::sync::Mutex<()>;
 fn wire(stories: std::result::Result<Vec<NewsStory>, NewsError>) -> Wire {
     Wire {
         stories,
@@ -440,7 +441,7 @@ async fn news_is_kept_with_a_line_for_each_story_that_says_only_what_it_says() {
         news_story("Orbit Labs has a good year", "https://a.example/2"),
         news_story("Not a link", "javascript:alert(1)"),
     ]));
-    news::look_up(&db, Some(&m.worker), &w, id, true, TODAY)
+    news::look_up(&db, &Turn::default(), Some(&m.worker), &w, id, true, TODAY)
         .await
         .unwrap();
     // Only the company's name and website are asked about.
@@ -467,18 +468,26 @@ async fn news_is_kept_with_a_line_for_each_story_that_says_only_what_it_says() {
 
     // A failed lookup and a guide made again leave the news as it was.
     let off = wire(Err(NewsError::NotNow));
-    assert!(
-        news::look_up(&db, Some(&m.worker), &off, id, true, "2027-01-06")
-            .await
-            .is_err()
-    );
+    assert!(news::look_up(
+        &db,
+        &Turn::default(),
+        Some(&m.worker),
+        &off,
+        id,
+        true,
+        "2027-01-06"
+    )
+    .await
+    .is_err());
     make(&db, &m.worker, &OrbitWeb, id, true, NOW)
         .await
         .unwrap();
     assert_eq!(view(&db, id).await.unwrap().news, g.news);
 
     // Without a model the stories still show.
-    news::look_up(&db, None, &w, id, true, TODAY).await.unwrap();
+    news::look_up(&db, &Turn::default(), None, &w, id, true, TODAY)
+        .await
+        .unwrap();
     let news = view(&db, id).await.unwrap().news;
     assert_eq!(news.items.len(), 2);
     assert_eq!(news.items[0].say, "");
@@ -500,7 +509,8 @@ async fn news_comes_by_itself_and_is_fresh_the_day_before() {
 
     // Once now and once the day before.
     let w = wire(Ok(vec![news_story("Orbit news", "https://a.example/1")]));
-    let look = |asked, day: &'static str| news::look_up(&db, None, &w, id, asked, day);
+    let turn = Turn::default();
+    let look = |asked, day: &'static str| news::look_up(&db, &turn, None, &w, id, asked, day);
     look(false, TODAY).await.unwrap();
     assert!(due("2027-01-08").await.unwrap().is_empty());
     assert_eq!(due("2027-01-11").await.unwrap(), [id]);

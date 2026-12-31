@@ -15,6 +15,7 @@ use ceevee_docs::fact_guard;
 use ceevee_search::tracking::{self, Application};
 use serde::{Deserialize, Serialize};
 use specta::Type;
+use tokio::sync::Mutex;
 
 use super::{coming, days_between, load, save, Facts};
 
@@ -155,19 +156,20 @@ struct Line {
 }
 
 /// Look up the news for a guide and keep it. What was there stays when the lookup fails. The
-/// stories are kept without a line on how to bring them up when no model can write one.
+/// stories are kept without a line on how to bring them up when no model can write one. The lookup
+/// can take a minute or more, so `turn`, which whoever changes a guide holds, is taken only after it.
 pub async fn look_up(
     db: &Db,
+    turn: &Mutex<()>,
     worker: Option<&ModelWorker>,
     source: &dyn NewsSource,
     id: i64,
     asked: bool,
     today: &str,
 ) -> Result<()> {
+    let no_guide = || Error::Invalid("Make the guide first.".into());
     let facts = Facts::read(db, id).await?;
-    let (mut guide, had, made_at) = load(db, id)
-        .await?
-        .ok_or_else(|| Error::Invalid("Make the guide first.".into()))?;
+    let (guide, _, _) = load(db, id).await?.ok_or_else(no_guide)?;
     if facts.company.is_empty() {
         return Err(Error::Invalid("CeeVee does not know the company.".into()));
     }
@@ -179,6 +181,7 @@ pub async fn look_up(
         .into_iter()
         .filter(|s| !s.headline.trim().is_empty() && s.sources.iter().any(|a| is_link(&a.url)))
         .collect();
+    let _turn = turn.lock().await;
     let says = match worker {
         Some(w) if !stories.is_empty() => write_lines(w, asked, &facts.posting, &stories).await,
         _ => Vec::new(),
@@ -196,6 +199,8 @@ pub async fn look_up(
     for (n, say) in says {
         items[n].say = say;
     }
+    // Read again: it may have been made again meanwhile.
+    let (mut guide, had, made_at) = load(db, id).await?.ok_or_else(no_guide)?;
     guide.news = News {
         items,
         looked_on: today.to_string(),

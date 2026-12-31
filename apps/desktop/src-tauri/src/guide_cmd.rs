@@ -96,11 +96,11 @@ pub fn spawn(app: AppHandle, db: Db) {
                 match make(&app, &db, &shared, id, false).await {
                     Ok(_) => {
                         failed.0.remove(&id);
-                        // The news comes with the guide, so it is there when the person opens it.
-                        bring_news(&app, &db, &shared, &mut no_news).await;
                         if first {
                             tell(&app, &db, id).await;
                         }
+                        // The guide shows at once and the news joins it.
+                        bring_news(&app, &db, &shared, &mut no_news).await;
                     }
                     Err(err) => {
                         tracing::warn!("the interview guide for {id} was not made: {err}");
@@ -178,11 +178,11 @@ async fn look_up(
     id: i64,
     asked: bool,
 ) -> Result<(), String> {
-    let _one = shared.one.lock().await;
     let engine = app.state::<Arc<Engine>>().inner().clone();
     let worker = crate::ai_cmd::worker(app, &engine).await.ok();
     let source = app.state::<Arc<CloudClient>>().inner().clone();
-    news::look_up(db, worker.as_ref(), source.as_ref(), id, asked, &today())
+    let (one, worker) = (&shared.one, worker.as_ref());
+    news::look_up(db, one, worker, source.as_ref(), id, asked, &today())
         .await
         .map_err(e)
 }

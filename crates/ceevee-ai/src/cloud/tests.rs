@@ -699,6 +699,8 @@ async fn company_news_sends_only_the_company_and_asks_again_with_the_same_words(
     );
     let (base, seen) = serve(vec![
         json(202, r#"{"status":"working","retry_after":0}"#),
+        // One missed answer on the way does not end the lookup.
+        json(502, r#"{"error_code":"NEWS"}"#),
         json(200, &ready),
     ])
     .await;
@@ -716,7 +718,7 @@ async fn company_news_sends_only_the_company_and_asks_again_with_the_same_words(
         .iter()
         .map(|r| r.split_once("\r\n\r\n").unwrap().1)
         .collect();
-    assert_eq!(bodies[0], bodies[1]);
+    assert_eq!(bodies, [bodies[0]; 3]);
     assert!(seen[0].starts_with("POST /v1/company-news"));
     assert!(!seen[0].to_lowercase().contains("authorization"));
     let sent: serde_json::Value = serde_json::from_str(bodies[0]).unwrap();

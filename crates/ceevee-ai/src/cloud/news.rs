@@ -12,6 +12,8 @@ use super::client::{read_json, CloudClient};
 
 /// Grouping the articles takes a while, so CeeVee asks again until it is ready.
 const PATIENCE: Duration = Duration::from_secs(180);
+/// How many answers in a row may go missing before giving up.
+const MISSES: u64 = 3;
 const LONGEST_REST: u64 = 15;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -102,8 +104,20 @@ impl CloudClient {
         // Asking again with the same body is free, so it must not change.
         let body = body.to_string();
         let started = tokio::time::Instant::now();
+        let (mut under_way, mut misses) = (false, 0);
         loop {
-            let res = self.send_news(body.clone()).await?;
+            let sent = self.send_news(body.clone()).await;
+            // One missed answer does not end a lookup that may still be running.
+            let missed = match &sent {
+                Ok(res) => matches!(res.status().as_u16(), 502 | 504),
+                Err(_) => under_way,
+            };
+            if missed && misses < MISSES {
+                misses += 1;
+                tokio::time::sleep(Duration::from_secs(2 * misses)).await;
+                continue;
+            }
+            let res = sent?;
             let status = res.status().as_u16();
             if !res.status().is_success() {
                 let code = read_json::<Refusal>(res).await.unwrap_or_default();
@@ -117,6 +131,7 @@ impl CloudClient {
             if reply.status == "ready" {
                 return Ok(reply.stories);
             }
+            (under_way, misses) = (true, 0);
             let rest = Duration::from_secs(reply.retry_after.clamp(1, LONGEST_REST));
             if started.elapsed() + rest > PATIENCE {
                 return Err(NewsError::NotNow);
