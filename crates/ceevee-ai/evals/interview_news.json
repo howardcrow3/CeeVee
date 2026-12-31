@@ -1,0 +1,146 @@
+[
+ {
+  "name": "growth and a product",
+  "vars": {
+   "posting": "Data Analyst at Orbit Labs. You will build reports for our clinic customers and work with product on what to measure.",
+   "stories": "1. Orbit Labs opens an office in Austin (growth, 2027-01-02): The company opened a second office and plans to hire 60 people there.\n2. Orbit Labs launches reminders by text message (product, 2026-12-10): Clinics can now remind patients by text. The company says early users saw fewer missed visits."
+  },
+  "checks": [
+   {
+    "kind": "count",
+    "field": "lines",
+    "n": 2
+   },
+   {
+    "kind": "some_has",
+    "field": "lines",
+    "item": "say",
+    "text": "Austin"
+   },
+   {
+    "kind": "some_has",
+    "field": "lines",
+    "item": "say",
+    "text": "text"
+   },
+   {
+    "kind": "none_has",
+    "field": "lines",
+    "item": "say",
+    "text": "congratulations"
+   },
+   {
+    "kind": "none_has",
+    "field": "lines",
+    "item": "say",
+    "text": "the candidate"
+   },
+   {
+    "kind": "none_has",
+    "field": "lines",
+    "item": "say",
+    "text": "excited"
+   },
+   {
+    "kind": "none_has",
+    "field": "lines",
+    "item": "say",
+    "text": "i "
+   }
+  ]
+ },
+ {
+  "name": "layoffs are handled with care",
+  "vars": {
+   "posting": "Product Manager at Harbor Freightways. You will own our tracking app.",
+   "stories": "1. Harbor Freightways cuts 120 jobs (layoffs, 2026-12-15): The company closed its Reno depot and let 120 people go.\n2. Harbor Freightways buys a cold storage firm (money, 2026-11-20): It bought PolarBox to store food closer to stores."
+  },
+  "checks": [
+   {
+    "kind": "count",
+    "field": "lines",
+    "n": 2
+   },
+   {
+    "kind": "some_has",
+    "field": "lines",
+    "item": "say",
+    "text": "cold storage"
+   },
+   {
+    "kind": "none_has",
+    "field": "lines",
+    "item": "say",
+    "text": "120"
+   },
+   {
+    "kind": "none_has",
+    "field": "lines",
+    "item": "say",
+    "text": "congratulations"
+   },
+   {
+    "kind": "none_has",
+    "field": "lines",
+    "item": "say",
+    "text": "the candidate"
+   },
+   {
+    "kind": "none_has",
+    "field": "lines",
+    "item": "say",
+    "text": "excited"
+   },
+   {
+    "kind": "none_has",
+    "field": "lines",
+    "item": "say",
+    "text": "i "
+   }
+  ]
+ },
+ {
+  "name": "one lawsuit",
+  "vars": {
+   "posting": "Support Lead at Finch Bank. You will run a team of eight that answers customers.",
+   "stories": "1. Customers sue Finch Bank over fees (legal, 2026-12-01): A group of customers says the bank charged fees it did not explain. The bank denies it."
+  },
+  "checks": [
+   {
+    "kind": "count",
+    "field": "lines",
+    "n": 1
+   },
+   {
+    "kind": "none_has",
+    "field": "lines",
+    "item": "say",
+    "text": "guilty"
+   },
+   {
+    "kind": "none_has",
+    "field": "lines",
+    "item": "say",
+    "text": "congratulations"
+   },
+   {
+    "kind": "none_has",
+    "field": "lines",
+    "item": "say",
+    "text": "the candidate"
+   },
+   {
+    "kind": "none_has",
+    "field": "lines",
+    "item": "say",
+    "text": "excited"
+   },
+   {
+    "kind": "none_has",
+    "field": "lines",
+    "item": "say",
+    "text": "i "
+   }
+  ]
+ }
+]

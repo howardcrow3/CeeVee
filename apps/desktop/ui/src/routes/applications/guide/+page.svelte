@@ -6,7 +6,7 @@
   import { Autosave } from '$lib/autosave.svelte';
   import { saveInterviewFile } from '$lib/calendar';
   import { plainError } from '$lib/errors';
-  import { answered, daysText, FACTS, fitsText, giveIds, namesText, newsSearch, partsMissing, peopleValues, rowsFor, rowsFromChat, siteText, SOURCES, whenText, withBlank, type Row } from '$lib/guide';
+  import { answered, dateText, daysText, FACTS, fitsText, giveIds, namesText, newsSearch, partsMissing, peopleValues, rowsFor, rowsFromChat, siteText, SOURCES, whenText, withBlank, type Row } from '$lib/guide';
   import { localDay } from '$lib/tips';
   import Busy from '$lib/components/Busy.svelte';
   import ChatLayout from '$lib/components/ChatLayout.svelte';
@@ -24,6 +24,7 @@
   let data = $state<InterviewGuide | null>(null);
   let error = $state('');
   let making = $state(false);
+  let looking = $state(false);
   let openQuestion = $state(-1);
   /** Answers typed and not kept yet, by question. */
   let edits = $state<Record<string, string>>({});
@@ -69,6 +70,15 @@
       making = false;
       await load();
     }
+  }
+
+  async function news() {
+    looking = true;
+    error = '';
+    const r = await commands.interviewGuideNews(id);
+    if (r.status !== 'ok') error = plainError(r.error).text;
+    looking = false;
+    await load();
   }
 
   const answers = new Autosave(async () => {
@@ -237,6 +247,30 @@
     </section>
   {/if}
 
+  {#if g.news.items.length > 0 || g.news.can_ask}
+    <section class="panel" aria-labelledby="h-news">
+      <h2 id="h-news">News to bring up</h2>
+      {#if g.news.items.length > 0}
+        <ul class="plain">
+          {#each g.news.items as n, i (i)}
+            <li>
+              <b>{n.story.headline}</b>
+              <span>{n.story.summary}</span>
+              {#if n.say}<span class="say"><b>In the interview:</b> {n.say}</span>{/if}
+              <span class="from note">{dateText(n.story.date)}
+                {#each n.story.sources as a, k (k)}<button class="link" title={a.title} aria-label={`${n.story.headline}: read it at ${a.outlet || siteText(a.url).split('/')[0]}`} onclick={() => commands.openPosting(a.url)}>{a.outlet || siteText(a.url).split('/')[0]}</button>{/each}
+              </span>
+            </li>
+          {/each}
+        </ul>
+        <p class="note">Written from the articles by AI. Open one before you bring it up.</p>
+      {:else}
+        <p>Walk in knowing what is new at {g.company}, with ideas for what to say or ask.</p>
+        <div><button class="ghost" disabled={looking || working} aria-busy={looking} title={looking ? 'CeeVee is looking now' : working ? 'CeeVee is writing the guide. Try again when it is done.' : ''} onclick={news}>{looking ? 'Looking for news' : 'Get the news'}</button></div>
+      {/if}
+    </section>
+  {/if}
+
   {#if g.steps.length > 0}
     <section class="panel" aria-labelledby="h-process">
       <h2 id="h-process">How their process works</h2>
@@ -391,7 +425,11 @@
   .known { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
   .known li { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
   .known .link { font-size: 12.5px; }
-  .links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .say { color: var(--ink); }
+  .plain li .say b { font-weight: 600; }
+  .from { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+  .from .link { font-size: 12.5px; }
+  .links { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
   .site { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 12.5px; }
   .site input { flex: 0 1 260px; min-width: 0; }
   .people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }

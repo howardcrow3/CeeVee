@@ -16,6 +16,7 @@
   import AboutPanel from './AboutPanel.svelte';
   import UpdatesPanel from './UpdatesPanel.svelte';
   import BackupsPanel from './BackupsPanel.svelte';
+  import CompanyNewsPanel from './CompanyNewsPanel.svelte';
   import StartupPanel from './StartupPanel.svelte';
   import TipsPanel from './TipsPanel.svelte';
   import DeleteDataPanel from './DeleteDataPanel.svelte';
@@ -63,6 +64,7 @@
           <LicensePanel />
           <UpdatesPanel />
           <StartupPanel />
+          <CompanyNewsPanel />
           <TipsPanel />
           <section>
             <h2>Setup</h2>

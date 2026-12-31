@@ -309,6 +309,16 @@ pub const INTERVIEW_ABOUT: TaskSpec = TaskSpec {
     temperature: 0.0,
 };
 
+/// How to bring up each recent news story about the company in the interview.
+pub const INTERVIEW_NEWS: TaskSpec = TaskSpec {
+    id: "interview_news",
+    version: 1,
+    prompt: include_str!("../prompts/interview_news.md"),
+    schema: include_str!("../prompts/interview_news.schema.json"),
+    max_tokens: 500,
+    temperature: 0.2,
+};
+
 /// How an employer's hiring process goes and who the interviewers are, with the words that say so.
 pub const INTERVIEW_PROCESS: TaskSpec = TaskSpec {
     id: "interview_process",

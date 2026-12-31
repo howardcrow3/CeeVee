@@ -199,6 +199,7 @@ fn tasks_map_to_features_and_service_task_names() {
     for t in [
         "interview_guide",
         "interview_about",
+        "interview_news",
         "interview_process",
         "interview_asks",
     ] {
@@ -208,7 +209,7 @@ fn tasks_map_to_features_and_service_task_names() {
             "{t}"
         );
     }
-    for t in ["interview_guide", "interview_about"] {
+    for t in ["interview_guide", "interview_about", "interview_news"] {
         assert_eq!(Feature::of_task(Some(t)), Feature::Interview, "{t}");
     }
     for t in [
@@ -688,4 +689,62 @@ async fn local_choice_with_no_model_keeps_the_old_error() {
         .unwrap_err()
         .to_string();
     assert_eq!(e, "Download the model in Settings first.");
+}
+
+#[tokio::test]
+async fn company_news_sends_only_the_company_and_asks_again_with_the_same_words() {
+    let story = r#"{"headline":"Orbit Labs opens in Austin","summary":"A second office.","date":"2027-01-02","kind":"growth","sources":[{"title":"Orbit grows","outlet":"Austin Daily","url":"https://a.example/1","date":"2027-01-02","from":"search"}]}"#;
+    let ready = format!(
+        r#"{{"status":"ready","as_of":"2027-01-05","company":{{}},"stories":[{story},{{"headline":"New kind","summary":"","date":"","kind":"something_new","sources":[]}}],"note":""}}"#
+    );
+    let (base, seen) = serve(vec![
+        json(202, r#"{"status":"working","retry_after":0}"#),
+        // One missed answer on the way does not end the lookup.
+        json(502, r#"{"error_code":"NEWS"}"#),
+        json(200, &ready),
+    ])
+    .await;
+    // It works the same for someone who keeps the AI on their computer, and uses no session.
+    let c = client(&base, AiSettings::default());
+    let got = c
+        .company_news("Orbit Labs", "https://orbitlabs.com/")
+        .await
+        .unwrap();
+    assert_eq!(got[0].kind, news::NewsKind::Growth);
+    assert_eq!(got[0].sources[0].outlet, "Austin Daily");
+    assert_eq!(got[1].kind, news::NewsKind::Other);
+    let seen = seen.lock().unwrap();
+    let bodies: Vec<&str> = seen
+        .iter()
+        .map(|r| r.split_once("\r\n\r\n").unwrap().1)
+        .collect();
+    assert_eq!(bodies, [bodies[0]; 3]);
+    assert!(seen[0].starts_with("POST /v1/company-news"));
+    assert!(!seen[0].to_lowercase().contains("authorization"));
+    let sent: serde_json::Value = serde_json::from_str(bodies[0]).unwrap();
+    let keys: Vec<&String> = sent.as_object().unwrap().keys().collect();
+    assert_eq!(keys, ["name", "request_id", "website"]);
+    let id = sent["request_id"].as_str().unwrap();
+    let parts: Vec<usize> = id.split('-').map(str::len).collect();
+    assert_eq!(parts, [8, 4, 4, 4, 12]);
+}
+
+#[tokio::test]
+async fn company_news_errors_leave_the_cloud_ai_alone() {
+    let (base, _) = serve(vec![
+        json(429, r#"{"error_code":"NEWS_LIMIT"}"#),
+        json(503, r#"{"error_code":"NEWS_OFF"}"#),
+        json(401, r#"{"error_code":"SIGNATURE"}"#),
+    ])
+    .await;
+    let c = client(&base, cloud_settings());
+    for want in [
+        news::NewsError::Limit,
+        news::NewsError::NotNow,
+        news::NewsError::Refused,
+        news::NewsError::Unreachable,
+    ] {
+        assert_eq!(c.company_news("Orbit Labs", "").await, Err(want));
+    }
+    assert!(c.decide(Feature::Chat, chrono::Utc::now()).is_ok());
 }

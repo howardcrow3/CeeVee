@@ -1,8 +1,11 @@
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use ceevee_ai::backend::{GenerateRequest, LlmBackend};
+use ceevee_ai::cloud::news::{Article, NewsError, NewsKind, NewsStory};
 use ceevee_profile::repo::{Basics, Entry as Job};
 use ceevee_search::sources::FetchFuture;
 use serde_json::json;
@@ -69,6 +72,7 @@ impl Model {
             ),
             ("interview_asks", asks_answer()),
             ("interview_about", about_answer(true)),
+            ("interview_news", news_answer()),
         ]));
         let asked = Arc::default();
         let worker = ModelWorker::spawn(
@@ -132,6 +136,56 @@ fn about_answer(same: bool) -> String {
         ]
     })
     .to_string()
+}
+
+fn news_answer() -> String {
+    json!({"lines": [
+        {"story": 1, "say": "Ask what the Austin office changes for the product team."},
+        {"story": 1, "say": "Ask about it again."},
+        {"story": 2, "say": "Mention that revenue grew 400 percent."},
+        {"story": 7, "say": "Ask about nothing."}
+    ]})
+    .to_string()
+}
+
+/// Answers with these stories, or fails, and remembers what it was asked for.
+struct Wire {
+    stories: std::result::Result<Vec<NewsStory>, NewsError>,
+    asked: Mutex<Vec<(String, String)>>,
+}
+impl news::NewsSource for Wire {
+    fn stories<'a>(
+        &'a self,
+        name: &'a str,
+        website: &'a str,
+    ) -> Pin<Box<dyn Future<Output = std::result::Result<Vec<NewsStory>, NewsError>> + Send + 'a>>
+    {
+        self.asked
+            .lock()
+            .unwrap()
+            .push((name.into(), website.into()));
+        let stories = self.stories.clone();
+        Box::pin(async move { stories })
+    }
+}
+type Turn = tokio::sync::Mutex<()>;
+fn wire(stories: std::result::Result<Vec<NewsStory>, NewsError>) -> Wire {
+    Wire {
+        stories,
+        asked: Mutex::default(),
+    }
+}
+fn news_story(headline: &str, url: &str) -> NewsStory {
+    NewsStory {
+        headline: headline.into(),
+        summary: "It says so.".into(),
+        date: "2027-01-02".into(),
+        kind: NewsKind::Growth,
+        sources: vec![Article {
+            url: url.into(),
+            ..Article::default()
+        }],
+    }
 }
 
 fn guide_answer(first: &str) -> String {
@@ -372,6 +426,129 @@ async fn about_the_company_says_only_what_its_pages_say() {
     let about = view(&db, id).await.unwrap().about;
     assert_eq!(about.site, "https://orbitlabs.com/");
     assert!(!about.guessed && about.facts.len() == 2);
+}
+
+#[tokio::test]
+async fn news_is_kept_with_a_line_for_each_story_that_says_only_what_it_says() {
+    let db = Db::open_in_memory().await.unwrap();
+    let id = an_interview(&db).await;
+    let m = Model::new();
+    make(&db, &m.worker, &OrbitWeb, id, false, NOW)
+        .await
+        .unwrap();
+    let w = wire(Ok(vec![
+        news_story("Orbit Labs opens in Austin", "https://a.example/1"),
+        news_story("Orbit Labs has a good year", "https://a.example/2"),
+        news_story("Not a link", "javascript:alert(1)"),
+    ]));
+    news::look_up(&db, &Turn::default(), Some(&m.worker), &w, id, true, TODAY)
+        .await
+        .unwrap();
+    // Only the company's name and website are asked about.
+    assert_eq!(
+        *w.asked.lock().unwrap(),
+        [("Orbit Labs".into(), "https://orbitlabs.com/".into())]
+    );
+    let g = view(&db, id).await.unwrap();
+    let said: Vec<_> = g.news.items.iter().map(|n| n.say.as_str()).collect();
+    assert_eq!(
+        said,
+        [
+            "Ask what the Austin office changes for the product team.",
+            ""
+        ]
+    );
+    assert_eq!(g.made_at, NOW);
+    let day = g
+        .day
+        .iter()
+        .find(|s| s.title == "News to bring up")
+        .unwrap();
+    assert_eq!(day.lines.len(), 2);
+
+    // A failed lookup and a guide made again leave the news as it was.
+    let off = wire(Err(NewsError::NotNow));
+    assert!(news::look_up(
+        &db,
+        &Turn::default(),
+        Some(&m.worker),
+        &off,
+        id,
+        true,
+        "2027-01-06"
+    )
+    .await
+    .is_err());
+    make(&db, &m.worker, &OrbitWeb, id, true, NOW)
+        .await
+        .unwrap();
+    assert_eq!(view(&db, id).await.unwrap().news, g.news);
+
+    // Without a model the stories still show.
+    news::look_up(&db, &Turn::default(), None, &w, id, true, TODAY)
+        .await
+        .unwrap();
+    let news = view(&db, id).await.unwrap().news;
+    assert_eq!(news.items.len(), 2);
+    assert_eq!(news.items[0].say, "");
+}
+
+#[tokio::test]
+async fn news_comes_by_itself_and_is_fresh_the_day_before() {
+    let db = Db::open_in_memory().await.unwrap();
+    let id = an_interview(&db).await;
+    let m = Model::new();
+    let due = |day: &'static str| news::due(&db, day);
+    make(&db, &m.worker, &OrbitWeb, id, false, NOW)
+        .await
+        .unwrap();
+    news::set_on(&db, false).await.unwrap();
+    assert!(due(TODAY).await.unwrap().is_empty());
+    news::set_on(&db, true).await.unwrap();
+    assert_eq!(due(TODAY).await.unwrap(), [id]);
+
+    // Once now and once the day before.
+    let w = wire(Ok(vec![news_story("Orbit news", "https://a.example/1")]));
+    let turn = Turn::default();
+    let look = |asked, day: &'static str| news::look_up(&db, &turn, None, &w, id, asked, day);
+    look(false, TODAY).await.unwrap();
+    assert!(due("2027-01-08").await.unwrap().is_empty());
+    assert_eq!(due("2027-01-11").await.unwrap(), [id]);
+    look(false, "2027-01-11").await.unwrap();
+    assert!(due("2027-01-11").await.unwrap().is_empty());
+    assert!(due("2027-01-12").await.unwrap().is_empty());
+    assert!(due("2027-01-13").await.unwrap().is_empty());
+
+    // Switched off, the guide goes without the news it had.
+    assert_eq!(view(&db, id).await.unwrap().news.items.len(), 1);
+    news::set_on(&db, false).await.unwrap();
+    assert!(view(&db, id).await.unwrap().news.items.is_empty());
+    news::set_on(&db, true).await.unwrap();
+
+    // The person corrects the website: the old news is hidden and looked up again.
+    set_site(&db, id, "orbit.example").await.unwrap();
+    struct Other;
+    impl Fetcher for Other {
+        fn get(&self, _url: String) -> FetchFuture {
+            Box::pin(async { Ok("<p>Orbit makes maps for hikers.</p>".into()) })
+        }
+    }
+    make(&db, &m.worker, &Other, id, false, NOW).await.unwrap();
+    assert!(view(&db, id).await.unwrap().news.items.is_empty());
+    assert_eq!(due("2027-01-11").await.unwrap(), [id]);
+    look(false, "2027-01-11").await.unwrap();
+
+    // A job found in an email is looked up by itself only once the person has asked.
+    sqlx::query("UPDATE application SET origin = 'email'")
+        .execute(db.pool())
+        .await
+        .unwrap();
+    look(false, "2027-01-02").await.unwrap();
+    assert!(due("2027-01-11").await.unwrap().is_empty());
+    assert!(view(&db, id).await.unwrap().news.can_ask);
+    look(true, "2027-01-02").await.unwrap();
+    assert!(!view(&db, id).await.unwrap().news.can_ask);
+    assert_eq!(due("2027-01-11").await.unwrap(), [id]);
 }
 
 #[tokio::test]

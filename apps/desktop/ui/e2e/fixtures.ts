@@ -54,6 +54,13 @@ export const guide = {
       { kind: 'products', text: 'A maps app and a search box for other apps.', quote: 'a maps app and a search box', url: '' }
     ]
   },
+  news: {
+    can_ask: false,
+    items: [
+      { say: 'Ask how the Austin office works with the research team.', story: { headline: 'Hooli opens an office in Austin', summary: 'The company opened a second office for its maps team.', date: '2026-12-02', kind: 'growth', sources: [{ title: 'Hooli grows in Texas', outlet: 'Austin Daily', url: 'https://news.example/austin', date: '2026-12-02' }, { title: 'A second home for Hooli', outlet: '', url: 'https://hooli.com/press/austin', date: '' }] } },
+      { say: '', story: { headline: 'Hooli maps adds bus times', summary: 'The maps app now shows when the next bus comes.', date: '', kind: 'product', sources: [{ title: 'Bus times', outlet: 'Transit News', url: 'https://news.example/bus', date: '' }] } }
+    ]
+  },
   format: 'Video call, 60 minutes', opening: 'I have run research for maps used by two million people.', website: 'https://example.com/how-we-hire',
   steps: [
     { name: 'Recruiter call', detail: 'Half an hour by phone.', stage: 'done', source: 'email', quote: 'Thanks for the call today' },
@@ -141,6 +148,9 @@ export function fixtures(persona: Persona): { fixtures: Fixtures; storage: Recor
     interview_guide_feedback: 'Say what happened after.',
     interview_guide_people: interviewers,
     interview_guide_site: null,
+    interview_guide_news: null,
+    company_news: true,
+    set_company_news: null,
     interview_google_calendar: null,
     interview_day_pdf: '/tmp/Hooli, the day.pdf',
     extension_status: { running: true, connected: 0, pending_id: '', pending_browser: '', last_seen_secs: null, store_url: 'https://example.com/store' },

@@ -5,6 +5,12 @@ import { interviewText } from './applications';
 /** "Tue 12 Jan, 10:00", or nothing when no time is known. */
 export const whenText = (at: string): string => interviewText(at).replace(/^Interview /, '');
 
+/** "2 Jan 2027", or nothing when the date is not known. */
+export function dateText(day: string): string {
+  const d = new Date(`${day}T12:00:00`);
+  return Number.isNaN(d.getTime()) ? '' : `${d.getDate()} ${d.toLocaleString('en-US', { month: 'short' })} ${d.getFullYear()}`;
+}
+
 /** "In 6 days", "Today" or "3 days ago", or nothing when no time is known. */
 export function daysText(at: string, today: string): string {
   const n = Math.round((Date.parse(at.slice(0, 10)) - Date.parse(today)) / 86_400_000);
