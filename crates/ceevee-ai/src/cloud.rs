@@ -11,6 +11,7 @@
 //! cloud can't answer (no credits, rate limit, service paused, offline), so a request is never lost.
 
 pub mod client;
+pub mod news;
 pub mod redact;
 pub mod routed;
 
@@ -82,7 +83,8 @@ impl Feature {
             "interview_questions"
             | "interview_feedback"
             | "interview_guide"
-            | "interview_about" => Feature::Interview,
+            | "interview_about"
+            | "interview_news" => Feature::Interview,
             "import_resume" | "extract_posting" => Feature::Reading,
             // These read the employer's emails, or the names found in them, so they follow the
             // switch for emails.
@@ -112,7 +114,8 @@ impl Feature {
         let t = match task {
             // The parts of the interview guide run as the service's interview task.
             Some(
-                "interview_guide" | "interview_about" | "interview_process" | "interview_asks",
+                "interview_guide" | "interview_about" | "interview_news" | "interview_process"
+                | "interview_asks",
             ) => "interview_questions",
             t => t.filter(|t| KNOWN.contains(t)).unwrap_or("chat"),
         };

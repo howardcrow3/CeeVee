@@ -569,6 +569,12 @@
  "guide_cmd::interview_guide_site": {
   "exempt": "A correction the person makes in CeeVee. get_interview_guide shows the website it uses."
  },
+ "guide_cmd::interview_guide_news": {
+  "exempt": "The person decides when a company's name is sent to look for news. get_interview_guide reads what was found."
+ },
+ "guide_cmd::company_news_always": {
+  "exempt": "A setting of the app; settings are changed in the app only."
+ },
  "guide_cmd::interview_guide_feedback": {
   "exempt": "The outside AI app can write this itself from the read tools; CeeVee's own drafting adds nothing for it."
  },

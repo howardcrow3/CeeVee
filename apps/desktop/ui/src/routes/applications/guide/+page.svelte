@@ -6,7 +6,7 @@
   import { Autosave } from '$lib/autosave.svelte';
   import { saveInterviewFile } from '$lib/calendar';
   import { plainError } from '$lib/errors';
-  import { answered, daysText, FACTS, fitsText, giveIds, namesText, newsSearch, partsMissing, peopleValues, rowsFor, rowsFromChat, siteText, SOURCES, whenText, withBlank, type Row } from '$lib/guide';
+  import { answered, dateText, daysText, FACTS, fitsText, giveIds, namesText, newsSearch, partsMissing, peopleValues, rowsFor, rowsFromChat, siteText, SOURCES, whenText, withBlank, type Row } from '$lib/guide';
   import { localDay } from '$lib/tips';
   import Busy from '$lib/components/Busy.svelte';
   import ChatLayout from '$lib/components/ChatLayout.svelte';
@@ -14,6 +14,7 @@
   import FormChatBinding from '$lib/components/FormChatBinding.svelte';
   import IntroPanel from '$lib/components/IntroPanel.svelte';
   import SaveStatus from '$lib/components/SaveStatus.svelte';
+  import Toggle from '$lib/components/Toggle.svelte';
   import TbIcon from '$lib/turtlebox/TbIcon.svelte';
   import TbSheet from '$lib/turtlebox/TbSheet.svelte';
 
@@ -24,6 +25,7 @@
   let data = $state<InterviewGuide | null>(null);
   let error = $state('');
   let making = $state(false);
+  let looking = $state(false);
   let openQuestion = $state(-1);
   /** Answers typed and not kept yet, by question. */
   let edits = $state<Record<string, string>>({});
@@ -69,6 +71,20 @@
       making = false;
       await load();
     }
+  }
+
+  async function news() {
+    looking = true;
+    error = '';
+    const r = await commands.interviewGuideNews(id);
+    if (r.status !== 'ok') error = plainError(r.error).text;
+    looking = false;
+    await load();
+  }
+  async function newsAlways(on: boolean) {
+    const r = await commands.companyNewsAlways(on);
+    if (r.status !== 'ok') error = plainError(r.error).text;
+    await load();
   }
 
   const answers = new Autosave(async () => {
@@ -237,6 +253,41 @@
     </section>
   {/if}
 
+  {#if g.ready && g.company}
+    <section class="panel" aria-labelledby="h-news">
+      <h2 id="h-news">In the news</h2>
+      {#if g.news.items.length > 0}
+        <ul class="plain">
+          {#each g.news.items as n, i (i)}
+            <li>
+              <b>{n.story.headline}</b>
+              <span>{n.story.summary}</span>
+              {#if n.say}<span class="say">{n.say}</span>{/if}
+              <span class="from note">{dateText(n.story.date)}
+                {#each n.story.sources as a, k (k)}<button class="link" title={a.title} aria-label={`${n.story.headline}: read it at ${a.outlet || siteText(a.url).split('/')[0]}`} onclick={() => commands.openPosting(a.url)}>{a.outlet || siteText(a.url).split('/')[0]}</button>{/each}
+              </span>
+            </li>
+          {/each}
+        </ul>
+        <p class="note">Written from the articles by AI. Open one before you bring it up.</p>
+      {:else if g.news.looked_on}
+        <p class="note">No recent news found.</p>
+      {:else}
+        <p class="note">See what has happened at {g.company} lately, and how to bring it up.</p>
+      {/if}
+      {#if g.news.always === null}
+        <p class="note">CeeVee sends only the company's name and website to Turtlebox, and nothing about you or the job. After this it looks for news before each interview. You can turn that off here.</p>
+      {/if}
+      <div class="links">
+        <button class="ghost" disabled={looking || working} aria-busy={looking} title={looking ? 'CeeVee is looking now' : working ? 'CeeVee is writing the guide. Try again when it is done.' : ''} onclick={news}>{looking ? 'Looking for news' : g.news.looked_on ? 'Look again' : 'Get the news'}</button>
+        {#if g.news.looked_on}<span class="note">Last looked {dateText(g.news.looked_on)}</span>{/if}
+      </div>
+      {#if g.news.always !== null}
+        <div class="switch"><Toggle checked={g.news.always} label="Look for company news before each interview" onchange={newsAlways} /><span>Look for company news before each interview</span></div>
+      {/if}
+    </section>
+  {/if}
+
   {#if g.steps.length > 0}
     <section class="panel" aria-labelledby="h-process">
       <h2 id="h-process">How their process works</h2>
@@ -391,7 +442,11 @@
   .known { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
   .known li { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
   .known .link { font-size: 12.5px; }
-  .links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .say { color: var(--ink); }
+  .from { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+  .from .link { font-size: 12.5px; }
+  .switch { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+  .links { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
   .site { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 12.5px; }
   .site input { flex: 0 1 260px; min-width: 0; }
   .people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }

@@ -8,6 +8,7 @@ use specta::Type;
 use super::{Ask, GuideView};
 
 const STORIES: usize = 3;
+const NEWS: usize = 2;
 const ANSWER_CHARS: usize = 160;
 const ASKS_EACH: usize = 2;
 
@@ -41,6 +42,16 @@ pub fn sections(g: &GuideView) -> Vec<DaySection> {
                 "" => Vec::new(),
                 s => vec![line(s, "")],
             },
+        },
+        DaySection {
+            title: "In the news".into(),
+            lines: g
+                .news
+                .items
+                .iter()
+                .take(NEWS)
+                .map(|n| line(&n.story.headline, &n.say))
+                .collect(),
         },
         DaySection {
             title: "Who you will meet".into(),

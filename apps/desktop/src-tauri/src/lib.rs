@@ -136,6 +136,8 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             guide_cmd::interview_guide_feedback,
             guide_cmd::interview_guide_people,
             guide_cmd::interview_guide_site,
+            guide_cmd::interview_guide_news,
+            guide_cmd::company_news_always,
             guide_cmd::interview_google_calendar,
             guide_cmd::interview_day_pdf,
             commands::run_search,

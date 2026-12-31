@@ -216,6 +216,13 @@ export const commands = {
 	 *  writes about the company again. An empty address lets CeeVee look for it.
 	 */
 	interviewGuideSite: (id: number, address: string) => typedError<null, string>(__TAURI_INVOKE("interview_guide_site", { id, address })),
+	/**
+	 *  Look for recent news about the company, sending only its name and website to Turtlebox. The
+	 *  first time also turns on looking before every interview, as the page says beside the button.
+	 */
+	interviewGuideNews: (id: number) => typedError<null, string>(__TAURI_INVOKE("interview_guide_news", { id })),
+	/**  Look for company news before every interview, or only when you ask. */
+	companyNewsAlways: (on: boolean) => typedError<null, string>(__TAURI_INVOKE("company_news_always", { on })),
 	/**  Open Google Calendar in your browser with the interview filled in. You save it there. */
 	interviewGoogleCalendar: (id: number) => typedError<null, string>(__TAURI_INVOKE("interview_google_calendar", { id })),
 	/**
@@ -766,6 +773,15 @@ export type ApplicationsImport = {
 	existing: number,
 	/**  Rows with no company or no job title. */
 	skipped: number,
+};
+
+/**  One article a story was read in. */
+export type Article = {
+	title: string,
+	outlet: string,
+	url: string,
+	/**  `YYYY-MM-DD`, or empty. */
+	date: string,
 };
 
 /**  Something for the person to ask. */
@@ -1399,6 +1415,7 @@ export type GuideView_Deserialize = {
 	company: string,
 	/**  What the company does. Its website may be known before the rest is written. */
 	about: About,
+	news: NewsView_Deserialize,
 	/**  `YYYY-MM-DDTHH:MM` as the email gave it, or empty. */
 	interview_at: string,
 	/**  The guide has been made at least once. */
@@ -1426,6 +1443,7 @@ export type GuideView_Serialize = {
 	company: string,
 	/**  What the company does. Its website may be known before the rest is written. */
 	about: About,
+	news: NewsView_Serialize,
 	/**  `YYYY-MM-DDTHH:MM` as the email gave it, or empty. */
 	interview_at: string,
 	/**  The guide has been made at least once. */
@@ -1793,6 +1811,71 @@ export type MoveLine = {
 	/**  Where they are now, or empty. */
 	to_company: string,
 	to_title: string,
+};
+
+/**  A story with how to bring it up. */
+export type NewsItem = NewsItem_Serialize | NewsItem_Deserialize;
+
+/**  A story with how to bring it up. */
+export type NewsItem_Deserialize = {
+	story: NewsStory_Deserialize,
+	/**  Empty when nothing sound was written. */
+	say: string,
+};
+
+/**  A story with how to bring it up. */
+export type NewsItem_Serialize = {
+	story: NewsStory_Serialize,
+	/**  Empty when nothing sound was written. */
+	say: string,
+};
+
+export type NewsKind = NewsKind_Serialize | NewsKind_Deserialize;
+
+export type NewsKind_Deserialize = "product" | "growth" | "money" | "people" | "layoffs" | "legal" | string;
+
+export type NewsKind_Serialize = "product" | "growth" | "money" | "people" | "layoffs" | "legal" | "other";
+
+/**  Something that happened, told once however many articles told it. */
+export type NewsStory = NewsStory_Serialize | NewsStory_Deserialize;
+
+/**  Something that happened, told once however many articles told it. */
+export type NewsStory_Deserialize = {
+	headline: string,
+	summary: string,
+	date: string,
+	kind: NewsKind_Deserialize,
+	sources: Article[],
+};
+
+/**  Something that happened, told once however many articles told it. */
+export type NewsStory_Serialize = {
+	headline: string,
+	summary: string,
+	date: string,
+	kind: NewsKind_Serialize,
+	sources: Article[],
+};
+
+/**  The news as the screen shows it. */
+export type NewsView = NewsView_Serialize | NewsView_Deserialize;
+
+/**  The news as the screen shows it. */
+export type NewsView_Deserialize = {
+	items: NewsItem_Deserialize[],
+	/**  `YYYY-MM-DD`, or empty when nothing was looked up yet. */
+	looked_on: string,
+	/**  CeeVee looks for news before every interview. Nothing until the person chose. */
+	always?: boolean | null,
+};
+
+/**  The news as the screen shows it. */
+export type NewsView_Serialize = {
+	items: NewsItem_Serialize[],
+	/**  `YYYY-MM-DD`, or empty when nothing was looked up yet. */
+	looked_on: string,
+	/**  CeeVee looks for news before every interview. Nothing until the person chose. */
+	always: boolean | null,
 };
 
 /**  What an import of contacts did. */

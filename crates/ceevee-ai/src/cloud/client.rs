@@ -89,9 +89,9 @@ struct State {
 const COOLDOWN: chrono::TimeDelta = chrono::TimeDelta::minutes(2);
 
 pub struct CloudClient {
-    base: String,
+    pub(super) base: String,
     /// For the Settings commands, on the app's runtime.
-    http: reqwest::Client,
+    pub(super) http: reqwest::Client,
     /// For answers, on the model worker's own runtime. A pooled connection is driven by the
     /// runtime that opened it, so the two must not share one client.
     worker_http: reqwest::Client,
@@ -162,7 +162,7 @@ async fn until_cancelled<T>(
     }
 }
 
-async fn read_json<T: serde::de::DeserializeOwned>(res: reqwest::Response) -> Option<T> {
+pub(super) async fn read_json<T: serde::de::DeserializeOwned>(res: reqwest::Response) -> Option<T> {
     serde_json::from_str(&res.text().await.ok()?).ok()
 }
 
@@ -299,7 +299,7 @@ impl CloudClient {
         }
     }
 
-    fn headers(&self, body: &str) -> Vec<(&'static str, String)> {
+    pub(super) fn headers(&self, body: &str) -> Vec<(&'static str, String)> {
         let now = Utc::now().timestamp();
         let ts = {
             let mut last = lock(&self.last_ts);

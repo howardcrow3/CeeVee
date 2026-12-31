@@ -47,7 +47,7 @@ pub fn list() -> Vec<Value> {
         }),
         json!({
             "name": "get_interview_guide",
-            "description": "The interview guide CeeVee made for one application (use the id from list_applications): what the company does, with the page each fact was read on, likely questions with the answers the user has written, stories from their resume, the interviewers the user added, and what to ask. What came from the employer's emails (steps of the process, people named in them) is left out and can only be seen in CeeVee. guide is null when none has been made yet. Changes nothing.",
+            "description": "The interview guide CeeVee made for one application (use the id from list_applications): what the company does, with the page each fact was read on, recent news about it with links and how to bring each story up, likely questions with the answers the user has written, stories from their resume, the interviewers the user added, and what to ask. What came from the employer's emails (steps of the process, people named in them) is left out and can only be seen in CeeVee. guide is null when none has been made yet. Changes nothing.",
             "inputSchema": { "type": "object", "properties": { "application_id": { "type": "integer" } }, "required": ["application_id"] },
             "annotations": { "readOnlyHint": true }
         }),

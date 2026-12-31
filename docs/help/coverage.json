@@ -1094,7 +1094,19 @@
   },
   "guide_cmd::interview_guide_site": {
    "articles": [
-    "interviews"
+    "interview-company"
+   ]
+  },
+  "guide_cmd::interview_guide_news": {
+   "articles": [
+    "interview-company",
+    "privacy"
+   ]
+  },
+  "guide_cmd::company_news_always": {
+   "articles": [
+    "interview-company",
+    "privacy"
    ]
   },
   "guide_cmd::interview_guide_feedback": {

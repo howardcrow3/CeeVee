@@ -24,9 +24,11 @@ use sqlx::Row;
 pub mod about;
 pub mod check;
 pub mod day;
+pub mod news;
 pub mod people;
 
 use about::About;
+use news::{News, NewsView};
 use people::Person;
 
 /// Text given to the model, in characters, so that a long posting or thread fits its window.
@@ -126,6 +128,7 @@ pub struct Guide {
     pub website: String,
     pub asks: Vec<Ask>,
     pub about: About,
+    pub news: News,
 }
 
 /// What each part was made from. A part is out of date when this differs from now.
@@ -369,10 +372,21 @@ pub async fn is_stale(db: &Db, id: i64) -> Result<bool> {
     Ok(load(db, id).await?.is_none_or(|(_, had, _)| had != now))
 }
 
-/// Applications whose guide CeeVee should make or bring up to date by itself: an interview is
-/// coming, or the application is at the interview stage and something happened lately.
+/// Applications whose guide CeeVee should make or bring up to date by itself.
 /// `today` is `YYYY-MM-DD`. The soonest interview comes first.
 pub async fn due(db: &Db, today: &str) -> Result<Vec<i64>> {
+    let mut out = Vec::new();
+    for (_, _, a) in coming(db, today).await? {
+        if is_stale(db, a.id).await? {
+            out.push(a.id);
+        }
+    }
+    Ok(out)
+}
+
+/// Applications with an interview coming, or at the interview stage where something happened
+/// lately, each with whether its time is unknown or past, and that time. The soonest comes first.
+async fn coming(db: &Db, today: &str) -> Result<Vec<(bool, String, Application)>> {
     let mut found = Vec::new();
     for a in tracking::list(db, &tracking::Filter::default()).await? {
         if a.status.is_closed() {
@@ -389,12 +403,10 @@ pub async fn due(db: &Db, today: &str) -> Result<Vec<i64>> {
                 continue;
             }
         }
-        if is_stale(db, a.id).await? {
-            found.push((!coming, at, a.id));
-        }
+        found.push((!coming, at, a));
     }
-    found.sort();
-    Ok(found.into_iter().map(|(_, _, id)| id).collect())
+    found.sort_by(|x, y| (x.0, &x.1, x.2.id).cmp(&(y.0, &y.1, y.2.id)));
+    Ok(found)
 }
 
 /// Whole days from one date (or time) to another, by their dates.
@@ -672,6 +684,7 @@ pub struct GuideView {
     pub company: String,
     /// What the company does. Its website may be known before the rest is written.
     pub about: About,
+    pub news: NewsView,
     /// `YYYY-MM-DDTHH:MM` as the email gave it, or empty.
     pub interview_at: String,
     /// The guide has been made at least once.
@@ -730,7 +743,9 @@ pub async fn view(db: &Db, id: i64) -> Result<GuideView> {
             from_email: p.from_email,
         })
         .collect();
+    let news = news::view(db, guide.news, &facts.company, &guide.about.site).await?;
     let mut view = GuideView {
+        news,
         id: id as u32,
         job: facts.app.posting_id.map(|p| p as u32),
         interview_at: facts.interview_at().to_string(),

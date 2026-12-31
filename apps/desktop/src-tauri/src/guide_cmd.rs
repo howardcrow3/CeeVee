@@ -7,8 +7,9 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use ceevee_agent::interview_guide::{self as guide, people, GuideView};
+use ceevee_agent::interview_guide::{self as guide, news, people, GuideView};
 use ceevee_agent::notifications::Kind;
+use ceevee_ai::cloud::CloudClient;
 use ceevee_db::Db;
 use ceevee_docs::practice;
 use ceevee_search::sources::{now_iso, HttpFetcher};
@@ -38,6 +39,22 @@ pub struct Guides {
     making: AtomicU32,
 }
 
+/// What could not be made, how often it was tried and when last.
+#[derive(Default)]
+struct Failures(HashMap<i64, (u32, Instant)>);
+
+impl Failures {
+    fn wait(&self, id: i64) -> bool {
+        self.0
+            .get(&id)
+            .is_some_and(|(n, at)| *n >= TRIES || at.elapsed() < RETRY)
+    }
+    fn add(&mut self, id: i64) {
+        let n = self.0.get(&id).map_or(0, |f| f.0) + 1;
+        self.0.insert(id, (n, Instant::now()));
+    }
+}
+
 fn e(err: impl std::fmt::Display) -> String {
     err.to_string()
 }
@@ -51,7 +68,8 @@ pub fn spawn(app: AppHandle, db: Db) {
     let shared = Arc::new(Guides::default());
     app.manage(shared.clone());
     tauri::async_runtime::spawn(async move {
-        let mut failed: HashMap<i64, (u32, Instant)> = HashMap::new();
+        let mut failed = Failures::default();
+        let mut no_news = Failures::default();
         loop {
             tokio::select! {
                 () = shared.wake.notified() => {}
@@ -70,24 +88,34 @@ pub fn spawn(app: AppHandle, db: Db) {
                 }
             };
             for id in due {
-                let wait = failed
-                    .get(&id)
-                    .is_some_and(|(n, at)| *n >= TRIES || at.elapsed() < RETRY);
-                if wait {
+                if failed.wait(id) {
                     continue;
                 }
                 let first = guide::view(&db, id).await.is_ok_and(|g| !g.ready);
                 match make(&app, &db, &shared, id, false).await {
                     Ok(_) => {
-                        failed.remove(&id);
+                        failed.0.remove(&id);
                         if first {
                             tell(&app, &db, id).await;
                         }
                     }
                     Err(err) => {
                         tracing::warn!("the interview guide for {id} was not made: {err}");
-                        let n = failed.get(&id).map_or(0, |f| f.0) + 1;
-                        failed.insert(id, (n, Instant::now()));
+                        failed.add(id);
+                    }
+                }
+            }
+            for id in news::due(&db, &today()).await.unwrap_or_default() {
+                if no_news.wait(id) {
+                    continue;
+                }
+                match look_up(&app, &db, &shared, id, false).await {
+                    Ok(()) => {
+                        no_news.0.remove(&id);
+                    }
+                    Err(err) => {
+                        tracing::warn!("no company news for the guide of {id}: {err}");
+                        no_news.add(id);
                     }
                 }
             }
@@ -132,6 +160,23 @@ async fn make(
     .await;
     shared.making.store(0, Ordering::Relaxed);
     made
+}
+
+/// Look up the company's news for a guide. Without a model the stories are kept as they are.
+async fn look_up(
+    app: &AppHandle,
+    db: &Db,
+    shared: &Guides,
+    id: i64,
+    asked: bool,
+) -> Result<(), String> {
+    let _one = shared.one.lock().await;
+    let engine = app.state::<Arc<Engine>>().inner().clone();
+    let worker = crate::ai_cmd::worker(app, &engine).await.ok();
+    let source = app.state::<Arc<CloudClient>>().inner().clone();
+    news::look_up(db, worker.as_ref(), source.as_ref(), id, asked, &today())
+        .await
+        .map_err(e)
 }
 
 /// A guide with whether it is being made or brought up to date right now.
@@ -276,6 +321,39 @@ pub async fn interview_guide_site(
     guide::set_site(&db, i64::from(id), &address)
         .await
         .map_err(e)?;
+    guides.wake.notify_one();
+    Ok(())
+}
+
+/// Look for recent news about the company, sending only its name and website to Turtlebox. The
+/// first time also turns on looking before every interview, as the page says beside the button.
+#[tauri::command]
+#[specta::specta]
+pub async fn interview_guide_news(
+    app: AppHandle,
+    lic: State<'_, Arc<Service>>,
+    db: State<'_, Db>,
+    guides: State<'_, Arc<Guides>>,
+    id: u32,
+) -> Result<(), String> {
+    require_write(&lic).await?;
+    look_up(&app, &db, &guides, i64::from(id), true).await?;
+    if news::always(&db).await.map_err(e)?.is_none() {
+        news::set_always(&db, true).await.map_err(e)?;
+        guides.wake.notify_one();
+    }
+    Ok(())
+}
+
+/// Look for company news before every interview, or only when you ask.
+#[tauri::command]
+#[specta::specta]
+pub async fn company_news_always(
+    db: State<'_, Db>,
+    guides: State<'_, Arc<Guides>>,
+    on: bool,
+) -> Result<(), String> {
+    news::set_always(&db, on).await.map_err(e)?;
     guides.wake.notify_one();
     Ok(())
 }
