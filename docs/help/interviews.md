@@ -14,7 +14,7 @@ The guide uses the posting, the employer's emails, the company's website, and yo
 
 It has:
 
-- **About** the company and **In the news**. See [Learn about the company](interview-company.md).
+- **About** the company and **News to bring up**. See [Learn about the company](interview-company.md).
 - **How their process works**: the steps, and where each one came from. A step that says "A guess, they have not said" is only that.
 - **Questions to expect**, each with why they may ask it and the story from your work history that fits.
 - **Your stories**, taken from your profile. CeeVee does not make up what you did.

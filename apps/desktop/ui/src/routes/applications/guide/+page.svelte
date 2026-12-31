@@ -255,14 +255,14 @@
 
   {#if g.ready && g.company}
     <section class="panel" aria-labelledby="h-news">
-      <h2 id="h-news">In the news</h2>
+      <h2 id="h-news">News to bring up</h2>
       {#if g.news.items.length > 0}
         <ul class="plain">
           {#each g.news.items as n, i (i)}
             <li>
               <b>{n.story.headline}</b>
               <span>{n.story.summary}</span>
-              {#if n.say}<span class="say">{n.say}</span>{/if}
+              {#if n.say}<span class="say"><b>In the interview:</b> {n.say}</span>{/if}
               <span class="from note">{dateText(n.story.date)}
                 {#each n.story.sources as a, k (k)}<button class="link" title={a.title} aria-label={`${n.story.headline}: read it at ${a.outlet || siteText(a.url).split('/')[0]}`} onclick={() => commands.openPosting(a.url)}>{a.outlet || siteText(a.url).split('/')[0]}</button>{/each}
               </span>
@@ -271,19 +271,19 @@
         </ul>
         <p class="note">Written from the articles by AI. Open one before you bring it up.</p>
       {:else if g.news.looked_on}
-        <p class="note">No recent news found.</p>
+        <p class="note">No recent news found. Their website and press page above still give you something to ask about.</p>
       {:else}
-        <p class="note">Prepare with what has happened at {g.company} lately, and how to bring it up in the interview.</p>
+        <p>Walk in knowing what is new at {g.company}. You get the recent stories in a few lines each, with ideas for what to say or ask, so it shows you did your homework.</p>
       {/if}
       {#if g.news.always === null}
-        <p class="note">CeeVee sends Turtlebox only the company's name and website, with a scrambled number for this computer. After this it looks for news before each interview. You can turn that off here.</p>
+        <p class="note">After that, CeeVee gets the news before every interview. It sends us the company's name and website. <button class="link" onclick={() => commands.openInfoPage('privacy')}>Privacy notice</button></p>
       {/if}
       <div class="links">
-        <button class="ghost" disabled={looking || working} aria-busy={looking} title={looking ? 'CeeVee is looking now' : working ? 'CeeVee is writing the guide. Try again when it is done.' : ''} onclick={news}>{looking ? 'Looking for news' : g.news.looked_on ? 'Look again' : 'Get the news'}</button>
+        <button class={g.news.looked_on ? 'ghost' : 'primary'} disabled={looking || working} aria-busy={looking} title={looking ? 'CeeVee is looking now' : working ? 'CeeVee is writing the guide. Try again when it is done.' : ''} onclick={news}>{looking ? 'Looking for news' : g.news.looked_on ? 'Look again' : 'Get the news'}</button>
         {#if g.news.looked_on}<span class="note">Last looked {dateText(g.news.looked_on)}</span>{/if}
       </div>
       {#if g.news.always !== null}
-        <div class="switch"><Toggle checked={g.news.always} label="Look for company news before each interview" onchange={newsAlways} /><span>Look for company news before each interview</span></div>
+        <div class="switch"><Toggle checked={g.news.always} label="Get fresh news before every interview" onchange={newsAlways} /><span>Get fresh news before every interview</span></div>
       {/if}
     </section>
   {/if}
@@ -443,6 +443,7 @@
   .known li { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
   .known .link { font-size: 12.5px; }
   .say { color: var(--ink); }
+  .plain li .say b { font-weight: 600; }
   .from { display: flex; flex-wrap: wrap; gap: 4px 10px; }
   .from .link { font-size: 12.5px; }
   .switch { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }

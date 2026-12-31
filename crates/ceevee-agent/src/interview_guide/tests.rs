@@ -458,7 +458,7 @@ async fn news_is_kept_with_a_line_for_each_story_that_says_only_what_it_says() {
         ]
     );
     assert_eq!(g.made_at, NOW);
-    let day = g.day.iter().find(|s| s.title == "In the news").unwrap();
+    let day = g.day.iter().find(|s| s.title == "News to bring up").unwrap();
     assert_eq!(day.lines.len(), 2);
 
     // A failed lookup and a guide made again leave the news as it was.

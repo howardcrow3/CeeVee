@@ -39,20 +39,20 @@ test('about the company: each fact leads to its page, and the website can be cor
   await expect(about.getByLabel('Their website')).toHaveValue('hooli.xyz');
 });
 
-test('in the news: each story leads to its articles, and looking can be turned off', async ({ page }) => {
+test('news to bring up: each story leads to its articles, and looking can be turned off', async ({ page }) => {
   await openApp(page, at, 'signedIn');
-  const news = page.getByRole('region', { name: 'In the news' });
+  const news = page.getByRole('region', { name: 'News to bring up' });
   await expect(news.getByText('Ask how the Austin office works with the research team.')).toBeVisible();
   await news.getByRole('button', { name: 'read it at Austin Daily' }).click();
   await expect.poll(async () => (await calls(page)).filter((c) => c.cmd === 'open_posting').map((c) => c.args?.url)).toEqual(['https://news.example/austin']);
-  await news.getByRole('switch', { name: 'Look for company news before each interview' }).click();
+  await news.getByRole('switch', { name: 'Get fresh news before every interview' }).click();
   await expect.poll(async () => (await calls(page)).find((c) => c.cmd === 'company_news_always')?.args).toEqual({ on: false });
 });
 
-test('in the news: nothing is looked up before the button that says what is sent', async ({ page }, info) => {
+test('news to bring up: nothing is looked up before the button that says what is sent', async ({ page }, info) => {
   const errors = await openApp(page, at, 'signedIn', { interview_guide: { guide: { ...guide, news: { items: [], looked_on: '', always: null } }, making: false } });
-  const news = page.getByRole('region', { name: 'In the news' });
-  await expect(news.getByText("sends Turtlebox only the company's name and website")).toBeVisible();
+  const news = page.getByRole('region', { name: 'News to bring up' });
+  await expect(news.getByText("sends us the company's name and website")).toBeVisible();
   await expect(news.getByRole('switch')).toHaveCount(0);
   await expectUsable(page, errors, 'guide news', info);
   expect((await calls(page)).some((c) => c.cmd === 'interview_guide_news')).toBe(false);

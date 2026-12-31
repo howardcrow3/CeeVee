@@ -44,7 +44,7 @@ pub fn sections(g: &GuideView) -> Vec<DaySection> {
             },
         },
         DaySection {
-            title: "In the news".into(),
+            title: "News to bring up".into(),
             lines: g
                 .news
                 .items

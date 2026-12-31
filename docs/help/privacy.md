@@ -14,7 +14,7 @@ Your resume, profile, jobs, applications, documents, mail and chats are kept on 
 |---|---|---|
 | CeeVee searches | Ordinary requests to read job listings, with your job titles and places where a site needs them | The job boards and sites you use |
 | CeeVee writes an interview guide | Ordinary requests to read the company's website | The company |
-| CeeVee looks for recent news to help you prepare for an interview, after you first press **Get the news** | The company's name and website, and a scrambled number for this computer | Turtlebox's news service, which uses an outside search provider |
+| CeeVee finds news to bring up in an interview, once you press **Get the news** | The company's name and website | Turtlebox, which uses an outside search provider |
 | You press **Search the news** in the guide | The company's name, from your own browser | Google News |
 | You apply | What is on the form | The employer |
 | You use Turtle AI cloud | Your resume or profile, the job, your message | Our AI service. Not kept after the reply. |
