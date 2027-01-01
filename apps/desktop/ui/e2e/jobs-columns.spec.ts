@@ -10,5 +10,6 @@ test('Jobs list keeps one fixed multi-column layout', async ({ page }) => {
   await expect(table).toBeVisible();
   expect(await table.evaluate((t) => getComputedStyle(t).tableLayout)).toBe('fixed');
   const heads = await table.locator('thead th').allInnerTexts();
-  for (const h of ['Role', 'Company', 'Place', 'Status', 'Fit', 'Source']) expect(heads.join('|')).toContain(h);
+  for (const h of ['Role', 'Company', 'Place', 'Status', 'Pay', 'Fit', 'Source']) expect(heads.join('|')).toContain(h);
+  await expect(table.getByText('$150k-$190k +').first()).toBeVisible();
 });

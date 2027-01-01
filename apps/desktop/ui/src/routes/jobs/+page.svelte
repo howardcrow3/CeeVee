@@ -536,7 +536,7 @@
     { id: 'company', label: 'Company', width: '18%', cell: companyCell },
     { id: 'location', label: 'Place', width: '18%', value: (j) => placeText(j), cell: placeCellS },
     { id: 'state', label: 'Status', width: '96px', value: (j) => statusLabel(statusOf(j.state, seen.has(j.id))), cell: statusCell },
-    { id: 'pay', label: 'Pay', width: '120px', value: (j) => j.pay_top ?? null, kind: 'number', cell: payCellS },
+    { id: 'pay', label: 'Pay', width: '108px', value: (j) => j.pay_top ?? null, kind: 'number', cell: payCellS },
     { id: 'fit', label: 'Fit', width: '84px', value: (j) => j.score ?? null, kind: 'number', cell: fitCellS },
     { id: 'source', label: 'Source', width: '170px', value: (j) => sourceText(j.source), cell: sourceCell }
   ];
