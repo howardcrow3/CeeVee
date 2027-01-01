@@ -20,7 +20,6 @@ use ceevee_apply::submit::{auto_submit_ok, submit_application, unsupported_note,
 use ceevee_core::{Error, Result};
 use ceevee_db::Db;
 use serde_json::{json, Value};
-use tauri::Manager;
 
 /// A window that was opened and is waiting for the person. Dropping one would close it.
 struct Window {
@@ -210,10 +209,7 @@ async fn prepare(
     let exe = find_browser().ok_or_else(|| {
         Error::Invalid("Install Google Chrome or Microsoft Edge to apply from CeeVee.".into())
     })?;
-    let data = app
-        .path()
-        .app_data_dir()
-        .map_err(|e| Error::Other(e.to_string()))?;
+    let data = crate::paths::folder(app, crate::paths::Folder::Data).map_err(Error::Other)?;
     let inputs = ceevee_agent::apply_prep::gather(
         db,
         id,

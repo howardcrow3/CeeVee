@@ -7,12 +7,12 @@ use std::time::Duration;
 use ceevee_db::pending::Done;
 use ceevee_db::Db;
 use ceevee_mail::secrets::Keychain;
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
-use crate::backup_cmd;
+use crate::{backup_cmd, paths};
 
 fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    app.path().app_data_dir().map_err(|e| e.to_string())
+    paths::folder(app, paths::Folder::Data)
 }
 
 /// Close the database, so the next start can move its file, and start again.

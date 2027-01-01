@@ -132,9 +132,7 @@ async fn step(app: &AppHandle, db: &Db, shared: &Batch, ready: &mut usize) -> Re
 }
 
 fn data_dir(app: &AppHandle) -> Res<PathBuf> {
-    app.path()
-        .app_data_dir()
-        .map_err(|e| Error::Other(e.to_string()))
+    crate::paths::folder(app, crate::paths::Folder::Data).map_err(Error::Other)
 }
 
 fn documents_dir(app: &AppHandle, posting_id: i64) -> Res<PathBuf> {

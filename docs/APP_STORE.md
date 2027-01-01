@@ -37,6 +37,7 @@ CeeVee's data and local AI live on the Mac, so the phone and tablet apps are **c
 ## Accounts and setup (Howard)
 
 - Team X68DUV4W5M already exists. Add an **App Store Connect** record for bundle id `studio.turtlebox.ceevee` (same id as the direct build is fine but the data container differs; a separate id `studio.turtlebox.ceevee.mac` avoids clashes with Developer ID installs).
+- Register the App Group `group.X68DUV4W5M.studio.turtlebox` and turn it on for the app id, before making the provisioning profile.
 - Certificates: "3rd Party Mac Developer Application" and "3rd Party Mac Developer Installer" (or Apple Distribution and Mac Installer Distribution). A Mac App Store provisioning profile saved as `src-tauri/appstore/embedded.provisionprofile` (git-ignored; CI gets it from a secret).
 - Secrets for a later CI job (`appstore` environment): `APPSTORE_APP_CERT`, `APPSTORE_INSTALLER_CERT` (base64 .p12), their password, `APPSTORE_PROFILE` (base64), and an App Store Connect API key for upload.
 
@@ -44,21 +45,30 @@ CeeVee's data and local AI live on the Mac, so the phone and tablet apps are **c
 
 ```
 pnpm tauri build --bundles app --target aarch64-apple-darwin \
-  --config src-tauri/tauri.appstore.conf.json -- --features appstore
+  --config src-tauri/tauri.appstore.conf.json -- --features appstore,llama
 codesign --deep --force --options runtime --entitlements src-tauri/appstore/entitlements.plist \
   --sign "3rd Party Mac Developer Application: ..." CeeVee.app
 productbuild --component CeeVee.app /Applications --sign "3rd Party Mac Developer Installer: ..." CeeVee.pkg
 xcrun altool --upload-app -f CeeVee.pkg -t macos --apiKey ... --apiIssuer ...
 ```
 
+`llama` is the local AI engine, as in the release build. Without it the app builds but has no local AI.
+
+### Trying the sandbox without Apple certificates
+
+- No provisioning profile yet: add a second `--config` file holding `{"bundle":{"macOS":{"files":{"embedded.provisionprofile":null}}}}`.
+- macOS will not start an ad-hoc signed app that has `com.apple.application-identifier` or `com.apple.developer.team-identifier`. Sign with a copy of `entitlements.plist` without those two.
+- Give the copy another bundle id before signing (`CFBundleIdentifier` in its Info.plist), so it does not take the container the store app will use.
+- macOS refuses the App Group to an ad-hoc signed app, so models go to the fallback folder. The group needs the real certificate and profile to test.
+
 ## Code work, in order (each a small PR, with help articles, MCP coverage and UI tests per CLAUDE.md)
 
 1. `appstore` Cargo feature in `apps/desktop/src-tauri`: no updater start, no autostart LaunchAgent, no Paddle "Buy" link, no built-in Chrome launch, no `kill`. CI job builds it on macOS and fails if the updater endpoint string is present.
-2. Data and model paths through one function that returns the sandbox container or App Group folder.
+2. Done: data and model paths come from one function, `paths::folder` in `apps/desktop/src-tauri/src/paths.rs`. Data is in the sandbox container. Models are in the App Group, or in CeeVee's own container when macOS refuses the group; they move to the group once it works.
 3. Purchase: StoreKit 2 non-consumable product `studio.turtlebox.ceevee.full`, restore purchases button, local 14-day trial, license screen wording for the store build (`ceevee-license`).
 4. Setup wizard and Settings copy for the store build (no "Run setup again" for the Chrome driver; extension install path stays).
 5. Test in the sandbox on a real Mac (TestFlight), then submit.
 
 ## Not done in this pass
 
-No Rust code was changed, so the direct build is unaffected. Entitlements and the tauri overlay are untested until a Mac build runs them.
+The App Group folder is untested: it needs the real certificate and profile. An ad-hoc signed build starts in the sandbox and keeps its data there (2027-01-01, macOS 27.2).

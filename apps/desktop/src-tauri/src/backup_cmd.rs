@@ -24,9 +24,10 @@ fn when(t: Option<chrono::NaiveDateTime>) -> Option<String> {
 }
 
 fn folder(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(default_folder(
-        &app.path().app_data_dir().map_err(|e| e.to_string())?,
-    ))
+    Ok(default_folder(&crate::paths::folder(
+        app,
+        crate::paths::Folder::Data,
+    )?))
 }
 
 /// What the person chooses. `frequency` is `off`, `daily`, `weekly` or `monthly`; `weekday` 0 is
