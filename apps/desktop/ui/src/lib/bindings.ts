@@ -1579,6 +1579,12 @@ export type JobLine_Deserialize = {
 	watching: boolean,
 	/**  You have applied to it, so the Jobs list hides it; it is in Applications. */
 	applied: boolean,
+	/**  Pay the posting states, such as "$120k-$160k". Empty when it states none. */
+	pay: string,
+	/**  What the posting says comes on top of salary, such as "bonus, equity". Empty for salary only. */
+	pay_extras: string,
+	/**  Top of the pay range as dollars a year, to sort by. Absent when unknown or not in dollars. */
+	pay_top?: number | null,
 };
 
 /**  One line of the jobs list. */
@@ -1604,6 +1610,12 @@ export type JobLine_Serialize = {
 	watching: boolean,
 	/**  You have applied to it, so the Jobs list hides it; it is in Applications. */
 	applied: boolean,
+	/**  Pay the posting states, such as "$120k-$160k". Empty when it states none. */
+	pay: string,
+	/**  What the posting says comes on top of salary, such as "bonus, equity". Empty for salary only. */
+	pay_extras: string,
+	/**  Top of the pay range as dollars a year, to sort by. Absent when unknown or not in dollars. */
+	pay_top: number | null,
 };
 
 export type JobSiteLine = {

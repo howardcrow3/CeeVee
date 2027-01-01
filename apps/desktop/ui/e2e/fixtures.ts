@@ -7,7 +7,7 @@ const TERMS = '2026-11-15';
 
 const job = (id: number, title: string, company: string) => ({
   id, title, company, location: 'Remote', state: 'new', score: 82, url: `https://example.com/jobs/${id}`, known: 2,
-  fit: 'strong', why: 'Matches your job type and skills.', source: 'Greenhouse job board', found: '2026-12-14T10:00:00Z', watching: true, applied: false
+  fit: 'strong', why: 'Matches your job type and skills.', source: 'Greenhouse job board', found: '2026-12-14T10:00:00Z', watching: true, applied: false, pay: '$150k-$190k', pay_extras: 'bonus', pay_top: 190000
 });
 
 const application = (id: number, title: string, company: string, status: string) => ({

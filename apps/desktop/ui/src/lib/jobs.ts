@@ -86,6 +86,19 @@ export function fitCell(fit: string): string {
   return fit === 'strong' || fit === 'possible' || fit === 'skip' ? fitWord(fit) : EMPTY_CELL;
 }
 
+/** The Pay cell: the range the posting states, with a plus when it says bonus, equity or the like. */
+export function payCell(j: Pick<JobLine, 'pay' | 'pay_extras'>): string {
+  if (!j.pay) return EMPTY_CELL;
+  return j.pay_extras ? `${j.pay} +` : j.pay;
+}
+
+/** Its hover text: what the plus means, or that the posting names salary only. */
+export function payTitle(j: Pick<JobLine, 'pay' | 'pay_extras'>): string {
+  if (!j.pay) return 'The posting does not state pay.';
+  if (j.pay_extras) return `Salary plus ${j.pay_extras}, as the posting says. Pay as stated in the posting.`;
+  return 'Salary as stated in the posting. It does not mention bonus, equity or commission.';
+}
+
 /** Where a job came from, in words the person knows: Gmail, a link they added, or a search. */
 export function sourceText(source: string): string {
   switch (source) {
@@ -248,14 +261,14 @@ export function startSummary(r: StartResult): string[] {
 /** The most postings one click opens in the browser, so a big selection cannot flood it. */
 export const OPEN_LIMIT = 5;
 
-/** The jobs as CSV text (Role, Company, Place, Status, Fit, Source, Link), quoted where needed. */
-export function jobsCsv(jobs: Pick<JobLine, 'title' | 'company' | 'location' | 'state' | 'fit' | 'source' | 'url'>[]): string {
+/** The jobs as CSV text (Role, Company, Place, Status, Pay, Fit, Source, Link), quoted where needed. */
+export function jobsCsv(jobs: Pick<JobLine, 'title' | 'company' | 'location' | 'state' | 'fit' | 'source' | 'url' | 'pay' | 'pay_extras'>[]): string {
   const cell = (v: string | null | undefined) => {
     const t = v ?? '';
     return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
   };
-  const head = ['Role', 'Company', 'Place', 'Status', 'Fit', 'Source', 'Link'];
-  const rows = jobs.map((j) => [j.title, j.company, j.location, j.state === 'saved' ? 'Saved' : 'New', j.fit, j.source, j.url].map(cell).join(','));
+  const head = ['Role', 'Company', 'Place', 'Status', 'Pay', 'Fit', 'Source', 'Link'];
+  const rows = jobs.map((j) => [j.title, j.company, j.location, j.state === 'saved' ? 'Saved' : 'New', j.pay ? payCell(j) : '', j.fit, j.source, j.url].map(cell).join(','));
   return [head.join(','), ...rows].join('\r\n');
 }
 
