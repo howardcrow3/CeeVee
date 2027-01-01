@@ -121,19 +121,35 @@ pub fn announce(app: &AppHandle, done: Option<Done>) {
 #[tauri::command]
 #[specta::specta]
 pub async fn open_at_login(app: AppHandle) -> Result<bool, String> {
-    use tauri_plugin_autostart::ManagerExt;
-    app.autolaunch().is_enabled().map_err(|e| e.to_string())
+    #[cfg(feature = "appstore")]
+    {
+        let _ = app;
+        Ok(false) // No login item in the sandboxed App Store build.
+    }
+    #[cfg(not(feature = "appstore"))]
+    {
+        use tauri_plugin_autostart::ManagerExt;
+        app.autolaunch().is_enabled().map_err(|e| e.to_string())
+    }
 }
 
 /// Turn opening at login on or off. Returns how it stands afterwards.
 #[tauri::command]
 #[specta::specta]
 pub async fn set_open_at_login(app: AppHandle, on: bool) -> Result<bool, String> {
-    use tauri_plugin_autostart::ManagerExt;
-    let auto = app.autolaunch();
-    // Turning off what is already off is an error on some systems.
-    if auto.is_enabled().map_err(|e| e.to_string())? != on {
-        if on { auto.enable() } else { auto.disable() }.map_err(|e| e.to_string())?;
+    #[cfg(feature = "appstore")]
+    {
+        let _ = (app, on);
+        Ok(false) // No login item in the sandboxed App Store build.
     }
-    auto.is_enabled().map_err(|e| e.to_string())
+    #[cfg(not(feature = "appstore"))]
+    {
+        use tauri_plugin_autostart::ManagerExt;
+        let auto = app.autolaunch();
+        // Turning off what is already off is an error on some systems.
+        if auto.is_enabled().map_err(|e| e.to_string())? != on {
+            if on { auto.enable() } else { auto.disable() }.map_err(|e| e.to_string())?;
+        }
+        auto.is_enabled().map_err(|e| e.to_string())
+    }
 }
