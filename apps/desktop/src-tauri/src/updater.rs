@@ -91,7 +91,6 @@ pub struct UpdateInfo {
     pub notes: Option<String>,
 }
 
-/// Ask the update server whether a newer version exists.
 #[cfg(feature = "appstore")]
 #[tauri::command]
 #[specta::specta]
@@ -99,6 +98,7 @@ pub async fn check_for_update(_app: AppHandle) -> Result<Option<UpdateInfo>, Str
     Ok(None) // The App Store delivers updates.
 }
 
+/// Ask the update server whether a newer version exists.
 #[cfg(not(feature = "appstore"))]
 #[tauri::command]
 #[specta::specta]
@@ -143,7 +143,6 @@ async fn site_reachable() -> bool {
         .is_ok()
 }
 
-/// Download, verify (signature) and install the newest version, then restart.
 #[cfg(feature = "appstore")]
 #[tauri::command]
 #[specta::specta]
@@ -151,6 +150,7 @@ pub async fn install_update(_app: AppHandle) -> Result<(), String> {
     Ok(()) // The App Store installs updates.
 }
 
+/// Download, verify (signature) and install the newest version, then restart.
 #[cfg(not(feature = "appstore"))]
 #[tauri::command]
 #[specta::specta]
