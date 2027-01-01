@@ -17,9 +17,9 @@ Status: first pass (2027-01-01). Reading of the ask: the **Mac** App Store (CeeV
 | Local AI | llama.cpp, models downloaded on first run | Fine: models are data, not code. Describe the download in review notes. |
 | Review | n/a | Needs a privacy policy URL, App Privacy answers (email access, job data stays local), screenshots, review notes with a demo license, and age rating. Job-board automation must follow each site's terms; Indeed and LinkedIn are mail and extension only, which helps. |
 
-## Decision for Howard
+## Decision (Howard, 2027-01-01): option 1, In-App Purchase
 
-How should the App Store copy be paid for?
+How the App Store copy is paid for. Options were:
 
 1. **In-App Purchase, $19.99 one-time after a trial** (recommended). Apple takes 15% under the Small Business Program (30% otherwise). Trial is in-app (14 days from first launch, enforced locally). Paddle license keys are not accepted in this build.
 2. **Free app that only works with a Paddle key.** Apple rejects this under 3.1.1 unless it is a "reader"-style app, so not recommended.
