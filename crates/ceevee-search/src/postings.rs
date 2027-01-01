@@ -246,12 +246,14 @@ pub struct JobRow {
     pub watching: bool,
     /// You have applied: an application for this job is past the draft stage.
     pub applied: bool,
+    /// Pay as the posting states it; `None` when it states none.
+    pub pay: Option<crate::pay::PaySummary>,
 }
 
 /// Postings you have not dismissed, newest first.
 pub async fn recent(db: &Db, limit: i64) -> Result<Vec<JobRow>> {
     let rows = sqlx::query(
-        "SELECT p.id, p.title, c.name AS company, p.location, p.state, p.score, p.url, p.first_seen, p.company_id, p.source, (c.status = 'watchlist') AS watching, \
+        "SELECT p.id, p.title, c.name AS company, p.location, p.state, p.score, p.url, p.first_seen, p.company_id, p.source, p.pay, p.body, (c.status = 'watchlist') AS watching, \
          EXISTS (SELECT 1 FROM application a WHERE a.posting_id = p.id AND a.status != 'draft') AS applied \
          FROM posting p LEFT JOIN company c ON c.id = p.company_id \
          WHERE p.state != 'dismissed' ORDER BY p.first_seen DESC, p.id DESC LIMIT ?",
@@ -275,6 +277,10 @@ pub async fn recent(db: &Db, limit: i64) -> Result<Vec<JobRow>> {
             source: r.get("source"),
             watching: r.get::<Option<bool>, _>("watching").unwrap_or(false),
             applied: r.get::<Option<bool>, _>("applied").unwrap_or(false),
+            pay: crate::pay::summarize(
+                r.get::<Option<String>, _>("pay").as_deref(),
+                r.get::<Option<String>, _>("body").as_deref(),
+            ),
         })
         .collect())
 }

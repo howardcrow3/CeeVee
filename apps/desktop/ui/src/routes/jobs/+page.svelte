@@ -5,7 +5,7 @@
   import { onMount, untrack } from 'svelte';
   import JobTypeSuggestions from '$lib/components/JobTypeSuggestions.svelte';
   import { commands, type CategoryLine, type JobDraft, type JobLine, type JobTypeMatch } from '$lib/bindings';
-  import { startSummary, filterJobs, foundText, foundWithin, sortJobs, type FoundWindow, type JobSort, jobsOfType, draftLabel, draftNote, fitWord, placeCell, placeText, prepareSummary, sourceText, sourcesSummary, statusLabel, statusOf, titleNeedsCheck, fitCell, OPEN_LIMIT, jobsCsv, companyNames, loadSeen, saveSeen, sentIds } from '$lib/jobs';
+  import { startSummary, filterJobs, foundText, foundWithin, sortJobs, type FoundWindow, type JobSort, jobsOfType, draftLabel, draftNote, fitWord, placeCell, placeText, prepareSummary, sourceText, sourcesSummary, statusLabel, statusOf, titleNeedsCheck, fitCell, payCell, payTitle, OPEN_LIMIT, jobsCsv, companyNames, loadSeen, saveSeen, sentIds } from '$lib/jobs';
   import { searchSummary } from '$lib/boards';
   import { addedText, documentsCost, inGroup } from '$lib/batch';
   import FormChatBinding from '$lib/components/FormChatBinding.svelte';
@@ -536,6 +536,7 @@
     { id: 'company', label: 'Company', width: '18%', cell: companyCell },
     { id: 'location', label: 'Place', width: '18%', value: (j) => placeText(j), cell: placeCellS },
     { id: 'state', label: 'Status', width: '96px', value: (j) => statusLabel(statusOf(j.state, seen.has(j.id))), cell: statusCell },
+    { id: 'pay', label: 'Pay', width: '120px', value: (j) => j.pay_top ?? null, kind: 'number', cell: payCellS },
     { id: 'fit', label: 'Fit', width: '84px', value: (j) => j.score ?? null, kind: 'number', cell: fitCellS },
     { id: 'source', label: 'Source', width: '170px', value: (j) => sourceText(j.source), cell: sourceCell }
   ];
@@ -545,6 +546,7 @@
 {#snippet companyCell(j: JobLine)}<span class="t">{j.company ?? 'Company not listed'}{#if j.watching} <span class="eye" title="You are watching this company" aria-label="Watching this company">◉</span>{/if}</span>{/snippet}
 {#snippet placeCellS(j: JobLine)}<span class="t" class:dash={placeCell(j) === '–'}>{placeCell(j)}</span>{/snippet}
 {#snippet statusCell(j: JobLine)}{#if preparing === j.id}<span aria-busy="true">Starting…</span>{:else}<span class="dot {statusOf(j.state, seen.has(j.id))}"></span>{statusLabel(statusOf(j.state, seen.has(j.id)))}{/if}{/snippet}
+{#snippet payCellS(j: JobLine)}<span class="t" class:dash={payCell(j) === '–'} title={payTitle(j)}>{payCell(j)}</span>{/snippet}
 {#snippet fitCellS(j: JobLine)}<span title={j.why} class:dash={fitCell(j.fit) === '–'}>{fitCell(j.fit)}</span>{/snippet}
 {#snippet sourceCell(j: JobLine)}<span class="t" class:dash={sourceText(j.source) === '–'} title={`Found ${foundText(j.found)}`}>{sourceText(j.source)}</span>{/snippet}
 {#snippet menu(j: JobLine)}

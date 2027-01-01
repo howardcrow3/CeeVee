@@ -15,6 +15,7 @@ pub mod fit;
 pub mod hiring;
 pub mod interview;
 pub mod link;
+pub mod pay;
 pub mod postings;
 pub mod record;
 pub mod relevance;

@@ -194,3 +194,25 @@ async fn recent_marks_jobs_you_applied_to() {
     assert!(rows.iter().find(|r| r.id == a).unwrap().applied);
     assert_eq!(rows.iter().filter(|r| r.applied).count(), 1);
 }
+
+#[tokio::test]
+async fn recent_carries_only_pay_the_posting_states() {
+    let db = Db::open_in_memory().await.unwrap();
+    let mut a = p("x", "https://a/1", "Acme", "Salary PM", "Remote");
+    a.pay = Some("$120,000 - $160,000".into());
+    let mut b = p("x", "https://a/2", "Acme", "Salary plus PM", "Remote");
+    b.body = Some("Base salary $140,000-$170,000 plus an annual bonus.".into());
+    let c = p("x", "https://a/3", "Acme", "No pay PM", "Remote");
+    for n in [&a, &b, &c] {
+        ingest(&db, n, T0).await.unwrap();
+    }
+    let rows = recent(&db, 10).await.unwrap();
+    let by = |t: &str| rows.iter().find(|r| r.title == t).unwrap().pay.clone();
+    let salary = by("Salary PM").unwrap();
+    assert_eq!(salary.text, "$120k-$160k");
+    assert!(salary.extras.is_empty());
+    let plus = by("Salary plus PM").unwrap();
+    assert_eq!(plus.text, "$140k-$170k");
+    assert_eq!(plus.extras, vec!["bonus".to_string()]);
+    assert!(by("No pay PM").is_none());
+}

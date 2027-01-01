@@ -53,6 +53,12 @@ pub struct JobLine {
     pub watching: bool,
     /// You have applied to it, so the Jobs list hides it; it is in Applications.
     pub applied: bool,
+    /// Pay the posting states, such as "$120k-$160k". Empty when it states none.
+    pub pay: String,
+    /// What the posting says comes on top of salary, such as "bonus, equity". Empty for salary only.
+    pub pay_extras: String,
+    /// Top of the pay range as dollars a year, to sort by. Absent when unknown or not in dollars.
+    pub pay_top: Option<u32>,
 }
 
 /// A job that fits a job type well enough to be listed under it.
@@ -113,6 +119,9 @@ pub async fn list_jobs(db: tauri::State<'_, ceevee_db::Db>) -> Result<Vec<JobLin
             why,
             watching: r.watching,
             applied: r.applied,
+            pay: r.pay.as_ref().map(|p| p.text.clone()).unwrap_or_default(),
+            pay_extras: r.pay.as_ref().map(|p| p.extras.join(", ")).unwrap_or_default(),
+            pay_top: r.pay.as_ref().and_then(|p| p.top),
             found: r.first_seen,
             source: match r.source.as_str() {
                 "greenhouse" => "Greenhouse job board".into(),

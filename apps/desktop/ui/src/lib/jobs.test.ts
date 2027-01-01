@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byMatch, foundText, foundWithin, sortJobs, draftLabel, draftNote, fitWord, gapGroups, knownText, matchText, placeText, statusWord, placeCell, fitCell, sourceText, sourcesSummary, titleNeedsCheck, statusOf, statusLabel, loadSeen, saveSeen, jobsCsv, companyNames } from './jobs';
+import { byMatch, foundText, foundWithin, sortJobs, draftLabel, draftNote, fitWord, gapGroups, knownText, matchText, placeText, statusWord, placeCell, fitCell, sourceText, sourcesSummary, titleNeedsCheck, statusOf, statusLabel, loadSeen, saveSeen, jobsCsv, companyNames, payCell, payTitle } from './jobs';
 
 describe('jobs helpers', () => {
   it('words the status', () => {
@@ -268,10 +268,25 @@ describe('status and seen', () => {
   });
 });
 
+describe('pay cell', () => {
+  it('shows a dash when the posting states no pay', () => {
+    expect(payCell({ pay: '', pay_extras: '' })).toBe('–');
+    expect(payTitle({ pay: '', pay_extras: '' })).toMatch(/does not state pay/);
+  });
+  it('shows plain salary without a plus', () => {
+    expect(payCell({ pay: '$120k-$160k', pay_extras: '' })).toBe('$120k-$160k');
+    expect(payTitle({ pay: '$120k-$160k', pay_extras: '' })).toMatch(/does not mention bonus/);
+  });
+  it('adds a plus and says what it is when there is more than salary', () => {
+    expect(payCell({ pay: '$120k-$160k', pay_extras: 'bonus, equity' })).toBe('$120k-$160k +');
+    expect(payTitle({ pay: '$120k-$160k', pay_extras: 'bonus, equity' })).toMatch(/plus bonus, equity/);
+  });
+});
+
 describe('bulk helpers', () => {
   it('quotes CSV cells', () => {
-    const csv = jobsCsv([{ title: 'VP, Product', company: 'Acme "Co"', location: null, state: 'saved', fit: 'strong', source: 'x', url: 'https://a' }]);
-    expect(csv.split('\r\n')[1]).toBe('"VP, Product","Acme ""Co""",,Saved,strong,x,https://a');
+    const csv = jobsCsv([{ title: 'VP, Product', company: 'Acme "Co"', location: null, state: 'saved', fit: 'strong', source: 'x', url: 'https://a', pay: '$200k-$240k', pay_extras: 'bonus' }]);
+    expect(csv.split('\r\n')[1]).toBe('"VP, Product","Acme ""Co""",,Saved,$200k-$240k +,strong,x,https://a');
   });
   it('lists each company once', () => {
     expect(companyNames([{ company: 'A' }, { company: ' A ' }, { company: null }, { company: 'B' }])).toEqual(['A', 'B']);

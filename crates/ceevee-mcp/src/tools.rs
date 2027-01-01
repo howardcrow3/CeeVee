@@ -10,7 +10,7 @@ pub fn list() -> Vec<Value> {
     vec![
         json!({
             "name": "list_jobs",
-            "description": "Recently found job postings, newest first.",
+            "description": "Recently found job postings, newest first. Each has `pay` when the posting states it: `text` (such as $120k-$160k), `extras` (bonus, equity, commission named by the posting; empty means salary only) and `top` (yearly dollars).",
             "inputSchema": { "type": "object", "properties": {
                 "limit": { "type": "integer", "minimum": 1, "maximum": 200, "description": "How many to return (default 50)." } } },
             "annotations": { "readOnlyHint": true }
