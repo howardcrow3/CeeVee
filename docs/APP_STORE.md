@@ -25,6 +25,15 @@ How should the App Store copy be paid for?
 2. **Free app that only works with a Paddle key.** Apple rejects this under 3.1.1 unless it is a "reader"-style app, so not recommended.
 3. **Price the store app at $19.99 paid up front.** Simplest code, but no trial.
 
+## iPhone and iPad companions (Howard, 2027-01-01: Mac first, consider these as companions)
+
+CeeVee's data and local AI live on the Mac, so the phone and tablet apps are **companions**, not standalone copies. They would show the pipeline (jobs, applications, interviews), alerts, and approvals from the Mac's approvals queue, and let the person capture a job by share sheet.
+
+- Sync is the open problem. Options: (a) CloudKit private database, end to end within the person's Apple ID, no server of ours (recommended); (b) a relay on highturtle, which breaks "your data stays on your computer"; (c) the Mac's local MCP/bridge over the home network, which only works at home.
+- Shipping as one universal purchase (same App Store record, one IAP) keeps $19.99 once for Mac, iPhone and iPad.
+- Tauri 2 can target iOS, but the core (llama.cpp, Chrome, SQLite with 37 tables) is not meant to run on a phone. A small native SwiftUI companion reading a CloudKit mirror is simpler and lighter.
+- Earlier decision "no mobile companion until after launch" (2026-11-25) is superseded by Howard's note; the build order is still Mac first, companions after the Mac app passes review.
+
 ## Accounts and setup (Howard)
 
 - Team X68DUV4W5M already exists. Add an **App Store Connect** record for bundle id `studio.turtlebox.ceevee` (same id as the direct build is fine but the data container differs; a separate id `studio.turtlebox.ceevee.mac` avoids clashes with Developer ID installs).
