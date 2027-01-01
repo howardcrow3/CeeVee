@@ -1,0 +1,55 @@
+# CeeVee on the Mac App Store
+
+Status: first pass (2027-01-01). Reading of the ask: the **Mac** App Store (CeeVee is a Mac and Windows app). Nothing here changes the Developer ID / Paddle build, which stays the main way to get CeeVee.
+
+## What the App Store forces
+
+| Area | Today | In the App Store build |
+|---|---|---|
+| Sandbox | none | App Sandbox is required. `src-tauri/appstore/entitlements.plist` grants network client and server (bridge and MCP listen on 127.0.0.1) and user-selected files. |
+| Payment | Paddle, $19.99 after a 14-day trial, license key | Apple rule 3.1.1: unlocking features must use In-App Purchase. Needs a StoreKit purchase (non-consumable) and a free trial handled in-app. **Needs Howard's decision**, see below. |
+| Updates | Tauri updater, dl.turtlebox.studio | Not allowed. The App Store updates the app. Build uses `tauri.appstore.conf.json` and must not start the updater (code work below). |
+| Browser automation | Launches the person's Chrome with a debugging port (chrome.rs, also runs `kill`) | A sandboxed app cannot start Chrome as a controllable child. Use the browser extension path only (bridge on localhost). The built-in chromiumoxide driver is off in this build. |
+| Launch at login | tauri-plugin-autostart (LaunchAgent) | Use the login-item API (SMAppService) or drop the option. |
+| Shared model folder | `~/Library/Application Support/studio.turtlebox` shared by all Turtlebox apps | The sandbox cannot read another folder. Use an App Group container (`group.X68DUV4W5M.studio.turtlebox`), which only works between our own App Store apps. Models download once per store app, not shared with the Developer ID builds. |
+| Data dir | `~/Library/Application Support/studio.turtlebox.ceevee` | Moves into the sandbox container. Existing users are not migrated (export/import is the bridge). |
+| Gmail / Google | OAuth loopback | Loopback works with network.server. Google verification state is unchanged. |
+| Local AI | llama.cpp, models downloaded on first run | Fine: models are data, not code. Describe the download in review notes. |
+| Review | n/a | Needs a privacy policy URL, App Privacy answers (email access, job data stays local), screenshots, review notes with a demo license, and age rating. Job-board automation must follow each site's terms; Indeed and LinkedIn are mail and extension only, which helps. |
+
+## Decision for Howard
+
+How should the App Store copy be paid for?
+
+1. **In-App Purchase, $19.99 one-time after a trial** (recommended). Apple takes 15% under the Small Business Program (30% otherwise). Trial is in-app (14 days from first launch, enforced locally). Paddle license keys are not accepted in this build.
+2. **Free app that only works with a Paddle key.** Apple rejects this under 3.1.1 unless it is a "reader"-style app, so not recommended.
+3. **Price the store app at $19.99 paid up front.** Simplest code, but no trial.
+
+## Accounts and setup (Howard)
+
+- Team X68DUV4W5M already exists. Add an **App Store Connect** record for bundle id `studio.turtlebox.ceevee` (same id as the direct build is fine but the data container differs; a separate id `studio.turtlebox.ceevee.mac` avoids clashes with Developer ID installs).
+- Certificates: "3rd Party Mac Developer Application" and "3rd Party Mac Developer Installer" (or Apple Distribution and Mac Installer Distribution). A Mac App Store provisioning profile saved as `src-tauri/appstore/embedded.provisionprofile` (git-ignored; CI gets it from a secret).
+- Secrets for a later CI job (`appstore` environment): `APPSTORE_APP_CERT`, `APPSTORE_INSTALLER_CERT` (base64 .p12), their password, `APPSTORE_PROFILE` (base64), and an App Store Connect API key for upload.
+
+## Build recipe (once the code below is in)
+
+```
+pnpm tauri build --bundles app --target aarch64-apple-darwin \
+  --config src-tauri/tauri.appstore.conf.json -- --features appstore
+codesign --deep --force --options runtime --entitlements src-tauri/appstore/entitlements.plist \
+  --sign "3rd Party Mac Developer Application: ..." CeeVee.app
+productbuild --component CeeVee.app /Applications --sign "3rd Party Mac Developer Installer: ..." CeeVee.pkg
+xcrun altool --upload-app -f CeeVee.pkg -t macos --apiKey ... --apiIssuer ...
+```
+
+## Code work, in order (each a small PR, with help articles, MCP coverage and UI tests per CLAUDE.md)
+
+1. `appstore` Cargo feature in `apps/desktop/src-tauri`: no updater start, no autostart LaunchAgent, no Paddle "Buy" link, no built-in Chrome launch, no `kill`. CI job builds it on macOS and fails if the updater endpoint string is present.
+2. Data and model paths through one function that returns the sandbox container or App Group folder.
+3. Purchase: StoreKit 2 non-consumable product `studio.turtlebox.ceevee.full`, restore purchases button, local 14-day trial, license screen wording for the store build (`ceevee-license`).
+4. Setup wizard and Settings copy for the store build (no "Run setup again" for the Chrome driver; extension install path stays).
+5. Test in the sandbox on a real Mac (TestFlight), then submit.
+
+## Not done in this pass
+
+No Rust code was changed, so the direct build is unaffected. Entitlements and the tauri overlay are untested until a Mac build runs them.
