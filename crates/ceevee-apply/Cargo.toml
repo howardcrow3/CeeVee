@@ -19,6 +19,8 @@ serde_json.workspace = true
 
 [features]
 # The real Chrome / Edge driver. Off by default so the engine builds without a browser stack.
+# Mac App Store build: the sandbox cannot start a controllable Chrome, so no browser is found.
+appstore = []
 chrome = ["dep:chromiumoxide", "dep:tokio", "dep:futures", "dep:tracing"]
 
 [lints]

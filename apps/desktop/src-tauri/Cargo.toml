@@ -13,6 +13,9 @@ tauri-build = { version = "2", features = [] }
 [features]
 # The real local AI engine. Needs cmake and clang to build, so it is off for everyday checks.
 llama = ["ceevee-ai/llama"]
+# The Mac App Store build: no self-updater, no login-item plugin, no Chrome launch (sandbox rules).
+# See docs/APP_STORE.md.
+appstore = ["ceevee-apply/appstore"]
 
 [dependencies]
 ceevee-core.workspace = true

@@ -286,6 +286,7 @@ const MAIN_WINDOW: &str = "main";
 
 /// Launch at login is on by default; the first run switches it on and records
 /// that it did, so a later "off" in Settings sticks.
+#[cfg(not(feature = "appstore"))]
 fn launch_at_login_default(app: &tauri::App) {
     use tauri_plugin_autostart::ManagerExt;
     let db = app.state::<ceevee_db::Db>().inner().clone();
@@ -314,20 +315,24 @@ pub fn run() {
         eprintln!("could not export TypeScript bindings: {e}");
     }
 
-    let app = tauri::Builder::default()
-        // Single instance must come first so a second launch (for example a ceevee:// link) is handed to this one.
+    // Single instance must come first so a second launch (for example a ceevee:// link) is handed to this one.
+    let tb = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             show_main_window(app);
         }))
-        .plugin(tauri_plugin_deep_link::init())
+        .plugin(tauri_plugin_deep_link::init());
+    // The App Store build has no login-item plugin (sandbox) and no self-updater (the store updates).
+    #[cfg(not(feature = "appstore"))]
+    let tb = tb
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec!["--minimized"]),
         ))
+        .plugin(tauri_plugin_updater::Builder::new().build());
+    let app = tb
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             diagnostics::setup(app);
             let dir = app.path().app_data_dir()?;
@@ -364,8 +369,11 @@ pub fn run() {
             self_test::spawn(app.handle().clone());
 
             tray::build(app)?;
-            updater::start(app);
-            launch_at_login_default(app);
+            #[cfg(not(feature = "appstore"))]
+            {
+                updater::start(app);
+                launch_at_login_default(app);
+            }
             if std::env::args().any(|a| a == "--minimized") {
                 if let Some(w) = app.get_webview_window("main") {
                     let _ = w.hide();

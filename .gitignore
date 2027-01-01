@@ -7,3 +7,6 @@ apps/desktop/src-tauri/gen/
 *.db-wal
 *.db-shm
 dist/
+
+# App Store provisioning profile (made in the Apple developer account, never committed)
+apps/desktop/src-tauri/appstore/embedded.provisionprofile

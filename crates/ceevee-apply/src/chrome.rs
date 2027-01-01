@@ -92,6 +92,9 @@ fn is_singleton_error(e: &str) -> bool {
 
 /// Where Chrome or Edge usually lives on the two supported systems.
 pub fn find_browser() -> Option<PathBuf> {
+    if cfg!(feature = "appstore") {
+        return None;
+    }
     let candidates: &[&str] = &[
         r"C:\Program Files\Google\Chrome\Application\chrome.exe",
         r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",

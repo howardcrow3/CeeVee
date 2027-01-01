@@ -1,0 +1,12 @@
+{
+  "bundle": {
+    "createUpdaterArtifacts": false,
+    "targets": ["app"],
+    "macOS": {
+      "minimumSystemVersion": "13.0",
+      "entitlements": "appstore/entitlements.plist",
+      "files": { "embedded.provisionprofile": "appstore/embedded.provisionprofile" }
+    }
+  },
+  "plugins": { "updater": { "pubkey": "", "endpoints": [] } }
+}

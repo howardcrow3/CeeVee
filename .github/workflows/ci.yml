@@ -131,6 +131,10 @@ jobs:
           cargo clippy -p ceevee-apply --features chrome --all-targets --locked -- -D warnings
           cargo test -p ceevee-apply --features chrome --locked
 
+      # The Mac App Store flavor (docs/APP_STORE.md): must compile and lint with no updater or login item.
+      - name: App Store flavor
+        run: cargo clippy -p ceevee-desktop --features appstore --all-targets --locked -- -D warnings
+
       - name: Build app bundle (ad-hoc signed on macOS)
         working-directory: apps/desktop
         env:
