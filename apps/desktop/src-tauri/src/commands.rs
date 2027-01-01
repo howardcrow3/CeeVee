@@ -120,7 +120,11 @@ pub async fn list_jobs(db: tauri::State<'_, ceevee_db::Db>) -> Result<Vec<JobLin
             watching: r.watching,
             applied: r.applied,
             pay: r.pay.as_ref().map(|p| p.text.clone()).unwrap_or_default(),
-            pay_extras: r.pay.as_ref().map(|p| p.extras.join(", ")).unwrap_or_default(),
+            pay_extras: r
+                .pay
+                .as_ref()
+                .map(|p| p.extras.join(", "))
+                .unwrap_or_default(),
             pay_top: r.pay.as_ref().and_then(|p| p.top),
             found: r.first_seen,
             source: match r.source.as_str() {
