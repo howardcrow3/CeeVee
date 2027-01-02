@@ -6,6 +6,7 @@
   import { settingsUi, closeSettings } from '$lib/settings-ui.svelte';
   import { forSettings } from '$lib/help';
   import { openHelp } from '$lib/help-ui.svelte';
+  import { licenseUi } from '$lib/license-ui.svelte';
   import LicensePanel from './LicensePanel.svelte';
   import AiPanel from './AiPanel.svelte';
   import BoardsPanel from './BoardsPanel.svelte';
@@ -62,8 +63,11 @@
       <div class="body">
         {#if settingsUi.tab === 'general'}
           <LicensePanel />
-          <UpdatesPanel />
-          <StartupPanel />
+          <!-- The Mac App Store updates the app and has no login item, so it has neither of these. -->
+          {#if !licenseUi.view?.store}
+            <UpdatesPanel />
+            <StartupPanel />
+          {/if}
           <CompanyNewsPanel />
           <TipsPanel />
           <section>
