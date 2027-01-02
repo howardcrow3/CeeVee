@@ -804,6 +804,7 @@ dependencies = [
 name = "ceevee-desktop"
 version = "0.2.22"
 dependencies = [
+ "cc",
  "ceevee-agent",
  "ceevee-ai",
  "ceevee-analytics",

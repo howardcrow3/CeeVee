@@ -22,6 +22,10 @@ CeeVee becomes read-only. Everything you made is still there, and you can look a
 
 CeeVee costs $19.99, once. One license works on two of your computers, Mac or Windows, and includes every 1.x update.
 
+## If you got CeeVee from the Mac App Store
+
+The Mac App Store version has the same 14-day trial. To buy, open **Settings**, then **General**, and press **Buy CeeVee**. The App Store takes the payment, and there is no key to enter. It costs $19.99, once, and works on every Mac signed in with the Apple ID you bought with. On a new Mac, or after reinstalling, press **Restore purchase**.
+
 ## Good to know
 
 - You can get a full refund within 14 days of buying, for any reason.

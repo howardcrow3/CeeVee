@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { canActivate, keyFromInput, menuLicense, pillText, statusText, type LicenseView } from './license';
 
 const base: LicenseView = {
-  state: 'trial', days_left: 10, ends_at: null, key_hint: null, seats: null, read_only: false, note: null
+  state: 'trial', days_left: 10, ends_at: null, key_hint: null, seats: null, read_only: false, note: null, store: false
 };
 
 describe('license text', () => {
@@ -39,5 +39,12 @@ describe('key input', () => {
   it('accepts a pasted activation link', () => {
     expect(keyFromInput('ceevee://activate?key=CEEV-7KQ2M-9XB4D-TR5VW-H3NZ8')).toBe('CEEV-7KQ2M-9XB4D-TR5VW-H3NZ8');
     expect(keyFromInput('  CEEV-7KQ2M  ')).toBe('CEEV-7KQ2M');
+  });
+
+  it('words the App Store version without a key or a computer count', () => {
+    const v = { ...base, store: true };
+    expect(statusText({ ...v, state: 'licensed', key_hint: 'App Store purchase', seats: 1 })).toContain('App Store purchase');
+    expect(statusText({ ...v, state: 'expired' })).not.toContain('license key');
+    expect(menuLicense({ ...v, state: 'licensed', seats: 1 })?.detail).toBe('Bought in the App Store.');
   });
 });

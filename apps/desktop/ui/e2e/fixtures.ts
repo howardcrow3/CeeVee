@@ -93,10 +93,10 @@ export function fixtures(persona: Persona): { fixtures: Fixtures; storage: Recor
   const f: Fixtures = {
     app_info: { name: 'CeeVee', version: '0.2.3', schema_version: 37 },
     license_status: licensed
-      ? { state: 'licensed', days_left: null, ends_at: null, key_hint: '…ABCD', seats: 2, read_only: false, note: null }
+      ? { state: 'licensed', days_left: null, ends_at: null, key_hint: '…ABCD', seats: 2, read_only: false, note: null, store: false }
       : expired
-        ? { state: 'expired', days_left: 0, ends_at: '2026-12-01', key_hint: null, seats: null, read_only: true, note: null }
-        : { state: 'trial', days_left: 12, ends_at: '2026-12-27', key_hint: null, seats: null, read_only: false, note: null },
+        ? { state: 'expired', days_left: 0, ends_at: '2026-12-01', key_hint: null, seats: null, read_only: true, note: null, store: false }
+        : { state: 'trial', days_left: 12, ends_at: '2026-12-27', key_hint: null, seats: null, read_only: false, note: null, store: false },
     pending_update: null,
     diagnostics: { version: '0.2.3', system: 'test', log_dir: '/tmp/logs', last_crash: null },
     analytics_status: { consent: 'granted', available: true },

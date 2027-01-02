@@ -7,6 +7,8 @@ order: 2
 
 ## Activate
 
+This is for CeeVee from turtlebox.studio. The Mac App Store version has no key: see [Your trial and buying CeeVee](trial-and-buying.md).
+
 Click the link in the email with your key. If nothing happens:
 
 1. Open **Settings**, then **General**.

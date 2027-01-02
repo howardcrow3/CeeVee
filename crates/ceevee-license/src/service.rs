@@ -10,6 +10,7 @@ use crate::token::{Claims, Verifier};
 use crate::{key, LicenseError, Result};
 
 const TRIAL_TOKEN_SETTING: &str = "license.trial_token";
+const STORE_OWNED_SETTING: &str = "license.store_owned";
 
 fn db_err(e: impl std::fmt::Display) -> LicenseError {
     ceevee_core::Error::Database(e.to_string()).into()
@@ -71,6 +72,11 @@ impl<A: Api, K: Anchor> LicenseService<A, K> {
             anchor_trial_start: self.anchor.get(),
             trial_token: self.db.get_setting(TRIAL_TOKEN_SETTING).await?,
             license_blob: blob,
+            store_owned: self
+                .db
+                .get_setting(STORE_OWNED_SETTING)
+                .await?
+                .is_some_and(|v| v == "1"),
             last_seen: parse(seen),
         })
     }
@@ -177,6 +183,12 @@ impl<A: Api, K: Anchor> LicenseService<A, K> {
                 .is_ok(),
             _ => false,
         }
+    }
+
+    /// The Mac App Store says the person bought CeeVee (or restored the purchase): unlock.
+    pub async fn set_store_owned(&self, now: DateTime<Utc>) -> Result<Report> {
+        self.db.set_setting(STORE_OWNED_SETTING, "1").await?;
+        self.status(now).await
     }
 
     /// Activate a key on this computer.
@@ -373,6 +385,22 @@ mod tests {
         ));
         s.activate(KEY, t("2026-12-16T09:00:00Z")).await.unwrap();
         assert!(s.require_write(t("2027-01-16T09:00:00Z")).await.is_ok());
+    }
+
+    #[tokio::test]
+    async fn an_app_store_purchase_unlocks_after_the_trial_and_survives_restart() {
+        let s = svc("m").await;
+        s.status(t("2026-12-01T00:00:00Z")).await.unwrap();
+        let late = t("2027-02-01T00:00:00Z");
+        assert!(s.require_write(late).await.is_err());
+        let r = s.set_store_owned(late).await.unwrap();
+        assert!(matches!(r.status, Status::Licensed { .. }));
+        assert!(s.require_write(late).await.is_ok());
+        // Read back from the database, as after a restart.
+        assert!(matches!(
+            s.status(late).await.unwrap().status,
+            Status::Licensed { .. }
+        ));
     }
 
     #[tokio::test]

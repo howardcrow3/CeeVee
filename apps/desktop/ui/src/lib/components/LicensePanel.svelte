@@ -54,7 +54,7 @@
     busy = false;
   }
 
-  async function open(which: 'buy' | 'manage') {
+  async function open(which: 'buy' | 'manage' | 'restore') {
     const r = await commands.openLicensePage(which);
     if (r.status !== 'ok') error = plainError(r.error).text;
   }
@@ -83,7 +83,16 @@
     <p><span class="dot" class:on={view.state !== 'expired'} class:warn={view.state === 'expired'}></span>{statusText(view)}</p>
     {#if view.note}<p role="alert">{view.note}</p>{/if}
   {/if}
-  {#if view?.state !== 'licensed'}
+  {#if view?.state !== 'licensed' && view?.store}
+    <p class="note">
+      CeeVee costs $19.99 once, with no subscription, paid through the App Store. It works on every Mac signed in with the
+      Apple ID you buy with.
+    </p>
+    <div class="row">
+      <button onclick={() => open('buy')}>Buy CeeVee</button>
+      <button class="ghost" onclick={() => open('restore')}>Restore purchase</button>
+    </div>
+  {:else if view?.state !== 'licensed'}
     <p class="note">
       CeeVee costs $19.99 once, with no subscription, and one license works on 2 of your computers.
       The key arrives by email after you buy.
@@ -95,7 +104,7 @@
       <input aria-label="License key" placeholder="CEEV-XXXXX-XXXXX-XXXXX-XXXXX" bind:value={input} />
       <button class="ghost" onclick={activate} disabled={busy || !canActivate(input)} title={!canActivate(input) ? 'Enter your license key first' : ''} aria-busy={busy}>{busy ? 'Checking…' : 'Activate'}</button>
     </div>
-  {:else}
+  {:else if !view?.store}
     <div class="row">
       <button class="ghost" onclick={() => open('manage')}>Manage my license</button>
       <button class="ghost" onclick={deactivate} disabled={busy}>Remove from this computer</button>
