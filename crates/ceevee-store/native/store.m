@@ -1,5 +1,6 @@
 // Mac App Store purchase, for the `mas` build only (see docs/APP_STORE.md).
-// StoreKit 1 on purpose: it is plain Objective-C, so it links from Rust through a few C functions, and it
+// StoreKit 1 on purpose (Apple marks it deprecated in macOS 15 but it still works and is still accepted in review;
+// StoreKit 2 is Swift-only and would need a Swift toolchain in the build): it is plain Objective-C, so it links from Rust through a few C functions, and it
 // handles a non-consumable purchase, restore and Ask to Buy the same as StoreKit 2.
 #import <Foundation/Foundation.h>
 #import <StoreKit/StoreKit.h>

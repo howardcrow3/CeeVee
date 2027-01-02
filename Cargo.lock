@@ -804,7 +804,6 @@ dependencies = [
 name = "ceevee-desktop"
 version = "0.2.22"
 dependencies = [
- "cc",
  "ceevee-agent",
  "ceevee-ai",
  "ceevee-analytics",
@@ -820,6 +819,7 @@ dependencies = [
  "ceevee-network",
  "ceevee-profile",
  "ceevee-search",
+ "ceevee-store",
  "chrono",
  "objc2-foundation",
  "reqwest 0.12.28",
@@ -992,6 +992,13 @@ dependencies = [
  "tracing",
  "url",
  "zip",
+]
+
+[[package]]
+name = "ceevee-store"
+version = "0.2.22"
+dependencies = [
+ "cc",
 ]
 
 [[package]]

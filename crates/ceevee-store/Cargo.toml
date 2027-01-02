@@ -1,0 +1,19 @@
+[package]
+name = "ceevee-store"
+description = "CeeVee: the Mac App Store purchase (StoreKit), for the Mac App Store build only"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[build-dependencies]
+cc = "1"
+
+# The one crate that calls into Objective-C, so it cannot use the workspace's `unsafe_code = "forbid"`.
+# Every unsafe block is in src/lib.rs, with a comment. The rest of CeeVee stays forbidden.
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
