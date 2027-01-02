@@ -15,7 +15,7 @@ tauri-build = { version = "2", features = [] }
 llama = ["ceevee-ai/llama"]
 # The Mac App Store build: no self-updater, no login-item plugin, no Chrome launch (sandbox rules).
 # See docs/APP_STORE.md.
-appstore = ["ceevee-apply/appstore"]
+appstore = ["ceevee-apply/appstore", "dep:objc2-foundation"]
 
 [dependencies]
 ceevee-core.workspace = true
@@ -53,6 +53,10 @@ tokio.workspace = true
 tracing.workspace = true
 tracing-appender = "0.2"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
+
+# The App Group folder, in the App Store build only.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-foundation = { version = "0.3", optional = true, default-features = false, features = ["std", "NSFileManager", "NSString", "NSURL"] }
 
 [lints]
 workspace = true

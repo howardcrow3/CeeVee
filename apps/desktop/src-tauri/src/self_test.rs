@@ -8,7 +8,7 @@ use std::time::Duration;
 use ceevee_db::Db;
 use tauri::{AppHandle, Manager};
 
-use crate::{backup_cmd, data_cmd};
+use crate::{backup_cmd, data_cmd, paths};
 
 /// A file that says which step comes next and, at the end, `ok` or what went wrong.
 const ENV: &str = "CEEVEE_DATA_SELF_TEST";
@@ -42,7 +42,7 @@ async fn note(db: &Db) -> Option<String> {
 async fn step(app: &AppHandle, file: &Path) -> Result<(), String> {
     let e = |e: std::io::Error| e.to_string();
     let db = app.state::<Db>();
-    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let dir = paths::folder(app, paths::Folder::Data)?;
     let extra = dir.join("apply").join("self-test.txt");
     let step = std::fs::read_to_string(file).map_err(e)?;
     match step.trim() {

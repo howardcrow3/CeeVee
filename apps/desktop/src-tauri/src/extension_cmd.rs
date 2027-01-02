@@ -33,7 +33,7 @@ pub fn setup(app: &tauri::App, db: Db) {
     app.manage(ExtensionState::default());
     let handle = app.handle().clone();
     tauri::async_runtime::spawn(async move {
-        let dir = match handle.path().app_data_dir() {
+        let dir = match crate::paths::folder(&handle, crate::paths::Folder::Data) {
             Ok(d) => d.join("apply").join("extension"),
             Err(e) => {
                 tracing::warn!("extension bridge not started: {e}");

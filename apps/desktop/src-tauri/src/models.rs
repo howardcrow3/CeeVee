@@ -9,6 +9,8 @@ use serde::Serialize;
 use specta::Type;
 use tauri::Manager;
 
+use crate::paths::{self, Folder};
+
 /// Shared between the download task and the commands that ask how it is going.
 #[derive(Default)]
 pub struct DownloadState {
@@ -39,16 +41,10 @@ pub struct DownloadProgress {
 /// This app's name in the shared model folder's `.users` registry.
 const APP_ID: &str = "ceevee";
 
-/// The model folder shared by every Turtlebox app (`studio.turtlebox/models` under the platform
-/// data directory). Models CeeVee kept in its own folder are moved there the first time.
+/// The model folder shared by every Turtlebox app (see [`paths`]). Models CeeVee kept in its own folder are moved there the first time.
 fn models_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    let shared =
-        ceevee_ai::shared::shared_models_dir(&app.path().data_dir().map_err(|e| e.to_string())?);
-    let old = app
-        .path()
-        .app_data_dir()
-        .map_err(|e| e.to_string())?
-        .join("models");
+    let shared = paths::folder(app, Folder::Models)?;
+    let old = paths::folder(app, Folder::Data)?.join("models");
     if let Err(e) = ceevee_ai::shared::migrate_from(&old, &shared) {
         tracing::warn!("could not move models to the shared folder: {e}");
     }

@@ -11,6 +11,7 @@ module, or depend on the crate when it moves into `turtlebox-ui`).
 | Platform | Path |
 | --- | --- |
 | macOS | `~/Library/Application Support/studio.turtlebox/models` |
+| macOS, App Store build | `Library/Application Support/studio.turtlebox/models` in the App Group `group.X68DUV4W5M.studio.turtlebox` (shared only between our App Store apps) |
 | Windows | `%APPDATA%\studio.turtlebox\models` |
 
 Files are named by their catalog file name (`<file>.gguf`). A download in progress is

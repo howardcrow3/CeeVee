@@ -24,6 +24,7 @@ mod mcp_cmd;
 mod models;
 #[allow(dead_code)] // called by feature crates as they land
 mod notifications;
+mod paths;
 mod profile_cmd;
 mod scheduler;
 mod search_task;
@@ -335,7 +336,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             diagnostics::setup(app);
-            let dir = app.path().app_data_dir()?;
+            let dir = paths::folder(app.handle(), paths::Folder::Data)?;
             // Also carries out a restore or delete the person asked for just before a restart.
             let (db, done) = tauri::async_runtime::block_on(ceevee_db::Db::open_app(&dir))?;
             data_cmd::announce(app.handle(), done);

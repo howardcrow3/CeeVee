@@ -84,7 +84,7 @@ async fn start(state: &McpState, db: &Db) -> Result<(), String> {
 pub fn setup(app: &tauri::App, db: Db) {
     use tauri::Manager;
     let state = McpState::default();
-    if let Ok(dir) = app.path().app_data_dir() {
+    if let Ok(dir) = crate::paths::folder(app.handle(), crate::paths::Folder::Data) {
         let file = dir.join("mcp").join("connection.json");
         // A file left by an earlier run points at nothing, so clear it.
         ceevee_mcp::stdio::remove_connection(&file);
