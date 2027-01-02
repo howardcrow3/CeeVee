@@ -9,7 +9,7 @@ vi.mock('$lib/bindings', () => ({
   }
 }));
 vi.mock('$lib/license-ui.svelte', () => ({
-  licenseUi: { view: { state: 'licensed', days_left: null, ends_at: null, key_hint: null, seats: 2, read_only: false, note: null } },
+  licenseUi: { view: { state: 'licensed', days_left: null, ends_at: null, key_hint: null, seats: 2, read_only: false, note: null, store: false } },
   refreshLicense: async () => {},
   openBuyPage: () => buy()
 }));
@@ -21,7 +21,7 @@ import AccountMenu from './AccountMenu.svelte';
 
 const trigger = () => screen.getByRole('button', { name: /account/i, expanded: false });
 
-const licensed = { state: 'licensed', days_left: null, ends_at: null, key_hint: null, seats: 2, read_only: false, note: null };
+const licensed = { state: 'licensed', days_left: null, ends_at: null, key_hint: null, seats: 2, read_only: false, note: null, store: false };
 beforeEach(async () => {
   ((await import('$lib/license-ui.svelte')).licenseUi as { view: unknown }).view = licensed;
   localStorage.clear();
@@ -38,7 +38,7 @@ async function openMenu(props: { canFeedback?: boolean; onfeedback?: () => void 
 describe('account menu', () => {
   it('shows Buy only when the trial is nearly over or ended', async () => {
     const { licenseUi } = await import('$lib/license-ui.svelte');
-    const base = { state: 'trial', days_left: 10, ends_at: null, key_hint: null, seats: null, read_only: false, note: null } as never;
+    const base = { state: 'trial', days_left: 10, ends_at: null, key_hint: null, seats: null, read_only: false, note: null, store: false } as never;
     for (const [view, expectBuy] of [[base, false], [{ ...(base as object), days_left: 2 }, true], [{ ...(base as object), state: 'expired', days_left: null }, true]] as const) {
       (licenseUi as { view: unknown }).view = view;
       await openMenu();

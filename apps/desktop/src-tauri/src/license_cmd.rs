@@ -46,6 +46,8 @@ pub struct LicenseView {
     pub read_only: bool,
     /// Why a stored license was not used, in plain words.
     pub note: Option<String>,
+    /// True in the Mac App Store version: Buy and Restore go through the App Store, and there is no key to enter.
+    pub store: bool,
 }
 
 fn view(r: ceevee_license::service::Report) -> LicenseView {
@@ -66,6 +68,7 @@ fn view(r: ceevee_license::service::Report) -> LicenseView {
         seats: None,
         read_only,
         note,
+        store: cfg!(feature = "mas"),
     };
     match r.status {
         Status::NotStarted => {}
@@ -79,7 +82,11 @@ fn view(r: ceevee_license::service::Report) -> LicenseView {
         }
         Status::Licensed { key, seats } => {
             v.state = "licensed".into();
-            v.key_hint = Some(key::hint(&key));
+            v.key_hint = Some(if key == ceevee_license::status::STORE_KEY {
+                "App Store purchase".into()
+            } else {
+                key::hint(&key)
+            });
             v.seats = Some(seats);
         }
     }
@@ -117,11 +124,19 @@ pub async fn deactivate_license(
 }
 
 /// Open the turtlebox.studio page in the browser: `buy` or `manage`. Only these two
-/// fixed addresses can be opened.
+/// fixed addresses can be opened. In the Mac App Store version `buy` starts the App Store purchase
+/// and `restore` asks the App Store for an earlier one.
 #[tauri::command]
 #[specta::specta]
 pub fn open_license_page(app: tauri::AppHandle, which: String) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
+    if cfg!(feature = "mas") {
+        return match which.as_str() {
+            "buy" => crate::store::buy(),
+            "restore" => crate::store::restore(),
+            _ => Err("unknown page".into()),
+        };
+    }
     let url = match which.as_str() {
         "buy" => api::PURCHASE_URL,
         "manage" => api::MY_LICENSE_URL,

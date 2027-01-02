@@ -18,7 +18,8 @@ export function pillText(v: LicenseView | null): { text: string; tone: PillTone 
 export function menuLicense(v: LicenseView | null): { title: string; detail: string; tone: PillTone; buy: boolean } | null {
   if (!v) return null;
   if (v.state === 'licensed') {
-    return { title: 'Licensed', detail: `Works on up to ${v.seats ?? 2} computers.`, tone: 'ok', buy: false };
+    const detail = v.store ? 'Bought in the App Store.' : `Works on up to ${v.seats ?? 2} computers.`;
+    return { title: 'Licensed', detail, tone: 'ok', buy: false };
   }
   if (v.state === 'expired') {
     return {
@@ -36,9 +37,12 @@ export function menuLicense(v: LicenseView | null): { title: string; detail: str
 export function statusText(v: LicenseView): string {
   switch (v.state) {
     case 'licensed':
+      if (v.store) return 'Licensed (App Store purchase). It works on every Mac signed in with the Apple ID you bought it with.';
       return `Licensed (${v.key_hint ?? 'key saved'}). Works on up to ${v.seats ?? 2} computers.`;
     case 'expired':
-      return 'The 14-day trial has ended. Enter a license key or buy one to keep going.';
+      return v.store
+        ? 'The 14-day trial has ended. Buy CeeVee to keep going.'
+        : 'The 14-day trial has ended. Enter a license key or buy one to keep going.';
     default:
       return v.days_left === null
         ? 'Your 14-day trial is starting.'

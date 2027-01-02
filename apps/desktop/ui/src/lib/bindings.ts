@@ -44,7 +44,8 @@ export const commands = {
 	deactivateLicense: () => typedError<LicenseView_Serialize, string>(__TAURI_INVOKE("deactivate_license")),
 	/**
 	 *  Open the turtlebox.studio page in the browser: `buy` or `manage`. Only these two
-	 *  fixed addresses can be opened.
+	 *  fixed addresses can be opened. In the Mac App Store version `buy` starts the App Store purchase
+	 *  and `restore` asks the App Store for an earlier one.
 	 */
 	openLicensePage: (which: string) => typedError<null, string>(__TAURI_INVOKE("open_license_page", { which })),
 	aiSettings: () => typedError<AiView_Serialize, string>(__TAURI_INVOKE("ai_settings")),
@@ -1703,6 +1704,8 @@ export type LicenseView_Deserialize = {
 	read_only: boolean,
 	/**  Why a stored license was not used, in plain words. */
 	note?: string | null,
+	/**  True in the Mac App Store version: Buy and Restore go through the App Store, and there is no key to enter. */
+	store: boolean,
 };
 
 /**  What the license screen and the banner need. */
@@ -1717,6 +1720,8 @@ export type LicenseView_Serialize = {
 	read_only: boolean,
 	/**  Why a stored license was not used, in plain words. */
 	note: string | null,
+	/**  True in the Mac App Store version: Buy and Restore go through the App Store, and there is no key to enter. */
+	store: boolean,
 };
 
 /**  What was read from a link. Nothing is saved yet; the person checks and corrects it. */

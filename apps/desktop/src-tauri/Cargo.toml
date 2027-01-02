@@ -15,9 +15,10 @@ tauri-build = { version = "2", features = [] }
 llama = ["ceevee-ai/llama"]
 # The Mac App Store build: no self-updater, no login-item plugin, no Chrome launch (sandbox rules).
 # See docs/APP_STORE.md.
-mas = ["ceevee-apply/mas", "dep:objc2-foundation"]
+mas = ["ceevee-apply/mas", "dep:objc2-foundation", "dep:ceevee-store"]
 
 [dependencies]
+ceevee-store = { path = "../../../crates/ceevee-store", optional = true }
 ceevee-core.workspace = true
 ceevee-agent.workspace = true
 ceevee-db.workspace = true

@@ -31,6 +31,7 @@ mod search_task;
 #[cfg(debug_assertions)]
 mod self_test;
 mod sheet_cmd;
+mod store;
 mod terms_cmd;
 mod tray;
 mod updater;
@@ -357,6 +358,7 @@ pub fn run() {
             app.manage(mail_cmd::GoogleSignIn::default());
             app.manage(jobsite_cmd::JobSiteSignIn::default());
             license_cmd::setup(app, db.clone());
+            store::setup(app);
             ai_cmd::setup(app);
             analytics_cmd::setup(app, db.clone());
             extension_cmd::setup(app, db.clone());

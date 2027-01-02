@@ -6,6 +6,9 @@ use crate::token::{Claims, Verifier};
 
 pub const TRIAL_DAYS: i64 = 14;
 
+/// The "key" shown for a Mac App Store purchase, which has no license key.
+pub const STORE_KEY: &str = "App Store";
+
 /// Where the person stands.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Status {
@@ -39,6 +42,8 @@ pub struct Facts {
     pub anchor_trial_start: Option<DateTime<Utc>>,
     pub trial_token: Option<String>,
     pub license_blob: Option<String>,
+    /// The Mac App Store told us the person bought CeeVee (Mac App Store build only).
+    pub store_owned: bool,
     /// The newest time ever seen by the app (clock rollback guard).
     pub last_seen: Option<DateTime<Utc>>,
 }
@@ -73,6 +78,17 @@ pub fn evaluate(
     verifier: Option<&Verifier>,
 ) -> Evaluation {
     let now = effective_now(now, facts.last_seen);
+
+    if facts.store_owned {
+        return Evaluation {
+            status: Status::Licensed {
+                key: STORE_KEY.into(),
+                seats: 1,
+            },
+            problem: None,
+            trial_start: trial_start(facts, machine, verifier),
+        };
+    }
 
     let mut problem = None;
     if let Some(blob) = facts
@@ -163,6 +179,23 @@ mod tests {
 
     fn eval(f: &Facts, now: &str) -> Status {
         evaluate(f, t(now), "m", 1, None).status
+    }
+
+    #[test]
+    fn an_app_store_purchase_is_licensed_even_after_the_trial() {
+        let f = Facts {
+            store_owned: true,
+            ..facts("2026-01-01T00:00:00Z")
+        };
+        let s = eval(&f, "2026-12-01T00:00:00Z");
+        assert_eq!(
+            s,
+            Status::Licensed {
+                key: STORE_KEY.into(),
+                seats: 1
+            }
+        );
+        assert!(!s.read_only());
     }
 
     #[test]
