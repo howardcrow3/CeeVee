@@ -1,0 +1,15 @@
+{
+  "bundle": {
+    "category": "public.app-category.productivity",
+    "createUpdaterArtifacts": false,
+    "targets": ["app"],
+    "resources": { "privacy/PrivacyInfo.xcprivacy": "PrivacyInfo.xcprivacy" },
+    "macOS": {
+      "minimumSystemVersion": "13.0",
+      "hardenedRuntime": false,
+      "entitlements": "entitlements.mas.plist",
+      "files": { "embedded.provisionprofile": "embedded.provisionprofile" }
+    }
+  },
+  "plugins": { "deep-link": null, "updater": null }
+}

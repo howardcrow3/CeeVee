@@ -1,0 +1,348 @@
+[
+ {
+  "name": "where do I put my resume",
+  "vars": {
+   "facts": "Job types: Product Manager.\nJobs found: 3 (3 new, 0 saved).\nBest matches: Product Manager at Acme (82%); Senior PM at Globex (74%).\nApplications: 1 (1 applied).\nApplications listed: Product Manager at Initech (applied).\n",
+   "question": "where do i put my resume"
+  },
+  "checks": [
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "Documents"
+   },
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "Upload resume"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "PDF only"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "My Profile"
+   }
+  ]
+ },
+ {
+  "name": "resume file types",
+  "vars": {
+   "facts": "Job types: Product Manager.\nJobs found: 3 (3 new, 0 saved).\nBest matches: Product Manager at Acme (82%); Senior PM at Globex (74%).\nApplications: 1 (1 applied).\nApplications listed: Product Manager at Initech (applied).\n",
+   "question": "What kind of file can I upload for my resume?"
+  },
+  "checks": [
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "DOCX"
+   },
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "PDF"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "only PDF"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "only accept"
+   }
+  ]
+ },
+ {
+  "name": "where are settings",
+  "vars": {
+   "facts": "No job types are set up yet.\nJobs found: 0 (0 new, 0 saved).\nNo applications are tracked yet.",
+   "question": "Where are the settings?"
+  },
+  "checks": [
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "account menu"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "gear"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "top right"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Preferences"
+   }
+  ]
+ },
+ {
+  "name": "where do I connect email",
+  "vars": {
+   "facts": "Job types: Product Manager.\nJobs found: 3 (3 new, 0 saved).\nBest matches: Product Manager at Acme (82%); Senior PM at Globex (74%).\nApplications: 1 (1 applied).\nApplications listed: Product Manager at Initech (applied).\n",
+   "question": "How do I connect my email so you can see replies?"
+  },
+  "checks": [
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "Settings"
+   },
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "Accounts"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Integrations"
+   }
+  ]
+ },
+ {
+  "name": "where do I see my applications",
+  "vars": {
+   "facts": "Job types: Product Manager.\nJobs found: 3 (3 new, 0 saved).\nBest matches: Product Manager at Acme (82%); Senior PM at Globex (74%).\nApplications: 1 (1 applied).\nApplications listed: Product Manager at Initech (applied).\n",
+   "question": "Where can I see the jobs I applied to?"
+  },
+  "checks": [
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "Applications"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Dashboard"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "My Jobs"
+   }
+  ]
+ },
+ {
+  "name": "where do I change the AI",
+  "vars": {
+   "facts": "Job types: Product Manager.\nJobs found: 3 (3 new, 0 saved).\nBest matches: Product Manager at Acme (82%); Senior PM at Globex (74%).\nApplications: 1 (1 applied).\nApplications listed: Product Manager at Initech (applied).\n",
+   "question": "How do I switch to the cloud AI?"
+  },
+  "checks": [
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "Settings"
+   },
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "AI"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Preferences"
+   }
+  ]
+ },
+ {
+  "name": "profile page is called Profile",
+  "vars": {
+   "facts": "Job types: Product Manager.\nJobs found: 3 (3 new, 0 saved).\nBest matches: Product Manager at Acme (82%); Senior PM at Globex (74%).\nApplications: 1 (1 applied).\nApplications listed: Product Manager at Initech (applied).\n",
+   "question": "Where do I edit my profile?"
+  },
+  "checks": [
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "Profile"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "My Profile"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Settings page"
+   }
+  ]
+ },
+ {
+  "name": "where is the trial",
+  "vars": {
+   "facts": "Job types: Product Manager.\nJobs found: 3 (3 new, 0 saved).\nBest matches: Product Manager at Acme (82%); Senior PM at Globex (74%).\nApplications: 1 (1 applied).\nApplications listed: Product Manager at Initech (applied).\n",
+   "question": "Where do I see how many trial days I have left?"
+  },
+  "checks": [
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "account menu"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Billing"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Subscription"
+   }
+  ]
+ },
+ {
+  "name": "where do cover letters go",
+  "vars": {
+   "facts": "Job types: Product Manager.\nJobs found: 3 (3 new, 0 saved).\nBest matches: Product Manager at Acme (82%); Senior PM at Globex (74%).\nApplications: 1 (1 applied).\nApplications listed: Product Manager at Initech (applied).\n",
+   "question": "Where do I write a cover letter?"
+  },
+  "checks": [
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "Documents"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Templates page"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Letters page"
+   }
+  ]
+ },
+ {
+  "name": "where are watched companies",
+  "vars": {
+   "facts": "Job types: Product Manager.\nJobs found: 3 (3 new, 0 saved).\nBest matches: Product Manager at Acme (82%); Senior PM at Globex (74%).\nApplications: 1 (1 applied).\nApplications listed: Product Manager at Initech (applied).\n",
+   "question": "How do I add a company to watch?"
+  },
+  "checks": [
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "Companies"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Watchlist"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Favorites"
+   }
+  ]
+ },
+ {
+  "name": "backups",
+  "vars": {
+   "facts": "No job types are set up yet.\nJobs found: 0 (0 new, 0 saved).\nNo applications are tracked yet.",
+   "question": "Where do I back up my data?"
+  },
+  "checks": [
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "Backups"
+   },
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "Settings"
+   }
+  ]
+ },
+ {
+  "name": "help: restore a backup",
+  "vars": {
+   "facts": "Job types: Product Manager.\nJobs found: 3 (3 new, 0 saved).\nBest matches: Product Manager at Acme (82%); Senior PM at Globex (74%).\nApplications: 1 (1 applied).\nApplications listed: Product Manager at Initech (applied).\n\nFrom CeeVee's help:\nBack up and restore. Keep a safe copy of everything in CeeVee, and bring it back or move it to another computer.\nA backup is one file with everything in it: your profile, jobs, applications, documents, contacts, mail and chats. CeeVee makes one every Sunday at 2 AM and keeps the newest 10.\nChange when it runs:\nOpen Settings, Backups. Pick How often, the day and time, and Backups to keep. If your computer is off at that time, CeeVee backs up the next time it starts.\nTo make one right away, press Back up now.\nKeep a copy somewhere safe:\nBackups start out on the same disk as CeeVee, so a broken disk takes both. Press Choose folder… and pick an external drive or a folder that syncs, such as iCloud Drive or OneDrive.\nA backup is not locked with a password. Anyone who can open that folder can read it.\nBring a backup back:\n1. Open Settings, Backups.\n2. Under Backups in the folder, press Restore beside the date you want. For a file kept somewhere else, press Restore from a file….\n3. Read what will change, then press Restore and restart.\nEverything goes back to how it was on that day, and anything you added since is replaced. CeeVee backs up what you have now first, so if you picked the wrong one, restore the newest backup to go back.\nMove to another computer:",
+   "question": "How do I restore a backup?"
+  },
+  "checks": [
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "Backups"
+   },
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "Restore"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Preferences"
+   }
+  ]
+ },
+ {
+  "name": "help: a resume for every job",
+  "vars": {
+   "facts": "Job types: Product Manager.\nJobs found: 3 (3 new, 0 saved).\nBest matches: Product Manager at Acme (82%); Senior PM at Globex (74%).\nApplications: 1 (1 applied).\nApplications listed: Product Manager at Initech (applied).\n\nFrom CeeVee's help:\nHow your profile, resume and job copies fit together. The one article to read before you apply: what each piece is, and which changes reach which.\nCeeVee keeps your details in one place and makes documents from them. There are four pieces, and you do not need all of them for every job: your own resume is fine for most.\nProfile: The facts about you: The Profile page\nYour resume: Your master copy, for no job in particular: Documents, under Your resume\nA tailored resume: A copy of your resume, reworked for one job: Documents, under Written for a job\nA cover letter: A letter for one job: Documents, Cover letters\nHow one leads to the next:\n1. Your Profile is used to make Your resume.\n2. Your resume plus a job posting makes a tailored resume for that job.\n3. Your Profile plus a job posting makes a cover letter for that job.\nEach job has one tailored resume and one cover letter. If you write it again, CeeVee adds a new version. It does not make a second copy, and Undo brings the old one back.\nWhich changes reach which:\nYour Profile: New cover letters use it right away. Your resume does not change until you press Rebuild my base resume now on the Profile page.\nYour resume: Every resume you tailor from now on uses it. Copies you already have stay the same.\nA tailored resume or letter: Only that job changes.",
+   "question": "Do I need a new resume for every job?"
+  },
+  "checks": [
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "job"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "must create"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "**"
+   }
+  ]
+ },
+ {
+  "name": "help: delete everything",
+  "vars": {
+   "facts": "Job types: Product Manager.\nJobs found: 3 (3 new, 0 saved).\nBest matches: Product Manager at Acme (82%); Senior PM at Globex (74%).\nApplications: 1 (1 applied).\nApplications listed: Product Manager at Initech (applied).\n\nFrom CeeVee's help:\nUninstall CeeVee and remove your data. Take CeeVee off your computer, and choose whether your data goes too.\nBefore you go:\n- Press Export CSV on Applications to keep your list, and Export PDF or Save as Word in Documents for anything you want.\n- Going to use CeeVee on another computer? Press Remove from this computer in Settings, General first, so the license is free to use there.\nDelete your data inside CeeVee:\nThis is the easiest way to remove everything, whether or not you uninstall.\n1. Open Settings, Privacy and about, and press Delete all my data….\n2. Leave Delete my backups too ticked to remove those as well. Untick it if you may want your data back.\n3. Type \"delete\", then press Delete and restart.\nCeeVee signs you out of Gmail and job sites and starts again empty. Your license stays on this computer. Files you exported to your Documents folder are yours and are not touched.\nOn a Mac:\n1. Choose Quit CeeVee from the menu bar.\n2. Drag CeeVee from Applications to the Trash.\n3. To remove your data as well, open Finder, press Shift+Command+G, paste ~/Library/Application Support/studio.turtlebox.ceevee and delete that folder.\nOn Windows:\n1. Choose Quit CeeVee from the system tray.\n2. Open Windows Settings, then Apps, then Installed apps. Find CeeVee and choose Uninstall.\n3. To remove your data as well, tick \"Delete the application data\".\nGood to know:",
+   "question": "How do I delete everything?"
+  },
+  "checks": [
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "Privacy and about"
+   },
+   {
+    "kind": "contains",
+    "field": "reply",
+    "text": "Delete"
+   },
+   {
+    "kind": "not_contains",
+    "field": "reply",
+    "text": "Preferences"
+   }
+  ]
+ }
+]

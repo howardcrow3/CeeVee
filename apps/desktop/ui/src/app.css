@@ -1,0 +1,79 @@
+/* Turtlebox UX framework tokens, vendored from howardcrow3/turtlebox-ui (css/tokens.css).
+   Components use role names, never raw hex. Light and dark are both first class. */
+@import './styles/turtlebox-tokens.css';
+@import './styles/turtlebox-progress.css';
+@import './styles/turtlebox-downloads.css';
+@import './styles/turtlebox-list.css';
+@import './styles/turtlebox-icons.css';
+@import './styles/turtlebox-cards.css';
+@import './styles/turtlebox-tiles.css';
+@import './styles/turtlebox-sheet.css';
+@import './styles/turtlebox-setup.css';
+/* Design 2.0 skin (turtlebox-ui docs/DESIGN-2.md): last import, and app.css below holds no button, input or table looks of its own. */
+@import './styles/turtlebox-design2.css';
+
+@font-face { font-family: 'Inter'; font-weight: 400; src: url('/fonts/Inter-Regular.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Inter'; font-weight: 500; src: url('/fonts/Inter-Medium.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Inter'; font-weight: 600; src: url('/fonts/Inter-SemiBold.woff2') format('woff2'); font-display: swap; }
+
+:root {
+  /* Names CeeVee code already uses, mapped onto the framework tokens. */
+  --border-control: var(--control);
+  --focus-ring: var(--ink);
+  --font-text: var(--sans);
+  --font-display: var(--sans);
+  --ease: ease-out;
+  --dur: 150ms;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--canvas); color: var(--body); font: 400 13px/1.55 var(--sans); letter-spacing: -0.005em; }
+h1, h2, h3 { font-family: var(--sans); color: var(--ink); margin: 0; text-wrap: balance; }
+h1 { font-size: 20px; line-height: 1.25; font-weight: 600; letter-spacing: -0.025em; }
+h2 { font-size: 15px; line-height: 1.35; font-weight: 600; letter-spacing: -0.02em; }
+h3 { font-size: 13px; font-weight: 600; letter-spacing: -0.01em; }
+p { max-width: 62ch; margin: 0; }
+a { color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 2px; }
+.label { font: 500 11px var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+button, .button { font-family: var(--sans); display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; text-align: center; cursor: pointer; }
+.button { height: 30px; padding: 0 14px; border-radius: 10px; background: var(--raised-2); color: var(--ink); font-weight: 500; font-size: 12.5px; box-shadow: var(--sheen), var(--elev-1); text-decoration: none; }
+button:disabled { opacity: 0.5; cursor: default; }
+input:not([type='radio']):not([type='checkbox']), select, textarea { font: 400 12.5px/1.4 var(--sans); }
+select {
+  appearance: none; padding-right: 28px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%238a8278' stroke-width='1.6'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center;
+}
+
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 8px; border: 1px solid var(--border-control); }
+.dot.on { background: var(--accent); border-color: var(--accent); }
+.dot.warn { background: var(--danger); border-color: var(--danger); }
+
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+th { text-align: left; padding: 7px 12px; }
+td { padding: 7px 12px; vertical-align: top; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Page title row: every page's label sits on the same line, level with the first button. */
+.content > .label:first-child, .tog > .label, .titles > .label, header.head > .label, header.top > .label { display: flex; align-items: center; min-height: 28px; }
+header.head, header.top { min-height: 28px; }
+
+/* Segmented control, one definition for every page: the Design 2.0 look (sunken track, raised choice). */
+.seg { flex: none; display: inline-flex; gap: 2px; padding: 3px; border: 0; border-radius: 12px; background: var(--sunken); box-shadow: var(--well); }
+.seg button { height: 24px; min-height: 24px; padding: 0 11px; border: 0; border-radius: 9px; background: transparent; box-shadow: none; color: var(--muted); font-size: 12.5px; }
+.seg button.on { background: var(--raised-2); color: var(--ink); font-weight: 600; box-shadow: var(--sheen), var(--elev-1); }
+.seg button:hover:not(:disabled):not(.on) { background: transparent; box-shadow: none; color: var(--ink); }
+
+/* A button that reads as an inline link, for text that opens a dialog. */
+button.link { all: unset; cursor: pointer; color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent);
+  text-underline-offset: 3px; text-decoration-thickness: 2px; border-radius: var(--r-sm); }
+button.link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Secondary buttons (.ghost) read as raised, like every other action. */
+button.ghost, .button.ghost { background: var(--raised-2); box-shadow: var(--sheen), var(--elev-1); color: var(--ink); }
+button.ghost:hover:not(:disabled), .button.ghost:hover:not(.disabled) { background: var(--raised-2); box-shadow: var(--sheen), var(--elev-2); }

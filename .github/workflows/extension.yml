@@ -1,0 +1,26 @@
+name: Browser extension package
+
+# Builds the zip to upload to the Chrome Web Store. Run it by hand, or it runs when the extension changes.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['extension/**', 'scripts/package-extension.mjs']
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test
+        run: node --test extension/test/lib.test.mjs scripts/scripts.test.mjs
+      - name: Package
+        run: node scripts/package-extension.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ceevee-extension
+          path: dist/ceevee-extension.zip
+          if-no-files-found: error

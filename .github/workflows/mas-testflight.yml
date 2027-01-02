@@ -1,0 +1,134 @@
+name: Mac App Store (TestFlight)
+
+# Signs the Mac App Store build, wraps it in an installer package and uploads it to App Store Connect, where it shows
+# up in TestFlight. Manual: Actions, Mac App Store (TestFlight), Run workflow. Secrets and the Apple steps are in
+# docs/APP_STORE.md. Kept the same as Backer's mas-testflight job on purpose.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mas-testflight:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the secrets exist
+        env:
+          S1: ${{ secrets.MAS_APP_CERT_P12 }}
+          S2: ${{ secrets.MAS_INSTALLER_CERT_P12 }}
+          S3: ${{ secrets.MAS_CERT_PASSWORD }}
+          S4: ${{ secrets.MAS_PROVISIONING_PROFILE }}
+          S5: ${{ secrets.ASC_KEY_ID }}
+          S6: ${{ secrets.ASC_ISSUER_ID }}
+          S7: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          for n in 1 2 3 4 5 6 7; do v="S$n"; [ -n "${!v}" ] || { echo "::error::A MAS_* or ASC_* secret is missing (see docs/APP_STORE.md)"; exit 1; }; done
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/desktop/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: apps/desktop
+      - name: Install certificates and the provisioning profile
+        env:
+          APP_P12: ${{ secrets.MAS_APP_CERT_P12 }}
+          INST_P12: ${{ secrets.MAS_INSTALLER_CERT_P12 }}
+          CERT_PW: ${{ secrets.MAS_CERT_PASSWORD }}
+          PROFILE: ${{ secrets.MAS_PROVISIONING_PROFILE }}
+        run: |
+          KC="$RUNNER_TEMP/mas.keychain-db"; KCPW=$(uuidgen)
+          security create-keychain -p "$KCPW" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KCPW" "$KC"
+          echo "$APP_P12" | base64 --decode > "$RUNNER_TEMP/app.p12"
+          echo "$INST_P12" | base64 --decode > "$RUNNER_TEMP/inst.p12"
+          # Say what each .p12 holds (never the secret itself) so a wrong export is easy to spot.
+          for f in app inst; do
+            echo "== $f.p12"
+            { openssl pkcs12 -in "$RUNNER_TEMP/$f.p12" -passin env:CERT_PW -nokeys -legacy 2>/dev/null || openssl pkcs12 -in "$RUNNER_TEMP/$f.p12" -passin env:CERT_PW -nokeys 2>/dev/null; } \
+              | openssl x509 -noout -subject -enddate -fingerprint -sha1 2>/dev/null || echo "could not read the certificate (wrong password or not a .p12?)"
+            K=$( { openssl pkcs12 -in "$RUNNER_TEMP/$f.p12" -passin env:CERT_PW -nocerts -nodes -legacy 2>/dev/null || openssl pkcs12 -in "$RUNNER_TEMP/$f.p12" -passin env:CERT_PW -nocerts -nodes 2>/dev/null; } | grep -c "PRIVATE KEY-----" || true)
+            [ "$K" -gt 0 ] && echo "private key: included" || echo "::warning::$f.p12 has no private key: export the certificate together with its key from My Certificates"
+          done
+          cmp -s "$RUNNER_TEMP/app.p12" "$RUNNER_TEMP/inst.p12" && { echo "::error::MAS_APP_CERT_P12 and MAS_INSTALLER_CERT_P12 are the same file; the installer secret must hold the Mac Installer Distribution certificate"; exit 1; }
+          security import "$RUNNER_TEMP/app.p12" -P "$CERT_PW" -A -t cert -f pkcs12 -k "$KC"
+          security import "$RUNNER_TEMP/inst.p12" -P "$CERT_PW" -A -t cert -f pkcs12 -k "$KC"
+          echo "== signing identities in the keychain"; security find-identity "$KC"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KCPW" "$KC" > /dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          APP_ID=$(security find-identity -v -p codesigning "$KC" | grep -E "Apple Distribution|3rd Party Mac Developer Application" | head -1 | sed -E 's/.*"(.*)".*/\1/')
+          INST_ID=$(security find-identity -v "$KC" | grep -E "Mac Installer Distribution|3rd Party Mac Developer Installer" | head -1 | sed -E 's/.*"(.*)".*/\1/')
+          [ -n "$APP_ID" ] && [ -n "$INST_ID" ] || { echo "::error::could not find both distribution certificates in the keychain"; exit 1; }
+          echo "APP_ID=$APP_ID" >> "$GITHUB_ENV"; echo "INST_ID=$INST_ID" >> "$GITHUB_ENV"
+          echo "$PROFILE" | base64 --decode > apps/desktop/src-tauri/embedded.provisionprofile
+          security cms -D -i apps/desktop/src-tauri/embedded.provisionprofile > "$RUNNER_TEMP/profile.plist"
+          TEAM=$(/usr/libexec/PlistBuddy -c "Print :Entitlements:com.apple.developer.team-identifier" "$RUNNER_TEMP/profile.plist")
+          APPID=$(/usr/libexec/PlistBuddy -c "Print :Entitlements:com.apple.application-identifier" "$RUNNER_TEMP/profile.plist")
+          [ "$APPID" = "$TEAM.studio.turtlebox.ceevee" ] || { echo "::error::the provisioning profile is for $APPID, not studio.turtlebox.ceevee"; exit 1; }
+          /usr/libexec/PlistBuddy -c "Print :Entitlements:com.apple.security.application-groups" "$RUNNER_TEMP/profile.plist" | grep -q "group.$TEAM.studio.turtlebox" \
+            || { echo "::error::the provisioning profile does not include the App Group group.$TEAM.studio.turtlebox"; exit 1; }
+          echo "== provisioning profile"
+          for k in Name ExpirationDate; do echo "$k: $(/usr/libexec/PlistBuddy -c "Print :$k" "$RUNNER_TEMP/profile.plist")"; done
+          /usr/libexec/PlistBuddy -c "Print :ProvisionedDevices" "$RUNNER_TEMP/profile.plist" >/dev/null 2>&1 \
+            && echo "::error::this profile lists devices, so it is a development profile; make a Mac App Store Connect profile" && exit 1
+          # The certificate the profile was made with must be the application certificate we sign with.
+          APP_SHA=$(openssl pkcs12 -in "$RUNNER_TEMP/app.p12" -passin env:CERT_PW -nokeys -legacy 2>/dev/null | openssl x509 -noout -fingerprint -sha1 2>/dev/null || openssl pkcs12 -in "$RUNNER_TEMP/app.p12" -passin env:CERT_PW -nokeys 2>/dev/null | openssl x509 -noout -fingerprint -sha1)
+          MATCH=0
+          for i in 0 1 2 3 4 5; do
+            /usr/libexec/PlistBuddy -c "Print :DeveloperCertificates:$i" "$RUNNER_TEMP/profile.plist" > "$RUNNER_TEMP/pc.der" 2>/dev/null || break
+            PSHA=$(openssl x509 -inform der -in "$RUNNER_TEMP/pc.der" -noout -fingerprint -sha1 2>/dev/null || true)
+            echo "profile certificate $i: $(openssl x509 -inform der -in "$RUNNER_TEMP/pc.der" -noout -subject 2>/dev/null)"
+            [ "$PSHA" = "$APP_SHA" ] && MATCH=1
+          done
+          [ "$MATCH" = 1 ] || { echo "::error::the provisioning profile was not made with the certificate in MAS_APP_CERT_P12; remake the profile and pick that certificate"; exit 1; }
+          echo "TEAM=$TEAM" >> "$GITHUB_ENV"
+      - name: Build the app (ad hoc sealed; signed next)
+        working-directory: apps/desktop
+        run: APPLE_SIGNING_IDENTITY=- pnpm tauri build --ci --config src-tauri/tauri.mas.conf.json --target aarch64-apple-darwin --bundles app -- --features mas,llama
+      - name: Check the bundle
+        run: |
+          APP=$(ls -d target/aarch64-apple-darwin/release/bundle/macos/*.app | head -1)
+          test -n "$APP"
+          test -f "$APP/Contents/Resources/PrivacyInfo.xcprivacy"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Contents/Info.plist" | grep -qx studio.turtlebox.ceevee
+          ! /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" "$APP/Contents/Info.plist" 2>/dev/null || { echo "::error::the store build must not register ceevee://"; exit 1; }
+      - name: Sign the app with the store entitlements
+        run: |
+          APP=$(ls -d target/aarch64-apple-darwin/release/bundle/macos/*.app | head -1)
+          # Each upload needs a higher build number than the last.
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $GITHUB_RUN_NUMBER" "$APP/Contents/Info.plist"
+          # The profile's two identifiers go into the entitlements next to the sandbox ones.
+          cp apps/desktop/src-tauri/entitlements.mas.plist "$RUNNER_TEMP/ent.plist"
+          /usr/libexec/PlistBuddy -c "Add :com.apple.application-identifier string $TEAM.studio.turtlebox.ceevee" "$RUNNER_TEMP/ent.plist"
+          /usr/libexec/PlistBuddy -c "Add :com.apple.developer.team-identifier string $TEAM" "$RUNNER_TEMP/ent.plist"
+          cp apps/desktop/src-tauri/embedded.provisionprofile "$APP/Contents/embedded.provisionprofile"
+          codesign --force --deep --timestamp --sign "$APP_ID" --entitlements "$RUNNER_TEMP/ent.plist" "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          echo "APP=$APP" >> "$GITHUB_ENV"
+      - name: Make the installer package
+        run: |
+          productbuild --component "$APP" /Applications --sign "$INST_ID" "$RUNNER_TEMP/CeeVee-MacAppStore.pkg"
+          pkgutil --check-signature "$RUNNER_TEMP/CeeVee-MacAppStore.pkg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CeeVee-MacAppStore-pkg
+          path: ${{ runner.temp }}/CeeVee-MacAppStore.pkg
+      - name: Upload to App Store Connect
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "$KEY_P8" | base64 --decode > ~/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8
+          xcrun altool --validate-app --type macos --file "$RUNNER_TEMP/CeeVee-MacAppStore.pkg" --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
+          xcrun altool --upload-app --type macos --file "$RUNNER_TEMP/CeeVee-MacAppStore.pkg" --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
+          rm -f ~/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8

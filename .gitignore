@@ -1,0 +1,12 @@
+target/
+node_modules/
+.svelte-kit/
+apps/desktop/ui/build/
+apps/desktop/src-tauri/gen/
+*.db
+*.db-wal
+*.db-shm
+dist/
+
+# App Store provisioning profile (made in the Apple developer account, never committed)
+apps/desktop/src-tauri/embedded.provisionprofile

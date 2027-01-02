@@ -1,0 +1,32 @@
+{
+  "x-lenient": true,
+  "type": "object",
+  "required": [
+    "lines"
+  ],
+  "properties": {
+    "lines": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": [
+          "story",
+          "say"
+        ],
+        "properties": {
+          "story": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "say": {
+            "type": "string",
+            "maxLength": 260
+          }
+        }
+      }
+    }
+  }
+}
