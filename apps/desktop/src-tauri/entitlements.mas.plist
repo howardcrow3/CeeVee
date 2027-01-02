@@ -12,8 +12,7 @@
   <!-- The local AI models, shared with our other App Store apps. Same id as in src/paths.rs. -->
   <key>com.apple.security.application-groups</key>
   <array><string>group.X68DUV4W5M.studio.turtlebox</string></array>
-  <!-- Filled in from the Apple developer account by scripts/appstore-build.sh. -->
-  <key>com.apple.application-identifier</key><string>X68DUV4W5M.studio.turtlebox.ceevee</string>
-  <key>com.apple.developer.team-identifier</key><string>X68DUV4W5M</string>
+  <!-- application-identifier and team identifier are added at signing time from the provisioning profile
+       (.github/workflows/mas-testflight.yml), so this file has no team id in it. -->
 </dict>
 </plist>

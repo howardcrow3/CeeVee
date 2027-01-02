@@ -1,15 +1,15 @@
 //! Where CeeVee keeps things on disk. Every folder comes from [`folder`], so the Mac App Store build
-//! (feature `appstore`, see `docs/APP_STORE.md`) differs from the other builds in this file only.
+//! (feature `mas`, see `docs/APP_STORE.md`) differs from the other builds in this file only.
 
-#[cfg(any(feature = "appstore", test))]
+#[cfg(any(feature = "mas", test))]
 use std::path::Path;
 use std::path::PathBuf;
 
 use tauri::{AppHandle, Manager};
 
 /// The App Group the Turtlebox apps from the Mac App Store share. Must match
-/// `appstore/entitlements.plist`.
-#[cfg(any(all(feature = "appstore", target_os = "macos"), test))]
+/// `entitlements.mas.plist`.
+#[cfg(any(all(feature = "mas", target_os = "macos"), test))]
 const APP_GROUP: &str = "group.X68DUV4W5M.studio.turtlebox";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -27,9 +27,9 @@ pub fn folder(app: &AppHandle, which: Folder) -> Result<PathBuf, String> {
     match which {
         Folder::Data => Ok(data),
         Folder::Models => {
-            #[cfg(feature = "appstore")]
+            #[cfg(feature = "mas")]
             return Ok(store_models(&data, group_container().as_deref()));
-            #[cfg(not(feature = "appstore"))]
+            #[cfg(not(feature = "mas"))]
             {
                 let platform = app.path().data_dir().map_err(|e| e.to_string())?;
                 Ok(ceevee_ai::shared::shared_models_dir(&platform))
@@ -38,7 +38,7 @@ pub fn folder(app: &AppHandle, which: Folder) -> Result<PathBuf, String> {
     }
 }
 
-#[cfg(any(feature = "appstore", test))]
+#[cfg(any(feature = "mas", test))]
 fn store_models(data: &Path, group: Option<&Path>) -> PathBuf {
     if let Some(group) = group {
         // The same layout as outside the sandbox, so docs/SHARED_MODELS.md holds in both.
@@ -53,7 +53,7 @@ fn store_models(data: &Path, group: Option<&Path>) -> PathBuf {
 }
 
 /// macOS names a group folder even when the app may not use it, so the only test is to write there.
-#[cfg(any(feature = "appstore", test))]
+#[cfg(any(feature = "mas", test))]
 fn check_writable(dir: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
     let probe = dir.join(".ceevee-write-test");
@@ -61,7 +61,7 @@ fn check_writable(dir: &Path) -> std::io::Result<()> {
     std::fs::remove_file(&probe)
 }
 
-#[cfg(all(feature = "appstore", target_os = "macos"))]
+#[cfg(all(feature = "mas", target_os = "macos"))]
 fn group_container() -> Option<PathBuf> {
     use objc2_foundation::{NSFileManager, NSString};
     let url = NSFileManager::defaultManager()
@@ -70,7 +70,7 @@ fn group_container() -> Option<PathBuf> {
 }
 
 /// There is no App Group off the Mac; this keeps the feature compiling in checks elsewhere.
-#[cfg(all(feature = "appstore", not(target_os = "macos")))]
+#[cfg(all(feature = "mas", not(target_os = "macos")))]
 fn group_container() -> Option<PathBuf> {
     None
 }
@@ -114,7 +114,7 @@ mod tests {
 
     #[test]
     fn the_entitlements_name_the_same_app_group() {
-        let plist = include_str!("../appstore/entitlements.plist");
+        let plist = include_str!("../entitlements.mas.plist");
         assert!(plist.contains("com.apple.security.application-groups"));
         assert!(plist.contains(&format!("<string>{APP_GROUP}</string>")));
     }

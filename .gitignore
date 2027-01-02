@@ -9,4 +9,4 @@ apps/desktop/src-tauri/gen/
 dist/
 
 # App Store provisioning profile (made in the Apple developer account, never committed)
-apps/desktop/src-tauri/appstore/embedded.provisionprofile
+apps/desktop/src-tauri/embedded.provisionprofile
