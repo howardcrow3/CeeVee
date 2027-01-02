@@ -287,7 +287,7 @@ const MAIN_WINDOW: &str = "main";
 
 /// Launch at login is on by default; the first run switches it on and records
 /// that it did, so a later "off" in Settings sticks.
-#[cfg(not(feature = "appstore"))]
+#[cfg(not(feature = "mas"))]
 fn launch_at_login_default(app: &tauri::App) {
     use tauri_plugin_autostart::ManagerExt;
     let db = app.state::<ceevee_db::Db>().inner().clone();
@@ -323,7 +323,7 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_deep_link::init());
     // The App Store build has no login-item plugin (sandbox) and no self-updater (the store updates).
-    #[cfg(not(feature = "appstore"))]
+    #[cfg(not(feature = "mas"))]
     let tb = tb
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
@@ -370,7 +370,7 @@ pub fn run() {
             self_test::spawn(app.handle().clone());
 
             tray::build(app)?;
-            #[cfg(not(feature = "appstore"))]
+            #[cfg(not(feature = "mas"))]
             {
                 updater::start(app);
                 launch_at_login_default(app);

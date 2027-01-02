@@ -121,12 +121,12 @@ pub fn announce(app: &AppHandle, done: Option<Done>) {
 #[tauri::command]
 #[specta::specta]
 pub async fn open_at_login(app: AppHandle) -> Result<bool, String> {
-    #[cfg(feature = "appstore")]
+    #[cfg(feature = "mas")]
     {
         let _ = app;
         Ok(false) // No login item in the sandboxed App Store build.
     }
-    #[cfg(not(feature = "appstore"))]
+    #[cfg(not(feature = "mas"))]
     {
         use tauri_plugin_autostart::ManagerExt;
         app.autolaunch().is_enabled().map_err(|e| e.to_string())
@@ -137,12 +137,12 @@ pub async fn open_at_login(app: AppHandle) -> Result<bool, String> {
 #[tauri::command]
 #[specta::specta]
 pub async fn set_open_at_login(app: AppHandle, on: bool) -> Result<bool, String> {
-    #[cfg(feature = "appstore")]
+    #[cfg(feature = "mas")]
     {
         let _ = (app, on);
         Ok(false) // No login item in the sandboxed App Store build.
     }
-    #[cfg(not(feature = "appstore"))]
+    #[cfg(not(feature = "mas"))]
     {
         use tauri_plugin_autostart::ManagerExt;
         let auto = app.autolaunch();

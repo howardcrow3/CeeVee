@@ -92,7 +92,7 @@ fn is_singleton_error(e: &str) -> bool {
 
 /// Where Chrome or Edge usually lives on the two supported systems.
 pub fn find_browser() -> Option<PathBuf> {
-    if cfg!(feature = "appstore") {
+    if cfg!(feature = "mas") {
         return None;
     }
     let candidates: &[&str] = &[

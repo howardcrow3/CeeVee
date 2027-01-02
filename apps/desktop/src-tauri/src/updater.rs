@@ -7,7 +7,7 @@
 //! window shows a banner for what the last check found (`pending_update`), so a
 //! new release is seen without pressing "Check for updates" in About.
 
-#![cfg_attr(feature = "appstore", allow(dead_code, unused_imports))]
+#![cfg_attr(feature = "mas", allow(dead_code, unused_imports))]
 
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime};
@@ -15,7 +15,7 @@ use std::time::{Duration, SystemTime};
 use serde::Serialize;
 use specta::Type;
 use tauri::AppHandle;
-#[cfg(not(feature = "appstore"))]
+#[cfg(not(feature = "mas"))]
 use tauri_plugin_updater::UpdaterExt;
 
 /// First automatic check this long after start, once the network is likely up after a login.
@@ -55,7 +55,7 @@ impl Schedule {
 
 /// Start the automatic checks. Release builds only: a development build has
 /// no published feed to compare against.
-#[cfg(not(feature = "appstore"))]
+#[cfg(not(feature = "mas"))]
 pub fn start(app: &tauri::App) {
     if cfg!(debug_assertions) {
         return;
@@ -91,7 +91,7 @@ pub struct UpdateInfo {
     pub notes: Option<String>,
 }
 
-#[cfg(feature = "appstore")]
+#[cfg(feature = "mas")]
 #[tauri::command]
 #[specta::specta]
 pub async fn check_for_update(_app: AppHandle) -> Result<Option<UpdateInfo>, String> {
@@ -99,7 +99,7 @@ pub async fn check_for_update(_app: AppHandle) -> Result<Option<UpdateInfo>, Str
 }
 
 /// Ask the update server whether a newer version exists.
-#[cfg(not(feature = "appstore"))]
+#[cfg(not(feature = "mas"))]
 #[tauri::command]
 #[specta::specta]
 pub async fn check_for_update(app: AppHandle) -> Result<Option<UpdateInfo>, String> {
@@ -143,7 +143,7 @@ async fn site_reachable() -> bool {
         .is_ok()
 }
 
-#[cfg(feature = "appstore")]
+#[cfg(feature = "mas")]
 #[tauri::command]
 #[specta::specta]
 pub async fn install_update(_app: AppHandle) -> Result<(), String> {
@@ -151,7 +151,7 @@ pub async fn install_update(_app: AppHandle) -> Result<(), String> {
 }
 
 /// Download, verify (signature) and install the newest version, then restart.
-#[cfg(not(feature = "appstore"))]
+#[cfg(not(feature = "mas"))]
 #[tauri::command]
 #[specta::specta]
 pub async fn install_update(app: AppHandle) -> Result<(), String> {

@@ -6,9 +6,9 @@ Status: first pass (2027-01-01). Reading of the ask: the **Mac** App Store (CeeV
 
 | Area | Today | In the App Store build |
 |---|---|---|
-| Sandbox | none | App Sandbox is required. `src-tauri/appstore/entitlements.plist` grants network client and server (bridge and MCP listen on 127.0.0.1) and user-selected files. |
+| Sandbox | none | App Sandbox is required. `src-tauri/entitlements.mas.plist` grants network client and server (bridge and MCP listen on 127.0.0.1) and user-selected files. |
 | Payment | Paddle, $19.99 after a 14-day trial, license key | Apple rule 3.1.1: unlocking features must use In-App Purchase. Needs a StoreKit purchase (non-consumable) and a free trial handled in-app. **Needs Howard's decision**, see below. |
-| Updates | Tauri updater, dl.turtlebox.studio | Not allowed. The App Store updates the app. Build uses `tauri.appstore.conf.json` and must not start the updater (code work below). |
+| Updates | Tauri updater, dl.turtlebox.studio | Not allowed. The App Store updates the app. Build uses `tauri.mas.conf.json` and must not start the updater (code work below). |
 | Browser automation | Launches the person's Chrome with a debugging port (chrome.rs, also runs `kill`) | A sandboxed app cannot start Chrome as a controllable child. Use the browser extension path only (bridge on localhost). The built-in chromiumoxide driver is off in this build. |
 | Launch at login | tauri-plugin-autostart (LaunchAgent) | Use the login-item API (SMAppService) or drop the option. |
 | Shared model folder | `~/Library/Application Support/studio.turtlebox` shared by all Turtlebox apps | The sandbox cannot read another folder. Use an App Group container (`group.X68DUV4W5M.studio.turtlebox`), which only works between our own App Store apps. Models download once per store app, not shared with the Developer ID builds. |
@@ -36,17 +36,19 @@ CeeVee's data and local AI live on the Mac, so the phone and tablet apps are **c
 
 ## Accounts and setup (Howard)
 
-- Team X68DUV4W5M already exists. Add an **App Store Connect** record for bundle id `studio.turtlebox.ceevee` (same id as the direct build is fine but the data container differs; a separate id `studio.turtlebox.ceevee.mac` avoids clashes with Developer ID installs).
+- Team X68DUV4W5M already exists. Add an **App Store Connect** record for bundle id `studio.turtlebox.ceevee` (the same id as the direct build; the data container differs).
 - Register the App Group `group.X68DUV4W5M.studio.turtlebox` and turn it on for the app id, before making the provisioning profile.
-- Certificates: "3rd Party Mac Developer Application" and "3rd Party Mac Developer Installer" (or Apple Distribution and Mac Installer Distribution). A Mac App Store provisioning profile saved as `src-tauri/appstore/embedded.provisionprofile` (git-ignored; CI gets it from a secret).
-- Secrets for a later CI job (`appstore` environment): `APPSTORE_APP_CERT`, `APPSTORE_INSTALLER_CERT` (base64 .p12), their password, `APPSTORE_PROFILE` (base64), and an App Store Connect API key for upload.
+- Certificates: the Apple Distribution and Mac Installer Distribution certificates and the App Store Connect API key are team-level, so the ones made for Backer are reused. Only the provisioning profile is new (for `studio.turtlebox.ceevee`, with the App Group and In-App Purchase on the App ID).
+- GitHub secrets in this repo, named as in Backer: `MAS_APP_CERT_P12`, `MAS_INSTALLER_CERT_P12`, `MAS_CERT_PASSWORD`, `MAS_PROVISIONING_PROFILE` (base64 of the .provisionprofile), `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (base64).
+- Upload: Actions, **Mac App Store (TestFlight)**, Run workflow (`.github/workflows/mas-testflight.yml`). It checks the profile is for this app and has the App Group, builds, signs, makes the package, validates it with `altool` and uploads. Like Backer's job, it has not run yet: expect small fixes on the first try.
 
-## Build recipe (once the code below is in)
+## Build recipe (what the workflow does)
 
 ```
 pnpm tauri build --bundles app --target aarch64-apple-darwin \
-  --config src-tauri/tauri.appstore.conf.json -- --features appstore,llama
-codesign --deep --force --options runtime --entitlements src-tauri/appstore/entitlements.plist \
+  --config src-tauri/tauri.mas.conf.json -- --features mas,llama
+# the app and team identifiers from the profile are added to a copy of src-tauri/entitlements.mas.plist first
+codesign --deep --force --timestamp --entitlements <that copy> \
   --sign "3rd Party Mac Developer Application: ..." CeeVee.app
 productbuild --component CeeVee.app /Applications --sign "3rd Party Mac Developer Installer: ..." CeeVee.pkg
 xcrun altool --upload-app -f CeeVee.pkg -t macos --apiKey ... --apiIssuer ...
@@ -63,7 +65,7 @@ xcrun altool --upload-app -f CeeVee.pkg -t macos --apiKey ... --apiIssuer ...
 
 ## Code work, in order (each a small PR, with help articles, MCP coverage and UI tests per CLAUDE.md)
 
-1. `appstore` Cargo feature in `apps/desktop/src-tauri`: no updater start, no autostart LaunchAgent, no Paddle "Buy" link, no built-in Chrome launch, no `kill`. CI job builds it on macOS and fails if the updater endpoint string is present.
+1. `mas` Cargo feature in `apps/desktop/src-tauri`: no updater start, no autostart LaunchAgent, no Paddle "Buy" link, no built-in Chrome launch, no `kill`. CI job builds it on macOS and fails if the updater endpoint string is present.
 2. Done: data and model paths come from one function, `paths::folder` in `apps/desktop/src-tauri/src/paths.rs`. Data is in the sandbox container. Models are in the App Group, or in CeeVee's own container when macOS refuses the group; they move to the group once it works.
 3. Purchase: StoreKit 2 non-consumable product `studio.turtlebox.ceevee.full`, restore purchases button, local 14-day trial, license screen wording for the store build (`ceevee-license`).
 4. Setup wizard and Settings copy for the store build (no "Run setup again" for the Chrome driver; extension install path stays).
