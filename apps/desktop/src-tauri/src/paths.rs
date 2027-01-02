@@ -9,7 +9,7 @@ use tauri::{AppHandle, Manager};
 
 /// The App Group the Turtlebox apps from the Mac App Store share. Must match
 /// `appstore/entitlements.plist`.
-#[cfg(any(feature = "appstore", test))]
+#[cfg(any(all(feature = "appstore", target_os = "macos"), test))]
 const APP_GROUP: &str = "group.X68DUV4W5M.studio.turtlebox";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
